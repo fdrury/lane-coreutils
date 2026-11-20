@@ -1,0 +1,22 @@
+// Reporting failures on standard error, in GNU's words and format, for a
+// C locale. Imported by name, e.g. `use local common.report { write_reason };`.
+
+// Writes a file name or an argument as GNU quotes it. Always (GNU's
+// `quote`, as in "head: cannot open 'x' for reading"): in single quotes.
+// Otherwise (GNU's `quotef`, as in "cat: x: ..."): as it is when every
+// byte is a letter, a digit, or one of `%+,-./:=@^_`, else quoted. A name
+// holding a single quote goes in double quotes. GNU writes other bytes
+// (controls, bytes beyond ASCII) as escapes; this writes them as they are.
+procedure write_name(name__bits8[], always__flag);
+
+// Writes why a file couldn't be opened or read, as GNU's `strerror` says
+// it ("No such file or directory").
+procedure write_reason(error__file_error);
+
+// Writes "TOOL: NAME: REASON" and a newline, as `cat` and `wc` report a
+// file that can't be read.
+procedure write_file_failure(tool__text[], name__bits8[], error__file_error);
+
+// Writes the line GNU writes after a usage error:
+// "Try 'TOOL --help' for more information."
+procedure write_try_help(tool__text[]);

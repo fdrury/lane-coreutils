@@ -1,0 +1,53 @@
+// dirname: write each NAME without its last part and the slashes before
+// it, as GNU `dirname` does: `a/b/` is `a`, `a` is `.`, `/` and `//x/` are
+// `/`. Its option -z is not supported yet.
+// Run: lane run dirname.lane --start main -- NAME...
+
+use local common.bytes { byte_of__bits8, last_part__count_i };
+use local common.report { write_try_help };
+
+// The length of the folder part of a path: up to its last part, without
+// the slashes before it, but keeping a leading slash (the root).
+function folder_length__count_i(path__bits8[]) range 0 to 65536 {
+    variable length__count_i range 0 to 65536 := last_part__count_i(path__bits8);
+    variable root__count_i range 0 to 1 := 0;
+    start context_absolute if path__bits8.length > 0 {
+        start context_slash if path__bits8[first] == byte_of__bits8("/") {
+            root__count_i := 1;
+            leave context_slash;
+        } end context_slash
+        leave context_absolute;
+    } end context_absolute
+    start context_trim if (length__count_i > root__count_i) and (path__bits8[first + (length__count_i - 1)] == byte_of__bits8("/")) {
+        length__count_i--;
+        restart context_trim;
+    } end context_trim
+    return length__count_i;
+}
+
+procedure main(void) {
+    variable k__count_i range ? := 0;
+    start context_operands if argument_count() == 0 {
+        write_error("dirname: missing operand\n");
+        write_try_help("dirname");
+        set_exit_status(1);
+        return;
+    } end context_operands
+    start context_names if k__count_i < argument_count() {
+        constant NAME__BYTE_CHUNK := argument(k__count_i);
+        constant LENGTH__COUNT_I := folder_length__count_i(NAME__BYTE_CHUNK.bytes__bits8[first for NAME__BYTE_CHUNK.size__count_i]);
+        start context_write if LENGTH__COUNT_I == 0 {
+            // No folder: the current one.
+            write_output(".");
+            leave context_write;
+        } else {
+            write_output(NAME__BYTE_CHUNK.bytes__bits8[first for LENGTH__COUNT_I]);
+            leave context_write;
+        }
+        end context_write
+        write_output("\n");
+        k__count_i++;
+        restart context_names;
+    } end context_names
+    return;
+}

@@ -1,0 +1,235 @@
+// head: write the first lines of each file named (`-`, or no file, is
+// standard input): 10, or N with `-n N`, `-nN`, or `-N`. Options may come
+// anywhere before `--`, as GNU's do (`head a.txt -n 3`). With more than
+// one file, each starts with a header, "==> NAME <==" ("standard input"
+// for `-`), after a blank line if a header came before. A file that can't
+// be opened or read is reported on standard error, the others are still
+// written, and the exit status is 1. GNU's other options, and a negative
+// N (all but the last N lines), are not supported yet.
+// Run: lane run head.lane --start main -- [-n N] [FILE...]
+
+use local common.bytes { NUMBER_LIMIT__COUNT_I, byte_of__bits8, number__count_ni, same_text__flag, starts_with_text__flag };
+use local common.report { write_name, write_reason };
+
+// Writes up to `lines__count_i` lines of the open file, a chunk at a
+// time, and stops reading after the last of them. A failure is reported
+// by `name__bits8`.
+procedure write_lines(file__count_i range 0 to 9223372036854775807, lines__count_i range 0 to NUMBER_LIMIT__COUNT_I, name__bits8[]) {
+    variable left__count_i range 0 to NUMBER_LIMIT__COUNT_I := lines__count_i;
+    // No lines: nothing is read.
+    start context_some if lines__count_i > 0 {
+        variable read__read_result := read_chunk(file__count_i);
+        start context_read on read__read_result {
+            DATA__READ_RESULT {
+                constant SIZE__COUNT_I := read__read_result.chunk__byte_chunk.size__count_i;
+                // The whole chunk, unless the last line ends in it.
+                variable end__count_i range 0 to 65536 := SIZE__COUNT_I;
+                start context_scan for byte__bits8 in read__read_result.chunk__byte_chunk.bytes__bits8[first for SIZE__COUNT_I] {
+                    start context_newline if byte__bits8 == byte_of__bits8("\n") {
+                        left__count_i--;
+                        leave context_newline;
+                    } end context_newline
+                    start context_last if left__count_i == 0 {
+                        end__count_i := context_scan.restarts() + 1;
+                        leave context_scan;
+                    } end context_last
+                    restart context_scan;
+                } end context_scan
+                write_output(read__read_result.chunk__byte_chunk.bytes__bits8[first for end__count_i]);
+                return if left__count_i == 0;
+                read__read_result := read_chunk(file__count_i);
+                restart context_read;
+            }
+            ENDED__READ_RESULT {
+                leave context_read;
+            }
+            FAILED__READ_RESULT {
+                write_error("head: error reading ");
+                write_name(name__bits8, true);
+                write_error(": ");
+                write_reason(read__read_result.read_error__file_error);
+                write_error("\n");
+                set_exit_status(1);
+                leave context_read;
+            }
+        } end context_read
+        leave context_some;
+    } end context_some
+    return;
+}
+
+// Writes a file's header, after a blank line unless it is the first.
+procedure write_header(name__bits8[], first__flag) {
+    start context_blank if not first__flag {
+        write_output("\n");
+        leave context_blank;
+    } end context_blank
+    write_output("==> ");
+    start context_name if same_text__flag(name__bits8, "-") {
+        write_output("standard input");
+        leave context_name;
+    } else {
+        write_output(name__bits8);
+        leave context_name;
+    }
+    end context_name
+    write_output(" <==\n");
+    return;
+}
+
+// The number in an option (`N`, `-nN`, or `-N`), `skip__count_i`
+// bytes in, or null if there is none.
+function count_of__count_ni(word__bits8[], skip__count_i range 0 to 2) range -NUMBER_LIMIT__COUNT_I to NUMBER_LIMIT__COUNT_I {
+    return null if word__bits8.length <= skip__count_i;
+    return number__count_ni(word__bits8[first + skip__count_i for word__bits8.length - skip__count_i]);
+}
+
+// Reports the number of lines in argument `at__count_i`, from byte
+// `skip__count_i` on, as one that isn't, as GNU does.
+procedure refuse(at__count_i range 0 to 2147483647, skip__count_i range 0 to 2) {
+    constant WORD__BYTE_CHUNK := argument(at__count_i);
+    write_error("head: invalid number of lines: ");
+    write_name(WORD__BYTE_CHUNK.bytes__bits8[first + skip__count_i for WORD__BYTE_CHUNK.size__count_i - skip__count_i], true);
+    write_error("\n");
+    set_exit_status(1);
+    return;
+}
+
+// What argument `position__count_i` is: 0 a file, 1 `-N` (the older
+// form), 2 `-n` with its number in the next argument, 3 `--`, which makes
+// every argument after it a file, 4 `-nN`.
+function argument_kind__count_i(position__count_i range 0 to 2147483647) range 0 to 4 {
+    constant WORD__BYTE_CHUNK := argument(position__count_i);
+    constant SIZE__COUNT_I := WORD__BYTE_CHUNK.size__count_i;
+    return 3 if same_text__flag(WORD__BYTE_CHUNK.bytes__bits8[first for SIZE__COUNT_I], "--");
+    return 2 if same_text__flag(WORD__BYTE_CHUNK.bytes__bits8[first for SIZE__COUNT_I], "-n");
+    return 4 if starts_with_text__flag(WORD__BYTE_CHUNK.bytes__bits8[first for SIZE__COUNT_I], "-n");
+    return 1 if (SIZE__COUNT_I > 1) and starts_with_text__flag(WORD__BYTE_CHUNK.bytes__bits8[first for SIZE__COUNT_I], "-");
+    return 0;
+}
+
+procedure main(void) {
+    // Standard input's name in a report.
+    constant DASH__BITS8[1] := {
+        0x2d,
+    };
+    variable lines__count_i range 0 to NUMBER_LIMIT__COUNT_I := 10;
+    variable k__count_i range 0 to 2147483648 := 0;
+    variable ended__flag := false;
+    variable files__count_i range 0 to 2147483647 := 0;
+    // How many headers were written: the first has no blank line before it.
+    variable shown__count_i range 0 to 2147483647 := 0;
+    // First the options, wherever they are; the last number counts.
+    start context_options if k__count_i < argument_count() {
+        constant KIND__COUNT_I := argument_kind__count_i(k__count_i);
+        // Where the number is: its argument, and the bytes before it there.
+        variable at__count_i range 0 to 2147483647 := k__count_i;
+        variable skip__count_i range 0 to 2 := 1;
+        start context_kind if ended__flag or (KIND__COUNT_I == 0) {
+            files__count_i++;
+            k__count_i++;
+            restart context_options;
+        } else if KIND__COUNT_I == 3 {
+            ended__flag := true;
+            k__count_i++;
+            restart context_options;
+        } else if KIND__COUNT_I == 2 {
+            start context_missing if (k__count_i + 1) == argument_count() {
+                write_error("head: option requires an argument -- 'n'\n");
+                write_error("Try 'head --help' for more information.\n");
+                set_exit_status(1);
+                return;
+            } end context_missing
+            at__count_i := k__count_i + 1;
+            skip__count_i := 0;
+            k__count_i += 2;
+            leave context_kind;
+        } else if KIND__COUNT_I == 4 {
+            skip__count_i := 2;
+            k__count_i++;
+            leave context_kind;
+        } else {
+            // `-N`, the older form.
+            k__count_i++;
+            leave context_kind;
+        }
+        end context_kind
+        start context_number {
+            constant NUMBER__BYTE_CHUNK := argument(at__count_i);
+            constant LINES__COUNT_NI := count_of__count_ni(NUMBER__BYTE_CHUNK.bytes__bits8[first for NUMBER__BYTE_CHUNK.size__count_i], skip__count_i);
+            start context_valid on LINES__COUNT_NI {
+                null {
+                    refuse(at__count_i, skip__count_i);
+                    return;
+                }
+                not null {
+                    start context_negative if LINES__COUNT_NI < 0 {
+                        refuse(at__count_i, skip__count_i);
+                        return;
+                    } end context_negative
+                    lines__count_i := LINES__COUNT_NI;
+                    leave context_valid;
+                }
+            } end context_valid
+            leave context_number;
+        } end context_number
+        restart context_options;
+    } end context_options
+    start context_none if files__count_i == 0 {
+        write_lines(standard_input(), lines__count_i, DASH__BITS8);
+        return;
+    } end context_none
+    // Then the files, in order.
+    k__count_i := 0;
+    ended__flag := false;
+    start context_files if k__count_i < argument_count() {
+        constant KIND__COUNT_I := argument_kind__count_i(k__count_i);
+        constant NAME__BYTE_CHUNK := argument(k__count_i);
+        start context_skip if (not ended__flag) and (KIND__COUNT_I != 0) {
+            ended__flag := KIND__COUNT_I == 3;
+            k__count_i++;
+            start context_number if KIND__COUNT_I == 2 {
+                k__count_i++;
+                leave context_number;
+            } end context_number
+            restart context_files;
+        } end context_skip
+        start context_which if same_text__flag(NAME__BYTE_CHUNK.bytes__bits8[first for NAME__BYTE_CHUNK.size__count_i], "-") {
+            start context_header if files__count_i > 1 {
+                write_header(NAME__BYTE_CHUNK.bytes__bits8[first for NAME__BYTE_CHUNK.size__count_i], shown__count_i == 0);
+                shown__count_i++;
+                leave context_header;
+            } end context_header
+            write_lines(standard_input(), lines__count_i, NAME__BYTE_CHUNK.bytes__bits8[first for NAME__BYTE_CHUNK.size__count_i]);
+            leave context_which;
+        } else {
+            variable open__open_result := open_file(NAME__BYTE_CHUNK.bytes__bits8[first for NAME__BYTE_CHUNK.size__count_i]);
+            start context_open on open__open_result {
+                OPENED__OPEN_RESULT {
+                    start context_header if files__count_i > 1 {
+                        write_header(NAME__BYTE_CHUNK.bytes__bits8[first for NAME__BYTE_CHUNK.size__count_i], shown__count_i == 0);
+                        shown__count_i++;
+                        leave context_header;
+                    } end context_header
+                    write_lines(open__open_result.file__count_i, lines__count_i, NAME__BYTE_CHUNK.bytes__bits8[first for NAME__BYTE_CHUNK.size__count_i]);
+                    close_file(open__open_result.file__count_i);
+                    leave context_open;
+                }
+                FAILED__OPEN_RESULT {
+                    write_error("head: cannot open ");
+                    write_name(NAME__BYTE_CHUNK.bytes__bits8[first for NAME__BYTE_CHUNK.size__count_i], true);
+                    write_error(" for reading: ");
+                    write_reason(open__open_result.open_error__file_error);
+                    write_error("\n");
+                    set_exit_status(1);
+                    leave context_open;
+                }
+            } end context_open
+            leave context_which;
+        }
+        end context_which
+        k__count_i++;
+        restart context_files;
+    } end context_files
+    return;
+}

@@ -1,0 +1,89 @@
+// seq: write the whole numbers from FIRST to LAST, one per line, a step
+// of INCREMENT apart: `seq LAST` (from 1), `seq FIRST LAST`, `seq FIRST
+// INCREMENT LAST`. Whole numbers only, of up to 18 digits; GNU `seq` also
+// takes decimal numbers, and its options (-s, -w, -f) are not supported
+// yet. A word that is not a whole number is refused as GNU refuses one
+// that is no number at all.
+// Run: lane run seq.lane --start main -- [FIRST [INCREMENT]] LAST
+
+use local common.bytes { NUMBER_LIMIT__COUNT_I, number__count_ni };
+use local common.report { write_name, write_try_help };
+
+// Reports a usage error and sets the exit status: "seq: ", the message,
+// argument `k__count_i` quoted, then GNU's hint.
+procedure refuse(message__text[], k__count_i range 0 to 3) {
+    constant WORD__BYTE_CHUNK := argument(k__count_i);
+    write_error("seq: ");
+    write_error(message__text);
+    write_name(WORD__BYTE_CHUNK.bytes__bits8[first for WORD__BYTE_CHUNK.size__count_i], true);
+    write_error("\n");
+    write_try_help("seq");
+    set_exit_status(1);
+    return;
+}
+
+procedure main(void) {
+    variable numbers__count_i[3] range -NUMBER_LIMIT__COUNT_I to NUMBER_LIMIT__COUNT_I := { all 0 };
+    variable first__count_i range -NUMBER_LIMIT__COUNT_I to NUMBER_LIMIT__COUNT_I := 1;
+    variable step__count_i range -NUMBER_LIMIT__COUNT_I to NUMBER_LIMIT__COUNT_I := 1;
+    variable last__count_i range -NUMBER_LIMIT__COUNT_I to NUMBER_LIMIT__COUNT_I := 1;
+    // The number after the last one written may pass the limit by a step.
+    variable at__count_i range ? := 0;
+    start context_missing if argument_count() == 0 {
+        write_error("seq: missing operand\n");
+        write_try_help("seq");
+        set_exit_status(1);
+        return;
+    } end context_missing
+    start context_extra if argument_count() > 3 {
+        refuse("extra operand ", 3);
+        return;
+    } end context_extra
+    start context_numbers if context_numbers.restarts() < argument_count() {
+        constant WORD__BYTE_CHUNK := argument(context_numbers.restarts());
+        constant VALUE__COUNT_NI := number__count_ni(WORD__BYTE_CHUNK.bytes__bits8[first for WORD__BYTE_CHUNK.size__count_i]);
+        start context_number on VALUE__COUNT_NI {
+            null {
+                refuse("invalid floating point argument: ", context_numbers.restarts());
+                return;
+            }
+            not null {
+                numbers__count_i[first + context_numbers.restarts()] := VALUE__COUNT_NI;
+                leave context_number;
+            }
+        } end context_number
+        restart context_numbers;
+    } end context_numbers
+    start context_shape if argument_count() == 1 {
+        last__count_i := numbers__count_i[first];
+        leave context_shape;
+    } else if argument_count() == 2 {
+        first__count_i := numbers__count_i[first];
+        last__count_i := numbers__count_i[first + 1];
+        leave context_shape;
+    } else {
+        first__count_i := numbers__count_i[first];
+        step__count_i := numbers__count_i[first + 1];
+        last__count_i := numbers__count_i[first + 2];
+        leave context_shape;
+    }
+    end context_shape
+    start context_zero if step__count_i == 0 {
+        refuse("invalid Zero increment value: ", 1);
+        return;
+    } end context_zero
+    at__count_i := first__count_i;
+    start context_up if (step__count_i > 0) and (at__count_i <= last__count_i) {
+        write_output(at__count_i);
+        write_output("\n");
+        at__count_i := at__count_i + step__count_i;
+        restart context_up;
+    } end context_up
+    start context_down if (step__count_i < 0) and (at__count_i >= last__count_i) {
+        write_output(at__count_i);
+        write_output("\n");
+        at__count_i := at__count_i + step__count_i;
+        restart context_down;
+    } end context_down
+    return;
+}

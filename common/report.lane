@@ -1,0 +1,87 @@
+// Reporting failures: the bodies of the procedures that report.liner
+// lists, with their comments.
+
+use local common.bytes { byte_of__bits8 };
+
+// The punctuation GNU leaves unquoted in a name.
+constant SAFE__TEXT[11] := "%+,-./:=@^_";
+
+// Whether the byte may stand in a name without quotes.
+function unquoted__flag(byte__bits8) {
+    constant CODE__COUNT_I := to_count(byte__bits8);
+    variable safe__flag := ((CODE__COUNT_I >= character_code("a")) and (CODE__COUNT_I <= character_code("z"))) or ((CODE__COUNT_I >= character_code("A")) and (CODE__COUNT_I <= character_code("Z"))) or ((CODE__COUNT_I >= character_code("0")) and (CODE__COUNT_I <= character_code("9")));
+    start context_punctuation for symbol__character in SAFE__TEXT {
+        safe__flag := safe__flag or (byte__bits8 == byte_of__bits8(symbol__character));
+        restart context_punctuation;
+    } end context_punctuation
+    return safe__flag;
+}
+
+procedure write_name(name__bits8[], always__flag) {
+    variable plain__flag := (not always__flag) and (name__bits8.length > 0);
+    variable apostrophe__flag := false;
+    start context_scan for byte__bits8 in name__bits8 {
+        plain__flag := plain__flag and unquoted__flag(byte__bits8);
+        apostrophe__flag := apostrophe__flag or (byte__bits8 == byte_of__bits8("'"));
+        restart context_scan;
+    } end context_scan
+    start context_quote if plain__flag {
+        write_error(name__bits8);
+        leave context_quote;
+    } else if apostrophe__flag {
+        write_error("\"");
+        write_error(name__bits8);
+        write_error("\"");
+        leave context_quote;
+    } else {
+        write_error("'");
+        write_error(name__bits8);
+        write_error("'");
+        leave context_quote;
+    }
+    end context_quote
+    return;
+}
+
+procedure write_reason(error__file_error) {
+    start context_reason on error__file_error {
+        NOT_FOUND__FILE_ERROR {
+            write_error("No such file or directory");
+            leave context_reason;
+        }
+        PERMISSION_DENIED__FILE_ERROR {
+            write_error("Permission denied");
+            leave context_reason;
+        }
+        IS_A_DIRECTORY__FILE_ERROR {
+            write_error("Is a directory");
+            leave context_reason;
+        }
+        NOT_A_DIRECTORY__FILE_ERROR {
+            write_error("Not a directory");
+            leave context_reason;
+        }
+        OTHER__FILE_ERROR {
+            write_error("Input/output error");
+            leave context_reason;
+        }
+    } end context_reason
+    return;
+}
+
+procedure write_file_failure(tool__text[], name__bits8[], error__file_error) {
+    write_error(tool__text);
+    write_error(": ");
+    write_name(name__bits8, false);
+    write_error(": ");
+    write_reason(error__file_error);
+    write_error("\n");
+    return;
+}
+
+procedure write_try_help(tool__text[]) {
+    write_error("Try '");
+    write_error(tool__text);
+    write_error(" --help' for more information.\n");
+    return;
+}

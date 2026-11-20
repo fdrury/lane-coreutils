@@ -1,0 +1,20 @@
+// Types the coreutils share.
+
+// One escape in a word for `echo -e`, such as `\n` or `\0101`: the byte it
+// stands for (256 when it is no escape, so the backslash and the byte
+// after it stay), and how many bytes of the word it takes.
+record Escape {
+    code__count_i range 0 to 256;
+    length__count_i range 2 to 5;
+}
+
+// What `wc` counts in an input, so far: lines (newlines), words (each
+// starts at a printable byte and ends at white space), and bytes; and
+// whether the last byte counted was in a word, so a word can go on into
+// the next chunk.
+record Counts {
+    lines__count_i range 0 to 4611686018427387903;
+    words__count_i range 0 to 4611686018427387903;
+    bytes__count_i range 0 to 4611686018427387903;
+    in_word__flag;
+}

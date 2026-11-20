@@ -1,0 +1,7 @@
+// true: do nothing, successfully. Like GNU `true`, it ignores its
+// arguments (GNU's `--help` and `--version` are not supported yet).
+// Run: lane run true.lane --start main
+
+procedure main(void) {
+    return;
+}

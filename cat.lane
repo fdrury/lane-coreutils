@@ -1,0 +1,75 @@
+// cat: copy each file named, in order, to standard output, byte for
+// byte; `-`, or no file at all, is standard input. A file that can't be
+// opened or read is reported on standard error ("cat: x: No such file or
+// directory"), the others are still copied, and the exit status is 1.
+// GNU's options (-n, -A, ...) are not supported yet.
+// Run: lane run cat.lane --start main -- FILE...
+
+use local common.bytes { same_text__flag };
+use local common.report { write_file_failure };
+
+// Copies the open file to standard output, a chunk at a time, and
+// reports it (by `name__bits8`) if reading fails.
+procedure copy(file__count_i range 0 to 9223372036854775807, name__bits8[]) {
+    variable read__read_result := read_chunk(file__count_i);
+    start context_copy on read__read_result {
+        DATA__READ_RESULT {
+            write_output(read__read_result.chunk__byte_chunk.bytes__bits8[first for read__read_result.chunk__byte_chunk.size__count_i]);
+            read__read_result := read_chunk(file__count_i);
+            restart context_copy;
+        }
+        ENDED__READ_RESULT {
+            leave context_copy;
+        }
+        FAILED__READ_RESULT {
+            write_file_failure("cat", name__bits8, read__read_result.read_error__file_error);
+            set_exit_status(1);
+            leave context_copy;
+        }
+    } end context_copy
+    return;
+}
+
+// Copies the file named `name__bits8` (`-` is standard input).
+procedure copy_named(name__bits8[]) {
+    start context_which if same_text__flag(name__bits8, "-") {
+        copy(standard_input(), name__bits8);
+        leave context_which;
+    } else {
+        variable open__open_result := open_file(name__bits8);
+        start context_open on open__open_result {
+            OPENED__OPEN_RESULT {
+                copy(open__open_result.file__count_i, name__bits8);
+                close_file(open__open_result.file__count_i);
+                leave context_open;
+            }
+            FAILED__OPEN_RESULT {
+                write_file_failure("cat", name__bits8, open__open_result.open_error__file_error);
+                set_exit_status(1);
+                leave context_open;
+            }
+        } end context_open
+        leave context_which;
+    }
+    end context_which
+    return;
+}
+
+procedure main(void) {
+    // Standard input's name in a report.
+    constant DASH__BITS8[1] := {
+        0x2d,
+    };
+    variable k__count_i range ? := 0;
+    start context_none if argument_count() == 0 {
+        copy(standard_input(), DASH__BITS8);
+        return;
+    } end context_none
+    start context_files if k__count_i < argument_count() {
+        constant NAME__BYTE_CHUNK := argument(k__count_i);
+        copy_named(NAME__BYTE_CHUNK.bytes__bits8[first for NAME__BYTE_CHUNK.size__count_i]);
+        k__count_i++;
+        restart context_files;
+    } end context_files
+    return;
+}

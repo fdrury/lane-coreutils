@@ -1,0 +1,66 @@
+// yes: write a line again and again until the output is closed: the
+// arguments separated by spaces, or `y`. It stops as GNU `yes` does: when
+// the reader of a pipe stops (`yes | head -3`), the next write ends the
+// program (natively on Linux, by the default `SIGPIPE` action; in `lane
+// run`, with L1022). The line may be at most 65536 bytes long. GNU's
+// `--help` and `--version` are not supported yet.
+// Run: lane run yes.lane --start main -- [WORD...]
+
+use local common.bytes { byte_of__bits8 };
+
+// The output is written in blocks of whole lines, as GNU's is.
+constant BLOCK__COUNT_I := 8192;
+constant LINE_LIMIT__COUNT_I := 65536;
+
+procedure main(void) {
+    variable line__bits8[LINE_LIMIT__COUNT_I] := { all 0x0 };
+    variable length__count_i range 0 to LINE_LIMIT__COUNT_I := 0;
+    variable block__bits8[BLOCK__COUNT_I] := { all 0x0 };
+    variable used__count_i range 0 to BLOCK__COUNT_I := 0;
+    variable k__count_i range ? := 0;
+    start context_words if k__count_i < argument_count() {
+        constant WORD__BYTE_CHUNK := argument(k__count_i);
+        start context_long if (length__count_i + WORD__BYTE_CHUNK.size__count_i) >= LINE_LIMIT__COUNT_I {
+            write_error("yes: the line is longer than 65536 bytes\n");
+            set_exit_status(1);
+            return;
+        } end context_long
+        start context_space if k__count_i > 0 {
+            line__bits8[first + length__count_i] := byte_of__bits8(" ");
+            length__count_i++;
+            leave context_space;
+        } end context_space
+        start context_copy for byte__bits8 in WORD__BYTE_CHUNK.bytes__bits8[first for WORD__BYTE_CHUNK.size__count_i] {
+            line__bits8[first + length__count_i] := byte__bits8;
+            length__count_i++;
+            restart context_copy;
+        } end context_copy
+        k__count_i++;
+        restart context_words;
+    } end context_words
+    start context_default if argument_count() == 0 {
+        line__bits8[first] := byte_of__bits8("y");
+        length__count_i := 1;
+        leave context_default;
+    } end context_default
+    line__bits8[first + length__count_i] := byte_of__bits8("\n");
+    length__count_i++;
+    // As many whole lines as fit in a block; a longer line is written alone.
+    start context_fill if (used__count_i + length__count_i) <= BLOCK__COUNT_I {
+        start context_line for byte__bits8 in line__bits8[first for length__count_i] {
+            block__bits8[first + used__count_i] := byte__bits8;
+            used__count_i++;
+            restart context_line;
+        } end context_line
+        restart context_fill;
+    } end context_fill
+    start context_alone if used__count_i == 0 {
+        write_output(line__bits8[first for length__count_i]);
+        restart context_alone;
+    } end context_alone
+    start context_blocks if used__count_i > 0 {
+        write_output(block__bits8[first for used__count_i]);
+        restart context_blocks;
+    } end context_blocks
+    return;
+}

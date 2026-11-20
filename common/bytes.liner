@@ -1,0 +1,32 @@
+// Bytes: what the tools share for reading their arguments and the names
+// of files, which are bytes (`bits8`), not text: a file name or an
+// argument may hold any byte but 0. Imported by name, e.g.
+// `use local common.bytes { same_text__flag };`.
+
+// The largest whole number a tool reads from its arguments, either way:
+// 18 digits, so a number one digit longer is refused, never wrapped.
+constant NUMBER_LIMIT__COUNT_I := 999999999999999999;
+
+// Whether the bytes are exactly the text: `-n` given as an argument is
+// `same_text__flag(word, "-n")`.
+function same_text__flag(bytes__bits8[], text__text[]);
+
+// Whether the bytes start with the text.
+function starts_with_text__flag(bytes__bits8[], text__text[]);
+
+// The whole number the bytes spell: an optional `-` or `+`, then one or
+// more digits, and nothing else. Null if they spell no number or one
+// beyond the limit.
+function number__count_ni(bytes__bits8[]) range -NUMBER_LIMIT__COUNT_I to NUMBER_LIMIT__COUNT_I;
+
+// The byte for an ASCII character.
+function byte_of__bits8(symbol__character);
+
+// Where the last part of a path starts, as GNU's `last_component` finds
+// it: after the last run of slashes that something follows, so the last
+// part of "a/b/" is "b/". At the end if the path is all slashes, or empty.
+function last_part__count_i(path__bits8[]) range 0 to 65536;
+
+// The length of the bytes without their trailing slashes, keeping one
+// byte: "a//" is 1 long, "//" is 1 long too ("/").
+function without_slashes__count_i(path__bits8[]) range 0 to 65536;
