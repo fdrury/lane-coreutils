@@ -1,0 +1,31 @@
+// Long options, as GNU's `getopt_long` reads them: `--name`,
+// `--name=value`, or `--name value`, where the name may be shortened to
+// any prefix that only one option starts with (`--compl` for
+// `--complement`). A tool lists its long options in one text, in GNU's
+// order, each name followed by a space: "bytes characters fields ".
+// Imported by name, e.g. `use local common.options { long_option__count_i };`.
+
+// Which option the word (`--name` or `--name=value`) names: its position
+// in `names__text`, counting from 0; -1 if no option starts with the
+// name; -2 if more than one does (an ambiguous name).
+function long_option__count_i(word__bits8[], names__text[]) range -2 to 64;
+
+// Whether the word carries a value, after `=`.
+function has_value__flag(word__bits8[]);
+
+// Where the value starts in the word: after the `=`, or at the end.
+function value_at__count_i(word__bits8[]) range 0 to 65536;
+
+// Writes GNU's report of an ambiguous name: "TOOL: option '--c' is
+// ambiguous; possibilities: '--characters' '--complement'", then the line
+// `write_try_help` writes.
+procedure write_ambiguous(tool__text[], word__bits8[], names__text[]);
+
+// Writes "TOOL: option '--NAME' PROBLEM" for option `option__count_i` of
+// `names__text`, then the line `write_try_help` writes. GNU's problems
+// are "requires an argument" and "doesn't allow an argument".
+procedure write_long_failure(tool__text[], names__text[], option__count_i range 0 to 64, problem__text[]);
+
+// Writes "TOOL: option '--NAME' is not supported yet", for an option of
+// GNU's that the tool lacks.
+procedure write_unsupported(tool__text[], names__text[], option__count_i range 0 to 64);

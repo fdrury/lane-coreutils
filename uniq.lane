@@ -1,0 +1,358 @@
+// uniq: write each line of the input once, however many times it repeats
+// on the lines next to it. The input is the file INPUT, or standard input
+// when it is `-` or missing; the output is the file OUTPUT (emptied
+// first), or standard output when it is `-` or missing. `-c` (`--count`)
+// writes how many times each line came, as GNU does ("%7d "); `-d`
+// (`--repeated`) writes only lines that repeat, `-u` (`--unique`) only
+// lines that don't. A last line without a newline gets one. Options may
+// come anywhere before `--`, as GNU's do. An input that can't be read or
+// an output that can't be written is reported, and the exit status is 1.
+// The line held for comparing is at most 65536 bytes (static memory): a
+// longer line stops uniq with an error, where GNU's has no limit. GNU's
+// other options (-D, -f, -s, -w, -i, -z, --group) are not supported yet.
+// Run: lane run uniq.lane --start main -- [-cdu] [INPUT [OUTPUT]]
+
+use local common.bytes { byte_of__bits8, same_text__flag, starts_with_text__flag };
+use local common.report { write_extra_operand, write_file_failure, write_invalid_option, write_read_failure, write_reason, write_unrecognized_option };
+
+// The longest line held, in bytes (without its newline).
+constant LINE_LIMIT__COUNT_I := 65536;
+constant CHUNK__COUNT_I := 65536;
+constant COUNT_LIMIT__COUNT_I := 4611686018427387903;
+// The longest line written: a count of up to 19 digits, a space, the
+// line, and a newline.
+constant RECORD_LIMIT__COUNT_I := 65577;
+
+// Whether two runs of bytes are the same.
+function same_bytes__flag(left__bits8[], right__bits8[]) {
+    return false if left__bits8.length != right__bits8.length;
+    start context_compare for byte__bits8 in left__bits8 {
+        return false if byte__bits8 != right__bits8[first + context_compare.restarts()];
+        restart context_compare;
+    } end context_compare
+    return true;
+}
+
+// The number of decimal digits of a count.
+function digits__count_i(value__count_i range 0 to COUNT_LIMIT__COUNT_I) range 1 to 19 {
+    variable written__count_i range 1 to 19 := 1;
+    variable rest__count_i range 0 to COUNT_LIMIT__COUNT_I := value__count_i;
+    start context_digits if rest__count_i >= 10 {
+        rest__count_i := rest__count_i / 10;
+        written__count_i++;
+        restart context_digits;
+    } end context_digits
+    return written__count_i;
+}
+
+// Reads the open input, a chunk at a time, and writes the lines chosen to
+// standard output (`output__count_i` is -1) or to the open output file.
+// A read failure is reported by the input's argument (`input_at__count_i`,
+// -1 for standard input).
+procedure filter(input__count_i range 0 to 9223372036854775807, input_at__count_i range -1 to 2147483647, output__count_i range -1 to 9223372036854775807, count__flag, repeated__flag, unique__flag) {
+    constant DASH__BITS8[1] := {
+        0x2d,
+    };
+    variable chunk__bits8[CHUNK__COUNT_I] := { all 0x0 };
+    variable size__count_i range 0 to CHUNK__COUNT_I := 0;
+    variable at__count_i range 0 to CHUNK__COUNT_I := 0;
+    variable ended__flag := false;
+    // Two lines side by side: the one held, and the one coming in.
+    variable lines__bits8[2 * LINE_LIMIT__COUNT_I] := { all 0x0 };
+    variable held_half__count_i range 0 to 1 := 0;
+    variable held_length__count_i range 0 to LINE_LIMIT__COUNT_I := 0;
+    variable held__flag := false;
+    variable repeats__count_i range 0 to COUNT_LIMIT__COUNT_I := 0;
+    variable coming_length__count_i range 0 to LINE_LIMIT__COUNT_I := 0;
+    variable record__bits8[RECORD_LIMIT__COUNT_I] := { all 0x0 };
+    // Each pass reads a chunk, or takes in the bytes up to the next
+    // newline. A pass with no line left (at the end) writes the line held.
+    start context_step {
+        variable newline_at__count_i range 0 to CHUNK__COUNT_I := size__count_i;
+        variable piece__count_i range 0 to CHUNK__COUNT_I := 0;
+        variable line__flag := false;
+        variable same__flag := false;
+        start context_more if (at__count_i == size__count_i) and (not ended__flag) {
+            variable read__read_result := read_chunk(input__count_i);
+            start context_read on read__read_result {
+                DATA__READ_RESULT {
+                    chunk__bits8 := read__read_result.chunk__byte_chunk.bytes__bits8;
+                    size__count_i := read__read_result.chunk__byte_chunk.size__count_i;
+                    at__count_i := 0;
+                    leave context_read;
+                }
+                ENDED__READ_RESULT {
+                    ended__flag := true;
+                    leave context_read;
+                }
+                FAILED__READ_RESULT {
+                    start context_name if input_at__count_i < 0 {
+                        write_read_failure("uniq", DASH__BITS8, read__read_result.read_error__file_error);
+                        leave context_name;
+                    } else {
+                        constant NAME__BYTE_CHUNK := argument(input_at__count_i);
+                        write_read_failure("uniq", NAME__BYTE_CHUNK.bytes__bits8[first for NAME__BYTE_CHUNK.size__count_i], read__read_result.read_error__file_error);
+                        leave context_name;
+                    }
+                    end context_name
+                    set_exit_status(1);
+                    return;
+                }
+            } end context_read
+            restart context_step;
+        } end context_more
+        start context_find for byte__bits8 in chunk__bits8[first + at__count_i for size__count_i - at__count_i] {
+            start context_newline if byte__bits8 == byte_of__bits8("\n") {
+                newline_at__count_i := at__count_i + context_find.restarts();
+                leave context_find;
+            } end context_newline
+            restart context_find;
+        } end context_find
+        piece__count_i := newline_at__count_i - at__count_i;
+        start context_long if (coming_length__count_i + piece__count_i) > LINE_LIMIT__COUNT_I {
+            write_error("uniq: a line is longer than 65536 bytes, the most this uniq holds\n");
+            set_exit_status(1);
+            return;
+        } end context_long
+        start context_copy for byte__bits8 in chunk__bits8[first + at__count_i for piece__count_i] {
+            lines__bits8[first + ((1 - held_half__count_i) * LINE_LIMIT__COUNT_I) + coming_length__count_i] := byte__bits8;
+            coming_length__count_i++;
+            restart context_copy;
+        } end context_copy
+        start context_end if newline_at__count_i < size__count_i {
+            at__count_i := newline_at__count_i + 1;
+            line__flag := true;
+            leave context_end;
+        } else {
+            // No newline in the rest of the chunk: read on, unless it was
+            // the last; a last line without a newline still counts.
+            at__count_i := size__count_i;
+            restart context_step if not ended__flag;
+            line__flag := coming_length__count_i > 0;
+            leave context_end;
+        }
+        end context_end
+        start context_same if line__flag and held__flag {
+            same__flag := same_bytes__flag(lines__bits8[first + (held_half__count_i * LINE_LIMIT__COUNT_I) for held_length__count_i], lines__bits8[first + ((1 - held_half__count_i) * LINE_LIMIT__COUNT_I) for coming_length__count_i]);
+            leave context_same;
+        } end context_same
+        start context_kind if same__flag {
+            repeats__count_i++;
+            leave context_kind;
+        } else {
+            // A new line, or the end: the line held is written if chosen.
+            start context_write if held__flag and ((not repeated__flag) or (repeats__count_i > 1)) and ((not unique__flag) or (repeats__count_i == 1)) {
+                variable used__count_i range 0 to RECORD_LIMIT__COUNT_I := 0;
+                start context_count if count__flag {
+                    constant WIDTH__COUNT_I := digits__count_i(repeats__count_i);
+                    variable value__count_i range 0 to COUNT_LIMIT__COUNT_I := repeats__count_i;
+                    used__count_i := maximum(7 - WIDTH__COUNT_I, 0);
+                    start context_pad if context_pad.restarts() < used__count_i {
+                        record__bits8[first + context_pad.restarts()] := byte_of__bits8(" ");
+                        restart context_pad;
+                    } end context_pad
+                    start context_digit if context_digit.restarts() < WIDTH__COUNT_I {
+                        record__bits8[first + ((used__count_i + WIDTH__COUNT_I) - (context_digit.restarts() + 1))] := to_bits8(character_code("0") + (value__count_i rem 10));
+                        value__count_i := value__count_i / 10;
+                        restart context_digit;
+                    } end context_digit
+                    used__count_i += WIDTH__COUNT_I;
+                    record__bits8[first + used__count_i] := byte_of__bits8(" ");
+                    used__count_i++;
+                    leave context_count;
+                } end context_count
+                start context_line for byte__bits8 in lines__bits8[first + (held_half__count_i * LINE_LIMIT__COUNT_I) for held_length__count_i] {
+                    record__bits8[first + used__count_i] := byte__bits8;
+                    used__count_i++;
+                    restart context_line;
+                } end context_line
+                record__bits8[first + used__count_i] := byte_of__bits8("\n");
+                used__count_i++;
+                start context_out if output__count_i < 0 {
+                    write_output(record__bits8[first for used__count_i]);
+                    leave context_out;
+                } else {
+                    constant WRITE__WRITE_RESULT := write_file(output__count_i, record__bits8[first for used__count_i]);
+                    start context_written on WRITE__WRITE_RESULT {
+                        WRITTEN__WRITE_RESULT {
+                            leave context_written;
+                        }
+                        FAILED__WRITE_RESULT {
+                            write_error("uniq: write error: ");
+                            write_reason(WRITE__WRITE_RESULT.write_error__file_error);
+                            write_error("\n");
+                            set_exit_status(1);
+                            return;
+                        }
+                    } end context_written
+                    leave context_out;
+                }
+                end context_out
+                leave context_write;
+            } end context_write
+            start context_take if line__flag {
+                held_half__count_i := 1 - held_half__count_i;
+                held_length__count_i := coming_length__count_i;
+                held__flag := true;
+                repeats__count_i := 1;
+                leave context_take;
+            } end context_take
+            leave context_kind;
+        }
+        end context_kind
+        coming_length__count_i := 0;
+        restart context_step if line__flag;
+        leave context_step;
+    } end context_step
+    return;
+}
+
+// What argument `position__count_i` is: 0 an operand, 1 short options
+// (`-cd`), 2 `--`, 3 a long option.
+function argument_kind__count_i(position__count_i range 0 to 2147483647) range 0 to 3 {
+    constant WORD__BYTE_CHUNK := argument(position__count_i);
+    constant SIZE__COUNT_I := WORD__BYTE_CHUNK.size__count_i;
+    return 0 if (SIZE__COUNT_I < 2) or (not starts_with_text__flag(WORD__BYTE_CHUNK.bytes__bits8[first for SIZE__COUNT_I], "-"));
+    return 2 if same_text__flag(WORD__BYTE_CHUNK.bytes__bits8[first for SIZE__COUNT_I], "--");
+    return 3 if starts_with_text__flag(WORD__BYTE_CHUNK.bytes__bits8[first for SIZE__COUNT_I], "--");
+    return 1;
+}
+
+procedure main(void) {
+    // GNU's option letters that this uniq doesn't support yet.
+    constant UNSUPPORTED__TEXT[6] := "Dfswiz";
+    variable count__flag := false;
+    variable repeated__flag := false;
+    variable unique__flag := false;
+    variable ended__flag := false;
+    variable k__count_i range 0 to 2147483647 := 0;
+    // The operands' arguments: INPUT, OUTPUT, and an extra one.
+    variable operand__count_i[3] range 0 to 2147483647 := { all 0 };
+    variable operands__count_i range 0 to 3 := 0;
+    variable input__count_i range 0 to 9223372036854775807 := standard_input();
+    variable input_at__count_i range -1 to 2147483647 := -1;
+    variable output__count_i range -1 to 9223372036854775807 := -1;
+    // First the options, wherever they are.
+    start context_options if k__count_i < argument_count() {
+        constant WORD__BYTE_CHUNK := argument(k__count_i);
+        constant SIZE__COUNT_I := WORD__BYTE_CHUNK.size__count_i;
+        constant KIND__COUNT_I := argument_kind__count_i(k__count_i);
+        start context_kind if ended__flag or (KIND__COUNT_I == 0) {
+            start context_room if operands__count_i < 3 {
+                operand__count_i[first + operands__count_i] := k__count_i;
+                operands__count_i++;
+                leave context_room;
+            } end context_room
+            leave context_kind;
+        } else if KIND__COUNT_I == 2 {
+            ended__flag := true;
+            leave context_kind;
+        } else if KIND__COUNT_I == 3 {
+            start context_long if same_text__flag(WORD__BYTE_CHUNK.bytes__bits8[first for SIZE__COUNT_I], "--count") {
+                count__flag := true;
+                leave context_long;
+            } else if same_text__flag(WORD__BYTE_CHUNK.bytes__bits8[first for SIZE__COUNT_I], "--repeated") {
+                repeated__flag := true;
+                leave context_long;
+            } else if same_text__flag(WORD__BYTE_CHUNK.bytes__bits8[first for SIZE__COUNT_I], "--unique") {
+                unique__flag := true;
+                leave context_long;
+            } else {
+                write_unrecognized_option("uniq", WORD__BYTE_CHUNK.bytes__bits8[first for SIZE__COUNT_I]);
+                set_exit_status(1);
+                return;
+            }
+            end context_long
+            leave context_kind;
+        } else {
+            start context_letters for letter__bits8 in WORD__BYTE_CHUNK.bytes__bits8[first + 1 for SIZE__COUNT_I - 1] {
+                start context_letter if letter__bits8 == byte_of__bits8("c") {
+                    count__flag := true;
+                    leave context_letter;
+                } else if letter__bits8 == byte_of__bits8("d") {
+                    repeated__flag := true;
+                    leave context_letter;
+                } else if letter__bits8 == byte_of__bits8("u") {
+                    unique__flag := true;
+                    leave context_letter;
+                } else {
+                    start context_unsupported for symbol__character in UNSUPPORTED__TEXT {
+                        start context_known if letter__bits8 == byte_of__bits8(symbol__character) {
+                            write_error("uniq: option -");
+                            write_error(letter__bits8);
+                            write_error(" is not supported yet\n");
+                            set_exit_status(1);
+                            return;
+                        } end context_known
+                        restart context_unsupported;
+                    } end context_unsupported
+                    write_invalid_option("uniq", letter__bits8);
+                    set_exit_status(1);
+                    return;
+                }
+                end context_letter
+                restart context_letters;
+            } end context_letters
+            leave context_kind;
+        }
+        end context_kind
+        k__count_i++;
+        restart context_options;
+    } end context_options
+    start context_extra if operands__count_i > 2 {
+        constant EXTRA__BYTE_CHUNK := argument(operand__count_i[first + 2]);
+        write_extra_operand("uniq", EXTRA__BYTE_CHUNK.bytes__bits8[first for EXTRA__BYTE_CHUNK.size__count_i]);
+        set_exit_status(1);
+        return;
+    } end context_extra
+    // The input first, then the output, as GNU opens them.
+    start context_input if operands__count_i > 0 {
+        constant NAME__BYTE_CHUNK := argument(operand__count_i[first]);
+        start context_named if not same_text__flag(NAME__BYTE_CHUNK.bytes__bits8[first for NAME__BYTE_CHUNK.size__count_i], "-") {
+            variable open__open_result := open_file(NAME__BYTE_CHUNK.bytes__bits8[first for NAME__BYTE_CHUNK.size__count_i]);
+            start context_open on open__open_result {
+                OPENED__OPEN_RESULT {
+                    input__count_i := open__open_result.file__count_i;
+                    input_at__count_i := operand__count_i[first];
+                    leave context_open;
+                }
+                FAILED__OPEN_RESULT {
+                    write_file_failure("uniq", NAME__BYTE_CHUNK.bytes__bits8[first for NAME__BYTE_CHUNK.size__count_i], open__open_result.open_error__file_error);
+                    set_exit_status(1);
+                    return;
+                }
+            } end context_open
+            leave context_named;
+        } end context_named
+        leave context_input;
+    } end context_input
+    start context_output if operands__count_i > 1 {
+        constant NAME__BYTE_CHUNK := argument(operand__count_i[first + 1]);
+        start context_named if not same_text__flag(NAME__BYTE_CHUNK.bytes__bits8[first for NAME__BYTE_CHUNK.size__count_i], "-") {
+            variable create__open_result := create_file(NAME__BYTE_CHUNK.bytes__bits8[first for NAME__BYTE_CHUNK.size__count_i]);
+            start context_create on create__open_result {
+                OPENED__OPEN_RESULT {
+                    output__count_i := create__open_result.file__count_i;
+                    leave context_create;
+                }
+                FAILED__OPEN_RESULT {
+                    write_file_failure("uniq", NAME__BYTE_CHUNK.bytes__bits8[first for NAME__BYTE_CHUNK.size__count_i], create__open_result.open_error__file_error);
+                    set_exit_status(1);
+                    return;
+                }
+            } end context_create
+            leave context_named;
+        } end context_named
+        leave context_output;
+    } end context_output
+    filter(input__count_i, input_at__count_i, output__count_i, count__flag, repeated__flag, unique__flag);
+    start context_close_input if input_at__count_i >= 0 {
+        close_file(input__count_i);
+        leave context_close_input;
+    } end context_close_input
+    start context_close_output if output__count_i >= 0 {
+        close_file(output__count_i);
+        leave context_close_output;
+    } end context_close_output
+    return;
+}

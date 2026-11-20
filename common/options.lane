@@ -1,0 +1,127 @@
+// Long options: the bodies of the helpers that options.liner lists, with
+// their comments.
+
+use local common.bytes { byte_of__bits8 };
+use local common.report { write_try_help };
+
+// The longest list of long options a tool may give.
+constant NAMES_LIMIT__COUNT_I := 4096;
+
+// Where the name ends in the word: at the `=`, or at the end.
+function name_end__count_i(word__bits8[]) range 0 to 65536 {
+    start context_scan for byte__bits8 in word__bits8 {
+        return context_scan.restarts() if byte__bits8 == byte_of__bits8("=");
+        restart context_scan;
+    } end context_scan
+    return word__bits8.length;
+}
+
+// Whether the name in the word (from after `--` to `end__count_i`) is not
+// empty and starts the option name `name__text`.
+function starts_name__flag(word__bits8[], end__count_i range 0 to 65536, name__text[]) {
+    return false if end__count_i <= 2;
+    return false if (end__count_i - 2) > name__text.length;
+    start context_compare for byte__bits8 in word__bits8[first + 2 for end__count_i - 2] {
+        return false if byte__bits8 != byte_of__bits8(name__text[first + context_compare.restarts()]);
+        restart context_compare;
+    } end context_compare
+    return true;
+}
+
+function long_option__count_i(word__bits8[], names__text[]) range -2 to 64 {
+    constant END__COUNT_I := name_end__count_i(word__bits8);
+    variable found__count_i range -2 to 64 := -1;
+    // Where the current name starts in the list, and its position.
+    variable start__count_i range 0 to NAMES_LIMIT__COUNT_I := 0;
+    variable k__count_i range 0 to 64 := 0;
+    start context_names for symbol__character in names__text {
+        constant AT__COUNT_I := context_names.restarts();
+        restart context_names if symbol__character != " ";
+        start context_match if starts_name__flag(word__bits8, END__COUNT_I, names__text[first + start__count_i for AT__COUNT_I - start__count_i]) {
+            start context_count if found__count_i == -1 {
+                found__count_i := k__count_i;
+                leave context_count;
+            } else {
+                found__count_i := -2;
+                leave context_count;
+            }
+            end context_count
+            leave context_match;
+        } end context_match
+        start__count_i := AT__COUNT_I + 1;
+        k__count_i++;
+        restart context_names;
+    } end context_names
+    return found__count_i;
+}
+
+function has_value__flag(word__bits8[]) {
+    return name_end__count_i(word__bits8) < word__bits8.length;
+}
+
+function value_at__count_i(word__bits8[]) range 0 to 65536 {
+    constant END__COUNT_I := name_end__count_i(word__bits8);
+    return END__COUNT_I if END__COUNT_I == word__bits8.length;
+    return END__COUNT_I + 1;
+}
+
+procedure write_ambiguous(tool__text[], word__bits8[], names__text[]) {
+    constant END__COUNT_I := name_end__count_i(word__bits8);
+    variable start__count_i range 0 to NAMES_LIMIT__COUNT_I := 0;
+    write_error(tool__text);
+    write_error(": option '");
+    write_error(word__bits8);
+    write_error("' is ambiguous; possibilities:");
+    start context_names for symbol__character in names__text {
+        constant AT__COUNT_I := context_names.restarts();
+        restart context_names if symbol__character != " ";
+        start context_match if starts_name__flag(word__bits8, END__COUNT_I, names__text[first + start__count_i for AT__COUNT_I - start__count_i]) {
+            write_error(" '--");
+            write_error(names__text[first + start__count_i for AT__COUNT_I - start__count_i]);
+            write_error("'");
+            leave context_match;
+        } end context_match
+        start__count_i := AT__COUNT_I + 1;
+        restart context_names;
+    } end context_names
+    write_error("\n");
+    write_try_help(tool__text);
+    return;
+}
+
+// Writes the name of option `option__count_i` of `names__text`.
+procedure write_option_name(names__text[], option__count_i range 0 to 64) {
+    variable start__count_i range 0 to NAMES_LIMIT__COUNT_I := 0;
+    variable k__count_i range 0 to 64 := 0;
+    start context_names for symbol__character in names__text {
+        constant AT__COUNT_I := context_names.restarts();
+        restart context_names if symbol__character != " ";
+        start context_this if k__count_i == option__count_i {
+            write_error(names__text[first + start__count_i for AT__COUNT_I - start__count_i]);
+            return;
+        } end context_this
+        start__count_i := AT__COUNT_I + 1;
+        k__count_i++;
+        restart context_names;
+    } end context_names
+    return;
+}
+
+procedure write_long_failure(tool__text[], names__text[], option__count_i range 0 to 64, problem__text[]) {
+    write_error(tool__text);
+    write_error(": option '--");
+    write_option_name(names__text, option__count_i);
+    write_error("' ");
+    write_error(problem__text);
+    write_error("\n");
+    write_try_help(tool__text);
+    return;
+}
+
+procedure write_unsupported(tool__text[], names__text[], option__count_i range 0 to 64) {
+    write_error(tool__text);
+    write_error(": option '--");
+    write_option_name(names__text, option__count_i);
+    write_error("' is not supported yet\n");
+    return;
+}

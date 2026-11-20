@@ -65,6 +65,10 @@ procedure write_reason(error__file_error) {
             write_error("Input/output error");
             leave context_reason;
         }
+        NO_SPACE__FILE_ERROR {
+            write_error("No space left on device");
+            leave context_reason;
+        }
     } end context_reason
     return;
 }
@@ -83,5 +87,61 @@ procedure write_try_help(tool__text[]) {
     write_error("Try '");
     write_error(tool__text);
     write_error(" --help' for more information.\n");
+    return;
+}
+
+procedure write_open_failure(tool__text[], name__bits8[], error__file_error) {
+    write_error(tool__text);
+    write_error(": cannot open ");
+    write_name(name__bits8, true);
+    write_error(" for reading: ");
+    write_reason(error__file_error);
+    write_error("\n");
+    return;
+}
+
+procedure write_read_failure(tool__text[], name__bits8[], error__file_error) {
+    write_error(tool__text);
+    write_error(": error reading ");
+    write_name(name__bits8, true);
+    write_error(": ");
+    write_reason(error__file_error);
+    write_error("\n");
+    return;
+}
+
+procedure write_invalid_option(tool__text[], letter__bits8) {
+    write_error(tool__text);
+    write_error(": invalid option -- '");
+    write_error(letter__bits8);
+    write_error("'\n");
+    write_try_help(tool__text);
+    return;
+}
+
+procedure write_missing_argument(tool__text[], letter__bits8) {
+    write_error(tool__text);
+    write_error(": option requires an argument -- '");
+    write_error(letter__bits8);
+    write_error("'\n");
+    write_try_help(tool__text);
+    return;
+}
+
+procedure write_unrecognized_option(tool__text[], word__bits8[]) {
+    write_error(tool__text);
+    write_error(": unrecognized option '");
+    write_error(word__bits8);
+    write_error("'\n");
+    write_try_help(tool__text);
+    return;
+}
+
+procedure write_extra_operand(tool__text[], word__bits8[]) {
+    write_error(tool__text);
+    write_error(": extra operand ");
+    write_name(word__bits8, true);
+    write_error("\n");
+    write_try_help(tool__text);
     return;
 }

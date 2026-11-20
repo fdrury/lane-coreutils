@@ -20,3 +20,28 @@ procedure write_file_failure(tool__text[], name__bits8[], error__file_error);
 // Writes the line GNU writes after a usage error:
 // "Try 'TOOL --help' for more information."
 procedure write_try_help(tool__text[]);
+
+// Writes "TOOL: cannot open 'NAME' for reading: REASON" and a newline, as
+// `head` and `tail` report a file that can't be opened.
+procedure write_open_failure(tool__text[], name__bits8[], error__file_error);
+
+// Writes "TOOL: error reading 'NAME': REASON" and a newline, as `head` and
+// `tail` report a file that opened but can't be read (a folder).
+procedure write_read_failure(tool__text[], name__bits8[], error__file_error);
+
+// Writes GNU's report of an option letter the tool doesn't know,
+// "TOOL: invalid option -- 'x'", then the line `write_try_help` writes.
+procedure write_invalid_option(tool__text[], letter__bits8);
+
+// Writes GNU's report of an option missing its argument, "TOOL: option
+// requires an argument -- 'n'", then the line `write_try_help` writes.
+procedure write_missing_argument(tool__text[], letter__bits8);
+
+// Writes GNU's report of a long option the tool doesn't know (the whole
+// argument, `--name` or `--name=value`): "TOOL: unrecognized option
+// '--name'", then the line `write_try_help` writes.
+procedure write_unrecognized_option(tool__text[], word__bits8[]);
+
+// Writes GNU's report of an operand too many, "TOOL: extra operand 'x'",
+// then the line `write_try_help` writes.
+procedure write_extra_operand(tool__text[], word__bits8[]);

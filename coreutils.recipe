@@ -18,3 +18,52 @@ record Counts {
     bytes__count_i range 0 to 4611686018427387903;
     in_word__flag;
 }
+
+// A `tr` operand with its escapes replaced (`\n`, `\141`, `\-`): each
+// byte; whether it came from an escape (an escaped `[` or `-` is a plain
+// byte); whether it came from an octal escape too big for a byte (`\400`
+// is `\040`, then `0`, with a warning). `trailing__flag`: the operand ends
+// in a lone backslash, kept as a byte, with a warning.
+record Unescaped {
+    bytes__bits8[65536];
+    escaped__flag[65536];
+    ambiguous__flag[65536];
+    length__count_i range 0 to 65536;
+    trailing__flag;
+}
+
+// A `tr` set, written out byte by byte (ranges, classes, and repeats
+// expanded). For the checks: where an `[:upper:]` or `[:lower:]` class
+// starts; whether there is a class, a class other than those two, or an
+// `[=c=]`; how many `[c*]` there are; whether the last part is a class.
+// `problem__count_i` is 0, or why the set is refused (tr.lane lists the
+// reasons); `detail_from__count_i` and `detail_length__count_i` locate
+// the bytes the report shows.
+record Set_Bytes {
+    bytes__bits8[65536];
+    case_start__flag[65536];
+    length__count_i range 0 to 65536;
+    class__flag;
+    other_class__flag;
+    equivalence__flag;
+    fills__count_i range 0 to 65536;
+    ends_in_class__flag;
+    problem__count_i range 0 to 7;
+    detail_from__count_i range 0 to 65536;
+    detail_length__count_i range 0 to 65536;
+}
+
+// A `cut` list (`1,3-5,7-`): its ranges in order, overlapping ones
+// merged, from `lows__count_i` to `highs__count_i` (4611686018427387903
+// for "to the end of the line"), then one more range past any line. Or
+// why the list is refused: `failure__count_i` is 0, or which of GNU's
+// messages refuses it (cut.lane lists them), and `at__count_i` and
+// `length__count_i` locate the part of the list the message quotes.
+record Cut_List {
+    lows__count_i[1025] range 1 to 4611686018427387903;
+    highs__count_i[1025] range 1 to 4611686018427387903;
+    count__count_i range 0 to 1024;
+    failure__count_i range 0 to 7;
+    at__count_i range 0 to 65536;
+    length__count_i range 0 to 65536;
+}

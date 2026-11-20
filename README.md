@@ -5,14 +5,18 @@ whose behaviour is pinned down by GNU's, built by `lane build` into static
 Linux executables (no libc, no linker) and compared byte for byte with the
 real tools. The aim is to pass GNU's own test suite eventually.
 
-This is the first chunk: the simplest tools, on the provisional process
-built-ins (arguments, raw bytes in and out, files, the exit status; design
-notes 13.10), which the language owner will redesign.
+Two chunks so far: the simplest tools, then the text filters and the
+tools that write files, on the provisional process built-ins (arguments,
+raw bytes in and out, files read, created, appended to, and written, the
+current folder, the exit status; design notes 13.10), which the language
+owner will redesign.
 
 ## Status
 
 Compared with GNU coreutils 9.4 (Ubuntu, WSL 2) by `tests/compare.sh`:
-89 cases, all identical (standard output, standard error, exit status).
+340 cases, all identical (standard output, standard error, exit status),
+of which 7 check our documented static-memory limits instead (GNU has
+none there).
 
 | Tool | Supported | Cases | Not yet |
 |------|-----------|-------|---------|
@@ -26,9 +30,21 @@ Compared with GNU coreutils 9.4 (Ubuntu, WSL 2) by `tests/compare.sh`:
 | `basename` | `NAME [SUFFIX]`, trailing slashes, roots, empty names, missing and extra operands | 9, same | `-a`, `-s`, `-z` |
 | `dirname` | any number of names | 3, same | `-z` |
 | `seq` | `LAST`, `FIRST LAST`, `FIRST INCR LAST`, whole numbers of up to 18 digits, either direction; zero increments, bad and extra operands | 12, same | decimal numbers, `-s`, `-w`, `-f` |
+| `tee` | files, `-a` (`--append`); options anywhere before `--`; `-` is a file, as in GNU; files that can't be opened or written (`/dev/full`) reported and dropped, the copy goes on; up to 1024 files | 14, same | `-i`, `-p`, `--output-error` |
+| `pwd` | the current folder (`-P`, the default); operands ignored with GNU's warning | 6, same | `-L` naming the folder by `PWD` (accepted, but names it as `-P` does: no environment yet) |
+| `tr` | SET1 [SET2]; escapes (`\NNN`, `\n` ...), ranges, the C locale's classes (`[:alpha:]` ..., `[:lower:]`/`[:upper:]` case mapping), `[=c=]`, `[c*n]`, `[c*]`; `-c`/`-C`, `-d`, `-s`, `-t` and their long forms; every GNU usage and set error, and its warnings | 37, same (1 a limit) | `-A`; abbreviated long options; sets over 65536 bytes written out (static memory) |
+| `uniq` | adjacent lines; `-c`, `-d`, `-u` and combinations (`--count`, `--repeated`, `--unique`); `[INPUT [OUTPUT]]` (`-` for either; OUTPUT emptied first); options anywhere; a last line without a newline; missing and folder inputs, unwritable outputs (`/dev/full`), extra operands, bad options | 24, same (1 a limit) | `-D`, `-f`, `-s`, `-w`, `-i`, `-z`, `--group` (refused as not supported); lines over 64 KiB (an error: the line held is static memory); long-option abbreviations |
+| `cut` | `-b`, `-c` (bytes), `-f` with `-d` (`''` is byte 0), `-s`, `--complement`, `--output-delimiter`, `-z`, `-n` (ignored); lists `1,3-5,7-` and `-3`, merged as GNU merges them; long options and their prefixes; every list and option-mix error of GNU's; missing files, folders | 41, same (1 a limit) | `-d` newline; UTF-8 characters; over 1023 ranges, positions over 18 digits, first fields over 64 KiB with `-f` (static memory) |
+| `nl` | default style (`-b t`, `%6d\t`, unnumbered lines as spaces); `-b`/`-h`/`-f` `a`, `t`, `n`; `-w`, `-s`, `-n ln\|rn\|rz`, `-v`, `-i`, `-p`; section delimiters `\:\:\:`, `\:\:`, `\:`; numbering across files, `-`; GNU's errors for bad styles, formats, widths, numbers | 25, same | `-b pBRE` (regular expressions), `-d`, `-l`, long options (refused as not supported) |
+| `fold` | `-w N`, `-wN`, `-N`; `-s`, `-b` (`--spaces`, `--bytes`), clustered (`-sb3`); GNU's column rules (tab, backspace, carriage return); files and `-`; bad and zero widths; missing files, folders | 22, same (1 a limit) | `--width`; widths over 64 KiB on lines that long (an error: static memory) |
+| `tail` | `-n N`, `-nN`, `-n -N`, `--lines`, `-n +N`, `-c [+]N`, older `-3`, `+3`, `-3c`, `-2l`, `-3b`; `-q`, `-v`; headers; `-` and standard input; GNU's number errors (up to 2^64-1); missing files, folders; the last lines kept in a 1 MiB ring of static memory | 40, same (2 limits) | `-f`, `-F`, `--retry`, `--pid`, `-s`, `-z`, size suffixes (`2K`); ends over 1 MiB (an error); reads files from the start, not the end |
+| `paste` | files side by side (`-` shares standard input), `-s`, `-d LIST` with `\n \t \\ \0` escapes, `--serial`, `--delimiters=`; missing files, folders | 19, same (1 a limit) | `-z`; more than 32 files side by side (each holds a chunk of static memory) |
+| `sum` | BSD's sum (`-r`, the default) and System V's (`-s`, `--sysv`), the last one counting, in GNU's columns; files, `-`, standard input; missing files, folders | 13, same | |
+| `cksum` | POSIX's CRC and the size, GNU's default; files, `-`, standard input; missing files, folders | 10, same | `-a` (other digests), `--tag`, `--untagged`, `-l`, `-c` |
 
-`tee` and `pwd` are not written yet: they need writing to a named file
-and the current folder, which the process built-ins don't offer.
+`--help` and `--version` are missing from every tool. A documented limit
+(`limit` cases in `compare.sh`) ends with a clear message on standard
+error and exit status 1, never a wrong result.
 
 Error messages are GNU's in the C locale, with GNU's quoting:
 `cat: 'a b': No such file or directory` (quoted only when needed),
@@ -39,11 +55,18 @@ them as escapes (`$'\302\240'`).
 ## Layout
 
 - `lane.bakery`: the project root.
-- `coreutils.recipe`: the records the tools share (`Escape` for `echo -e`,
-  `Counts` for `wc`).
+- `coreutils.recipe`: the records the tools use (`Escape` for `echo -e`,
+  `Counts` for `wc`, `Unescaped` and `Set_Bytes` for `tr`, `Cut_List`
+  for `cut`).
 - `common/bytes`: comparing argument bytes with text, parsing whole
   numbers from bytes, and path parts (GNU's `last_component`).
-- `common/report`: GNU's messages and quoting on standard error.
+- `common/report`: GNU's messages and quoting on standard error (files
+  that can't be opened or read, invalid options, missing arguments,
+  extra operands).
+- `common/options`: GNU's long options (`--name`, `--name=value`,
+  `--name value`, shortened names) and their errors.
+- `common/checksums`: POSIX's CRC (`cksum`) and BSD's and System V's
+  sums (`sum`).
 - One `.lane` file per tool, each starting at `procedure main(void)`.
 - `tests/compare.sh`: the comparison with GNU.
 
@@ -53,13 +76,17 @@ them as escapes (`$'\302\240'`).
 lane build cat.lane --start main --target linux-x86-64 -o build/linux/cat
 lane run cat.lane --start main -- a.txt -      # the VM, on any system
 bash tests/compare.sh                          # on Linux, or in WSL
+bash tests/compare.sh -v tr cut                # only some tools, each case
 ```
 
 `compare.sh` builds every tool for Linux (with `LANE`, by default stage
 0's release build: `lane.exe` from WSL), makes its fixtures in a temporary
 folder (text, binary bytes, a missing newline, a 70 KB line, a 1 MB file,
 a folder, an unreadable file, a name with a space), and runs each case on
-GNU's tool and on Lane's, with standard input from a pipe. `-v` lists
+GNU's tool and on Lane's, with standard input from a pipe. A `scripted`
+case runs a short script in a fresh folder with each tool, for what a
+tool leaves in files (`tee`, `uniq`'s output); a `limit` case checks one
+of our documented static-memory limits. `-v` lists
 every case. On Windows, `lane build` writes a Windows executable by
 default; the tools run there too, except where Windows differs (its error
 texts, and folders, which it won't open).
@@ -86,21 +113,79 @@ Language and library pieces other tools need, with the tools they block:
 
 | Missing piece | Tools it blocks |
 |---------------|-----------------|
-| **UTF-8 and multibyte text** (text is 7-bit ASCII; tools now see bytes) | `wc -m`, `wc -L`, `cut -c`, `fold`, `fmt`, `expand`/`unexpand`, `tr` with classes, `sort`/`uniq` by character, `printf %ls`, every tool's quoting of non-ASCII names |
+| **UTF-8 and multibyte text** (text is 7-bit ASCII; tools now see bytes) | `wc -m`, `wc -L`, `cut -c` and `fold` by character (they count bytes now), `fmt`, `expand`/`unexpand`, `tr` classes beyond ASCII, `sort`/`uniq` by character, `printf %ls`, every tool's quoting of non-ASCII names |
 | **Directories**: listing, walking, creating, removing | `ls`, `du`, `mkdir`, `rmdir`, `rm -r`, `cp -r`, `mv`, `install`, `find`-like options of others |
 | **File metadata** (`stat`: type, size, times, owner, links, inode) | `ls -l`, `stat`, `du`, `df`, `test`/`[`, `wc` (a redirected regular file's width), `cp -p`, `touch`, `cat` ("input file is output file"), `tail -f` |
-| **Writing named files**, appending, creating with modes; links | `tee`, `cp`, `mv`, `dd`, `split`, `csplit`, `install`, `ln`, `link`, `truncate`, `shred` |
+| **File modes, links, renaming, removing** (writing, creating, and appending to named files now exist) | `cp`, `mv`, `dd`, `install`, `ln`, `link`, `truncate`, `shred`, `rm`, `unlink` |
 | **Permissions and ownership** (`chmod`, `chown`, `umask`, ids) | `chmod`, `chown`, `chgrp`, `id`, `whoami`, `groups`, `install`, `mkdir -m` |
 | **Time** (clock, time zones, formatting, sleeping) | `date`, `touch`, `sleep`, `timeout`, `ls -l`, `stat`, `uptime`, `pr` (headers) |
 | **Signals** (handling, sending, the default actions) | `kill`, `timeout`, `nohup`, `trap`-like cleanup in `sort`/`split`; `yes` relies on the default `SIGPIPE` action today |
 | **Environment** (variables, running other programs) | `env`, `printenv`, `nice`, `nohup`, `timeout`, `chroot`, `stdbuf`, `pwd -L` (`PWD`), `POSIXLY_CORRECT` everywhere |
-| **The current folder** (`getcwd`, `chdir`) | `pwd`, `realpath`, `readlink -f`, `env -C` |
+| **Changing the current folder** (`chdir`) and resolving paths (reading the current folder now exists) | `realpath`, `readlink -f`, `env -C` |
 | **Locales** (messages, collation, number formats) | `sort`, `uniq`, `comm`, `join`, `ls` (order), `numfmt`, `printf` (`%'d`), every tool's messages outside the C locale |
 | **Regular expressions** | `csplit`, `expr`, `nl -b p`, `tac -r`, `ptx` |
 | **Large-input sorting** (temporary files, merging beyond static memory) | `sort`, `tsort`, `uniq` on unsorted input via `sort`, `shuf` |
 | **Decimal numbers** (fixed point or floats; Lane has `_q` and `_f` planned) | `seq` with fractions, `printf %f`, `numfmt`, `sleep 0.5`, `timeout 1.5` |
-| **Seeking and positioned reads** (`lseek`, `pread`) | `tail` (from the end of a file), `tac`, `dd skip=`, `truncate`, `split -n` |
+| **Seeking and positioned reads** (`lseek`, `pread`) | `tail` (reads a whole file today, and keeps its end in a 1 MiB ring), `tac`, `dd skip=`, `truncate`, `split -n` |
+| **Larger or growable static buffers** (a held line, field, or set is limited to what a tool declares; R5 forbids a heap) | `uniq` (lines over 64 KiB), `cut -f` (first fields over 64 KiB), `fold` (widths over 64 KiB), `tail` (ends over 1 MiB), `paste` (over 32 files side by side), `sort`, `join` |
 
 The process built-ins themselves are provisional (design notes 13.10):
 fixed 64 KiB chunks, file numbers as plain whole numbers, and arguments
 that can't be longer than a chunk.
+
+## Language findings
+
+What writing these tools showed about Lane, for the language owner. Each
+has an excerpt, the rule involved, and a suggested fix; none is worked
+around silently.
+
+1. **A value chosen by a condition needs a placeholder.** Every variable
+   is initialized where it is declared, and declarations come first (R97),
+   so `tee` writes a value that is always replaced:
+   `variable open__open_result := FAILED__OPEN_RESULT(OTHER__FILE_ERROR);`
+   then assigns `append_file(...)` or `create_file(...)` in the arms.
+   Calling `create_file` as the initializer would have emptied the file
+   before `-a` was looked at (a real bug, found by the comparison). The
+   placeholder is the dead value R100 forbids in spirit. Suggested fix:
+   allow `variable x__t;` with no value when the checker proves every
+   path assigns it before it is read (definite assignment, as in Ada,
+   Java, and Rust).
+2. **Procedures can't give results (R37), so reading state can't be
+   factored out.** A stream's chunk, position, and end must live in the
+   one procedure that reads: `paste` keeps arrays of streams and loops
+   inline instead of calling a "next line" helper, and `uniq` and `nl`
+   shape their main loop so the code that writes a line appears once.
+   Suggested fix: user-declared effect functions, callable only from
+   procedures as `open_file` and `read_chunk` are (L0622), with the state
+   passed and returned (`reader := next_line(reader);`).
+3. **Every use of a `Byte_Chunk` repeats its size.**
+   `NAME__BYTE_CHUNK.bytes__bits8[first for NAME__BYTE_CHUNK.size__count_i]`
+   appears dozens of times per tool. Suggested fix: a view of the used
+   part (R84), e.g. a field-like `NAME__BYTE_CHUNK.used` or `argument(k)`
+   giving a view, as `.size()` gives the used part of text (R58).
+4. **Each `write_file` is an outcome to handle (R38).** Ten lines of `on`
+   per write in `tee`, where most callers only want to stop or report.
+   That is the rule working, but a guard form for outcomes, like the one
+   for nulls (R91: `leave ... if x is null;`), would keep the failure
+   arm visible and short: `leave context_x if w is FAILED__WRITE_RESULT;`.
+5. **A record named `..._Set` reads as a collection (R89).**
+   `record Byte_Set {...}` with `first__byte_set` gives L0821 and L0807,
+   whose messages never name the clash with the collection suffix
+   (`tr` renamed it `Set_Bytes`). Suggested fix: refuse a record type
+   name ending in a collection kind where the recipe declares it, naming
+   R89.
+6. **A guard only fits `leave`, `restart`, and `return` (R47, R51).**
+   `length__count_i += 1 if not in__flag;` is a parse error (L0201), so
+   `tr` writes `restart context_count if in__flag;` before the increment.
+   Suggested fix: allow a trailing guard on `++`, `--`, `+=`, and `-=`.
+7. **Text has no `\b` escape (L0103).** `fold` writes `to_bits8(8)` for
+   backspace. Suggested fix: add `\b`, or a general `\xHH`.
+8. **A narrower parameter range is checked only at run time (R22, R98).**
+   `fold` passes a column declared `0 to COLUMN_LIMIT` to a parameter
+   declared `0 to COLUMN_LIMIT - 8` with no compile-time report. Suggested
+   fix: report the narrowing at the call, or ask for a proof.
+9. **Native back end, not the language:** a for-each over a view of an
+   array that the body changes doesn't compile natively (L0701; `uniq`
+   uses a counted loop), and a hex literal passed as a `bits8` argument
+   is refused natively (L0701; `to_bits8(65)` works), though the VM runs
+   both.

@@ -12,7 +12,8 @@
 # messages and quoting are the C locale's.
 #
 # Prints one line per case that differs (and `-v` prints every case), then
-# a summary; the exit status is 1 if any case differs.
+# a summary; the exit status is 1 if any case differs. Naming tools
+# (`compare.sh -v tr cut`) builds and compares only those.
 
 set -u
 here=$(cd "$(dirname "$0")/.." && pwd)
@@ -21,15 +22,24 @@ lane=${LANE:-$stage0/target/release/lane.exe}
 [ -x "$lane" ] || lane="$stage0/target/release/lane"
 bin="$here/build/linux"
 verbose=0
-[ "${1:-}" = "-v" ] && verbose=1
+[ "${1:-}" = "-v" ] && { verbose=1; shift; }
 export LC_ALL=C
 
-tools="true false echo yes cat head wc basename dirname seq"
+tools="true false echo yes cat head wc basename dirname seq tee pwd tr uniq cut nl fold tail paste sum cksum"
+[ $# -gt 0 ] && tools="$*"
+
+# Whether the cases of tool $1 run: it is chosen, and written.
+chosen() {
+    [ -f "$here/$1.lane" ] || return 1
+    case " $tools " in *" $1 "*) return 0 ;; esac
+    return 1
+}
 
 if [ "${LANE_SKIP_BUILD:-0}" != 1 ]; then
     mkdir -p "$bin"
     # Relative paths: a Windows `lane.exe` sees this folder as its own.
     (cd "$here" && for t in $tools; do
+        [ -f "$t.lane" ] || continue
         "$lane" build "$t.lane" --start main --target linux-x86-64 -o "build/linux/$t" 2>/dev/null ||
             { echo "build failed: $t"; "$lane" build "$t.lane" --start main --target linux-x86-64 -o "build/linux/$t"; exit 1; }
     done) || exit 1
@@ -62,6 +72,7 @@ failed=""
 run() {
     local name=$1 input=$2 tool=$3
     shift 3
+    chosen "$tool" || return 0
     local g_out g_err g_code o_out o_err o_code
     g_out=$(mktemp) g_err=$(mktemp) o_out=$(mktemp) o_err=$(mktemp)
     cat "$input" | env "$tool" "$@" > "$g_out" 2> "$g_err"
@@ -86,6 +97,7 @@ run() {
 pipe() {
     local name=$1 tool=$2
     shift 2
+    chosen "$tool" || return 0
     local g o g_code o_code
     g=$(env "$tool" "$@" | head -n 5; echo "status ${PIPESTATUS[0]}")
     o=$("$bin/$tool" "$@" | head -n 5; echo "status ${PIPESTATUS[0]}")
@@ -97,6 +109,53 @@ pipe() {
         failed="$failed $name"
         echo "DIFFERS $name"
         diff <(echo "$g") <(echo "$o") | head -6
+    fi
+}
+
+# scripted NAME TOOL SCRIPT: SCRIPT run by bash in a fresh folder inside
+# the fixtures' folder (`../a.txt`), once with `$t` naming GNU's tool and
+# once naming ours; standard output, standard error, and the exit status
+# of the script must be the same. For what a tool leaves in files.
+scripted() {
+    local name=$1 tool=$2 script=$3
+    chosen "$tool" || return 0
+    local g_out g_err g_code o_out o_err o_code g_dir o_dir
+    g_out=$(mktemp) g_err=$(mktemp) o_out=$(mktemp) o_err=$(mktemp)
+    g_dir=$(mktemp -d -p "$work") o_dir=$(mktemp -d -p "$work")
+    (cd "$g_dir" && t="env $tool" bash -c "$script") > "$g_out" 2> "$g_err"
+    g_code=$?
+    (cd "$o_dir" && t="$bin/$tool" bash -c "$script") > "$o_out" 2> "$o_err"
+    o_code=$?
+    if cmp -s "$g_out" "$o_out" && cmp -s "$g_err" "$o_err" && [ "$g_code" = "$o_code" ]; then
+        pass=$((pass + 1))
+        [ $verbose = 1 ] && echo "same    $name"
+    else
+        fail=$((fail + 1))
+        failed="$failed $name"
+        echo "DIFFERS $name: exit GNU $g_code, Lane $o_code"
+        diff <(od -c "$g_out") <(od -c "$o_out") | head -6
+        diff "$g_err" "$o_err" | head -6
+    fi
+    rm -rf "$g_out" "$g_err" "$o_out" "$o_err" "$g_dir" "$o_dir"
+}
+
+# limit NAME TEXT INPUT TOOL ARGS...: a documented limit of ours, where
+# GNU has none: our tool must fail (exit status 1) and say TEXT on
+# standard error.
+limit() {
+    local name=$1 text=$2 input=$3 tool=$4
+    shift 4
+    chosen "$tool" || return 0
+    local o_err o_code
+    o_err=$(cat "$input" | "$bin/$tool" "$@" 2>&1 >/dev/null)
+    o_code=$?
+    if [ "$o_code" = 1 ] && [[ "$o_err" == *"$text"* ]]; then
+        pass=$((pass + 1))
+        [ $verbose = 1 ] && echo "same    $name (a documented limit)"
+    else
+        fail=$((fail + 1))
+        failed="$failed $name"
+        echo "DIFFERS $name: exit $o_code, standard error: $o_err"
     fi
 }
 
@@ -199,6 +258,292 @@ run seq_zero_step   $none seq 1 0 3
 run seq_bad         $none seq a
 run seq_extra       $none seq 1 2 3 4
 run seq_none        $none seq
+
+scripted tee_files   tee 'printf "a
+b
+" | $t x.txt y.txt; echo "status $?"; cat x.txt y.txt'
+scripted tee_append  tee 'printf "old
+" > x.txt; printf "new
+" | $t -a x.txt; cat x.txt'
+scripted tee_empties tee 'printf "old line
+" > x.txt; printf "new
+" | $t x.txt; cat x.txt'
+scripted tee_twice   tee 'printf "a
+" | $t -a x.txt x.txt; cat x.txt'
+scripted tee_option_after tee 'printf "1
+" > x.txt; printf "2
+" | $t x.txt --append; cat x.txt'
+scripted tee_dash    tee 'printf "a
+" | $t -; cat ./-'
+scripted tee_dashdash tee 'printf "a
+" | $t -- -a; cat ./-a'
+scripted tee_big     tee '$t x.txt < ../big.txt | cmp - ../big.txt; cmp x.txt ../big.txt; echo "status $?"'
+run tee_none        a.txt tee
+run tee_missing     a.txt tee missing/x.txt
+run tee_folder      a.txt tee folder
+run tee_full        a.txt tee /dev/full
+run tee_bad_option  a.txt tee -x
+run tee_bad_long    a.txt tee --bogus
+
+run pwd             $none pwd
+run pwd_physical    $none pwd -P
+run pwd_logical     $none pwd -L
+run pwd_operands    $none pwd a b
+run pwd_dashdash    $none pwd -- a
+run pwd_bad_option  $none pwd -x
+
+# tr
+run tr_upper        big.txt tr a-z A-Z
+run tr_shorter      a.txt tr 'a-z' 'A-C'
+run tr_truncate     a.txt tr -t 'a-z' 'A-C'
+run tr_escapes      spaces.txt tr '\t\v\f\r\n\\' 'TVFRN/'
+run tr_octal        a.txt tr '\157\40' '0_'
+run tr_ambiguous    a.txt tr '\400' x
+run tr_backslash    a.txt tr 'e' '\'
+run tr_bytes        bytes.bin tr '\0-\377' '[x*128]-'
+run tr_delete       a.txt tr -d 'o\n'
+run tr_squeeze      spaces.txt tr -s ' \n'
+run tr_squeeze_map  a.txt tr -s 'a-z' 'x'
+run tr_delete_squeeze a.txt tr -ds 'e' 'o'
+run tr_complement   a.txt tr -c 'a-z' '_'
+run tr_words        spaces.txt tr -cs '[:alnum:]' '\n'
+run tr_delete_not   bytes.bin tr -Cd '[:print:]'
+run tr_classes      spaces.txt tr '[:lower:][:space:]' '[:upper:][-*]'
+run tr_class_list   bytes.bin tr -d '[:cntrl:][:punct:][:xdigit:]'
+run tr_equivalence  a.txt tr -d '[=o=]'
+run tr_repeat       a.txt tr 'a-z' '[x*3][y*]z'
+run tr_dash_ends    a.txt tr 'e-' '-x'
+run tr_option_set   a.txt tr o -d
+run tr_dashdash     a.txt tr -- -o xy
+run tr_missing      a.txt tr
+run tr_missing_set2 a.txt tr abc
+run tr_missing_ds   a.txt tr -ds a
+run tr_extra        a.txt tr a b c
+run tr_extra_d      a.txt tr -d a b
+run tr_reversed     a.txt tr 'z-a' x
+run tr_bad_class    a.txt tr '[:nope:]' x
+run tr_bad_repeat   a.txt tr a '[x*09]'
+run tr_repeat_set1  a.txt tr '[x*]' a
+run tr_misaligned   a.txt tr 'a-z' '[:upper:]'
+run tr_set2_class   a.txt tr a '[:digit:]'
+run tr_empty_set2   a.txt tr a ''
+run tr_bad_option   a.txt tr -x a b
+run tr_bad_long     a.txt tr --nope a b
+limit tr_long_set   'longer than 65536' a.txt tr a '[b*70000]'
+
+# uniq
+printf 'a\na\nb\nc\nc\nc\nd' > dups.txt
+printf 'x\nx\n\n\ny\nx\nx' > dups2.txt
+awk 'BEGIN { for (i = 0; i < 50000; i++) print int(i / 7) }' > runs.txt
+run uniq_stdin      dups.txt uniq
+run uniq_file       $none uniq dups.txt
+run uniq_count      $none uniq -c dups.txt
+run uniq_repeated   $none uniq -d dups.txt
+run uniq_unique     $none uniq -u dups.txt
+run uniq_cd         $none uniq -cd dups2.txt
+run uniq_du         $none uniq -d -u dups.txt
+run uniq_long_opts  $none uniq --count --unique dups2.txt
+run uniq_option_after $none uniq dups.txt -c
+run uniq_dash       dups2.txt uniq -c -
+run uniq_runs       $none uniq -c runs.txt
+run uniq_big        $none uniq big.txt
+run uniq_bytes      $none uniq -c bytes.bin
+run uniq_empty      $none uniq empty.txt
+scripted uniq_output uniq '$t -c ../dups.txt out.txt; echo "status $?"; cat out.txt; $t ../missing.txt out2.txt; echo "status $?"; ls'
+run uniq_output_dash $none uniq dups.txt -
+run uniq_missing    $none uniq missing.txt
+run uniq_folder     $none uniq folder
+run uniq_no_folder  $none uniq dups.txt missing/out.txt
+run uniq_full       $none uniq dups.txt /dev/full
+run uniq_extra      $none uniq a b c
+run uniq_bad_option $none uniq -x
+run uniq_bad_long   $none uniq --bogus
+limit uniq_long_line "longer than 65536 bytes" long_line.txt uniq
+
+# cut
+run cut_bytes       $none cut -b 1,3-4 a.txt twelve.txt
+run cut_bytes_to    $none cut -b -2 a.txt bytes.bin
+run cut_bytes_from  $none cut -c 3- a.txt partial.txt
+run cut_bytes_merge $none cut -b 1-3,2-5,8 a.txt
+run cut_bytes_blank $none cut -b '1 3' a.txt
+run cut_bytes_out   $none cut -b 1-2,4-5,6 --output-delimiter=XY a.txt
+run cut_complement  $none cut -b 2-3 --complement a.txt
+run cut_fields      $none cut -d ' ' -f 2 a.txt
+run cut_fields_tab  $none cut -f 2 spaces.txt
+run cut_fields_only $none cut -d ' ' -f 2 -s a.txt
+run cut_fields_many $none cut -d: -f1,3- --output-delimiter=++ /etc/passwd
+run cut_fields_long $none cut --fields=1 --delim=' ' a.txt
+run cut_stdin       a.txt cut -b 2
+run cut_dash        bytes.bin cut -b 1-3 a.txt - a.txt
+run cut_big         $none cut -b 5-9 big.txt
+run cut_big_fields  $none cut -d ' ' -f 2,4 big.txt
+scripted cut_field_cases cut 'printf "a:b:c\nno delim\n1:2\n:\n::x\nlast:" | $t -d: -f2; printf "a:b" | $t -d: -f1; printf "x" | $t -d: -f2 -s; printf "a:b:c\n" | $t -d: -f2 --complement'
+scripted cut_zero    cut 'printf "a:b\0c:d\0" | $t -z -d: -f2 | od -c'
+scripted cut_nul_delim cut 'printf "a\0b\n" | $t -d "" -f2'
+run cut_missing     $none cut -b 1 missing.txt a.txt
+run cut_folder      $none cut -f 1 folder a.txt
+run cut_no_list     $none cut a.txt
+run cut_two_lists   $none cut -b 1 -f 2 a.txt
+run cut_from_zero   $none cut -f 0 a.txt
+run cut_zero_range  $none cut -b 0-2 a.txt
+run cut_decreasing  $none cut -b 3-1 a.txt
+run cut_bad_range   $none cut -f 1-2-3 a.txt
+run cut_no_endpoint $none cut -b - a.txt
+run cut_bad_list    $none cut -f 1x,2 a.txt
+run cut_too_large   $none cut -b 99999999999999999999 a.txt
+run cut_trailing    $none cut -b 1, a.txt
+run cut_delimiter   $none cut -f 1 -d ab a.txt
+run cut_delim_bytes $none cut -b 1 -d : a.txt
+run cut_only_bytes  $none cut -b 1 -s a.txt
+run cut_bad_option  $none cut -x a.txt
+run cut_no_value    $none cut -b
+run cut_ambiguous   $none cut --c 1 a.txt
+run cut_long_value  $none cut --complement=x -b 1 a.txt
+run cut_long_needs  $none cut --output-delimiter
+run cut_option_after $none cut a.txt -b 1 -- twelve.txt
+limit cut_hold      'static memory limit' long_line.txt cut -f 2
+
+# nl
+printf 'a\n\n\nb\n  \nc' > blanks.txt
+printf 'a\n\\:\\:\\:\nh\n\n\\:\\:\nb\n\n\\:\nf\n\\:\\:x\n\\:\\:\nb2\n\\:' > sections.txt
+run nl_default      $none nl blanks.txt
+run nl_stdin        blanks.txt nl
+run nl_all          $none nl -b a blanks.txt
+run nl_none         $none nl -bn blanks.txt
+run nl_width_sep    $none nl -w 3 -s '|' blanks.txt
+run nl_empty_sep    $none nl -s '' blanks.txt
+run nl_long_sep     $none nl -s ' :: ' blanks.txt
+run nl_left         $none nl -n ln blanks.txt
+run nl_zeros        $none nl -nrz -v -3 blanks.txt
+run nl_start_step   $none nl -v 5 -i 10 big.txt
+run nl_sections     $none nl sections.txt
+run nl_section_styles $none nl -h a -f t sections.txt
+run nl_no_restart   $none nl -p -ha -fa sections.txt
+run nl_files        partial.txt nl blanks.txt - a.txt
+run nl_bytes        $none nl bytes.bin
+run nl_long_line    $none nl long_line.txt
+run nl_missing      $none nl missing.txt a.txt
+run nl_folder       $none nl folder a.txt
+run nl_bad_style    $none nl -b x a.txt
+run nl_bad_format   $none nl -n zz a.txt
+run nl_bad_width    $none nl -w abc a.txt
+run nl_zero_width   $none nl -w 0 a.txt
+run nl_bad_start    $none nl -v x a.txt
+run nl_no_argument  $none nl a.txt -b
+run nl_bad_option   $none nl -x a.txt
+
+# fold
+printf 'abc\tdefgh ijk\bl\rmnopqrstu vwxyz abc def\n\b\b\bx\tab\t\tc  d\n\nshort\nno newline at the end, with words' > columns.txt
+run fold_default    $none fold big.txt
+run fold_stdin      columns.txt fold -w 5
+run fold_width      $none fold -w 5 columns.txt
+run fold_joined     $none fold -w7 columns.txt
+run fold_old        $none fold -3 columns.txt
+run fold_spaces     $none fold -s -w 5 columns.txt
+run fold_spaces_wide $none fold -s12 columns.txt
+run fold_bytes      $none fold -b -w 5 columns.txt
+run fold_all        $none fold -sb3 columns.txt
+run fold_long_opts  $none fold --spaces --bytes -w 4 columns.txt
+run fold_option_after $none fold columns.txt -w 6
+run fold_binary     $none fold -w 2 bytes.bin
+run fold_long_line  $none fold -s -w 1000 long_line.txt big.txt
+run fold_files      a.txt fold -w 3 a.txt - partial.txt
+run fold_missing    $none fold missing.txt a.txt
+run fold_folder     $none fold folder a.txt
+run fold_zero       $none fold -w 0 a.txt
+run fold_bad_width  $none fold -w x a.txt
+run fold_bad_digits $none fold -3x a.txt
+run fold_no_width   $none fold a.txt -w
+run fold_bad_option $none fold -x a.txt
+limit fold_held     "longer than 65536 bytes" long_line.txt fold -w 100000
+
+# tail
+run tail_default    $none tail twelve.txt
+run tail_n          $none tail -n 3 twelve.txt
+run tail_n_joined   $none tail -n3 twelve.txt
+run tail_n_minus    $none tail -n -2 twelve.txt
+run tail_lines      $none tail --lines=2 twelve.txt
+run tail_short_long $none tail --li 1 twelve.txt
+run tail_old        $none tail -2 twelve.txt
+run tail_old_plus   $none tail +11 twelve.txt
+run tail_old_bytes  $none tail -3c partial.txt
+run tail_old_two    $none tail -3 twelve.txt a.txt
+run tail_plus       $none tail -n +3 a.txt twelve.txt
+run tail_plus_zero  $none tail -n +0 partial.txt
+run tail_zero       $none tail -n 0 twelve.txt folder missing.txt
+run tail_partial    $none tail -n 1 partial.txt
+run tail_bytes      $none tail -c 5 bytes.bin
+run tail_bytes_plus $none tail -c +4 bytes.bin
+run tail_files      $none tail -n 2 a.txt twelve.txt partial.txt
+run tail_quiet      $none tail -q -n 1 a.txt twelve.txt
+run tail_verbose    $none tail -v -n 1 a.txt
+run tail_stdin      twelve.txt tail -n 4
+run tail_dash       twelve.txt tail -n 1 a.txt - a.txt
+run tail_big        $none tail -n 25000 big.txt
+run tail_big_stdin  big.txt tail -n 20000
+run tail_big_plus   $none tail -n +29990 big.txt
+run tail_long_line  $none tail -n 1 long_line.txt
+run tail_empty      $none tail empty.txt
+run tail_missing    $none tail -n 1 missing.txt a.txt
+run tail_folder     $none tail -n 1 folder a.txt
+run tail_bad_number $none tail -n abc a.txt
+run tail_too_large  $none tail -n 99999999999999999999 a.txt
+run tail_largest    $none tail -n 18446744073709551615 a.txt
+run tail_no_number  $none tail a.txt -n
+run tail_context    $none tail -3 a.txt -v
+run tail_bad_option $none tail -x a.txt
+run tail_bad_long   $none tail --bogus a.txt
+run tail_ambiguous  $none tail --s a.txt
+run tail_long_value $none tail --verbose=1 a.txt
+run tail_dashdash   $none tail -n 1 -- a.txt
+limit tail_ring     'static memory limit' /dev/zero tail -n 1
+limit tail_ring_c   'static memory limit' /dev/zero tail -c 2000000
+
+# paste
+run paste_two       $none paste a.txt twelve.txt
+run paste_ragged    $none paste twelve.txt partial.txt empty.txt a.txt
+run paste_stdin     a.txt paste
+run paste_dashes    twelve.txt paste - a.txt -
+run paste_d         $none paste -d ',:' twelve.txt a.txt twelve.txt
+run paste_d_escapes $none paste -d '\t\\\0n\q' a.txt twelve.txt a.txt twelve.txt a.txt
+run paste_d_empty   $none paste -d '' a.txt twelve.txt
+run paste_d_long    $none paste a.txt --delimiters=+ twelve.txt
+run paste_serial    $none paste -s twelve.txt partial.txt empty.txt a.txt
+run paste_serial_d  $none paste -sd ', ' twelve.txt a.txt
+run paste_big       $none paste big.txt long_line.txt bytes.bin
+run paste_missing   $none paste a.txt missing.txt
+run paste_serial_missing $none paste -s missing.txt a.txt
+run paste_folder    $none paste a.txt folder twelve.txt
+run paste_serial_folder $none paste --serial folder a.txt
+run paste_bad_option $none paste -x a.txt
+run paste_no_list   $none paste a.txt -d
+run paste_backslash $none paste -d 'a\' a.txt
+limit paste_too_many 'the limit is 32' $none paste $(for i in $(seq 33); do printf 'a.txt '; done)
+
+# sum, cksum
+run sum_file        $none sum a.txt
+run sum_files       $none sum a.txt bytes.bin empty.txt big.txt
+run sum_stdin       big.txt sum
+run sum_sysv        $none sum -s a.txt bytes.bin big.txt
+run sum_sysv_long   $none sum --sysv empty.txt
+run sum_sysv_stdin  bytes.bin sum -s
+run sum_last_wins   $none sum -sr a.txt
+run sum_dash        a.txt sum - partial.txt
+run sum_missing     $none sum missing.txt a.txt
+run sum_folder      $none sum folder
+run sum_locked      $none sum locked.txt
+run sum_bad_option  $none sum -x a.txt
+run sum_bad_long    $none sum --bogus
+run cksum_file      $none cksum a.txt
+run cksum_files     $none cksum a.txt bytes.bin empty.txt big.txt long_line.txt
+run cksum_stdin     big.txt cksum
+run cksum_empty     $none cksum
+run cksum_dash      bytes.bin cksum a.txt -
+run cksum_dashdash  $none cksum -- a.txt
+run cksum_missing   $none cksum missing.txt a.txt
+run cksum_folder    $none cksum folder
+run cksum_bad_option $none cksum -x
+run cksum_bad_long  $none cksum --bogus a.txt
 
 echo "coreutils compared with GNU: $pass same, $fail different"
 [ $fail = 0 ] || { echo "different:$failed"; exit 1; }

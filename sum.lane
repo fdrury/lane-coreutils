@@ -1,0 +1,194 @@
+// sum: write a 16-bit checksum and the size in blocks of each file named
+// (`-` is standard input), and its name; with no file, of standard input,
+// with no name. BSD's sum and 1024-byte blocks by default or with `-r`;
+// System V's sum and 512-byte blocks with `-s` (`--sysv`); the last of
+// them counts. A file that can't be opened or read is reported on standard
+// error, the others are still summed, and the exit status is 1. Options
+// may come anywhere before `--`.
+// Run: lane run sum.lane --start main -- [-r | -s] [FILE...]
+
+use local common.bytes { byte_of__bits8, same_text__flag, starts_with_text__flag };
+use local common.checksums { bsd_sum_after__count_i, sysv_folded__count_i, sysv_sum_after__count_i };
+use local common.report { write_file_failure, write_invalid_option, write_unrecognized_option };
+
+constant SIZE_LIMIT__COUNT_I := 4611686018427387903;
+
+// Writes a number right-aligned in `width__count_i` columns, padded with
+// zeros or with spaces.
+procedure write_padded(value__count_i range 0 to SIZE_LIMIT__COUNT_I, width__count_i range 1 to 5, zeros__flag) {
+    variable digits__count_i range 1 to 19 := 1;
+    variable rest__count_i range 0 to SIZE_LIMIT__COUNT_I := value__count_i;
+    start context_digits if rest__count_i >= 10 {
+        rest__count_i := rest__count_i / 10;
+        digits__count_i++;
+        restart context_digits;
+    } end context_digits
+    start context_pad if digits__count_i < width__count_i {
+        start context_fill if zeros__flag {
+            write_output("0");
+            leave context_fill;
+        } else {
+            write_output(" ");
+            leave context_fill;
+        }
+        end context_fill
+        digits__count_i++;
+        restart context_pad;
+    } end context_pad
+    write_output(value__count_i);
+    return;
+}
+
+// Sums the open file and writes its line: the checksum, the blocks, and
+// the name if `named__flag`, as BSD's sum or as System V's (`sysv__flag`).
+// A failure to read is reported by `name__bits8`.
+procedure sum_file(file__count_i range 0 to 9223372036854775807, name__bits8[], named__flag, sysv__flag) {
+    variable bsd__count_i range 0 to 65535 := 0;
+    variable sysv__count_i range 0 to 4294967295 := 0;
+    variable size__count_i range 0 to SIZE_LIMIT__COUNT_I := 0;
+    variable read__read_result := read_chunk(file__count_i);
+    start context_read on read__read_result {
+        DATA__READ_RESULT {
+            constant CHUNK_SIZE__COUNT_I := read__read_result.chunk__byte_chunk.size__count_i;
+            start context_kind if sysv__flag {
+                sysv__count_i := sysv_sum_after__count_i(sysv__count_i, read__read_result.chunk__byte_chunk.bytes__bits8[first for CHUNK_SIZE__COUNT_I]);
+                leave context_kind;
+            } else {
+                bsd__count_i := bsd_sum_after__count_i(bsd__count_i, read__read_result.chunk__byte_chunk.bytes__bits8[first for CHUNK_SIZE__COUNT_I]);
+                leave context_kind;
+            }
+            end context_kind
+            size__count_i += CHUNK_SIZE__COUNT_I;
+            read__read_result := read_chunk(file__count_i);
+            restart context_read;
+        }
+        ENDED__READ_RESULT {
+            start context_kind if sysv__flag {
+                write_output(sysv_folded__count_i(sysv__count_i));
+                write_output(" ");
+                write_output((size__count_i + 511) / 512);
+                leave context_kind;
+            } else {
+                write_padded(bsd__count_i, 5, true);
+                write_output(" ");
+                write_padded((size__count_i + 1023) / 1024, 5, false);
+                leave context_kind;
+            }
+            end context_kind
+            start context_name if named__flag {
+                write_output(" ");
+                write_output(name__bits8);
+                leave context_name;
+            } end context_name
+            write_output("\n");
+            leave context_read;
+        }
+        FAILED__READ_RESULT {
+            write_file_failure("sum", name__bits8, read__read_result.read_error__file_error);
+            set_exit_status(1);
+            leave context_read;
+        }
+    } end context_read
+    return;
+}
+
+// What argument `position__count_i` is: 0 a file, 1 options (`-rs`), 2
+// `--`, which makes every argument after it a file, 3 `--sysv`, 4 another
+// long option.
+function argument_kind__count_i(position__count_i range 0 to 2147483647) range 0 to 4 {
+    constant WORD__BYTE_CHUNK := argument(position__count_i);
+    constant SIZE__COUNT_I := WORD__BYTE_CHUNK.size__count_i;
+    return 0 if (SIZE__COUNT_I < 2) or (not starts_with_text__flag(WORD__BYTE_CHUNK.bytes__bits8[first for SIZE__COUNT_I], "-"));
+    return 2 if same_text__flag(WORD__BYTE_CHUNK.bytes__bits8[first for SIZE__COUNT_I], "--");
+    return 3 if same_text__flag(WORD__BYTE_CHUNK.bytes__bits8[first for SIZE__COUNT_I], "--sysv");
+    return 4 if starts_with_text__flag(WORD__BYTE_CHUNK.bytes__bits8[first for SIZE__COUNT_I], "--");
+    return 1;
+}
+
+procedure main(void) {
+    // Standard input's name in a report.
+    constant DASH__BITS8[1] := {
+        0x2d,
+    };
+    variable sysv__flag := false;
+    variable ended__flag := false;
+    variable files__count_i range 0 to 2147483647 := 0;
+    variable k__count_i range 0 to 2147483647 := 0;
+    // First the options, wherever they are; the last one counts.
+    start context_options if k__count_i < argument_count() {
+        constant WORD__BYTE_CHUNK := argument(k__count_i);
+        constant KIND__COUNT_I := argument_kind__count_i(k__count_i);
+        start context_kind if ended__flag or (KIND__COUNT_I == 0) {
+            files__count_i++;
+            leave context_kind;
+        } else if KIND__COUNT_I == 2 {
+            ended__flag := true;
+            leave context_kind;
+        } else if KIND__COUNT_I == 3 {
+            sysv__flag := true;
+            leave context_kind;
+        } else if KIND__COUNT_I == 4 {
+            write_unrecognized_option("sum", WORD__BYTE_CHUNK.bytes__bits8[first for WORD__BYTE_CHUNK.size__count_i]);
+            set_exit_status(1);
+            return;
+        } else {
+            start context_letters for letter__bits8 in WORD__BYTE_CHUNK.bytes__bits8[first + 1 for WORD__BYTE_CHUNK.size__count_i - 1] {
+                start context_letter if letter__bits8 == byte_of__bits8("r") {
+                    sysv__flag := false;
+                    leave context_letter;
+                } else if letter__bits8 == byte_of__bits8("s") {
+                    sysv__flag := true;
+                    leave context_letter;
+                } else {
+                    write_invalid_option("sum", letter__bits8);
+                    set_exit_status(1);
+                    return;
+                }
+                end context_letter
+                restart context_letters;
+            } end context_letters
+            leave context_kind;
+        }
+        end context_kind
+        k__count_i++;
+        restart context_options;
+    } end context_options
+    start context_none if files__count_i == 0 {
+        sum_file(standard_input(), DASH__BITS8, false, sysv__flag);
+        return;
+    } end context_none
+    // Then the files, in order.
+    k__count_i := 0;
+    ended__flag := false;
+    start context_files if k__count_i < argument_count() {
+        constant NAME__BYTE_CHUNK := argument(k__count_i);
+        constant SIZE__COUNT_I := NAME__BYTE_CHUNK.size__count_i;
+        constant KIND__COUNT_I := argument_kind__count_i(k__count_i);
+        start context_which if (not ended__flag) and (KIND__COUNT_I != 0) {
+            ended__flag := KIND__COUNT_I == 2;
+            leave context_which;
+        } else if same_text__flag(NAME__BYTE_CHUNK.bytes__bits8[first for SIZE__COUNT_I], "-") {
+            sum_file(standard_input(), NAME__BYTE_CHUNK.bytes__bits8[first for SIZE__COUNT_I], true, sysv__flag);
+            leave context_which;
+        } else {
+            variable open__open_result := open_file(NAME__BYTE_CHUNK.bytes__bits8[first for SIZE__COUNT_I]);
+            start context_open on open__open_result {
+                OPENED__OPEN_RESULT {
+                    sum_file(open__open_result.file__count_i, NAME__BYTE_CHUNK.bytes__bits8[first for SIZE__COUNT_I], true, sysv__flag);
+                    close_file(open__open_result.file__count_i);
+                    leave context_open;
+                }
+                FAILED__OPEN_RESULT {
+                    write_file_failure("sum", NAME__BYTE_CHUNK.bytes__bits8[first for SIZE__COUNT_I], open__open_result.open_error__file_error);
+                    set_exit_status(1);
+                    leave context_open;
+                }
+            } end context_open
+            leave context_which;
+        }
+        end context_which
+        k__count_i++;
+        restart context_files;
+    } end context_files
+    return;
+}

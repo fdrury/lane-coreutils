@@ -1,0 +1,795 @@
+// cut: write the chosen parts of each line of each file named (`-`, or no
+// file, is standard input). `-b LIST` (`--bytes`) chooses bytes, and so
+// does `-c LIST` (`--characters`), as GNU's cut does in the C locale;
+// `-f LIST` (`--fields`) chooses fields, split at a tab or at the byte of
+// `-d DELIM` (`--delimiter`; `-d ''` is the byte 0). A LIST is positions
+// and ranges counted from 1, joined by commas or blanks: `1,3-5,7-`,
+// `-3`. `-s` (`--only-delimited`) leaves out lines with no delimiter,
+// which `-f` otherwise writes whole. `--complement` chooses the rest;
+// `--output-delimiter=TEXT` goes between fields (and between ranges of
+// bytes) instead. `-z` (`--zero-terminated`) ends lines with the byte 0.
+// `-n` is ignored, as in GNU's cut. Options may come anywhere before `--`,
+// and long options may be shortened, as GNU's may. GNU's messages report
+// a bad list or a bad mix of options, with exit status 1. A file that
+// can't be opened or read is reported, the others are still cut, and the
+// exit status is 1.
+//
+// Limits (GNU has none): a list of up to 1023 ranges; positions of up to
+// 18 digits (GNU takes up to 2^64 - 2); with `-f`, a first field held
+// until its delimiter shows, so up to 65536 bytes when lines without a
+// delimiter are written whole or left out; up to 1024 files. Not
+// supported yet: a delimiter that also ends lines (`-d` newline), and
+// characters beyond bytes (UTF-8).
+// Run: lane run cut.lane --start main -- -b LIST | -c LIST | -f LIST [-d DELIM] [-s] [FILE...]
+
+use local common.bytes { NUMBER_LIMIT__COUNT_I, byte_of__bits8, same_text__flag, starts_with_text__flag };
+use local common.options { has_value__flag, long_option__count_i, value_at__count_i, write_ambiguous, write_long_failure, write_unsupported };
+use local common.report { write_file_failure, write_invalid_option, write_missing_argument, write_name, write_try_help, write_unrecognized_option };
+
+// The most ranges a list may give, and the slots a Cut_List has for its
+// ranges: one more for `--complement`, one more past any line.
+constant LIST_LIMIT__COUNT_I := 1023;
+constant SLOTS__COUNT_I := 1025;
+// The end of `N-`: past any line.
+constant ENDLESS__COUNT_I := 4611686018427387903;
+constant FILE_LIMIT__COUNT_I := 1024;
+// The most bytes of a first field `-f` holds before its delimiter.
+constant HOLD_LIMIT__COUNT_I := 65536;
+// GNU's long options, in GNU's order: 0 bytes, 1 characters, 2 fields,
+// 3 delimiter, 4 only-delimited, 5 output-delimiter, 6 complement, 7
+// zero-terminated.
+constant LONG_NAMES__TEXT[106] := "bytes characters fields delimiter only-delimited output-delimiter complement zero-terminated help version ";
+
+// A refused list, for failure `failure__count_i` (see `write_failure`),
+// quoting `length__count_i` bytes of the list from `at__count_i`.
+function refused__cut_list(failure__count_i range 1 to 7, at__count_i range 0 to 65536, length__count_i range 0 to 65536) {
+    constant ONES__COUNT_I[SLOTS__COUNT_I] := { all 1 };
+    return Cut_List {
+        lows__count_i := ONES__COUNT_I,
+        highs__count_i := ONES__COUNT_I,
+        count__count_i := 0,
+        failure__count_i := failure__count_i,
+        at__count_i := at__count_i,
+        length__count_i := length__count_i,
+    };
+}
+
+// Whether the byte is a decimal digit.
+function digit__flag(byte__bits8) {
+    return (to_count(byte__bits8) >= character_code("0")) and (to_count(byte__bits8) <= character_code("9"));
+}
+
+// How many digits the list has from `from__count_i` on, in a row.
+function digit_run__count_i(list__bits8[], from__count_i range 0 to 65536) range 0 to 65536 {
+    start context_digits for byte__bits8 in list__bits8[first + from__count_i for all] {
+        return context_digits.restarts() if not digit__flag(byte__bits8);
+        restart context_digits;
+    } end context_digits
+    return list__bits8.length - from__count_i;
+}
+
+// The list, read as GNU's cut reads it (its `set_fields`): sorted,
+// overlapping ranges merged, and turned inside out for `--complement`.
+function parsed__cut_list(list__bits8[], complement__flag) {
+    variable lows__count_i[SLOTS__COUNT_I] range 1 to ENDLESS__COUNT_I := { all 1 };
+    variable highs__count_i[SLOTS__COUNT_I] range 1 to ENDLESS__COUNT_I := { all 1 };
+    variable count__count_i range 0 to LIST_LIMIT__COUNT_I := 0;
+    // The parts of the range being read: its start (1 if not given), the
+    // number being read, and which parts were given.
+    variable initial__count_i range 1 to NUMBER_LIMIT__COUNT_I := 1;
+    variable value__count_i range 0 to NUMBER_LIMIT__COUNT_I := 0;
+    variable low_given__flag := false;
+    variable high_given__flag := false;
+    variable dash__flag := false;
+    variable in_digits__flag := false;
+    variable digits_at__count_i range 0 to 65536 := 0;
+    variable at__count_i range 0 to 65536 := 0;
+    variable merged__count_i range 0 to LIST_LIMIT__COUNT_I := 0;
+    variable outside__count_i range 0 to 1024 := 0;
+    variable outside_lows__count_i[SLOTS__COUNT_I] range 1 to ENDLESS__COUNT_I := { all 1 };
+    variable outside_highs__count_i[SLOTS__COUNT_I] range 1 to ENDLESS__COUNT_I := { all 1 };
+    // Byte by byte, with the end of the list read as a comma.
+    start context_scan {
+        variable byte__bits8 := byte_of__bits8(",");
+        variable low__count_i range 1 to ENDLESS__COUNT_I := 1;
+        variable high__count_i range 1 to ENDLESS__COUNT_I := 1;
+        start context_byte if at__count_i < list__bits8.length {
+            byte__bits8 := list__bits8[first + at__count_i];
+            leave context_byte;
+        } end context_byte
+        start context_kind if (at__count_i < list__bits8.length) and (byte__bits8 == byte_of__bits8("-")) {
+            in_digits__flag := false;
+            return refused__cut_list(3, 0, 0) if dash__flag;
+            dash__flag := true;
+            return refused__cut_list(1, 0, 0) if low_given__flag and (value__count_i == 0);
+            initial__count_i := 1;
+            start context_low if low_given__flag {
+                initial__count_i := maximum(value__count_i, 1);
+                leave context_low;
+            } end context_low
+            value__count_i := 0;
+            at__count_i++;
+            restart context_scan;
+        } else if (at__count_i == list__bits8.length) or (byte__bits8 == byte_of__bits8(",")) or (byte__bits8 == byte_of__bits8(" ")) or (byte__bits8 == byte_of__bits8("\t")) {
+            // The end of an item: a range, or a single position.
+            in_digits__flag := false;
+            start context_item if dash__flag {
+                dash__flag := false;
+                return refused__cut_list(4, 0, 0) if (not low_given__flag) and (not high_given__flag);
+                low__count_i := initial__count_i;
+                high__count_i := ENDLESS__COUNT_I;
+                start context_high if high_given__flag {
+                    return refused__cut_list(2, 0, 0) if value__count_i < initial__count_i;
+                    high__count_i := maximum(value__count_i, 1);
+                    leave context_high;
+                } end context_high
+                leave context_item;
+            } else {
+                return refused__cut_list(1, 0, 0) if value__count_i == 0;
+                low__count_i := maximum(value__count_i, 1);
+                high__count_i := maximum(value__count_i, 1);
+                leave context_item;
+            }
+            end context_item
+            value__count_i := 0;
+            return refused__cut_list(7, 0, 0) if count__count_i == LIST_LIMIT__COUNT_I;
+            lows__count_i[first + count__count_i] := low__count_i;
+            highs__count_i[first + count__count_i] := high__count_i;
+            count__count_i++;
+            leave context_scan if at__count_i == list__bits8.length;
+            at__count_i++;
+            low_given__flag := false;
+            high_given__flag := false;
+            restart context_scan;
+        } else if digit__flag(byte__bits8) {
+            constant DIGIT__COUNT_I := to_count(byte__bits8) - character_code("0");
+            start context_start if not in_digits__flag {
+                digits_at__count_i := at__count_i;
+                in_digits__flag := true;
+                leave context_start;
+            } end context_start
+            start context_side if dash__flag {
+                high_given__flag := true;
+                leave context_side;
+            } else {
+                low_given__flag := true;
+                leave context_side;
+            }
+            end context_side
+            return refused__cut_list(6, digits_at__count_i, digit_run__count_i(list__bits8, digits_at__count_i)) if value__count_i > ((NUMBER_LIMIT__COUNT_I - DIGIT__COUNT_I) / 10);
+            value__count_i := (value__count_i * 10) + DIGIT__COUNT_I;
+            at__count_i++;
+            restart context_scan;
+        } else {
+            return refused__cut_list(5, at__count_i, list__bits8.length - at__count_i);
+        }
+        end context_kind
+    } end context_scan
+    // Sorted by their starts (insertion, in place).
+    start context_sort if context_sort.restarts() < count__count_i {
+        constant LOW__COUNT_I := lows__count_i[first + context_sort.restarts()];
+        constant HIGH__COUNT_I := highs__count_i[first + context_sort.restarts()];
+        variable to__count_i range 0 to LIST_LIMIT__COUNT_I := context_sort.restarts();
+        start context_shift if (to__count_i > 0) and (lows__count_i[first + (to__count_i - 1)] > LOW__COUNT_I) {
+            lows__count_i[first + to__count_i] := lows__count_i[first + (to__count_i - 1)];
+            highs__count_i[first + to__count_i] := highs__count_i[first + (to__count_i - 1)];
+            to__count_i--;
+            restart context_shift;
+        } end context_shift
+        lows__count_i[first + to__count_i] := LOW__COUNT_I;
+        highs__count_i[first + to__count_i] := HIGH__COUNT_I;
+        restart context_sort;
+    } end context_sort
+    // Overlapping ranges merged (`2-5,3-4` is `2-5`; `1-2,3-4` stays two).
+    start context_merge if context_merge.restarts() < count__count_i {
+        constant LOW__COUNT_I := lows__count_i[first + context_merge.restarts()];
+        constant HIGH__COUNT_I := highs__count_i[first + context_merge.restarts()];
+        start context_join if (merged__count_i > 0) and (LOW__COUNT_I <= highs__count_i[first + (merged__count_i - 1)]) {
+            highs__count_i[first + (merged__count_i - 1)] := maximum(highs__count_i[first + (merged__count_i - 1)], HIGH__COUNT_I);
+            leave context_join;
+        } else {
+            lows__count_i[first + merged__count_i] := LOW__COUNT_I;
+            highs__count_i[first + merged__count_i] := HIGH__COUNT_I;
+            merged__count_i++;
+            leave context_join;
+        }
+        end context_join
+        restart context_merge;
+    } end context_merge
+    start context_plain if not complement__flag {
+        lows__count_i[first + merged__count_i] := ENDLESS__COUNT_I;
+        highs__count_i[first + merged__count_i] := ENDLESS__COUNT_I;
+        return Cut_List {
+            lows__count_i := lows__count_i,
+            highs__count_i := highs__count_i,
+            count__count_i := merged__count_i,
+            failure__count_i := 0,
+            at__count_i := 0,
+            length__count_i := 0,
+        };
+    } end context_plain
+    // `--complement`: the gaps between the ranges, and around them.
+    start context_before if lows__count_i[first] > 1 {
+        outside_highs__count_i[first] := lows__count_i[first] - 1;
+        outside__count_i++;
+        leave context_before;
+    } end context_before
+    start context_gaps if (context_gaps.restarts() + 1) < merged__count_i {
+        constant AFTER__COUNT_I := highs__count_i[first + context_gaps.restarts()] + 1;
+        constant BEFORE__COUNT_I := lows__count_i[first + (context_gaps.restarts() + 1)] - 1;
+        start context_gap if AFTER__COUNT_I <= BEFORE__COUNT_I {
+            outside_lows__count_i[first + outside__count_i] := AFTER__COUNT_I;
+            outside_highs__count_i[first + outside__count_i] := BEFORE__COUNT_I;
+            outside__count_i++;
+            leave context_gap;
+        } end context_gap
+        restart context_gaps;
+    } end context_gaps
+    start context_after if highs__count_i[first + (merged__count_i - 1)] < ENDLESS__COUNT_I {
+        outside_lows__count_i[first + outside__count_i] := highs__count_i[first + (merged__count_i - 1)] + 1;
+        outside_highs__count_i[first + outside__count_i] := ENDLESS__COUNT_I;
+        outside__count_i++;
+        leave context_after;
+    } end context_after
+    outside_lows__count_i[first + outside__count_i] := ENDLESS__COUNT_I;
+    outside_highs__count_i[first + outside__count_i] := ENDLESS__COUNT_I;
+    return Cut_List {
+        lows__count_i := outside_lows__count_i,
+        highs__count_i := outside_highs__count_i,
+        count__count_i := outside__count_i,
+        failure__count_i := 0,
+        at__count_i := 0,
+        length__count_i := 0,
+    };
+}
+
+// Reports a refused list with GNU's message, then GNU's hint: bytes
+// (`-b`, `-c`) and fields (`-f`) have their own words.
+procedure write_failure(list__cut_list, text__bits8[], bytes__flag) {
+    write_error("cut: ");
+    start context_which if list__cut_list.failure__count_i == 1 {
+        start context_words if bytes__flag {
+            write_error("byte/character positions are numbered from 1");
+            leave context_words;
+        } else {
+            write_error("fields are numbered from 1");
+            leave context_words;
+        }
+        end context_words
+        leave context_which;
+    } else if list__cut_list.failure__count_i == 2 {
+        write_error("invalid decreasing range");
+        leave context_which;
+    } else if list__cut_list.failure__count_i == 3 {
+        start context_words if bytes__flag {
+            write_error("invalid byte or character range");
+            leave context_words;
+        } else {
+            write_error("invalid field range");
+            leave context_words;
+        }
+        end context_words
+        leave context_which;
+    } else if list__cut_list.failure__count_i == 4 {
+        write_error("invalid range with no endpoint: -");
+        leave context_which;
+    } else if list__cut_list.failure__count_i == 5 {
+        start context_words if bytes__flag {
+            write_error("invalid byte/character position ");
+            leave context_words;
+        } else {
+            write_error("invalid field value ");
+            leave context_words;
+        }
+        end context_words
+        write_name(text__bits8[first + list__cut_list.at__count_i for list__cut_list.length__count_i], true);
+        leave context_which;
+    } else if list__cut_list.failure__count_i == 6 {
+        start context_words if bytes__flag {
+            write_error("byte/character offset ");
+            leave context_words;
+        } else {
+            write_error("field number ");
+            leave context_words;
+        }
+        end context_words
+        write_name(text__bits8[first + list__cut_list.at__count_i for list__cut_list.length__count_i], true);
+        write_error(" is too large");
+        leave context_which;
+    } else {
+        write_error("too many ranges in the list (the limit is 1023)");
+        leave context_which;
+    }
+    end context_which
+    write_error("\n");
+    write_try_help("cut");
+    return;
+}
+
+// Cuts bytes, a chunk at a time: byte `position__count_i` of a line is
+// written if it is in a range. With an output delimiter given, it goes
+// before each range but the first written on a line.
+procedure cut_bytes(file__count_i range 0 to 9223372036854775807, name__bits8[], list__cut_list, delimiter__bits8[], delimited__flag, end__bits8) {
+    variable position__count_i range 0 to ENDLESS__COUNT_I := 0;
+    // The range position is in, or the first after it.
+    variable range__count_i range 0 to 1024 := 0;
+    variable started__flag := false;
+    variable read__read_result := read_chunk(file__count_i);
+    start context_read on read__read_result {
+        DATA__READ_RESULT {
+            start context_bytes for byte__bits8 in read__read_result.chunk__byte_chunk.bytes__bits8[first for read__read_result.chunk__byte_chunk.size__count_i] {
+                start context_end if byte__bits8 == end__bits8 {
+                    write_output(byte__bits8);
+                    position__count_i := 0;
+                    range__count_i := 0;
+                    started__flag := false;
+                    restart context_bytes;
+                } end context_end
+                position__count_i++;
+                start context_next if list__cut_list.highs__count_i[first + range__count_i] < position__count_i {
+                    range__count_i++;
+                    leave context_next;
+                } end context_next
+                start context_chosen if list__cut_list.lows__count_i[first + range__count_i] <= position__count_i {
+                    start context_delimiter if delimited__flag and started__flag and (list__cut_list.lows__count_i[first + range__count_i] == position__count_i) {
+                        write_output(delimiter__bits8);
+                        leave context_delimiter;
+                    } end context_delimiter
+                    started__flag := true;
+                    write_output(byte__bits8);
+                    leave context_chosen;
+                } end context_chosen
+                restart context_bytes;
+            } end context_bytes
+            read__read_result := read_chunk(file__count_i);
+            restart context_read;
+        }
+        ENDED__READ_RESULT {
+            leave context_read;
+        }
+        FAILED__READ_RESULT {
+            write_file_failure("cut", name__bits8, read__read_result.read_error__file_error);
+            set_exit_status(1);
+            return;
+        }
+    } end context_read
+    // A last line without its end gets one.
+    start context_last if position__count_i > 0 {
+        write_output(end__bits8);
+        leave context_last;
+    } end context_last
+    return;
+}
+
+// Cuts fields, a chunk at a time, as GNU's `cut_fields` does. When the
+// first field decides whether a line is written whole (it has no
+// delimiter) or left out (`-s`), it is held until its delimiter or the
+// line's end shows.
+procedure cut_fields(file__count_i range 0 to 9223372036854775807, name__bits8[], list__cut_list, delimiter__bits8, output__bits8[], only_delimited__flag, end__bits8) {
+    constant FIRST__FLAG := list__cut_list.lows__count_i[first] == 1;
+    // Hold the first field: either way, a line with no delimiter is
+    // treated differently from one whose first field is chosen.
+    constant HOLD__FLAG := only_delimited__flag != (not FIRST__FLAG);
+    variable held__bits8[HOLD_LIMIT__COUNT_I] := { all 0x0 };
+    variable held__count_i range 0 to HOLD_LIMIT__COUNT_I := 0;
+    variable field__count_i range 1 to ENDLESS__COUNT_I := 1;
+    variable range__count_i range 0 to 1024 := 0;
+    // Whether a chosen field was written on this line, whether the field
+    // being read is chosen, and whether the line has a byte yet.
+    variable written__flag := false;
+    variable chosen__flag := FIRST__FLAG and (not HOLD__FLAG);
+    variable started__flag := false;
+    variable read__read_result := read_chunk(file__count_i);
+    written__flag := chosen__flag;
+    start context_read on read__read_result {
+        DATA__READ_RESULT {
+            start context_bytes for byte__bits8 in read__read_result.chunk__byte_chunk.bytes__bits8[first for read__read_result.chunk__byte_chunk.size__count_i] {
+                start context_kind if HOLD__FLAG and (field__count_i == 1) and (byte__bits8 == delimiter__bits8) {
+                    // The first field has a delimiter: written if chosen.
+                    start context_first if FIRST__FLAG {
+                        write_output(held__bits8[first for held__count_i]);
+                        written__flag := true;
+                        leave context_first;
+                    } end context_first
+                    held__count_i := 0;
+                    started__flag := true;
+                    leave context_kind;
+                } else if HOLD__FLAG and (field__count_i == 1) and (byte__bits8 == end__bits8) {
+                    // A line with no delimiter: whole, or left out.
+                    start context_whole if not only_delimited__flag {
+                        write_output(held__bits8[first for held__count_i]);
+                        write_output(end__bits8);
+                        leave context_whole;
+                    } end context_whole
+                    held__count_i := 0;
+                    started__flag := false;
+                    restart context_bytes;
+                } else if HOLD__FLAG and (field__count_i == 1) {
+                    start context_room if held__count_i == HOLD_LIMIT__COUNT_I {
+                        write_error("cut: ");
+                        write_name(name__bits8, false);
+                        write_error(": a first field longer than 65536 bytes (a static memory limit)\n");
+                        set_exit_status(1);
+                        return;
+                    } end context_room
+                    held__bits8[first + held__count_i] := byte__bits8;
+                    held__count_i++;
+                    started__flag := true;
+                    restart context_bytes;
+                } else if byte__bits8 == delimiter__bits8 {
+                    started__flag := true;
+                    leave context_kind;
+                } else if byte__bits8 == end__bits8 {
+                    start context_newline if written__flag or (not (only_delimited__flag and (field__count_i == 1))) {
+                        write_output(end__bits8);
+                        leave context_newline;
+                    } end context_newline
+                    // The next line starts at field 1.
+                    field__count_i := 1;
+                    range__count_i := 0;
+                    started__flag := false;
+                    chosen__flag := FIRST__FLAG and (not HOLD__FLAG);
+                    written__flag := chosen__flag;
+                    restart context_bytes;
+                } else {
+                    started__flag := true;
+                    start context_byte if chosen__flag {
+                        write_output(byte__bits8);
+                        leave context_byte;
+                    } end context_byte
+                    restart context_bytes;
+                }
+                end context_kind
+                // A delimiter: the next field starts, after the output
+                // delimiter if it is chosen and one was written before.
+                field__count_i++;
+                start context_next if list__cut_list.highs__count_i[first + range__count_i] < field__count_i {
+                    range__count_i++;
+                    leave context_next;
+                } end context_next
+                chosen__flag := list__cut_list.lows__count_i[first + range__count_i] <= field__count_i;
+                start context_chosen if chosen__flag {
+                    start context_delimiter if written__flag {
+                        write_output(output__bits8);
+                        leave context_delimiter;
+                    } end context_delimiter
+                    written__flag := true;
+                    leave context_chosen;
+                } end context_chosen
+                restart context_bytes;
+            } end context_bytes
+            read__read_result := read_chunk(file__count_i);
+            restart context_read;
+        }
+        ENDED__READ_RESULT {
+            leave context_read;
+        }
+        FAILED__READ_RESULT {
+            write_file_failure("cut", name__bits8, read__read_result.read_error__file_error);
+            set_exit_status(1);
+            return;
+        }
+    } end context_read
+    // A last line without its end gets one, if it is written.
+    start context_last if HOLD__FLAG and (field__count_i == 1) and (held__count_i > 0) {
+        start context_whole if not only_delimited__flag {
+            write_output(held__bits8[first for held__count_i]);
+            write_output(end__bits8);
+            leave context_whole;
+        } end context_whole
+        leave context_last;
+    } else if started__flag and (written__flag or (not (only_delimited__flag and (field__count_i == 1)))) {
+        write_output(end__bits8);
+        leave context_last;
+    } else {
+        // The input ended at the end of a line: nothing is missing.
+        leave context_last;
+    }
+    end context_last
+    return;
+}
+
+// Cuts each input in turn: the arguments at `inputs__count_i` (none:
+// standard input).
+procedure run(inputs__count_i[] range 0 to 2147483647, files__count_i range 0 to FILE_LIMIT__COUNT_I, list__cut_list, bytes__flag, delimiter__bits8, output__bits8[], delimited__flag, only_delimited__flag, end__bits8) {
+    constant DASH__BITS8[1] := {
+        0x2d,
+    };
+    start context_none if files__count_i == 0 {
+        start context_mode if bytes__flag {
+            cut_bytes(standard_input(), DASH__BITS8, list__cut_list, output__bits8, delimited__flag, end__bits8);
+            leave context_mode;
+        } else {
+            cut_fields(standard_input(), DASH__BITS8, list__cut_list, delimiter__bits8, output__bits8, only_delimited__flag, end__bits8);
+            leave context_mode;
+        }
+        end context_mode
+        return;
+    } end context_none
+    start context_files for at__count_i in inputs__count_i[first for files__count_i] {
+        constant NAME__BYTE_CHUNK := argument(at__count_i);
+        // Standard input, unless a file opens.
+        variable file__count_i range 0 to 9223372036854775807 := standard_input();
+        start context_open if not same_text__flag(NAME__BYTE_CHUNK.bytes__bits8[first for NAME__BYTE_CHUNK.size__count_i], "-") {
+            variable open__open_result := open_file(NAME__BYTE_CHUNK.bytes__bits8[first for NAME__BYTE_CHUNK.size__count_i]);
+            start context_opened on open__open_result {
+                OPENED__OPEN_RESULT {
+                    file__count_i := open__open_result.file__count_i;
+                    leave context_opened;
+                }
+                FAILED__OPEN_RESULT {
+                    write_file_failure("cut", NAME__BYTE_CHUNK.bytes__bits8[first for NAME__BYTE_CHUNK.size__count_i], open__open_result.open_error__file_error);
+                    set_exit_status(1);
+                    restart context_files;
+                }
+            } end context_opened
+            leave context_open;
+        } end context_open
+        start context_mode if bytes__flag {
+            cut_bytes(file__count_i, NAME__BYTE_CHUNK.bytes__bits8[first for NAME__BYTE_CHUNK.size__count_i], list__cut_list, output__bits8, delimited__flag, end__bits8);
+            leave context_mode;
+        } else {
+            cut_fields(file__count_i, NAME__BYTE_CHUNK.bytes__bits8[first for NAME__BYTE_CHUNK.size__count_i], list__cut_list, delimiter__bits8, output__bits8, only_delimited__flag, end__bits8);
+            leave context_mode;
+        }
+        end context_mode
+        start context_close if not same_text__flag(NAME__BYTE_CHUNK.bytes__bits8[first for NAME__BYTE_CHUNK.size__count_i], "-") {
+            close_file(file__count_i);
+            leave context_close;
+        } end context_close
+        restart context_files;
+    } end context_files
+    return;
+}
+
+// Reports a usage error, GNU's way: the message, then GNU's hint.
+procedure refuse(message__text[]) {
+    write_error("cut: ");
+    write_error(message__text);
+    write_error("\n");
+    write_try_help("cut");
+    set_exit_status(1);
+    return;
+}
+
+procedure main(void) {
+    // The list: its argument (-1: none yet) and the bytes before it there.
+    variable list_at__count_i range -1 to 2147483647 := -1;
+    variable list_skip__count_i range 0 to 65536 := 0;
+    variable bytes__flag := false;
+    variable delimiter__bits8 := byte_of__bits8("\t");
+    variable delimiter_given__flag := false;
+    // The output delimiter, likewise.
+    variable output_at__count_i range -1 to 2147483647 := -1;
+    variable output_skip__count_i range 0 to 65536 := 0;
+    variable only_delimited__flag := false;
+    variable complement__flag := false;
+    variable end__bits8 := byte_of__bits8("\n");
+    variable ended__flag := false;
+    variable k__count_i range 0 to 2147483647 := 0;
+    variable inputs__count_i[FILE_LIMIT__COUNT_I] range 0 to 2147483647 := { all 0 };
+    variable files__count_i range 0 to FILE_LIMIT__COUNT_I := 0;
+    variable single__bits8[1] := { all 0x0 };
+    start context_options if k__count_i < argument_count() {
+        constant WORD__BYTE_CHUNK := argument(k__count_i);
+        constant SIZE__COUNT_I := WORD__BYTE_CHUNK.size__count_i;
+        // An option's value: which option (0 none, 1 a byte list, 2 a
+        // field list, 3 the delimiter, 4 the output delimiter), its
+        // argument, and the bytes before it there.
+        variable takes__count_i range 0 to 4 := 0;
+        variable holder__count_i range 0 to 2147483647 := 0;
+        variable skip__count_i range 0 to 65536 := 0;
+        start context_kind if ended__flag or (SIZE__COUNT_I < 2) or (not starts_with_text__flag(WORD__BYTE_CHUNK.bytes__bits8[first for SIZE__COUNT_I], "-")) {
+            start context_room if files__count_i == FILE_LIMIT__COUNT_I {
+                write_error("cut: too many files (the limit is 1024)\n");
+                set_exit_status(1);
+                return;
+            } end context_room
+            inputs__count_i[first + files__count_i] := k__count_i;
+            files__count_i++;
+            leave context_kind;
+        } else if same_text__flag(WORD__BYTE_CHUNK.bytes__bits8[first for SIZE__COUNT_I], "--") {
+            ended__flag := true;
+            leave context_kind;
+        } else if starts_with_text__flag(WORD__BYTE_CHUNK.bytes__bits8[first for SIZE__COUNT_I], "--") {
+            constant OPTION__COUNT_I := long_option__count_i(WORD__BYTE_CHUNK.bytes__bits8[first for SIZE__COUNT_I], LONG_NAMES__TEXT);
+            constant VALUE__FLAG := has_value__flag(WORD__BYTE_CHUNK.bytes__bits8[first for SIZE__COUNT_I]);
+            start context_long if OPTION__COUNT_I == -1 {
+                write_unrecognized_option("cut", WORD__BYTE_CHUNK.bytes__bits8[first for SIZE__COUNT_I]);
+                set_exit_status(1);
+                return;
+            } else if OPTION__COUNT_I == -2 {
+                write_ambiguous("cut", WORD__BYTE_CHUNK.bytes__bits8[first for SIZE__COUNT_I], LONG_NAMES__TEXT);
+                set_exit_status(1);
+                return;
+            } else if (OPTION__COUNT_I <= 3) or (OPTION__COUNT_I == 5) {
+                // An option with a value: `=VALUE`, or the next argument.
+                takes__count_i := 4;
+                start context_takes if OPTION__COUNT_I <= 1 {
+                    takes__count_i := 1;
+                    leave context_takes;
+                } else if OPTION__COUNT_I <= 3 {
+                    takes__count_i := OPTION__COUNT_I;
+                    leave context_takes;
+                } else {
+                    // The output delimiter, as set above.
+                    leave context_takes;
+                }
+                end context_takes
+                start context_where if VALUE__FLAG {
+                    holder__count_i := k__count_i;
+                    skip__count_i := value_at__count_i(WORD__BYTE_CHUNK.bytes__bits8[first for SIZE__COUNT_I]);
+                    leave context_where;
+                } else if (k__count_i + 1) < argument_count() {
+                    k__count_i++;
+                    holder__count_i := k__count_i;
+                    leave context_where;
+                } else {
+                    write_long_failure("cut", LONG_NAMES__TEXT, OPTION__COUNT_I, "requires an argument");
+                    set_exit_status(1);
+                    return;
+                }
+                end context_where
+                leave context_long;
+            } else if OPTION__COUNT_I <= 7 {
+                start context_value if VALUE__FLAG {
+                    write_long_failure("cut", LONG_NAMES__TEXT, OPTION__COUNT_I, "doesn't allow an argument");
+                    set_exit_status(1);
+                    return;
+                } end context_value
+                start context_which if OPTION__COUNT_I == 4 {
+                    only_delimited__flag := true;
+                    leave context_which;
+                } else if OPTION__COUNT_I == 6 {
+                    complement__flag := true;
+                    leave context_which;
+                } else {
+                    end__bits8 := to_bits8(0);
+                    leave context_which;
+                }
+                end context_which
+                leave context_long;
+            } else {
+                write_unsupported("cut", LONG_NAMES__TEXT, OPTION__COUNT_I);
+                set_exit_status(1);
+                return;
+            }
+            end context_long
+            leave context_kind;
+        } else {
+            start context_letters for letter__bits8 in WORD__BYTE_CHUNK.bytes__bits8[first + 1 for SIZE__COUNT_I - 1] {
+                constant AT__COUNT_I := context_letters.restarts() + 1;
+                start context_letter if (letter__bits8 == byte_of__bits8("b")) or (letter__bits8 == byte_of__bits8("c")) or (letter__bits8 == byte_of__bits8("f")) or (letter__bits8 == byte_of__bits8("d")) {
+                    takes__count_i := 1;
+                    start context_takes if letter__bits8 == byte_of__bits8("f") {
+                        takes__count_i := 2;
+                        leave context_takes;
+                    } else if letter__bits8 == byte_of__bits8("d") {
+                        takes__count_i := 3;
+                        leave context_takes;
+                    } else {
+                        // `-b` and `-c`, as set above.
+                        leave context_takes;
+                    }
+                    end context_takes
+                    // The value: the rest of the word, or the next argument.
+                    start context_where if (AT__COUNT_I + 1) < SIZE__COUNT_I {
+                        holder__count_i := k__count_i;
+                        skip__count_i := AT__COUNT_I + 1;
+                        leave context_where;
+                    } else if (k__count_i + 1) < argument_count() {
+                        k__count_i++;
+                        holder__count_i := k__count_i;
+                        leave context_where;
+                    } else {
+                        write_missing_argument("cut", letter__bits8);
+                        set_exit_status(1);
+                        return;
+                    }
+                    end context_where
+                    leave context_letters;
+                } else if letter__bits8 == byte_of__bits8("s") {
+                    only_delimited__flag := true;
+                    leave context_letter;
+                } else if letter__bits8 == byte_of__bits8("z") {
+                    end__bits8 := to_bits8(0);
+                    leave context_letter;
+                } else if letter__bits8 == byte_of__bits8("n") {
+                    // Ignored, as in GNU's cut.
+                    leave context_letter;
+                } else {
+                    write_invalid_option("cut", letter__bits8);
+                    set_exit_status(1);
+                    return;
+                }
+                end context_letter
+                restart context_letters;
+            } end context_letters
+            leave context_kind;
+        }
+        end context_kind
+        // An option's value, checked as GNU's cut checks it, in order.
+        start context_value if takes__count_i > 0 {
+            constant VALUE__BYTE_CHUNK := argument(holder__count_i);
+            constant LENGTH__COUNT_I := VALUE__BYTE_CHUNK.size__count_i - skip__count_i;
+            start context_which if takes__count_i <= 2 {
+                bytes__flag := bytes__flag or (takes__count_i == 1);
+                start context_twice if list_at__count_i >= 0 {
+                    refuse("only one list may be specified");
+                    return;
+                } end context_twice
+                list_at__count_i := holder__count_i;
+                list_skip__count_i := skip__count_i;
+                leave context_which;
+            } else if takes__count_i == 3 {
+                start context_single if LENGTH__COUNT_I > 1 {
+                    refuse("the delimiter must be a single character");
+                    return;
+                } end context_single
+                // `-d ''` is the byte 0.
+                delimiter__bits8 := to_bits8(0);
+                start context_byte if LENGTH__COUNT_I == 1 {
+                    delimiter__bits8 := VALUE__BYTE_CHUNK.bytes__bits8[first + skip__count_i];
+                    leave context_byte;
+                } end context_byte
+                delimiter_given__flag := true;
+                leave context_which;
+            } else {
+                output_at__count_i := holder__count_i;
+                output_skip__count_i := skip__count_i;
+                leave context_which;
+            }
+            end context_which
+            leave context_value;
+        } end context_value
+        k__count_i++;
+        restart context_options;
+    } end context_options
+    start context_none if list_at__count_i < 0 {
+        refuse("you must specify a list of bytes, characters, or fields");
+        return;
+    } end context_none
+    start context_delimiter if bytes__flag and delimiter_given__flag {
+        refuse("an input delimiter may be specified only when operating on fields");
+        return;
+    } end context_delimiter
+    start context_only if bytes__flag and only_delimited__flag {
+        refuse("suppressing non-delimited lines makes sense\n\tonly when operating on fields");
+        return;
+    } end context_only
+    start context_list {
+        constant LIST__BYTE_CHUNK := argument(list_at__count_i);
+        constant LIST__CUT_LIST := parsed__cut_list(LIST__BYTE_CHUNK.bytes__bits8[first + list_skip__count_i for LIST__BYTE_CHUNK.size__count_i - list_skip__count_i], complement__flag);
+        start context_refused if LIST__CUT_LIST.failure__count_i > 0 {
+            write_failure(LIST__CUT_LIST, LIST__BYTE_CHUNK.bytes__bits8[first + list_skip__count_i for LIST__BYTE_CHUNK.size__count_i - list_skip__count_i], bytes__flag);
+            set_exit_status(1);
+            return;
+        } end context_refused
+        start context_lines if (not bytes__flag) and (delimiter__bits8 == end__bits8) {
+            write_error("cut: a delimiter that also ends lines is not supported yet\n");
+            set_exit_status(1);
+            return;
+        } end context_lines
+        // The output delimiter: as given (`''` is the byte 0), or the
+        // input delimiter.
+        start context_output if output_at__count_i >= 0 {
+            constant OUTPUT__BYTE_CHUNK := argument(output_at__count_i);
+            start context_empty if OUTPUT__BYTE_CHUNK.size__count_i > output_skip__count_i {
+                run(inputs__count_i, files__count_i, LIST__CUT_LIST, bytes__flag, delimiter__bits8, OUTPUT__BYTE_CHUNK.bytes__bits8[first + output_skip__count_i for OUTPUT__BYTE_CHUNK.size__count_i - output_skip__count_i], true, only_delimited__flag, end__bits8);
+                leave context_empty;
+            } else {
+                run(inputs__count_i, files__count_i, LIST__CUT_LIST, bytes__flag, delimiter__bits8, single__bits8, true, only_delimited__flag, end__bits8);
+                leave context_empty;
+            }
+            end context_empty
+            leave context_output;
+        } else {
+            single__bits8[first] := delimiter__bits8;
+            run(inputs__count_i, files__count_i, LIST__CUT_LIST, bytes__flag, delimiter__bits8, single__bits8, false, only_delimited__flag, end__bits8);
+            leave context_output;
+        }
+        end context_output
+        leave context_list;
+    } end context_list
+    return;
+}
