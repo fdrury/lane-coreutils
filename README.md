@@ -9,7 +9,7 @@ Two chunks so far: the simplest tools, then the text filters and the
 tools that write files, on the provisional process built-ins (arguments,
 raw bytes in and out, files read, created, appended to, and written, the
 current folder, the exit status; design notes 13.10), which the language
-owner will redesign.
+owner will redesign (LN-163 to LN-169).
 
 ## Status
 
@@ -42,7 +42,7 @@ none there).
 | `sum` | BSD's sum (`-r`, the default) and System V's (`-s`, `--sysv`), the last one counting, in GNU's columns; files, `-`, standard input; missing files, folders | 13, same | |
 | `cksum` | POSIX's CRC and the size, GNU's default; files, `-`, standard input; missing files, folders | 10, same | `-a` (other digests), `--tag`, `--untagged`, `-l`, `-c` |
 
-`--help` and `--version` are missing from every tool. A documented limit
+`--help` and `--version` are missing from every tool (LN-185). A documented limit
 (`limit` cases in `compare.sh`) ends with a clear message on standard
 error and exit status 1, never a wrong result.
 
@@ -113,25 +113,25 @@ Language and library pieces other tools need, with the tools they block:
 
 | Missing piece | Tools it blocks |
 |---------------|-----------------|
-| **UTF-8 and multibyte text** (text is 7-bit ASCII; tools now see bytes) | `wc -m`, `wc -L`, `cut -c` and `fold` by character (they count bytes now), `fmt`, `expand`/`unexpand`, `tr` classes beyond ASCII, `sort`/`uniq` by character, `printf %ls`, every tool's quoting of non-ASCII names |
-| **Directories**: listing, walking, creating, removing | `ls`, `du`, `mkdir`, `rmdir`, `rm -r`, `cp -r`, `mv`, `install`, `find`-like options of others |
-| **File metadata** (`stat`: type, size, times, owner, links, inode) | `ls -l`, `stat`, `du`, `df`, `test`/`[`, `wc` (a redirected regular file's width), `cp -p`, `touch`, `cat` ("input file is output file"), `tail -f` |
-| **File modes, links, renaming, removing** (writing, creating, and appending to named files now exist) | `cp`, `mv`, `dd`, `install`, `ln`, `link`, `truncate`, `shred`, `rm`, `unlink` |
-| **Permissions and ownership** (`chmod`, `chown`, `umask`, ids) | `chmod`, `chown`, `chgrp`, `id`, `whoami`, `groups`, `install`, `mkdir -m` |
-| **Time** (clock, time zones, formatting, sleeping) | `date`, `touch`, `sleep`, `timeout`, `ls -l`, `stat`, `uptime`, `pr` (headers) |
-| **Signals** (handling, sending, the default actions) | `kill`, `timeout`, `nohup`, `trap`-like cleanup in `sort`/`split`; `yes` relies on the default `SIGPIPE` action today |
-| **Environment** (variables, running other programs) | `env`, `printenv`, `nice`, `nohup`, `timeout`, `chroot`, `stdbuf`, `pwd -L` (`PWD`), `POSIXLY_CORRECT` everywhere |
-| **Changing the current folder** (`chdir`) and resolving paths (reading the current folder now exists) | `realpath`, `readlink -f`, `env -C` |
-| **Locales** (messages, collation, number formats) | `sort`, `uniq`, `comm`, `join`, `ls` (order), `numfmt`, `printf` (`%'d`), every tool's messages outside the C locale |
-| **Regular expressions** | `csplit`, `expr`, `nl -b p`, `tac -r`, `ptx` |
-| **Large-input sorting** (temporary files, merging beyond static memory) | `sort`, `tsort`, `uniq` on unsorted input via `sort`, `shuf` |
-| **Decimal numbers** (fixed point or floats; Lane has `_q` and `_f` planned) | `seq` with fractions, `printf %f`, `numfmt`, `sleep 0.5`, `timeout 1.5` |
-| **Seeking and positioned reads** (`lseek`, `pread`) | `tail` (reads a whole file today, and keeps its end in a 1 MiB ring), `tac`, `dd skip=`, `truncate`, `split -n` |
-| **Larger or growable static buffers** (a held line, field, or set is limited to what a tool declares; R5 forbids a heap) | `uniq` (lines over 64 KiB), `cut -f` (first fields over 64 KiB), `fold` (widths over 64 KiB), `tail` (ends over 1 MiB), `paste` (over 32 files side by side), `sort`, `join` |
+| **UTF-8 and multibyte text** (LN-170) (text is 7-bit ASCII; tools now see bytes) | `wc -m`, `wc -L`, `cut -c` and `fold` by character (they count bytes now), `fmt`, `expand`/`unexpand`, `tr` classes beyond ASCII, `sort`/`uniq` by character, `printf %ls`, every tool's quoting of non-ASCII names |
+| **Directories** (LN-171): listing, walking, creating, removing | `ls`, `du`, `mkdir`, `rmdir`, `rm -r`, `cp -r`, `mv`, `install`, `find`-like options of others |
+| **File metadata** (LN-172) (`stat`: type, size, times, owner, links, inode) | `ls -l`, `stat`, `du`, `df`, `test`/`[`, `wc` (a redirected regular file's width), `cp -p`, `touch`, `cat` ("input file is output file"), `tail -f` |
+| **File modes, links, renaming, removing** (LN-173) (writing, creating, and appending to named files now exist) | `cp`, `mv`, `dd`, `install`, `ln`, `link`, `truncate`, `shred`, `rm`, `unlink` |
+| **Permissions and ownership** (LN-174) (`chmod`, `chown`, `umask`, ids) | `chmod`, `chown`, `chgrp`, `id`, `whoami`, `groups`, `install`, `mkdir -m` |
+| **Time** (LN-175) (clock, time zones, formatting, sleeping) | `date`, `touch`, `sleep`, `timeout`, `ls -l`, `stat`, `uptime`, `pr` (headers) |
+| **Signals** (LN-176) (handling, sending, the default actions) | `kill`, `timeout`, `nohup`, `trap`-like cleanup in `sort`/`split`; `yes` relies on the default `SIGPIPE` action today |
+| **Environment** (LN-177) (variables, running other programs) | `env`, `printenv`, `nice`, `nohup`, `timeout`, `chroot`, `stdbuf`, `pwd -L` (`PWD`), `POSIXLY_CORRECT` everywhere |
+| **Changing the current folder** (LN-178) (`chdir`) and resolving paths (reading the current folder now exists) | `realpath`, `readlink -f`, `env -C` |
+| **Locales** (LN-179) (messages, collation, number formats) | `sort`, `uniq`, `comm`, `join`, `ls` (order), `numfmt`, `printf` (`%'d`), every tool's messages outside the C locale |
+| **Regular expressions** (LN-180) | `csplit`, `expr`, `nl -b p`, `tac -r`, `ptx` |
+| **Large-input sorting** (LN-181) (temporary files, merging beyond static memory) | `sort`, `tsort`, `uniq` on unsorted input via `sort`, `shuf` |
+| **Decimal numbers** (LN-182) (fixed point or floats; Lane has `_q` and `_f` planned) | `seq` with fractions, `printf %f`, `numfmt`, `sleep 0.5`, `timeout 1.5` |
+| **Seeking and positioned reads** (LN-183) (`lseek`, `pread`) | `tail` (reads a whole file today, and keeps its end in a 1 MiB ring), `tac`, `dd skip=`, `truncate`, `split -n` |
+| **Larger or growable static buffers** (LN-184) (a held line, field, or set is limited to what a tool declares; R5 forbids a heap) | `uniq` (lines over 64 KiB), `cut -f` (first fields over 64 KiB), `fold` (widths over 64 KiB), `tail` (ends over 1 MiB), `paste` (over 32 files side by side), `sort`, `join` |
 
 The process built-ins themselves are provisional (design notes 13.10):
 fixed 64 KiB chunks, file numbers as plain whole numbers, and arguments
-that can't be longer than a chunk.
+that can't be longer than a chunk (LN-165, LN-167, LN-163).
 
 ## Language findings
 
@@ -139,7 +139,7 @@ What writing these tools showed about Lane, for the language owner. Each
 has an excerpt, the rule involved, and a suggested fix; none is worked
 around silently.
 
-1. **A value chosen by a condition needs a placeholder.** Every variable
+1. **A value chosen by a condition needs a placeholder.** (LN-014) Every variable
    is initialized where it is declared, and declarations come first (R97),
    so `tee` writes a value that is always replaced:
    `variable open__open_result := FAILED__OPEN_RESULT(OTHER__FILE_ERROR);`
@@ -151,40 +151,40 @@ around silently.
    path assigns it before it is read (definite assignment, as in Ada,
    Java, and Rust).
 2. **Procedures can't give results (R37), so reading state can't be
-   factored out.** A stream's chunk, position, and end must live in the
+   factored out.** (LN-015) A stream's chunk, position, and end must live in the
    one procedure that reads: `paste` keeps arrays of streams and loops
    inline instead of calling a "next line" helper, and `uniq` and `nl`
    shape their main loop so the code that writes a line appears once.
    Suggested fix: user-declared effect functions, callable only from
    procedures as `open_file` and `read_chunk` are (L0622), with the state
    passed and returned (`reader := next_line(reader);`).
-3. **Every use of a `Byte_Chunk` repeats its size.**
+3. **Every use of a `Byte_Chunk` repeats its size.** (LN-165)
    `NAME__BYTE_CHUNK.bytes__bits8[first for NAME__BYTE_CHUNK.size__count_i]`
    appears dozens of times per tool. Suggested fix: a view of the used
    part (R84), e.g. a field-like `NAME__BYTE_CHUNK.used` or `argument(k)`
    giving a view, as `.size()` gives the used part of text (R58).
-4. **Each `write_file` is an outcome to handle (R38).** Ten lines of `on`
+4. **Each `write_file` is an outcome to handle (R38).** (LN-061) Ten lines of `on`
    per write in `tee`, where most callers only want to stop or report.
    That is the rule working, but a guard form for outcomes, like the one
    for nulls (R91: `leave ... if x is null;`), would keep the failure
    arm visible and short: `leave context_x if w is FAILED__WRITE_RESULT;`.
-5. **A record named `..._Set` reads as a collection (R89).**
+5. **A record named `..._Set` reads as a collection (R89).** (LN-093)
    `record Byte_Set {...}` with `first__byte_set` gives L0821 and L0807,
    whose messages never name the clash with the collection suffix
    (`tr` renamed it `Set_Bytes`). Suggested fix: refuse a record type
    name ending in a collection kind where the recipe declares it, naming
    R89.
-6. **A guard only fits `leave`, `restart`, and `return` (R47, R51).**
+6. **A guard only fits `leave`, `restart`, and `return` (R47, R51).** (LN-060)
    `length__count_i += 1 if not in__flag;` is a parse error (L0201), so
    `tr` writes `restart context_count if in__flag;` before the increment.
    Suggested fix: allow a trailing guard on `++`, `--`, `+=`, and `-=`.
-7. **Text has no `\b` escape (L0103).** `fold` writes `to_bits8(8)` for
+7. **Text has no `\b` escape (L0103).** (LN-077) `fold` writes `to_bits8(8)` for
    backspace. Suggested fix: add `\b`, or a general `\xHH`.
-8. **A narrower parameter range is checked only at run time (R22, R98).**
+8. **A narrower parameter range is checked only at run time (R22, R98).** (LN-084)
    `fold` passes a column declared `0 to COLUMN_LIMIT` to a parameter
    declared `0 to COLUMN_LIMIT - 8` with no compile-time report. Suggested
    fix: report the narrowing at the call, or ask for a proof.
-9. **Native back end, not the language:** a for-each over a view of an
+9. **Native back end, not the language:** (LN-119) a for-each over a view of an
    array that the body changes doesn't compile natively (L0701; `uniq`
    uses a counted loop), and a hex literal passed as a `bits8` argument
    is refused natively (L0701; `to_bits8(65)` works), though the VM runs
