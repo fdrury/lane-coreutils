@@ -40,8 +40,8 @@ function option__flag(word__bits8[]) {
 
 // Where `\c` stops the output in the word, or null if it doesn't. A
 // backslash always takes the byte after it, so `\\c` is no stop.
-function stop_position__count_ni(word__bits8[]) range 0 to 65536 {
-    variable at__count_i range 0 to 65537 := 0;
+function stop_position__count_ni(word__bits8[]) range 0 to 65_536 {
+    variable at__count_i range 0 to 65_537 := 0;
     start context_scan if (at__count_i + 1) < word__bits8.length {
         start context_escape if word__bits8[first + at__count_i] == byte_of__bits8("\\") {
             return at__count_i if word__bits8[first + (at__count_i + 1)] == byte_of__bits8("c");
@@ -56,7 +56,7 @@ function stop_position__count_ni(word__bits8[]) range 0 to 65536 {
 
 // The escape whose backslash is at `at__count_i` (a byte follows it), as
 // GNU's echo reads it.
-function escape_at__escape(word__bits8[], at__count_i range 0 to 65534) {
+function escape_at__escape(word__bits8[], at__count_i range 0 to 65_534) {
     constant LETTER__BITS8 := word__bits8[first + (at__count_i + 1)];
     constant OCTAL__COUNT_NI := octal_digit__count_ni(LETTER__BITS8);
     constant SIMPLE__COUNT_I := escape_code__count_i(LETTER__BITS8);
@@ -120,9 +120,9 @@ function escape_at__escape(word__bits8[], at__count_i range 0 to 65534) {
 // The word with its escapes turned into the bytes they stand for (the word
 // holds no `\c`).
 function escaped__byte_chunk(word__bits8[]) {
-    variable out__bits8[65536] := { all 0x0 };
-    variable size__count_i range 0 to 65536 := 0;
-    variable at__count_i range 0 to 65536 := 0;
+    variable out__bits8[65_536] := { all 0x0 };
+    variable size__count_i range 0 to 65_536 := 0;
+    variable at__count_i range 0 to 65_536 := 0;
     start context_bytes if at__count_i < word__bits8.length {
         constant BYTE__BITS8 := word__bits8[first + at__count_i];
         start context_kind if (BYTE__BITS8 != byte_of__bits8("\\")) or ((at__count_i + 1) == word__bits8.length) {

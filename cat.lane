@@ -10,7 +10,7 @@ use local common.report { write_file_failure };
 
 // Copies the open file to standard output, a chunk at a time, and
 // reports it (by `name__bits8`) if reading fails.
-procedure copy(file__count_i range 0 to 9223372036854775807, name__bits8[]) {
+procedure copy(file__count_i range 0 to 9_223_372_036_854_775_807, name__bits8[]) {
     variable read__read_result := read_chunk(file__count_i);
     start context_copy on read__read_result {
         DATA__READ_RESULT {

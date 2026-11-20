@@ -15,7 +15,7 @@ constant FILE_LIMIT__COUNT_I := 1024;
 // What argument `position__count_i` is: 0 a file, 1 options (`-a`), 2
 // `--`, which makes every argument after it a file, 3 `--append`, 4
 // another long option.
-function argument_kind__count_i(position__count_i range 0 to 2147483647) range 0 to 4 {
+function argument_kind__count_i(position__count_i range 0 to 2_147_483_647) range 0 to 4 {
     constant WORD__BYTE_CHUNK := argument(position__count_i);
     constant SIZE__COUNT_I := WORD__BYTE_CHUNK.size__count_i;
     return 0 if (SIZE__COUNT_I < 2) or (not starts_with_text__flag(WORD__BYTE_CHUNK.bytes__bits8[first for SIZE__COUNT_I], "-"));
@@ -28,11 +28,11 @@ function argument_kind__count_i(position__count_i range 0 to 2147483647) range 0
 procedure main(void) {
     variable append__flag := false;
     variable ended__flag := false;
-    variable k__count_i range 0 to 2147483647 := 0;
+    variable k__count_i range 0 to 2_147_483_647 := 0;
     // Each file: its argument, its file number, and whether it is still
     // written (not after it failed).
-    variable argument__count_i[FILE_LIMIT__COUNT_I] range 0 to 2147483647 := { all 0 };
-    variable number__count_i[FILE_LIMIT__COUNT_I] range 0 to 9223372036854775807 := { all 0 };
+    variable argument__count_i[FILE_LIMIT__COUNT_I] range 0 to 2_147_483_647 := { all 0 };
+    variable number__count_i[FILE_LIMIT__COUNT_I] range 0 to 9_223_372_036_854_775_807 := { all 0 };
     variable open__flag[FILE_LIMIT__COUNT_I] := { all false };
     variable files__count_i range 0 to FILE_LIMIT__COUNT_I := 0;
     // First the options, wherever they are.

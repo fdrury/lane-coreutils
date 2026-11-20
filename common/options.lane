@@ -8,7 +8,7 @@ use local common.report { write_try_help };
 constant NAMES_LIMIT__COUNT_I := 4096;
 
 // Where the name ends in the word: at the `=`, or at the end.
-function name_end__count_i(word__bits8[]) range 0 to 65536 {
+function name_end__count_i(word__bits8[]) range 0 to 65_536 {
     start context_scan for byte__bits8 in word__bits8 {
         return context_scan.restarts() if byte__bits8 == byte_of__bits8("=");
         restart context_scan;
@@ -18,7 +18,7 @@ function name_end__count_i(word__bits8[]) range 0 to 65536 {
 
 // Whether the name in the word (from after `--` to `end__count_i`) is not
 // empty and starts the option name `name__text`.
-function starts_name__flag(word__bits8[], end__count_i range 0 to 65536, name__text[]) {
+function starts_name__flag(word__bits8[], end__count_i range 0 to 65_536, name__text[]) {
     return false if end__count_i <= 2;
     return false if (end__count_i - 2) > name__text.length;
     start context_compare for byte__bits8 in word__bits8[first + 2 for end__count_i - 2] {
@@ -59,7 +59,7 @@ function has_value__flag(word__bits8[]) {
     return name_end__count_i(word__bits8) < word__bits8.length;
 }
 
-function value_at__count_i(word__bits8[]) range 0 to 65536 {
+function value_at__count_i(word__bits8[]) range 0 to 65_536 {
     constant END__COUNT_I := name_end__count_i(word__bits8);
     return END__COUNT_I if END__COUNT_I == word__bits8.length;
     return END__COUNT_I + 1;

@@ -11,7 +11,7 @@ use local common.bytes { byte_of__bits8, same_text__flag, starts_with_text__flag
 use local common.checksums { bsd_sum_after__count_i, sysv_folded__count_i, sysv_sum_after__count_i };
 use local common.report { write_file_failure, write_invalid_option, write_unrecognized_option };
 
-constant SIZE_LIMIT__COUNT_I := 4611686018427387903;
+constant SIZE_LIMIT__COUNT_I := 4_611_686_018_427_387_903;
 
 // Writes a number right-aligned in `width__count_i` columns, padded with
 // zeros or with spaces.
@@ -19,7 +19,7 @@ procedure write_padded(value__count_i range 0 to SIZE_LIMIT__COUNT_I, width__cou
     variable digits__count_i range 1 to 19 := 1;
     variable rest__count_i range 0 to SIZE_LIMIT__COUNT_I := value__count_i;
     start context_digits if rest__count_i >= 10 {
-        rest__count_i := rest__count_i / 10;
+        rest__count_i := (rest__count_i / 10).round_toward_zero();
         digits__count_i++;
         restart context_digits;
     } end context_digits
@@ -42,9 +42,9 @@ procedure write_padded(value__count_i range 0 to SIZE_LIMIT__COUNT_I, width__cou
 // Sums the open file and writes its line: the checksum, the blocks, and
 // the name if `named__flag`, as BSD's sum or as System V's (`sysv__flag`).
 // A failure to read is reported by `name__bits8`.
-procedure sum_file(file__count_i range 0 to 9223372036854775807, name__bits8[], named__flag, sysv__flag) {
-    variable bsd__count_i range 0 to 65535 := 0;
-    variable sysv__count_i range 0 to 4294967295 := 0;
+procedure sum_file(file__count_i range 0 to 9_223_372_036_854_775_807, name__bits8[], named__flag, sysv__flag) {
+    variable bsd__count_i range 0 to 65_535 := 0;
+    variable sysv__count_i range 0 to 4_294_967_295 := 0;
     variable size__count_i range 0 to SIZE_LIMIT__COUNT_I := 0;
     variable read__read_result := read_chunk(file__count_i);
     start context_read on read__read_result {
@@ -66,12 +66,12 @@ procedure sum_file(file__count_i range 0 to 9223372036854775807, name__bits8[], 
             start context_kind if sysv__flag {
                 write_output(sysv_folded__count_i(sysv__count_i));
                 write_output(" ");
-                write_output((size__count_i + 511) / 512);
+                write_output(((size__count_i + 511) / 512).round_toward_zero());
                 leave context_kind;
             } else {
                 write_padded(bsd__count_i, 5, true);
                 write_output(" ");
-                write_padded((size__count_i + 1023) / 1024, 5, false);
+                write_padded(((size__count_i + 1023) / 1024).round_toward_zero(), 5, false);
                 leave context_kind;
             }
             end context_kind
@@ -95,7 +95,7 @@ procedure sum_file(file__count_i range 0 to 9223372036854775807, name__bits8[], 
 // What argument `position__count_i` is: 0 a file, 1 options (`-rs`), 2
 // `--`, which makes every argument after it a file, 3 `--sysv`, 4 another
 // long option.
-function argument_kind__count_i(position__count_i range 0 to 2147483647) range 0 to 4 {
+function argument_kind__count_i(position__count_i range 0 to 2_147_483_647) range 0 to 4 {
     constant WORD__BYTE_CHUNK := argument(position__count_i);
     constant SIZE__COUNT_I := WORD__BYTE_CHUNK.size__count_i;
     return 0 if (SIZE__COUNT_I < 2) or (not starts_with_text__flag(WORD__BYTE_CHUNK.bytes__bits8[first for SIZE__COUNT_I], "-"));
@@ -112,8 +112,8 @@ procedure main(void) {
     };
     variable sysv__flag := false;
     variable ended__flag := false;
-    variable files__count_i range 0 to 2147483647 := 0;
-    variable k__count_i range 0 to 2147483647 := 0;
+    variable files__count_i range 0 to 2_147_483_647 := 0;
+    variable k__count_i range 0 to 2_147_483_647 := 0;
     // First the options, wherever they are; the last one counts.
     start context_options if k__count_i < argument_count() {
         constant WORD__BYTE_CHUNK := argument(k__count_i);

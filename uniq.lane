@@ -16,12 +16,12 @@ use local common.bytes { byte_of__bits8, same_text__flag, starts_with_text__flag
 use local common.report { write_extra_operand, write_file_failure, write_invalid_option, write_read_failure, write_reason, write_unrecognized_option };
 
 // The longest line held, in bytes (without its newline).
-constant LINE_LIMIT__COUNT_I := 65536;
-constant CHUNK__COUNT_I := 65536;
-constant COUNT_LIMIT__COUNT_I := 4611686018427387903;
+constant LINE_LIMIT__COUNT_I := 65_536;
+constant CHUNK__COUNT_I := 65_536;
+constant COUNT_LIMIT__COUNT_I := 4_611_686_018_427_387_903;
 // The longest line written: a count of up to 19 digits, a space, the
 // line, and a newline.
-constant RECORD_LIMIT__COUNT_I := 65577;
+constant RECORD_LIMIT__COUNT_I := 65_577;
 
 // Whether two runs of bytes are the same.
 function same_bytes__flag(left__bits8[], right__bits8[]) {
@@ -38,7 +38,7 @@ function digits__count_i(value__count_i range 0 to COUNT_LIMIT__COUNT_I) range 1
     variable written__count_i range 1 to 19 := 1;
     variable rest__count_i range 0 to COUNT_LIMIT__COUNT_I := value__count_i;
     start context_digits if rest__count_i >= 10 {
-        rest__count_i := rest__count_i / 10;
+        rest__count_i := (rest__count_i / 10).round_toward_zero();
         written__count_i++;
         restart context_digits;
     } end context_digits
@@ -49,7 +49,7 @@ function digits__count_i(value__count_i range 0 to COUNT_LIMIT__COUNT_I) range 1
 // standard output (`output__count_i` is -1) or to the open output file.
 // A read failure is reported by the input's argument (`input_at__count_i`,
 // -1 for standard input).
-procedure filter(input__count_i range 0 to 9223372036854775807, input_at__count_i range -1 to 2147483647, output__count_i range -1 to 9223372036854775807, count__flag, repeated__flag, unique__flag) {
+procedure filter(input__count_i range 0 to 9_223_372_036_854_775_807, input_at__count_i range -1 to 2_147_483_647, output__count_i range -1 to 9_223_372_036_854_775_807, count__flag, repeated__flag, unique__flag) {
     constant DASH__BITS8[1] := {
         0x2d,
     };
@@ -153,7 +153,7 @@ procedure filter(input__count_i range 0 to 9223372036854775807, input_at__count_
                     } end context_pad
                     start context_digit if context_digit.restarts() < WIDTH__COUNT_I {
                         record__bits8[first + ((used__count_i + WIDTH__COUNT_I) - (context_digit.restarts() + 1))] := to_bits8(character_code("0") + (value__count_i rem 10));
-                        value__count_i := value__count_i / 10;
+                        value__count_i := (value__count_i / 10).round_toward_zero();
                         restart context_digit;
                     } end context_digit
                     used__count_i += WIDTH__COUNT_I;
@@ -209,7 +209,7 @@ procedure filter(input__count_i range 0 to 9223372036854775807, input_at__count_
 
 // What argument `position__count_i` is: 0 an operand, 1 short options
 // (`-cd`), 2 `--`, 3 a long option.
-function argument_kind__count_i(position__count_i range 0 to 2147483647) range 0 to 3 {
+function argument_kind__count_i(position__count_i range 0 to 2_147_483_647) range 0 to 3 {
     constant WORD__BYTE_CHUNK := argument(position__count_i);
     constant SIZE__COUNT_I := WORD__BYTE_CHUNK.size__count_i;
     return 0 if (SIZE__COUNT_I < 2) or (not starts_with_text__flag(WORD__BYTE_CHUNK.bytes__bits8[first for SIZE__COUNT_I], "-"));
@@ -225,13 +225,13 @@ procedure main(void) {
     variable repeated__flag := false;
     variable unique__flag := false;
     variable ended__flag := false;
-    variable k__count_i range 0 to 2147483647 := 0;
+    variable k__count_i range 0 to 2_147_483_647 := 0;
     // The operands' arguments: INPUT, OUTPUT, and an extra one.
-    variable operand__count_i[3] range 0 to 2147483647 := { all 0 };
+    variable operand__count_i[3] range 0 to 2_147_483_647 := { all 0 };
     variable operands__count_i range 0 to 3 := 0;
-    variable input__count_i range 0 to 9223372036854775807 := standard_input();
-    variable input_at__count_i range -1 to 2147483647 := -1;
-    variable output__count_i range -1 to 9223372036854775807 := -1;
+    variable input__count_i range 0 to 9_223_372_036_854_775_807 := standard_input();
+    variable input_at__count_i range -1 to 2_147_483_647 := -1;
+    variable output__count_i range -1 to 9_223_372_036_854_775_807 := -1;
     // First the options, wherever they are.
     start context_options if k__count_i < argument_count() {
         constant WORD__BYTE_CHUNK := argument(k__count_i);

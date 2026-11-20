@@ -30,7 +30,7 @@ function number__count_ni(bytes__bits8[]) range -NUMBER_LIMIT__COUNT_I to NUMBER
         constant DIGIT__COUNT_I := to_count(byte__bits8) - character_code("0");
         return null if (DIGIT__COUNT_I < 0) or (DIGIT__COUNT_I > 9);
         // One digit more would pass the limit: refuse it, never wrap.
-        return null if value__count_i > ((NUMBER_LIMIT__COUNT_I - DIGIT__COUNT_I) / 10);
+        return null if value__count_i > ((NUMBER_LIMIT__COUNT_I - DIGIT__COUNT_I) / 10).round_toward_zero();
         value__count_i := (value__count_i * 10) + DIGIT__COUNT_I;
         restart context_digits;
     } end context_digits
@@ -42,8 +42,8 @@ function byte_of__bits8(symbol__character) {
     return to_bits8(character_code(symbol__character));
 }
 
-function last_part__count_i(path__bits8[]) range 0 to 65536 {
-    variable base__count_i range 0 to 65536 := 0;
+function last_part__count_i(path__bits8[]) range 0 to 65_536 {
+    variable base__count_i range 0 to 65_536 := 0;
     variable after_slash__flag := false;
     variable part__flag := false;
     start context_scan for byte__bits8 in path__bits8 {
@@ -68,8 +68,8 @@ function last_part__count_i(path__bits8[]) range 0 to 65536 {
     return base__count_i;
 }
 
-function without_slashes__count_i(path__bits8[]) range 0 to 65536 {
-    variable length__count_i range 0 to 65536 := path__bits8.length;
+function without_slashes__count_i(path__bits8[]) range 0 to 65_536 {
+    variable length__count_i range 0 to 65_536 := path__bits8.length;
     start context_trim if (length__count_i > 1) and (path__bits8[first + (length__count_i - 1)] == byte_of__bits8("/")) {
         length__count_i--;
         restart context_trim;

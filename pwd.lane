@@ -13,7 +13,7 @@ use local common.report { write_invalid_option, write_reason, write_unrecognized
 procedure main(void) {
     variable ended__flag := false;
     variable ignored__flag := false;
-    variable k__count_i range 0 to 2147483647 := 0;
+    variable k__count_i range 0 to 2_147_483_647 := 0;
     variable here__folder_result := current_folder();
     start context_options if k__count_i < argument_count() {
         constant WORD__BYTE_CHUNK := argument(k__count_i);

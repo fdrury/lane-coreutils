@@ -13,9 +13,9 @@ record Escape {
 // whether the last byte counted was in a word, so a word can go on into
 // the next chunk.
 record Counts {
-    lines__count_i range 0 to 4611686018427387903;
-    words__count_i range 0 to 4611686018427387903;
-    bytes__count_i range 0 to 4611686018427387903;
+    lines__count_i range 0 to 4_611_686_018_427_387_903;
+    words__count_i range 0 to 4_611_686_018_427_387_903;
+    bytes__count_i range 0 to 4_611_686_018_427_387_903;
     in_word__flag;
 }
 
@@ -25,10 +25,10 @@ record Counts {
 // is `\040`, then `0`, with a warning). `trailing__flag`: the operand ends
 // in a lone backslash, kept as a byte, with a warning.
 record Unescaped {
-    bytes__bits8[65536];
-    escaped__flag[65536];
-    ambiguous__flag[65536];
-    length__count_i range 0 to 65536;
+    bytes__bits8[65_536];
+    escaped__flag[65_536];
+    ambiguous__flag[65_536];
+    length__count_i range 0 to 65_536;
     trailing__flag;
 }
 
@@ -40,17 +40,17 @@ record Unescaped {
 // reasons); `detail_from__count_i` and `detail_length__count_i` locate
 // the bytes the report shows.
 record Set_Bytes {
-    bytes__bits8[65536];
-    case_start__flag[65536];
-    length__count_i range 0 to 65536;
+    bytes__bits8[65_536];
+    case_start__flag[65_536];
+    length__count_i range 0 to 65_536;
     class__flag;
     other_class__flag;
     equivalence__flag;
-    fills__count_i range 0 to 65536;
+    fills__count_i range 0 to 65_536;
     ends_in_class__flag;
     problem__count_i range 0 to 7;
-    detail_from__count_i range 0 to 65536;
-    detail_length__count_i range 0 to 65536;
+    detail_from__count_i range 0 to 65_536;
+    detail_length__count_i range 0 to 65_536;
 }
 
 // A `cut` list (`1,3-5,7-`): its ranges in order, overlapping ones
@@ -60,10 +60,10 @@ record Set_Bytes {
 // messages refuses it (cut.lane lists them), and `at__count_i` and
 // `length__count_i` locate the part of the list the message quotes.
 record Cut_List {
-    lows__count_i[1025] range 1 to 4611686018427387903;
-    highs__count_i[1025] range 1 to 4611686018427387903;
+    lows__count_i[1025] range 1 to 4_611_686_018_427_387_903;
+    highs__count_i[1025] range 1 to 4_611_686_018_427_387_903;
     count__count_i range 0 to 1024;
     failure__count_i range 0 to 7;
-    at__count_i range 0 to 65536;
-    length__count_i range 0 to 65536;
+    at__count_i range 0 to 65_536;
+    length__count_i range 0 to 65_536;
 }

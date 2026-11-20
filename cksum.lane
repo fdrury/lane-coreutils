@@ -11,12 +11,12 @@ use local common.bytes { same_text__flag, starts_with_text__flag };
 use local common.checksums { crc_after__bits32, crc_finished__bits32 };
 use local common.report { write_file_failure, write_invalid_option, write_unrecognized_option };
 
-constant SIZE_LIMIT__COUNT_I := 4611686018427387903;
+constant SIZE_LIMIT__COUNT_I := 4_611_686_018_427_387_903;
 
 // Sums the open file and writes its line: the CRC, the size, and the name
 // if `named__flag`. A failure to read is reported by `name__bits8`.
-procedure sum_file(file__count_i range 0 to 9223372036854775807, name__bits8[], named__flag) {
-    variable crc__bits32 := 0x00000000;
+procedure sum_file(file__count_i range 0 to 9_223_372_036_854_775_807, name__bits8[], named__flag) {
+    variable crc__bits32 := 0x0000_0000;
     variable size__count_i range 0 to SIZE_LIMIT__COUNT_I := 0;
     variable read__read_result := read_chunk(file__count_i);
     start context_read on read__read_result {
@@ -49,7 +49,7 @@ procedure sum_file(file__count_i range 0 to 9223372036854775807, name__bits8[], 
 }
 
 // Whether argument `position__count_i` is an option, before `--`.
-function option__flag(position__count_i range 0 to 2147483647) {
+function option__flag(position__count_i range 0 to 2_147_483_647) {
     constant WORD__BYTE_CHUNK := argument(position__count_i);
     return (WORD__BYTE_CHUNK.size__count_i > 1) and starts_with_text__flag(WORD__BYTE_CHUNK.bytes__bits8[first for WORD__BYTE_CHUNK.size__count_i], "-");
 }
@@ -60,8 +60,8 @@ procedure main(void) {
         0x2d,
     };
     variable ended__flag := false;
-    variable files__count_i range 0 to 2147483647 := 0;
-    variable k__count_i range 0 to 2147483647 := 0;
+    variable files__count_i range 0 to 2_147_483_647 := 0;
+    variable k__count_i range 0 to 2_147_483_647 := 0;
     // First the options: `--` only, so far.
     start context_options if k__count_i < argument_count() {
         constant WORD__BYTE_CHUNK := argument(k__count_i);

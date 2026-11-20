@@ -10,7 +10,7 @@ use local common.bytes { byte_of__bits8 };
 
 // The output is written in blocks of whole lines, as GNU's is.
 constant BLOCK__COUNT_I := 8192;
-constant LINE_LIMIT__COUNT_I := 65536;
+constant LINE_LIMIT__COUNT_I := 65_536;
 
 procedure main(void) {
     variable line__bits8[LINE_LIMIT__COUNT_I] := { all 0x0 };

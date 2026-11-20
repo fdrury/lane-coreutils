@@ -23,7 +23,7 @@ constant FILE_LIMIT__COUNT_I := 32;
 // Files named, in all.
 constant STORE_LIMIT__COUNT_I := 4096;
 // Delimiters: at most one per byte of an argument.
-constant DELIMITER_LIMIT__COUNT_I := 65536;
+constant DELIMITER_LIMIT__COUNT_I := 65_536;
 // A delimiter that stands for no byte (`\0`).
 constant NO_BYTE__COUNT_I := -1;
 constant EMPTY__BYTE_CHUNK := Byte_Chunk {
@@ -54,7 +54,7 @@ procedure write_delimiter(delimiter__count_i range -1 to 255) {
 
 // Whether argument `position__count_i` is `-`, standard input; -1 is
 // standard input with no file named.
-function dash__flag(position__count_i range -1 to 2147483647) {
+function dash__flag(position__count_i range -1 to 2_147_483_647) {
     start context_named if position__count_i >= 0 {
         constant WORD__BYTE_CHUNK := argument(position__count_i);
         return same_text__flag(WORD__BYTE_CHUNK.bytes__bits8[first for WORD__BYTE_CHUNK.size__count_i], "-");
@@ -64,7 +64,7 @@ function dash__flag(position__count_i range -1 to 2147483647) {
 
 // Reports that the file at argument `position__count_i` (-1: standard
 // input) can't be opened or read, and sets the exit status.
-procedure report(position__count_i range -1 to 2147483647, error__file_error) {
+procedure report(position__count_i range -1 to 2_147_483_647, error__file_error) {
     constant DASH__BITS8[1] := {
         0x2d,
     };
@@ -83,9 +83,9 @@ procedure report(position__count_i range -1 to 2147483647, error__file_error) {
 
 // Joins the lines of each file into one line (`-s`), the delimiters in
 // turn between them; the last newline of a file stays a newline.
-procedure paste_serial(files__count_i[] range -1 to 2147483647, delimiters__count_i[] range -1 to 255) {
+procedure paste_serial(files__count_i[] range -1 to 2_147_483_647, delimiters__count_i[] range -1 to 255) {
     start context_files for at__count_i in files__count_i {
-        variable file__count_i range 0 to 9223372036854775807 := standard_input();
+        variable file__count_i range 0 to 9_223_372_036_854_775_807 := standard_input();
         variable opened__flag := true;
         // A newline seen but not written yet: a delimiter if more follows.
         variable pending__flag := false;
@@ -113,7 +113,7 @@ procedure paste_serial(files__count_i[] range -1 to 2147483647, delimiters__coun
                 DATA__READ_RESULT {
                     constant SIZE__COUNT_I := read__read_result.chunk__byte_chunk.size__count_i;
                     // Where the run of bytes up to the next newline starts.
-                    variable from__count_i range 0 to 65536 := 0;
+                    variable from__count_i range 0 to 65_536 := 0;
                     start context_bytes for byte__bits8 in read__read_result.chunk__byte_chunk.bytes__bits8[first for SIZE__COUNT_I] {
                         constant HERE__COUNT_I := context_bytes.restarts();
                         restart context_bytes if byte__bits8 != byte_of__bits8("\n");
@@ -173,7 +173,7 @@ procedure paste_serial(files__count_i[] range -1 to 2147483647, delimiters__coun
 // Joins line N of every file into output line N, as GNU's paste does:
 // a file that has ended adds only its delimiter, and those delimiters
 // are written only if a later file still has a line.
-procedure paste_parallel(files__count_i[] range -1 to 2147483647, delimiters__count_i[] range -1 to 255) {
+procedure paste_parallel(files__count_i[] range -1 to 2_147_483_647, delimiters__count_i[] range -1 to 255) {
     constant COLUMNS__COUNT_I := files__count_i.length;
     // Each column: its stream (0 is standard input, which every `-`
     // shares; column K's file is stream K + 1) and whether it is open.
@@ -181,9 +181,9 @@ procedure paste_parallel(files__count_i[] range -1 to 2147483647, delimiters__co
     variable open__flag[FILE_LIMIT__COUNT_I] := { all false };
     // Each stream: its file, its chunk, where in the chunk it is, and
     // whether it has ended (at its end, or failing).
-    variable file__count_i[FILE_LIMIT__COUNT_I + 1] range 0 to 9223372036854775807 := { all 0 };
+    variable file__count_i[FILE_LIMIT__COUNT_I + 1] range 0 to 9_223_372_036_854_775_807 := { all 0 };
     variable chunk__byte_chunk[FILE_LIMIT__COUNT_I + 1] := { all EMPTY__BYTE_CHUNK };
-    variable at__count_i[FILE_LIMIT__COUNT_I + 1] range 0 to 65536 := { all 0 };
+    variable at__count_i[FILE_LIMIT__COUNT_I + 1] range 0 to 65_536 := { all 0 };
     variable ended__flag[FILE_LIMIT__COUNT_I + 1] := { all false };
     variable failed__flag[FILE_LIMIT__COUNT_I + 1] := { all false };
     variable failure__file_error[FILE_LIMIT__COUNT_I + 1] := { all OTHER__FILE_ERROR };
@@ -264,7 +264,7 @@ procedure paste_parallel(files__count_i[] range -1 to 2147483647, delimiters__co
                 start context_copy {
                     constant FROM__COUNT_I := at__count_i[first + SOURCE__COUNT_I];
                     constant SIZE__COUNT_I := chunk__byte_chunk[first + SOURCE__COUNT_I].size__count_i;
-                    variable end__count_i range 0 to 65536 := SIZE__COUNT_I;
+                    variable end__count_i range 0 to 65_536 := SIZE__COUNT_I;
                     start context_find for byte__bits8 in chunk__byte_chunk[first + SOURCE__COUNT_I].bytes__bits8[first + FROM__COUNT_I for SIZE__COUNT_I - FROM__COUNT_I] {
                         restart context_find if byte__bits8 != byte_of__bits8("\n");
                         end__count_i := FROM__COUNT_I + context_find.restarts();
@@ -337,7 +337,7 @@ procedure paste_parallel(files__count_i[] range -1 to 2147483647, delimiters__co
 // What argument `position__count_i` is: 0 a file, 1 short options, 2
 // `--`, which makes every argument after it a file, 3 `--serial`, 4
 // `--delimiters=LIST`, 5 another long option.
-function argument_kind__count_i(position__count_i range 0 to 2147483647) range 0 to 5 {
+function argument_kind__count_i(position__count_i range 0 to 2_147_483_647) range 0 to 5 {
     constant WORD__BYTE_CHUNK := argument(position__count_i);
     constant SIZE__COUNT_I := WORD__BYTE_CHUNK.size__count_i;
     return 0 if (SIZE__COUNT_I < 2) or (not starts_with_text__flag(WORD__BYTE_CHUNK.bytes__bits8[first for SIZE__COUNT_I], "-"));
@@ -352,14 +352,14 @@ procedure main(void) {
     constant TAB__COUNT_I := 9;
     variable serial__flag := false;
     variable ended__flag := false;
-    variable k__count_i range 0 to 2147483647 := 0;
+    variable k__count_i range 0 to 2_147_483_647 := 0;
     // The delimiter list: its argument and where in it the list starts.
-    variable list_argument__count_i range -1 to 2147483647 := -1;
-    variable list_start__count_i range 0 to 65536 := 0;
+    variable list_argument__count_i range -1 to 2_147_483_647 := -1;
+    variable list_start__count_i range 0 to 65_536 := 0;
     variable delimiters__count_i[DELIMITER_LIMIT__COUNT_I] range -1 to 255 := { all TAB__COUNT_I };
     variable delimiter_count__count_i range 0 to DELIMITER_LIMIT__COUNT_I := 1;
     // The files, by argument; standard input if none is named.
-    variable files__count_i[STORE_LIMIT__COUNT_I] range -1 to 2147483647 := { all -1 };
+    variable files__count_i[STORE_LIMIT__COUNT_I] range -1 to 2_147_483_647 := { all -1 };
     variable file_count__count_i range 0 to STORE_LIMIT__COUNT_I := 0;
     // First the options, wherever they are; the last list counts.
     start context_options if k__count_i < argument_count() {
@@ -429,7 +429,7 @@ procedure main(void) {
     start context_list if list_argument__count_i >= 0 {
         constant LIST__BYTE_CHUNK := argument(list_argument__count_i);
         constant SIZE__COUNT_I := LIST__BYTE_CHUNK.size__count_i;
-        variable at__count_i range 0 to 65537 := list_start__count_i;
+        variable at__count_i range 0 to 65_537 := list_start__count_i;
         delimiter_count__count_i := 1;
         delimiters__count_i[first] := NO_BYTE__COUNT_I;
         leave context_list if at__count_i == SIZE__COUNT_I;

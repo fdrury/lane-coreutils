@@ -14,7 +14,7 @@ function long_option__count_i(word__bits8[], names__text[]) range -2 to 64;
 function has_value__flag(word__bits8[]);
 
 // Where the value starts in the word: after the `=`, or at the end.
-function value_at__count_i(word__bits8[]) range 0 to 65536;
+function value_at__count_i(word__bits8[]) range 0 to 65_536;
 
 // Writes GNU's report of an ambiguous name: "TOOL: option '--c' is
 // ambiguous; possibilities: '--characters' '--complement'", then the line
