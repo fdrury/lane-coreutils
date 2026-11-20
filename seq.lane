@@ -32,9 +32,9 @@ procedure main(void) {
     variable numbers__count_i[3] range -NUMBER_LIMIT__COUNT_I to NUMBER_LIMIT__COUNT_I := { all 0 };
     variable first__count_i range -NUMBER_LIMIT__COUNT_I to NUMBER_LIMIT__COUNT_I := 1;
     variable step__count_i range -NUMBER_LIMIT__COUNT_I to NUMBER_LIMIT__COUNT_I := 1;
-    variable last__count_i range -NUMBER_LIMIT__COUNT_I to NUMBER_LIMIT__COUNT_I := 1;
+    variable last__count_i range -NUMBER_LIMIT__COUNT_I to NUMBER_LIMIT__COUNT_I;
     // The number after the last one written may pass the limit by a step.
-    variable at__count_i range ? := 0;
+    variable at__count_i range ?;
     start context_missing if argument_count() == 0 {
         write_error("seq: missing operand\n");
         write_try_help("seq");

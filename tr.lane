@@ -14,7 +14,7 @@
 // not supported.
 // Run: lane run tr.lane --start main -- [-cdst] SET1 [SET2]
 
-use local common.bytes { ALERT_CODE__COUNT_I, BACKSPACE_CODE__COUNT_I, DECIMAL_BASE__COUNT_I, DELETE_CODE__COUNT_I, FORM_FEED_CODE__COUNT_I, VERTICAL_TAB_CODE__COUNT_I, byte_of__bits8, same_text__flag, starts_with_text__flag };
+use local common.bytes { DECIMAL_BASE__COUNT_I, DELETE_CODE__COUNT_I, byte_of__bits8, same_text__flag, starts_with_text__flag };
 use local common.report { write_invalid_option, write_name, write_reason, write_try_help, write_unrecognized_option };
 
 // The longest set, written out.
@@ -77,13 +77,13 @@ constant SHORTEST_OPTION__COUNT_I := 2;
 // The byte an escape stands for: `\a`, `\b`, `\f`, `\n`, `\r`, `\t`,
 // `\v`, and any other byte for itself (`\\`, `\-`).
 function escape_code__count_i(byte__bits8) range 0 to 255 {
-    return ALERT_CODE__COUNT_I if byte__bits8 == byte_of__bits8("a");
-    return BACKSPACE_CODE__COUNT_I if byte__bits8 == byte_of__bits8("b");
-    return FORM_FEED_CODE__COUNT_I if byte__bits8 == byte_of__bits8("f");
+    return character_code("\a") if byte__bits8 == byte_of__bits8("a");
+    return character_code("\b") if byte__bits8 == byte_of__bits8("b");
+    return character_code("\f") if byte__bits8 == byte_of__bits8("f");
     return character_code("\n") if byte__bits8 == byte_of__bits8("n");
     return character_code("\r") if byte__bits8 == byte_of__bits8("r");
     return character_code("\t") if byte__bits8 == byte_of__bits8("t");
-    return VERTICAL_TAB_CODE__COUNT_I if byte__bits8 == byte_of__bits8("v");
+    return character_code("\v") if byte__bits8 == byte_of__bits8("v");
     return to_count(byte__bits8);
 }
 
@@ -286,7 +286,7 @@ function parsed__set_bytes(word__unescaped, fill__count_i range 0 to 65_536) {
         variable done__flag := false;
         // A bracket starts a construct only with two bytes after it.
         variable bracket__flag := ((at__count_i + AFTER_BRACKET__COUNT_I) < N__COUNT_I) and plain__flag(word__unescaped, at__count_i, "[");
-        variable code__count_i range 0 to 256 := 0;
+        variable code__count_i range 0 to 256;
         // `[:class:]` or `[=c=]`.
         start context_bracket if bracket__flag and (plain__flag(word__unescaped, at__count_i + 1, ":") or plain__flag(word__unescaped, at__count_i + 1, "=")) {
             constant COLON__FLAG := plain__flag(word__unescaped, at__count_i + 1, ":");
@@ -535,7 +535,7 @@ procedure run(at__count_i range 0 to 2_147_483_647, second__flag, complement__fl
     variable second__unescaped := FIRST__UNESCAPED;
     variable second__set_bytes := first__set_bytes;
     // SET1's length: with `-c`, the bytes not in it.
-    variable length__count_i range 0 to SET_LIMIT__COUNT_I := 0;
+    variable length__count_i range 0 to SET_LIMIT__COUNT_I;
     variable in_first__flag[256] := { all false };
     variable in_second__flag[256] := { all false };
     variable map__count_i[256] range 0 to 255 := { all 0 };
@@ -749,7 +749,7 @@ procedure main(void) {
     variable squeeze__flag := false;
     variable truncate__flag := false;
     variable k__count_i range 0 to 2_147_483_647 := 0;
-    variable operands__count_i range 0 to 2_147_483_647 := 0;
+    variable operands__count_i range 0 to 2_147_483_647;
     variable least__count_i range 1 to 2 := 1;
     variable most__count_i range 1 to 2 := BOTH_SETS__COUNT_I;
     // The options, up to the first set (or `--`).

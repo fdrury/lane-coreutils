@@ -79,8 +79,8 @@ procedure filter(input__count_i range 0 to 9_223_372_036_854_775_807, input_at__
     // newline. A pass with no line left (at the end) writes the line held.
     start context_step {
         variable newline_at__count_i range 0 to CHUNK__COUNT_I := size__count_i;
-        variable piece__count_i range 0 to CHUNK__COUNT_I := 0;
-        variable line__flag := false;
+        variable piece__count_i range 0 to CHUNK__COUNT_I;
+        variable line__flag;
         variable same__flag := false;
         start context_more if (at__count_i == size__count_i) and (not ended__flag) {
             variable read__read_result := read_chunk(input__count_i);

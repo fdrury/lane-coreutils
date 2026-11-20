@@ -111,8 +111,8 @@ function parsed__cut_list(list__bits8[], complement__flag) {
     // Byte by byte, with the end of the list read as a comma.
     start context_scan {
         variable byte__bits8 := byte_of__bits8(",");
-        variable low__count_i range 1 to ENDLESS__COUNT_I := 1;
-        variable high__count_i range 1 to ENDLESS__COUNT_I := 1;
+        variable low__count_i range 1 to ENDLESS__COUNT_I;
+        variable high__count_i range 1 to ENDLESS__COUNT_I;
         start context_byte if at__count_i < list__bits8.length {
             byte__bits8 := list__bits8[first + at__count_i];
             leave context_byte;
@@ -396,7 +396,7 @@ procedure cut_fields(file__count_i range 0 to 9_223_372_036_854_775_807, name__b
     variable range__count_i range 0 to 1024 := 0;
     // Whether a chosen field was written on this line, whether the field
     // being read is chosen, and whether the line has a byte yet.
-    variable written__flag := false;
+    variable written__flag;
     variable chosen__flag := FIRST__FLAG and (not HOLD__FLAG);
     variable started__flag := false;
     variable read__read_result := read_chunk(file__count_i);

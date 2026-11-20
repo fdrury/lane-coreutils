@@ -15,7 +15,7 @@
 // GNU's `-z` is not supported yet.
 // Run: lane run paste.lane --start main -- [-s] [-d LIST] [FILE...]
 
-use local common.bytes { BACKSPACE_CODE__COUNT_I, FORM_FEED_CODE__COUNT_I, VERTICAL_TAB_CODE__COUNT_I, byte_of__bits8, same_text__flag, starts_with_text__flag };
+use local common.bytes { byte_of__bits8, same_text__flag, starts_with_text__flag };
 use local common.report { write_file_failure, write_invalid_option, write_missing_argument, write_unrecognized_option };
 
 // Files side by side; one more is refused.
@@ -45,12 +45,12 @@ constant EMPTY__BYTE_CHUNK := Byte_Chunk {
 // The delimiter a byte after a backslash stands for in LIST.
 function escaped__count_i(byte__bits8) range -1 to 255 {
     return NO_BYTE__COUNT_I if byte__bits8 == byte_of__bits8("0");
-    return BACKSPACE_CODE__COUNT_I if byte__bits8 == byte_of__bits8("b");
-    return FORM_FEED_CODE__COUNT_I if byte__bits8 == byte_of__bits8("f");
+    return character_code("\b") if byte__bits8 == byte_of__bits8("b");
+    return character_code("\f") if byte__bits8 == byte_of__bits8("f");
     return character_code("\n") if byte__bits8 == byte_of__bits8("n");
     return character_code("\r") if byte__bits8 == byte_of__bits8("r");
     return character_code("\t") if byte__bits8 == byte_of__bits8("t");
-    return VERTICAL_TAB_CODE__COUNT_I if byte__bits8 == byte_of__bits8("v");
+    return character_code("\v") if byte__bits8 == byte_of__bits8("v");
     return to_count(byte__bits8);
 }
 
@@ -201,8 +201,8 @@ procedure paste_parallel(files__count_i[] range -1 to 2_147_483_647, delimiters_
     variable files_open__count_i range 0 to FILE_LIMIT__COUNT_I := COLUMNS__COUNT_I;
     // The delimiters of ended files, kept until a later file has a line.
     variable saved__count_i[FILE_LIMIT__COUNT_I] range -1 to 255 := { all 0 };
-    variable saved_count__count_i range 0 to FILE_LIMIT__COUNT_I := 0;
-    variable next__count_i range 0 to DELIMITER_LIMIT__COUNT_I := 0;
+    variable saved_count__count_i range 0 to FILE_LIMIT__COUNT_I;
+    variable next__count_i range 0 to DELIMITER_LIMIT__COUNT_I;
     file__count_i[first] := standard_input();
     // Every file opens first: one that can't stops paste.
     start context_open for position__count_i in files__count_i {

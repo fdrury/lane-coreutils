@@ -9,7 +9,7 @@
 // GNU's `--help` and `--version` are not supported yet.
 // Run: lane run echo.lane --start main -- [-neE] WORD...
 
-use local common.bytes { ALERT_CODE__COUNT_I, BACKSPACE_CODE__COUNT_I, ESC_CODE__COUNT_I, FORM_FEED_CODE__COUNT_I, VERTICAL_TAB_CODE__COUNT_I, byte_of__bits8 };
+use local common.bytes { byte_of__bits8 };
 
 // The value of the hex digit `a` (or `A`), and the bases of hex and octal.
 constant HEX_A_VALUE__COUNT_I := 10;
@@ -84,7 +84,7 @@ function escape_at__escape(word__bits8[], at__count_i range 0 to 65_534) {
     constant LETTER__BITS8 := word__bits8[first + (at__count_i + 1)];
     constant OCTAL__COUNT_NI := octal_digit__count_ni(LETTER__BITS8);
     constant SIMPLE__COUNT_I := escape_code__count_i(LETTER__BITS8);
-    variable code__count_i range 0 to 511 := 0;
+    variable code__count_i range 0 to 511;
     variable length__count_i range 2 to 5 := LETTER_ESCAPE_LENGTH__COUNT_I;
     variable digits__count_i range 0 to 3 := AFTER_ZERO_DIGITS__COUNT_I;
     return Escape {
@@ -183,14 +183,14 @@ function escaped__byte_chunk(word__bits8[]) {
 // NO_ESCAPE__COUNT_I if the letter makes no escape.
 function escape_code__count_i(letter__bits8) range 0 to 256 {
     return character_code("\\") if letter__bits8 == byte_of__bits8("\\");
-    return ALERT_CODE__COUNT_I if letter__bits8 == byte_of__bits8("a");
-    return BACKSPACE_CODE__COUNT_I if letter__bits8 == byte_of__bits8("b");
-    return ESC_CODE__COUNT_I if letter__bits8 == byte_of__bits8("e");
-    return FORM_FEED_CODE__COUNT_I if letter__bits8 == byte_of__bits8("f");
+    return character_code("\a") if letter__bits8 == byte_of__bits8("a");
+    return character_code("\b") if letter__bits8 == byte_of__bits8("b");
+    return character_code("\e") if letter__bits8 == byte_of__bits8("e");
+    return character_code("\f") if letter__bits8 == byte_of__bits8("f");
     return character_code("\n") if letter__bits8 == byte_of__bits8("n");
     return character_code("\r") if letter__bits8 == byte_of__bits8("r");
     return character_code("\t") if letter__bits8 == byte_of__bits8("t");
-    return VERTICAL_TAB_CODE__COUNT_I if letter__bits8 == byte_of__bits8("v");
+    return character_code("\v") if letter__bits8 == byte_of__bits8("v");
     return NO_ESCAPE__COUNT_I;
 }
 

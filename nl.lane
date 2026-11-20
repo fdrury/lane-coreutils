@@ -88,7 +88,7 @@ procedure write_prefix(numbered__flag, number__count_i range -LINE_LIMIT__COUNT_
     constant SIZE__COUNT_I := absolute_value(number__count_i);
     constant NEGATIVE__FLAG := number__count_i < 0;
     variable length__count_i range 1 to 20 := digits__count_i(SIZE__COUNT_I);
-    variable pad__count_i range 0 to WIDTH_LIMIT__COUNT_I := 0;
+    variable pad__count_i range 0 to WIDTH_LIMIT__COUNT_I;
     start context_unnumbered if not numbered__flag {
         write_run(byte_of__bits8(" "), width__count_i + separator_size__count_i);
         return;

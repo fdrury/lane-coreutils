@@ -88,8 +88,8 @@ procedure main(void) {
     // Then the files, in order: emptied, or added to.
     start context_open for at__count_i in argument__count_i[first for files__count_i] {
         constant NAME__BYTE_CHUNK := argument(at__count_i);
-        // Replaced by one of the two below.
-        variable open__open_result := FAILED__OPEN_RESULT(OTHER__FILE_ERROR);
+        // Assigned by one of the two arms below (R112).
+        variable open__open_result;
         start context_how if append__flag {
             open__open_result := append_file(NAME__BYTE_CHUNK.bytes__bits8[first for NAME__BYTE_CHUNK.size__count_i]);
             leave context_how;

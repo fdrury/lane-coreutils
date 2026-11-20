@@ -109,7 +109,7 @@ procedure write_lines(counts__counts[], argument__count_i[] range -1 to 2_147_48
     variable regular_size__count_i range 0 to COUNT_LIMIT__COUNT_I := 0;
     variable minimum__count_i range 1 to 7 := 1;
     variable kinds__count_i range 0 to 3 := 0;
-    variable width__count_i range 1 to 19 := 1;
+    variable width__count_i range 1 to 19;
     start context_sum for input__counts in counts__counts[first for inputs__count_i] {
         constant INDEX__COUNT_I := context_sum.restarts();
         restart context_sum if not shown__flag[first + INDEX__COUNT_I];
