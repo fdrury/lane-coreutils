@@ -10,6 +10,9 @@
 use local common.bytes { byte_of__bits8, same_text__flag, starts_with_text__flag };
 use local common.report { write_invalid_option, write_reason, write_unrecognized_option };
 
+// The shortest option word, `-L`: a lone `-` is an operand.
+constant SHORTEST_OPTION__COUNT_I := 2;
+
 procedure main(void) {
     variable ended__flag := false;
     variable ignored__flag := false;
@@ -18,7 +21,7 @@ procedure main(void) {
     start context_options if k__count_i < argument_count() {
         constant WORD__BYTE_CHUNK := argument(k__count_i);
         constant SIZE__COUNT_I := WORD__BYTE_CHUNK.size__count_i;
-        start context_kind if ended__flag or (SIZE__COUNT_I < 2) or (not starts_with_text__flag(WORD__BYTE_CHUNK.bytes__bits8[first for SIZE__COUNT_I], "-")) {
+        start context_kind if ended__flag or (SIZE__COUNT_I < SHORTEST_OPTION__COUNT_I) or (not starts_with_text__flag(WORD__BYTE_CHUNK.bytes__bits8[first for SIZE__COUNT_I], "-")) {
             ignored__flag := true;
             leave context_kind;
         } else if same_text__flag(WORD__BYTE_CHUNK.bytes__bits8[first for SIZE__COUNT_I], "--") {

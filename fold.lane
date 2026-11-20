@@ -12,7 +12,7 @@
 // error, where GNU's has no limit. GNU's `--width` is not supported yet.
 // Run: lane run fold.lane --start main -- [-bs] [-w N] [FILE...]
 
-use local common.bytes { NUMBER_LIMIT__COUNT_I, byte_of__bits8, number__count_ni, same_text__flag, starts_with_text__flag };
+use local common.bytes { BACKSPACE_CODE__COUNT_I, NUMBER_LIMIT__COUNT_I, byte_of__bits8, number__count_ni, same_text__flag, starts_with_text__flag };
 use local common.report { write_file_failure, write_invalid_option, write_missing_argument, write_name };
 
 constant HELD_LIMIT__COUNT_I := 65_536;
@@ -22,15 +22,21 @@ constant FILE_LIMIT__COUNT_I := 1024;
 // (a byte placed alone on a line), and one byte more goes at most a tab
 // further.
 constant COLUMN_LIMIT__COUNT_I := 1_000_000_000_000_000_015;
+// A tab goes on to the next multiple of this column.
+constant TAB_WIDTH__COUNT_I := 8;
+// The width without `-w`.
+constant DEFAULT_WIDTH__COUNT_I := 80;
+// The shortest option word, `-s`: a lone `-` is a file.
+constant SHORTEST_OPTION__COUNT_I := 2;
 
 // The column after a byte, from `column__count_i`, as GNU's
 // `adjust_column` counts it.
-function next_column__count_i(column__count_i range 0 to COLUMN_LIMIT__COUNT_I - 8, byte__bits8, bytes__flag) range 0 to COLUMN_LIMIT__COUNT_I {
+function next_column__count_i(column__count_i range 0 to COLUMN_LIMIT__COUNT_I - TAB_WIDTH__COUNT_I, byte__bits8, bytes__flag) range 0 to COLUMN_LIMIT__COUNT_I {
     return column__count_i + 1 if bytes__flag;
     // A backspace: Lane text has no escape for it.
-    return maximum(column__count_i - 1, 0) if byte__bits8 == to_bits8(8);
+    return maximum(column__count_i - 1, 0) if byte__bits8 == to_bits8(BACKSPACE_CODE__COUNT_I);
     return 0 if byte__bits8 == byte_of__bits8("\r");
-    return column__count_i + (8 - (column__count_i rem 8)) if byte__bits8 == byte_of__bits8("\t");
+    return column__count_i + (TAB_WIDTH__COUNT_I - (column__count_i rem TAB_WIDTH__COUNT_I)) if byte__bits8 == byte_of__bits8("\t");
     return column__count_i + 1;
 }
 
@@ -140,7 +146,7 @@ procedure fold_file(file__count_i range 0 to 9_223_372_036_854_775_807, name_at_
 }
 
 procedure main(void) {
-    variable width__count_i range 1 to NUMBER_LIMIT__COUNT_I := 80;
+    variable width__count_i range 1 to NUMBER_LIMIT__COUNT_I := DEFAULT_WIDTH__COUNT_I;
     variable bytes__flag := false;
     variable spaces__flag := false;
     variable ended__flag := false;
@@ -150,7 +156,7 @@ procedure main(void) {
     start context_options if k__count_i < argument_count() {
         constant WORD__BYTE_CHUNK := argument(k__count_i);
         constant SIZE__COUNT_I := WORD__BYTE_CHUNK.size__count_i;
-        start context_kind if ended__flag or (SIZE__COUNT_I < 2) or (not starts_with_text__flag(WORD__BYTE_CHUNK.bytes__bits8[first for SIZE__COUNT_I], "-")) {
+        start context_kind if ended__flag or (SIZE__COUNT_I < SHORTEST_OPTION__COUNT_I) or (not starts_with_text__flag(WORD__BYTE_CHUNK.bytes__bits8[first for SIZE__COUNT_I], "-")) {
             start context_room if operands__count_i == FILE_LIMIT__COUNT_I {
                 write_error("fold: too many files (the limit is 1024)\n");
                 set_exit_status(1);

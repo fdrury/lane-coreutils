@@ -12,16 +12,24 @@ use local common.report { write_file_failure, write_invalid_option, write_reason
 
 constant FILE_LIMIT__COUNT_I := 1024;
 
+// The shortest option word, `-a`: a lone `-` is a file.
+constant SHORTEST_OPTION__COUNT_I := 2;
+
+// The kinds of argument other than a file (0) and options (1).
+constant END_OF_OPTIONS__COUNT_I := 2;
+constant APPEND_OPTION__COUNT_I := 3;
+constant OTHER_LONG_OPTION__COUNT_I := 4;
+
 // What argument `position__count_i` is: 0 a file, 1 options (`-a`), 2
 // `--`, which makes every argument after it a file, 3 `--append`, 4
 // another long option.
 function argument_kind__count_i(position__count_i range 0 to 2_147_483_647) range 0 to 4 {
     constant WORD__BYTE_CHUNK := argument(position__count_i);
     constant SIZE__COUNT_I := WORD__BYTE_CHUNK.size__count_i;
-    return 0 if (SIZE__COUNT_I < 2) or (not starts_with_text__flag(WORD__BYTE_CHUNK.bytes__bits8[first for SIZE__COUNT_I], "-"));
-    return 2 if same_text__flag(WORD__BYTE_CHUNK.bytes__bits8[first for SIZE__COUNT_I], "--");
-    return 3 if same_text__flag(WORD__BYTE_CHUNK.bytes__bits8[first for SIZE__COUNT_I], "--append");
-    return 4 if starts_with_text__flag(WORD__BYTE_CHUNK.bytes__bits8[first for SIZE__COUNT_I], "--");
+    return 0 if (SIZE__COUNT_I < SHORTEST_OPTION__COUNT_I) or (not starts_with_text__flag(WORD__BYTE_CHUNK.bytes__bits8[first for SIZE__COUNT_I], "-"));
+    return END_OF_OPTIONS__COUNT_I if same_text__flag(WORD__BYTE_CHUNK.bytes__bits8[first for SIZE__COUNT_I], "--");
+    return APPEND_OPTION__COUNT_I if same_text__flag(WORD__BYTE_CHUNK.bytes__bits8[first for SIZE__COUNT_I], "--append");
+    return OTHER_LONG_OPTION__COUNT_I if starts_with_text__flag(WORD__BYTE_CHUNK.bytes__bits8[first for SIZE__COUNT_I], "--");
     return 1;
 }
 
@@ -48,13 +56,13 @@ procedure main(void) {
             argument__count_i[first + files__count_i] := k__count_i;
             files__count_i++;
             leave context_kind;
-        } else if KIND__COUNT_I == 2 {
+        } else if KIND__COUNT_I == END_OF_OPTIONS__COUNT_I {
             ended__flag := true;
             leave context_kind;
-        } else if KIND__COUNT_I == 3 {
+        } else if KIND__COUNT_I == APPEND_OPTION__COUNT_I {
             append__flag := true;
             leave context_kind;
-        } else if KIND__COUNT_I == 4 {
+        } else if KIND__COUNT_I == OTHER_LONG_OPTION__COUNT_I {
             write_unrecognized_option("tee", WORD__BYTE_CHUNK.bytes__bits8[first for WORD__BYTE_CHUNK.size__count_i]);
             set_exit_status(1);
             return;

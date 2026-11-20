@@ -12,7 +12,7 @@
 // other options (-D, -f, -s, -w, -i, -z, --group) are not supported yet.
 // Run: lane run uniq.lane --start main -- [-cdu] [INPUT [OUTPUT]]
 
-use local common.bytes { byte_of__bits8, same_text__flag, starts_with_text__flag };
+use local common.bytes { DECIMAL_BASE__COUNT_I, byte_of__bits8, same_text__flag, starts_with_text__flag };
 use local common.report { write_extra_operand, write_file_failure, write_invalid_option, write_read_failure, write_reason, write_unrecognized_option };
 
 // The longest line held, in bytes (without its newline).
@@ -22,6 +22,16 @@ constant COUNT_LIMIT__COUNT_I := 4_611_686_018_427_387_903;
 // The longest line written: a count of up to 19 digits, a space, the
 // line, and a newline.
 constant RECORD_LIMIT__COUNT_I := 65_577;
+// The width GNU pads a count to, with `-c`.
+constant COUNT_WIDTH__COUNT_I := 7;
+// The operands, INPUT and OUTPUT; one more is held to be reported.
+constant OPERANDS_LIMIT__COUNT_I := 2;
+constant OPERANDS_HELD__COUNT_I := 3;
+// The shortest option word, `-c`: a lone `-` is an operand.
+constant SHORTEST_OPTION__COUNT_I := 2;
+// The kinds of argument other than an operand (0) and short options (1).
+constant END_OF_OPTIONS__COUNT_I := 2;
+constant LONG_OPTION__COUNT_I := 3;
 
 // Whether two runs of bytes are the same.
 function same_bytes__flag(left__bits8[], right__bits8[]) {
@@ -37,8 +47,8 @@ function same_bytes__flag(left__bits8[], right__bits8[]) {
 function digits__count_i(value__count_i range 0 to COUNT_LIMIT__COUNT_I) range 1 to 19 {
     variable written__count_i range 1 to 19 := 1;
     variable rest__count_i range 0 to COUNT_LIMIT__COUNT_I := value__count_i;
-    start context_digits if rest__count_i >= 10 {
-        rest__count_i := (rest__count_i / 10).round_toward_zero();
+    start context_digits if rest__count_i >= DECIMAL_BASE__COUNT_I {
+        rest__count_i := (rest__count_i / DECIMAL_BASE__COUNT_I).round_toward_zero();
         written__count_i++;
         restart context_digits;
     } end context_digits
@@ -146,14 +156,14 @@ procedure filter(input__count_i range 0 to 9_223_372_036_854_775_807, input_at__
                 start context_count if count__flag {
                     constant WIDTH__COUNT_I := digits__count_i(repeats__count_i);
                     variable value__count_i range 0 to COUNT_LIMIT__COUNT_I := repeats__count_i;
-                    used__count_i := maximum(7 - WIDTH__COUNT_I, 0);
+                    used__count_i := maximum(COUNT_WIDTH__COUNT_I - WIDTH__COUNT_I, 0);
                     start context_pad if context_pad.restarts() < used__count_i {
                         record__bits8[first + context_pad.restarts()] := byte_of__bits8(" ");
                         restart context_pad;
                     } end context_pad
                     start context_digit if context_digit.restarts() < WIDTH__COUNT_I {
-                        record__bits8[first + ((used__count_i + WIDTH__COUNT_I) - (context_digit.restarts() + 1))] := to_bits8(character_code("0") + (value__count_i rem 10));
-                        value__count_i := (value__count_i / 10).round_toward_zero();
+                        record__bits8[first + ((used__count_i + WIDTH__COUNT_I) - (context_digit.restarts() + 1))] := to_bits8(character_code("0") + (value__count_i rem DECIMAL_BASE__COUNT_I));
+                        value__count_i := (value__count_i / DECIMAL_BASE__COUNT_I).round_toward_zero();
                         restart context_digit;
                     } end context_digit
                     used__count_i += WIDTH__COUNT_I;
@@ -212,9 +222,9 @@ procedure filter(input__count_i range 0 to 9_223_372_036_854_775_807, input_at__
 function argument_kind__count_i(position__count_i range 0 to 2_147_483_647) range 0 to 3 {
     constant WORD__BYTE_CHUNK := argument(position__count_i);
     constant SIZE__COUNT_I := WORD__BYTE_CHUNK.size__count_i;
-    return 0 if (SIZE__COUNT_I < 2) or (not starts_with_text__flag(WORD__BYTE_CHUNK.bytes__bits8[first for SIZE__COUNT_I], "-"));
-    return 2 if same_text__flag(WORD__BYTE_CHUNK.bytes__bits8[first for SIZE__COUNT_I], "--");
-    return 3 if starts_with_text__flag(WORD__BYTE_CHUNK.bytes__bits8[first for SIZE__COUNT_I], "--");
+    return 0 if (SIZE__COUNT_I < SHORTEST_OPTION__COUNT_I) or (not starts_with_text__flag(WORD__BYTE_CHUNK.bytes__bits8[first for SIZE__COUNT_I], "-"));
+    return END_OF_OPTIONS__COUNT_I if same_text__flag(WORD__BYTE_CHUNK.bytes__bits8[first for SIZE__COUNT_I], "--");
+    return LONG_OPTION__COUNT_I if starts_with_text__flag(WORD__BYTE_CHUNK.bytes__bits8[first for SIZE__COUNT_I], "--");
     return 1;
 }
 
@@ -238,16 +248,16 @@ procedure main(void) {
         constant SIZE__COUNT_I := WORD__BYTE_CHUNK.size__count_i;
         constant KIND__COUNT_I := argument_kind__count_i(k__count_i);
         start context_kind if ended__flag or (KIND__COUNT_I == 0) {
-            start context_room if operands__count_i < 3 {
+            start context_room if operands__count_i < OPERANDS_HELD__COUNT_I {
                 operand__count_i[first + operands__count_i] := k__count_i;
                 operands__count_i++;
                 leave context_room;
             } end context_room
             leave context_kind;
-        } else if KIND__COUNT_I == 2 {
+        } else if KIND__COUNT_I == END_OF_OPTIONS__COUNT_I {
             ended__flag := true;
             leave context_kind;
-        } else if KIND__COUNT_I == 3 {
+        } else if KIND__COUNT_I == LONG_OPTION__COUNT_I {
             start context_long if same_text__flag(WORD__BYTE_CHUNK.bytes__bits8[first for SIZE__COUNT_I], "--count") {
                 count__flag := true;
                 leave context_long;
@@ -299,8 +309,8 @@ procedure main(void) {
         k__count_i++;
         restart context_options;
     } end context_options
-    start context_extra if operands__count_i > 2 {
-        constant EXTRA__BYTE_CHUNK := argument(operand__count_i[first + 2]);
+    start context_extra if operands__count_i > OPERANDS_LIMIT__COUNT_I {
+        constant EXTRA__BYTE_CHUNK := argument(operand__count_i[first + OPERANDS_LIMIT__COUNT_I]);
         write_extra_operand("uniq", EXTRA__BYTE_CHUNK.bytes__bits8[first for EXTRA__BYTE_CHUNK.size__count_i]);
         set_exit_status(1);
         return;

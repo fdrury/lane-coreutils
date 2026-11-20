@@ -15,7 +15,7 @@
 // GNU's `-z` is not supported yet.
 // Run: lane run paste.lane --start main -- [-s] [-d LIST] [FILE...]
 
-use local common.bytes { byte_of__bits8, same_text__flag, starts_with_text__flag };
+use local common.bytes { BACKSPACE_CODE__COUNT_I, FORM_FEED_CODE__COUNT_I, VERTICAL_TAB_CODE__COUNT_I, byte_of__bits8, same_text__flag, starts_with_text__flag };
 use local common.report { write_file_failure, write_invalid_option, write_missing_argument, write_unrecognized_option };
 
 // Files side by side; one more is refused.
@@ -26,6 +26,17 @@ constant STORE_LIMIT__COUNT_I := 4096;
 constant DELIMITER_LIMIT__COUNT_I := 65_536;
 // A delimiter that stands for no byte (`\0`).
 constant NO_BYTE__COUNT_I := -1;
+// An escape in LIST: a backslash and the byte after it.
+constant ESCAPE_LENGTH__COUNT_I := 2;
+// The shortest option word, `-s`: a lone `-` is a file.
+constant SHORTEST_OPTION__COUNT_I := 2;
+// The kinds of argument other than a file (0) and short options (1).
+constant END_OF_OPTIONS__COUNT_I := 2;
+constant SERIAL_OPTION__COUNT_I := 3;
+constant DELIMITERS_OPTION__COUNT_I := 4;
+constant OTHER_LONG_OPTION__COUNT_I := 5;
+// The length of `--delimiters=`, before its LIST.
+constant DELIMITERS_PREFIX_LENGTH__COUNT_I := 13;
 constant EMPTY__BYTE_CHUNK := Byte_Chunk {
     bytes__bits8 := { all 0x0 },
     size__count_i := 0,
@@ -34,12 +45,12 @@ constant EMPTY__BYTE_CHUNK := Byte_Chunk {
 // The delimiter a byte after a backslash stands for in LIST.
 function escaped__count_i(byte__bits8) range -1 to 255 {
     return NO_BYTE__COUNT_I if byte__bits8 == byte_of__bits8("0");
-    return 8 if byte__bits8 == byte_of__bits8("b");
-    return 12 if byte__bits8 == byte_of__bits8("f");
-    return 10 if byte__bits8 == byte_of__bits8("n");
-    return 13 if byte__bits8 == byte_of__bits8("r");
-    return 9 if byte__bits8 == byte_of__bits8("t");
-    return 11 if byte__bits8 == byte_of__bits8("v");
+    return BACKSPACE_CODE__COUNT_I if byte__bits8 == byte_of__bits8("b");
+    return FORM_FEED_CODE__COUNT_I if byte__bits8 == byte_of__bits8("f");
+    return character_code("\n") if byte__bits8 == byte_of__bits8("n");
+    return character_code("\r") if byte__bits8 == byte_of__bits8("r");
+    return character_code("\t") if byte__bits8 == byte_of__bits8("t");
+    return VERTICAL_TAB_CODE__COUNT_I if byte__bits8 == byte_of__bits8("v");
     return to_count(byte__bits8);
 }
 
@@ -340,11 +351,11 @@ procedure paste_parallel(files__count_i[] range -1 to 2_147_483_647, delimiters_
 function argument_kind__count_i(position__count_i range 0 to 2_147_483_647) range 0 to 5 {
     constant WORD__BYTE_CHUNK := argument(position__count_i);
     constant SIZE__COUNT_I := WORD__BYTE_CHUNK.size__count_i;
-    return 0 if (SIZE__COUNT_I < 2) or (not starts_with_text__flag(WORD__BYTE_CHUNK.bytes__bits8[first for SIZE__COUNT_I], "-"));
-    return 2 if same_text__flag(WORD__BYTE_CHUNK.bytes__bits8[first for SIZE__COUNT_I], "--");
-    return 3 if same_text__flag(WORD__BYTE_CHUNK.bytes__bits8[first for SIZE__COUNT_I], "--serial");
-    return 4 if starts_with_text__flag(WORD__BYTE_CHUNK.bytes__bits8[first for SIZE__COUNT_I], "--delimiters=");
-    return 5 if starts_with_text__flag(WORD__BYTE_CHUNK.bytes__bits8[first for SIZE__COUNT_I], "--");
+    return 0 if (SIZE__COUNT_I < SHORTEST_OPTION__COUNT_I) or (not starts_with_text__flag(WORD__BYTE_CHUNK.bytes__bits8[first for SIZE__COUNT_I], "-"));
+    return END_OF_OPTIONS__COUNT_I if same_text__flag(WORD__BYTE_CHUNK.bytes__bits8[first for SIZE__COUNT_I], "--");
+    return SERIAL_OPTION__COUNT_I if same_text__flag(WORD__BYTE_CHUNK.bytes__bits8[first for SIZE__COUNT_I], "--serial");
+    return DELIMITERS_OPTION__COUNT_I if starts_with_text__flag(WORD__BYTE_CHUNK.bytes__bits8[first for SIZE__COUNT_I], "--delimiters=");
+    return OTHER_LONG_OPTION__COUNT_I if starts_with_text__flag(WORD__BYTE_CHUNK.bytes__bits8[first for SIZE__COUNT_I], "--");
     return 1;
 }
 
@@ -375,17 +386,17 @@ procedure main(void) {
             files__count_i[first + file_count__count_i] := k__count_i;
             file_count__count_i++;
             leave context_kind;
-        } else if KIND__COUNT_I == 2 {
+        } else if KIND__COUNT_I == END_OF_OPTIONS__COUNT_I {
             ended__flag := true;
             leave context_kind;
-        } else if KIND__COUNT_I == 3 {
+        } else if KIND__COUNT_I == SERIAL_OPTION__COUNT_I {
             serial__flag := true;
             leave context_kind;
-        } else if KIND__COUNT_I == 4 {
+        } else if KIND__COUNT_I == DELIMITERS_OPTION__COUNT_I {
             list_argument__count_i := k__count_i;
-            list_start__count_i := 13;
+            list_start__count_i := DELIMITERS_PREFIX_LENGTH__COUNT_I;
             leave context_kind;
-        } else if KIND__COUNT_I == 5 {
+        } else if KIND__COUNT_I == OTHER_LONG_OPTION__COUNT_I {
             write_unrecognized_option("paste", WORD__BYTE_CHUNK.bytes__bits8[first for SIZE__COUNT_I]);
             set_exit_status(1);
             return;
@@ -444,7 +455,7 @@ procedure main(void) {
                 return;
             } else if BYTE__BITS8 == byte_of__bits8("\\") {
                 delimiters__count_i[first + delimiter_count__count_i] := escaped__count_i(LIST__BYTE_CHUNK.bytes__bits8[first + (at__count_i + 1)]);
-                at__count_i += 2;
+                at__count_i += ESCAPE_LENGTH__COUNT_I;
                 leave context_escape;
             } else {
                 delimiters__count_i[first + delimiter_count__count_i] := to_count(BYTE__BITS8);

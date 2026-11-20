@@ -9,6 +9,12 @@
 use local common.bytes { NUMBER_LIMIT__COUNT_I, number__count_ni };
 use local common.report { write_name, write_try_help };
 
+// The most operands, FIRST INCREMENT LAST, and where LAST is among them.
+constant OPERANDS_LIMIT__COUNT_I := 3;
+constant LAST_AT__COUNT_I := 2;
+// The operands FIRST LAST, without INCREMENT.
+constant FIRST_LAST_OPERANDS__COUNT_I := 2;
+
 // Reports a usage error and sets the exit status: "seq: ", the message,
 // argument `k__count_i` quoted, then GNU's hint.
 procedure refuse(message__text[], k__count_i range 0 to 3) {
@@ -35,8 +41,8 @@ procedure main(void) {
         set_exit_status(1);
         return;
     } end context_missing
-    start context_extra if argument_count() > 3 {
-        refuse("extra operand ", 3);
+    start context_extra if argument_count() > OPERANDS_LIMIT__COUNT_I {
+        refuse("extra operand ", OPERANDS_LIMIT__COUNT_I);
         return;
     } end context_extra
     start context_numbers if context_numbers.restarts() < argument_count() {
@@ -57,14 +63,14 @@ procedure main(void) {
     start context_shape if argument_count() == 1 {
         last__count_i := numbers__count_i[first];
         leave context_shape;
-    } else if argument_count() == 2 {
+    } else if argument_count() == FIRST_LAST_OPERANDS__COUNT_I {
         first__count_i := numbers__count_i[first];
         last__count_i := numbers__count_i[first + 1];
         leave context_shape;
     } else {
         first__count_i := numbers__count_i[first];
         step__count_i := numbers__count_i[first + 1];
-        last__count_i := numbers__count_i[first + 2];
+        last__count_i := numbers__count_i[first + LAST_AT__COUNT_I];
         leave context_shape;
     }
     end context_shape

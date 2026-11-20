@@ -14,16 +14,24 @@
 // not supported.
 // Run: lane run tr.lane --start main -- [-cdst] SET1 [SET2]
 
-use local common.bytes { byte_of__bits8, same_text__flag, starts_with_text__flag };
+use local common.bytes { ALERT_CODE__COUNT_I, BACKSPACE_CODE__COUNT_I, DECIMAL_BASE__COUNT_I, DELETE_CODE__COUNT_I, FORM_FEED_CODE__COUNT_I, VERTICAL_TAB_CODE__COUNT_I, byte_of__bits8, same_text__flag, starts_with_text__flag };
 use local common.report { write_invalid_option, write_name, write_reason, write_try_help, write_unrecognized_option };
 
 // The longest set, written out.
 constant SET_LIMIT__COUNT_I := 65_536;
-// The classes, numbered: 0 none, 1 alnum, 2 alpha, 3 blank, 4 cntrl,
-// 5 digit, 6 graph, 7 lower, 8 print, 9 punct, 10 space, 11 upper,
-// 12 xdigit.
-constant LOWER__COUNT_I := 7;
-constant UPPER__COUNT_I := 11;
+// The classes, numbered from 1 (0 is none).
+constant ALNUM_CLASS__COUNT_I := 1;
+constant ALPHA_CLASS__COUNT_I := 2;
+constant BLANK_CLASS__COUNT_I := 3;
+constant CNTRL_CLASS__COUNT_I := 4;
+constant DIGIT_CLASS__COUNT_I := 5;
+constant GRAPH_CLASS__COUNT_I := 6;
+constant LOWER_CLASS__COUNT_I := 7;
+constant PRINT_CLASS__COUNT_I := 8;
+constant PUNCT_CLASS__COUNT_I := 9;
+constant SPACE_CLASS__COUNT_I := 10;
+constant UPPER_CLASS__COUNT_I := 11;
+constant XDIGIT_CLASS__COUNT_I := 12;
 // Why a set is refused (`problem__count_i` of a Set_Bytes).
 constant NO_CLASS_NAME__COUNT_I := 1;
 constant NO_EQUIVALENT__COUNT_I := 2;
@@ -32,17 +40,50 @@ constant BAD_EQUIVALENT__COUNT_I := 4;
 constant BAD_REPEAT__COUNT_I := 5;
 constant REVERSED__COUNT_I := 6;
 constant TOO_LONG__COUNT_I := 7;
+// What a repeat count beyond the longest set counts as.
+constant OVERLONG_COUNT__COUNT_I := 65_537;
+
+// The largest byte code, and the base of octal escapes, whose first
+// digit of three is worth 64.
+constant LAST_BYTE_CODE__COUNT_I := 255;
+constant OCTAL_BASE__COUNT_I := 8;
+constant OCTAL_HIGH_PLACE__COUNT_I := 64;
+// An escape's bytes: a backslash and a letter or digit (`\n`, `\7`), and
+// with a second or third octal digit (`\12`, `\141`); where those digits
+// are.
+constant LETTER_ESCAPE_LENGTH__COUNT_I := 2;
+constant TWO_DIGIT_ESCAPE_LENGTH__COUNT_I := 3;
+constant THREE_DIGIT_ESCAPE_LENGTH__COUNT_I := 4;
+constant SECOND_DIGIT_AT__COUNT_I := 2;
+constant THIRD_DIGIT_AT__COUNT_I := 3;
+
+// A bracket starts a construct only with this many bytes after it.
+constant AFTER_BRACKET__COUNT_I := 2;
+// `[:` and `[=` open a class or an equivalence, `:]` and `=]` close it.
+constant OPENING_LENGTH__COUNT_I := 2;
+constant CLOSING_LENGTH__COUNT_I := 2;
+// In `[c*n]`: where the `*` is, and where the count starts.
+constant STAR_AT__COUNT_I := 2;
+constant REPEAT_COUNT_AT__COUNT_I := 3;
+// In `a-z`: where the high end is, and the range's length.
+constant RANGE_HIGH_AT__COUNT_I := 2;
+constant RANGE_LENGTH__COUNT_I := 3;
+
+// The sets, SET1 and SET2.
+constant BOTH_SETS__COUNT_I := 2;
+// The shortest option word, `-d`: a lone `-` is a set.
+constant SHORTEST_OPTION__COUNT_I := 2;
 
 // The byte an escape stands for: `\a`, `\b`, `\f`, `\n`, `\r`, `\t`,
 // `\v`, and any other byte for itself (`\\`, `\-`).
 function escape_code__count_i(byte__bits8) range 0 to 255 {
-    return 7 if byte__bits8 == byte_of__bits8("a");
-    return 8 if byte__bits8 == byte_of__bits8("b");
-    return 12 if byte__bits8 == byte_of__bits8("f");
-    return 10 if byte__bits8 == byte_of__bits8("n");
-    return 13 if byte__bits8 == byte_of__bits8("r");
-    return 9 if byte__bits8 == byte_of__bits8("t");
-    return 11 if byte__bits8 == byte_of__bits8("v");
+    return ALERT_CODE__COUNT_I if byte__bits8 == byte_of__bits8("a");
+    return BACKSPACE_CODE__COUNT_I if byte__bits8 == byte_of__bits8("b");
+    return FORM_FEED_CODE__COUNT_I if byte__bits8 == byte_of__bits8("f");
+    return character_code("\n") if byte__bits8 == byte_of__bits8("n");
+    return character_code("\r") if byte__bits8 == byte_of__bits8("r");
+    return character_code("\t") if byte__bits8 == byte_of__bits8("t");
+    return VERTICAL_TAB_CODE__COUNT_I if byte__bits8 == byte_of__bits8("v");
     return to_count(byte__bits8);
 }
 
@@ -78,31 +119,31 @@ function unescaped__unescaped(word__bits8[]) {
             constant NEXT__BITS8 := word__bits8[first + (at__count_i + 1)];
             constant DIGIT__COUNT_NI := octal__count_ni(NEXT__BITS8);
             variable code__count_i range 0 to 255 := escape_code__count_i(NEXT__BITS8);
-            variable used__count_i range 2 to 4 := 2;
+            variable used__count_i range 2 to 4 := LETTER_ESCAPE_LENGTH__COUNT_I;
             start context_octal on DIGIT__COUNT_NI {
                 null {
                     leave context_octal;
                 }
                 not null {
                     code__count_i := DIGIT__COUNT_NI;
-                    leave context_octal if (at__count_i + 2) == word__bits8.length;
+                    leave context_octal if (at__count_i + SECOND_DIGIT_AT__COUNT_I) == word__bits8.length;
                     start context_second {
-                        constant SECOND__COUNT_NI := octal__count_ni(word__bits8[first + (at__count_i + 2)]);
+                        constant SECOND__COUNT_NI := octal__count_ni(word__bits8[first + (at__count_i + SECOND_DIGIT_AT__COUNT_I)]);
                         leave context_octal if SECOND__COUNT_NI is null;
-                        code__count_i := (code__count_i * 8) + SECOND__COUNT_NI;
-                        used__count_i := 3;
-                        leave context_octal if (at__count_i + 3) == word__bits8.length;
+                        code__count_i := (code__count_i * OCTAL_BASE__COUNT_I) + SECOND__COUNT_NI;
+                        used__count_i := TWO_DIGIT_ESCAPE_LENGTH__COUNT_I;
+                        leave context_octal if (at__count_i + THIRD_DIGIT_AT__COUNT_I) == word__bits8.length;
                         leave context_second;
                     } end context_second
                     start context_third {
-                        constant THIRD__COUNT_NI := octal__count_ni(word__bits8[first + (at__count_i + 3)]);
+                        constant THIRD__COUNT_NI := octal__count_ni(word__bits8[first + (at__count_i + THIRD_DIGIT_AT__COUNT_I)]);
                         leave context_octal if THIRD__COUNT_NI is null;
-                        start context_fits if ((code__count_i * 8) + THIRD__COUNT_NI) > 255 {
+                        start context_fits if ((code__count_i * OCTAL_BASE__COUNT_I) + THIRD__COUNT_NI) > LAST_BYTE_CODE__COUNT_I {
                             ambiguous__flag[first + length__count_i] := true;
                             leave context_octal;
                         } end context_fits
-                        code__count_i := (code__count_i * 8) + THIRD__COUNT_NI;
-                        used__count_i := 4;
+                        code__count_i := (code__count_i * OCTAL_BASE__COUNT_I) + THIRD__COUNT_NI;
+                        used__count_i := THREE_DIGIT_ESCAPE_LENGTH__COUNT_I;
                         leave context_third;
                     } end context_third
                     leave context_octal;
@@ -134,39 +175,39 @@ function plain__flag(word__unescaped, at__count_i range 0 to 65_537, symbol__cha
 
 // The class a name stands for (numbered as above), or 0.
 function class_named__count_i(name__bits8[]) range 0 to 12 {
-    return 1 if same_text__flag(name__bits8, "alnum");
-    return 2 if same_text__flag(name__bits8, "alpha");
-    return 3 if same_text__flag(name__bits8, "blank");
-    return 4 if same_text__flag(name__bits8, "cntrl");
-    return 5 if same_text__flag(name__bits8, "digit");
-    return 6 if same_text__flag(name__bits8, "graph");
-    return 7 if same_text__flag(name__bits8, "lower");
-    return 8 if same_text__flag(name__bits8, "print");
-    return 9 if same_text__flag(name__bits8, "punct");
-    return 10 if same_text__flag(name__bits8, "space");
-    return 11 if same_text__flag(name__bits8, "upper");
-    return 12 if same_text__flag(name__bits8, "xdigit");
+    return ALNUM_CLASS__COUNT_I if same_text__flag(name__bits8, "alnum");
+    return ALPHA_CLASS__COUNT_I if same_text__flag(name__bits8, "alpha");
+    return BLANK_CLASS__COUNT_I if same_text__flag(name__bits8, "blank");
+    return CNTRL_CLASS__COUNT_I if same_text__flag(name__bits8, "cntrl");
+    return DIGIT_CLASS__COUNT_I if same_text__flag(name__bits8, "digit");
+    return GRAPH_CLASS__COUNT_I if same_text__flag(name__bits8, "graph");
+    return LOWER_CLASS__COUNT_I if same_text__flag(name__bits8, "lower");
+    return PRINT_CLASS__COUNT_I if same_text__flag(name__bits8, "print");
+    return PUNCT_CLASS__COUNT_I if same_text__flag(name__bits8, "punct");
+    return SPACE_CLASS__COUNT_I if same_text__flag(name__bits8, "space");
+    return UPPER_CLASS__COUNT_I if same_text__flag(name__bits8, "upper");
+    return XDIGIT_CLASS__COUNT_I if same_text__flag(name__bits8, "xdigit");
     return 0;
 }
 
 // Whether a byte is in a class, in the C locale.
 function member__flag(class__count_i range 1 to 12, code__count_i range 0 to 255) {
-    constant DIGIT__FLAG := (code__count_i >= 48) and (code__count_i <= 57);
-    constant LOWER__FLAG := (code__count_i >= 97) and (code__count_i <= 122);
-    constant UPPER__FLAG := (code__count_i >= 65) and (code__count_i <= 90);
-    constant GRAPH__FLAG := (code__count_i >= 33) and (code__count_i <= 126);
-    return DIGIT__FLAG or LOWER__FLAG or UPPER__FLAG if class__count_i == 1;
-    return LOWER__FLAG or UPPER__FLAG if class__count_i == 2;
-    return (code__count_i == 9) or (code__count_i == 32) if class__count_i == 3;
-    return (code__count_i < 32) or (code__count_i == 127) if class__count_i == 4;
-    return DIGIT__FLAG if class__count_i == 5;
-    return GRAPH__FLAG if class__count_i == 6;
-    return LOWER__FLAG if class__count_i == 7;
-    return GRAPH__FLAG or (code__count_i == 32) if class__count_i == 8;
-    return GRAPH__FLAG and (not (DIGIT__FLAG or LOWER__FLAG or UPPER__FLAG)) if class__count_i == 9;
-    return ((code__count_i >= 9) and (code__count_i <= 13)) or (code__count_i == 32) if class__count_i == 10;
-    return UPPER__FLAG if class__count_i == 11;
-    return DIGIT__FLAG or ((code__count_i >= 97) and (code__count_i <= 102)) or ((code__count_i >= 65) and (code__count_i <= 70));
+    constant DIGIT__FLAG := (code__count_i >= character_code("0")) and (code__count_i <= character_code("9"));
+    constant LOWER__FLAG := (code__count_i >= character_code("a")) and (code__count_i <= character_code("z"));
+    constant UPPER__FLAG := (code__count_i >= character_code("A")) and (code__count_i <= character_code("Z"));
+    constant GRAPH__FLAG := (code__count_i >= character_code("!")) and (code__count_i <= character_code("~"));
+    return DIGIT__FLAG or LOWER__FLAG or UPPER__FLAG if class__count_i == ALNUM_CLASS__COUNT_I;
+    return LOWER__FLAG or UPPER__FLAG if class__count_i == ALPHA_CLASS__COUNT_I;
+    return (code__count_i == character_code("\t")) or (code__count_i == character_code(" ")) if class__count_i == BLANK_CLASS__COUNT_I;
+    return (code__count_i < character_code(" ")) or (code__count_i == DELETE_CODE__COUNT_I) if class__count_i == CNTRL_CLASS__COUNT_I;
+    return DIGIT__FLAG if class__count_i == DIGIT_CLASS__COUNT_I;
+    return GRAPH__FLAG if class__count_i == GRAPH_CLASS__COUNT_I;
+    return LOWER__FLAG if class__count_i == LOWER_CLASS__COUNT_I;
+    return GRAPH__FLAG or (code__count_i == character_code(" ")) if class__count_i == PRINT_CLASS__COUNT_I;
+    return GRAPH__FLAG and (not (DIGIT__FLAG or LOWER__FLAG or UPPER__FLAG)) if class__count_i == PUNCT_CLASS__COUNT_I;
+    return ((code__count_i >= character_code("\t")) and (code__count_i <= character_code("\r"))) or (code__count_i == character_code(" ")) if class__count_i == SPACE_CLASS__COUNT_I;
+    return UPPER__FLAG if class__count_i == UPPER_CLASS__COUNT_I;
+    return DIGIT__FLAG or ((code__count_i >= character_code("a")) and (code__count_i <= character_code("f"))) or ((code__count_i >= character_code("A")) and (code__count_i <= character_code("F")));
 }
 
 // Whether the bytes from `at__count_i` are `*`, digits, and `]`, as GNU's
@@ -176,7 +217,7 @@ function star_digits__flag(word__unescaped, at__count_i range 0 to 65_537) {
     return false if not plain__flag(word__unescaped, at__count_i, "*");
     start context_digits if k__count_i < word__unescaped.length__count_i {
         constant CODE__COUNT_I := to_count(word__unescaped.bytes__bits8[first + k__count_i]);
-        start context_digit if (CODE__COUNT_I >= 48) and (CODE__COUNT_I <= 57) and (not word__unescaped.escaped__flag[first + k__count_i]) {
+        start context_digit if (CODE__COUNT_I >= character_code("0")) and (CODE__COUNT_I <= character_code("9")) and (not word__unescaped.escaped__flag[first + k__count_i]) {
             k__count_i++;
             restart context_digits;
         } end context_digit
@@ -187,18 +228,18 @@ function star_digits__flag(word__unescaped, at__count_i range 0 to 65_537) {
 
 // The count of a repeat, `n` in `[c*n]`: decimal, or octal if it starts
 // with 0; 0 when it is empty (`[c*]`, a fill). Counts beyond the longest
-// set are all 65537. Null if it is no count.
+// set are all OVERLONG_COUNT__COUNT_I. Null if it is no count.
 function repeat_count__count_ni(digits__bits8[]) range 0 to 65_537 {
     variable value__count_i range 0 to 65_537 := 0;
-    variable base__count_i range 8 to 10 := 10;
+    variable base__count_i range 8 to 10 := DECIMAL_BASE__COUNT_I;
     start context_octal if (digits__bits8.length > 0) and (digits__bits8[first] == byte_of__bits8("0")) {
-        base__count_i := 8;
+        base__count_i := OCTAL_BASE__COUNT_I;
         leave context_octal;
     } end context_octal
     start context_digits for byte__bits8 in digits__bits8 {
         constant DIGIT__COUNT_I := to_count(byte__bits8) - character_code("0");
         return null if (DIGIT__COUNT_I < 0) or (DIGIT__COUNT_I >= base__count_i);
-        value__count_i := minimum((value__count_i * base__count_i) + DIGIT__COUNT_I, 65_537);
+        value__count_i := minimum((value__count_i * base__count_i) + DIGIT__COUNT_I, OVERLONG_COUNT__COUNT_I);
         restart context_digits;
     } end context_digits
     return value__count_i;
@@ -244,12 +285,12 @@ function parsed__set_bytes(word__unescaped, fill__count_i range 0 to 65_536) {
         variable next__count_i range 0 to 65_537 := at__count_i + 1;
         variable done__flag := false;
         // A bracket starts a construct only with two bytes after it.
-        variable bracket__flag := ((at__count_i + 2) < N__COUNT_I) and plain__flag(word__unescaped, at__count_i, "[");
+        variable bracket__flag := ((at__count_i + AFTER_BRACKET__COUNT_I) < N__COUNT_I) and plain__flag(word__unescaped, at__count_i, "[");
         variable code__count_i range 0 to 256 := 0;
         // `[:class:]` or `[=c=]`.
         start context_bracket if bracket__flag and (plain__flag(word__unescaped, at__count_i + 1, ":") or plain__flag(word__unescaped, at__count_i + 1, "=")) {
             constant COLON__FLAG := plain__flag(word__unescaped, at__count_i + 1, ":");
-            variable close__count_i range 0 to 65_537 := at__count_i + 2;
+            variable close__count_i range 0 to 65_537 := at__count_i + OPENING_LENGTH__COUNT_I;
             variable found__flag := false;
             start context_find if (close__count_i + 1) < N__COUNT_I {
                 start context_match if plain__flag(word__unescaped, close__count_i + 1, "]") and (word__unescaped.bytes__bits8[first + close__count_i] == word__unescaped.bytes__bits8[first + (at__count_i + 1)]) and (not word__unescaped.escaped__flag[first + close__count_i]) {
@@ -261,14 +302,14 @@ function parsed__set_bytes(word__unescaped, fill__count_i range 0 to 65_536) {
             } end context_find
             leave context_bracket if not found__flag;
             start context_operand {
-                constant FROM__COUNT_I := at__count_i + 2;
+                constant FROM__COUNT_I := at__count_i + OPENING_LENGTH__COUNT_I;
                 constant SIZE__COUNT_I := close__count_i - FROM__COUNT_I;
                 return refused__set_bytes(NO_CLASS_NAME__COUNT_I, 0, 0) if COLON__FLAG and (SIZE__COUNT_I == 0);
                 return refused__set_bytes(NO_EQUIVALENT__COUNT_I, 0, 0) if SIZE__COUNT_I == 0;
                 start context_which if COLON__FLAG and (class_named__count_i(word__unescaped.bytes__bits8[first + FROM__COUNT_I for SIZE__COUNT_I]) > 0) {
                     class_now__count_i := class_named__count_i(word__unescaped.bytes__bits8[first + FROM__COUNT_I for SIZE__COUNT_I]);
                     low__count_i := 0;
-                    high__count_i := 255;
+                    high__count_i := LAST_BYTE_CODE__COUNT_I;
                     leave context_which;
                 } else if (not COLON__FLAG) and (SIZE__COUNT_I == 1) {
                     low__count_i := to_count(word__unescaped.bytes__bits8[first + FROM__COUNT_I]);
@@ -284,15 +325,15 @@ function parsed__set_bytes(word__unescaped, fill__count_i range 0 to 65_536) {
                     return refused__set_bytes(BAD_EQUIVALENT__COUNT_I, FROM__COUNT_I, SIZE__COUNT_I);
                 }
                 end context_which
-                next__count_i := close__count_i + 2;
+                next__count_i := close__count_i + CLOSING_LENGTH__COUNT_I;
                 done__flag := true;
                 leave context_operand;
             } end context_operand
             leave context_bracket;
         } end context_bracket
         // `[c*n]` or `[c*]`.
-        start context_repeat if (not done__flag) and bracket__flag and plain__flag(word__unescaped, at__count_i + 2, "*") {
-            variable close__count_i range 0 to 65_537 := at__count_i + 3;
+        start context_repeat if (not done__flag) and bracket__flag and plain__flag(word__unescaped, at__count_i + STAR_AT__COUNT_I, "*") {
+            variable close__count_i range 0 to 65_537 := at__count_i + REPEAT_COUNT_AT__COUNT_I;
             start context_find if (close__count_i < N__COUNT_I) and (not word__unescaped.escaped__flag[first + close__count_i]) {
                 start context_match if word__unescaped.bytes__bits8[first + close__count_i] == byte_of__bits8("]") {
                     leave context_find;
@@ -302,8 +343,8 @@ function parsed__set_bytes(word__unescaped, fill__count_i range 0 to 65_536) {
             } end context_find
             leave context_repeat if not plain__flag(word__unescaped, close__count_i, "]");
             start context_count {
-                constant COUNT__COUNT_NI := repeat_count__count_ni(word__unescaped.bytes__bits8[first + (at__count_i + 3) for close__count_i - (at__count_i + 3)]);
-                return refused__set_bytes(BAD_REPEAT__COUNT_I, at__count_i + 3, close__count_i - (at__count_i + 3)) if COUNT__COUNT_NI is null;
+                constant COUNT__COUNT_NI := repeat_count__count_ni(word__unescaped.bytes__bits8[first + (at__count_i + REPEAT_COUNT_AT__COUNT_I) for close__count_i - (at__count_i + REPEAT_COUNT_AT__COUNT_I)]);
+                return refused__set_bytes(BAD_REPEAT__COUNT_I, at__count_i + REPEAT_COUNT_AT__COUNT_I, close__count_i - (at__count_i + REPEAT_COUNT_AT__COUNT_I)) if COUNT__COUNT_NI is null;
                 low__count_i := to_count(word__unescaped.bytes__bits8[first + (at__count_i + 1)]);
                 high__count_i := low__count_i;
                 times__count_i := COUNT__COUNT_NI;
@@ -319,14 +360,14 @@ function parsed__set_bytes(word__unescaped, fill__count_i range 0 to 65_536) {
             leave context_repeat;
         } end context_repeat
         // `a-z`.
-        start context_range if (not done__flag) and ((at__count_i + 2) < N__COUNT_I) and plain__flag(word__unescaped, at__count_i + 1, "-") {
-            high__count_i := to_count(word__unescaped.bytes__bits8[first + (at__count_i + 2)]);
-            return refused__set_bytes(REVERSED__COUNT_I, at__count_i, 3) if low__count_i > high__count_i;
-            next__count_i := at__count_i + 3;
+        start context_range if (not done__flag) and ((at__count_i + RANGE_HIGH_AT__COUNT_I) < N__COUNT_I) and plain__flag(word__unescaped, at__count_i + 1, "-") {
+            high__count_i := to_count(word__unescaped.bytes__bits8[first + (at__count_i + RANGE_HIGH_AT__COUNT_I)]);
+            return refused__set_bytes(REVERSED__COUNT_I, at__count_i, RANGE_LENGTH__COUNT_I) if low__count_i > high__count_i;
+            next__count_i := at__count_i + RANGE_LENGTH__COUNT_I;
             leave context_range;
         } end context_range
         // The run, written out.
-        start context_case if (class_now__count_i == LOWER__COUNT_I) or (class_now__count_i == UPPER__COUNT_I) {
+        start context_case if (class_now__count_i == LOWER_CLASS__COUNT_I) or (class_now__count_i == UPPER_CLASS__COUNT_I) {
             case_start__flag[first + minimum(length__count_i, SET_LIMIT__COUNT_I - 1)] := true;
             leave context_case;
         } else if class_now__count_i > 0 {
@@ -380,8 +421,8 @@ procedure warn(word__unescaped) {
         constant CODE__COUNT_I := to_count(word__unescaped.bytes__bits8[first + AT__COUNT_I]);
         restart context_bytes if not ambiguous__flag;
         start context_digits {
-            constant FIRST__BITS8 := to_bits8(character_code("0") + (CODE__COUNT_I / 8).round_toward_zero());
-            constant SECOND__BITS8 := to_bits8(character_code("0") + (CODE__COUNT_I mod 8));
+            constant FIRST__BITS8 := to_bits8(character_code("0") + (CODE__COUNT_I / OCTAL_BASE__COUNT_I).round_toward_zero());
+            constant SECOND__BITS8 := to_bits8(character_code("0") + (CODE__COUNT_I mod OCTAL_BASE__COUNT_I));
             constant THIRD__BITS8 := word__unescaped.bytes__bits8[first + (AT__COUNT_I + 1)];
             write_error("tr: warning: the ambiguous octal escape \\");
             write_error(FIRST__BITS8);
@@ -408,14 +449,14 @@ procedure warn(word__unescaped) {
 // else `\` and three octal digits.
 procedure write_printable(byte__bits8) {
     constant CODE__COUNT_I := to_count(byte__bits8);
-    start context_printable if (CODE__COUNT_I >= 32) and (CODE__COUNT_I <= 126) {
+    start context_printable if (CODE__COUNT_I >= character_code(" ")) and (CODE__COUNT_I <= character_code("~")) {
         write_error(byte__bits8);
         leave context_printable;
     } else {
         write_error("\\");
-        write_error((CODE__COUNT_I / 64).round_toward_zero());
-        write_error((CODE__COUNT_I / 8).round_toward_zero() mod 8);
-        write_error(CODE__COUNT_I mod 8);
+        write_error((CODE__COUNT_I / OCTAL_HIGH_PLACE__COUNT_I).round_toward_zero());
+        write_error((CODE__COUNT_I / OCTAL_BASE__COUNT_I).round_toward_zero() mod OCTAL_BASE__COUNT_I);
+        write_error(CODE__COUNT_I mod OCTAL_BASE__COUNT_I);
         leave context_printable;
     }
     end context_printable
@@ -452,7 +493,7 @@ procedure refuse(word__unescaped, set__set_bytes) {
         write_error("tr: range-endpoints of '");
         write_printable(word__unescaped.bytes__bits8[first + DETAIL__COUNT_I]);
         write_error("-");
-        write_printable(word__unescaped.bytes__bits8[first + (DETAIL__COUNT_I + 2)]);
+        write_printable(word__unescaped.bytes__bits8[first + (DETAIL__COUNT_I + RANGE_HIGH_AT__COUNT_I)]);
         write_error("' are in reverse collating sequence order\n");
         leave context_problem;
     } else {
@@ -710,12 +751,12 @@ procedure main(void) {
     variable k__count_i range 0 to 2_147_483_647 := 0;
     variable operands__count_i range 0 to 2_147_483_647 := 0;
     variable least__count_i range 1 to 2 := 1;
-    variable most__count_i range 1 to 2 := 2;
+    variable most__count_i range 1 to 2 := BOTH_SETS__COUNT_I;
     // The options, up to the first set (or `--`).
     start context_options if k__count_i < argument_count() {
         constant WORD__BYTE_CHUNK := argument(k__count_i);
         constant SIZE__COUNT_I := WORD__BYTE_CHUNK.size__count_i;
-        leave context_options if (SIZE__COUNT_I < 2) or (not starts_with_text__flag(WORD__BYTE_CHUNK.bytes__bits8[first for SIZE__COUNT_I], "-"));
+        leave context_options if (SIZE__COUNT_I < SHORTEST_OPTION__COUNT_I) or (not starts_with_text__flag(WORD__BYTE_CHUNK.bytes__bits8[first for SIZE__COUNT_I], "-"));
         start context_end if same_text__flag(WORD__BYTE_CHUNK.bytes__bits8[first for SIZE__COUNT_I], "--") {
             k__count_i++;
             leave context_options;
@@ -768,7 +809,7 @@ procedure main(void) {
     // delete, or to squeeze; one or two to squeeze.
     operands__count_i := argument_count() - k__count_i;
     start context_least if delete__flag == squeeze__flag {
-        least__count_i := 2;
+        least__count_i := BOTH_SETS__COUNT_I;
         leave context_least;
     } end context_least
     start context_most if delete__flag and (not squeeze__flag) {
@@ -786,7 +827,7 @@ procedure main(void) {
     } else if operands__count_i < least__count_i {
         misuse("missing operand after ", argument_count() - 1, "Two strings must be given when translating.\n");
         return;
-    } else if (operands__count_i > most__count_i) and (operands__count_i == 2) {
+    } else if (operands__count_i > most__count_i) and (operands__count_i == BOTH_SETS__COUNT_I) {
         misuse("extra operand ", k__count_i + most__count_i, "Only one string may be given when deleting without squeezing repeats.\n");
         return;
     } else if operands__count_i > most__count_i {
@@ -797,6 +838,6 @@ procedure main(void) {
         leave context_missing;
     }
     end context_missing
-    run(k__count_i, operands__count_i == 2, complement__flag, delete__flag, squeeze__flag, truncate__flag);
+    run(k__count_i, operands__count_i == BOTH_SETS__COUNT_I, complement__flag, delete__flag, squeeze__flag, truncate__flag);
     return;
 }

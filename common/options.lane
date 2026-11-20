@@ -7,6 +7,9 @@ use local common.report { write_try_help };
 // The longest list of long options a tool may give.
 constant NAMES_LIMIT__COUNT_I := 4096;
 
+// The length of `--`, before a long option's name.
+constant DASHES__COUNT_I := 2;
+
 // Where the name ends in the word: at the `=`, or at the end.
 function name_end__count_i(word__bits8[]) range 0 to 65_536 {
     start context_scan for byte__bits8 in word__bits8 {
@@ -19,9 +22,9 @@ function name_end__count_i(word__bits8[]) range 0 to 65_536 {
 // Whether the name in the word (from after `--` to `end__count_i`) is not
 // empty and starts the option name `name__text`.
 function starts_name__flag(word__bits8[], end__count_i range 0 to 65_536, name__text[]) {
-    return false if end__count_i <= 2;
-    return false if (end__count_i - 2) > name__text.length;
-    start context_compare for byte__bits8 in word__bits8[first + 2 for end__count_i - 2] {
+    return false if end__count_i <= DASHES__COUNT_I;
+    return false if (end__count_i - DASHES__COUNT_I) > name__text.length;
+    start context_compare for byte__bits8 in word__bits8[first + DASHES__COUNT_I for end__count_i - DASHES__COUNT_I] {
         return false if byte__bits8 != byte_of__bits8(name__text[first + context_compare.restarts()]);
         restart context_compare;
     } end context_compare
@@ -42,7 +45,7 @@ function long_option__count_i(word__bits8[], names__text[]) range -2 to 64 {
                 found__count_i := k__count_i;
                 leave context_count;
             } else {
-                found__count_i := -2;
+                found__count_i := AMBIGUOUS_OPTION__COUNT_I;
                 leave context_count;
             }
             end context_count

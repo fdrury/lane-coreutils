@@ -12,11 +12,17 @@
 // redirected regular file by its size).
 // Run: lane run wc.lane --start main -- [-lwc] [FILE...]
 
-use local common.bytes { byte_of__bits8, same_text__flag, starts_with_text__flag };
+use local common.bytes { DECIMAL_BASE__COUNT_I, DELETE_CODE__COUNT_I, byte_of__bits8, same_text__flag, starts_with_text__flag };
 use local common.report { write_file_failure, write_name, write_try_help };
 
 constant INPUT_LIMIT__COUNT_I := 1024;
 constant COUNT_LIMIT__COUNT_I := 4_611_686_018_427_387_903;
+// The narrowest columns when standard input or a folder is counted.
+constant UNSIZED_WIDTH__COUNT_I := 7;
+// Where bytes are in `chosen__flag`, after lines and words.
+constant BYTES_CHOICE__COUNT_I := 2;
+// The shortest option word, `-l`: a lone `-` is a file.
+constant SHORTEST_OPTION__COUNT_I := 2;
 constant NONE__COUNTS := Counts {
     lines__count_i := 0,
     words__count_i := 0,
@@ -32,15 +38,15 @@ function counted__counts(before__counts, bytes__bits8[]) {
     start context_bytes for byte__bits8 in bytes__bits8 {
         constant CODE__COUNT_I := to_count(byte__bits8);
         // White space: space, and tab to carriage return.
-        constant SPACE__FLAG := (CODE__COUNT_I == 32) or ((CODE__COUNT_I >= 9) and (CODE__COUNT_I <= 13));
-        start context_line if CODE__COUNT_I == 10 {
+        constant SPACE__FLAG := (CODE__COUNT_I == character_code(" ")) or ((CODE__COUNT_I >= character_code("\t")) and (CODE__COUNT_I <= character_code("\r")));
+        start context_line if CODE__COUNT_I == character_code("\n") {
             lines__count_i++;
             leave context_line;
         } end context_line
         start context_word if SPACE__FLAG {
             in_word__flag := false;
             leave context_word;
-        } else if (not in_word__flag) and (CODE__COUNT_I > 32) and (CODE__COUNT_I < 127) {
+        } else if (not in_word__flag) and (CODE__COUNT_I > character_code(" ")) and (CODE__COUNT_I < DELETE_CODE__COUNT_I) {
             words__count_i++;
             in_word__flag := true;
             leave context_word;
@@ -64,8 +70,8 @@ function counted__counts(before__counts, bytes__bits8[]) {
 function digits__count_i(value__count_i range 0 to COUNT_LIMIT__COUNT_I) range 1 to 19 {
     variable written__count_i range 1 to 19 := 1;
     variable rest__count_i range 0 to COUNT_LIMIT__COUNT_I := value__count_i;
-    start context_digits if rest__count_i >= 10 {
-        rest__count_i := (rest__count_i / 10).round_toward_zero();
+    start context_digits if rest__count_i >= DECIMAL_BASE__COUNT_I {
+        rest__count_i := (rest__count_i / DECIMAL_BASE__COUNT_I).round_toward_zero();
         written__count_i++;
         restart context_digits;
     } end context_digits
@@ -117,7 +123,7 @@ procedure write_lines(counts__counts[], argument__count_i[] range -1 to 2_147_48
             regular_size__count_i += input__counts.bytes__count_i;
             leave context_kind;
         } else {
-            minimum__count_i := 7;
+            minimum__count_i := UNSIZED_WIDTH__COUNT_I;
             leave context_kind;
         }
         end context_kind
@@ -176,7 +182,7 @@ procedure write_counts(counts__counts, chosen__flag[], width__count_i range 1 to
         first__flag := false;
         leave context_words;
     } end context_words
-    start context_bytes if chosen__flag[first + 2] {
+    start context_bytes if chosen__flag[first + BYTES_CHOICE__COUNT_I] {
         write_count(counts__counts.bytes__count_i, width__count_i, first__flag);
         leave context_bytes;
     } end context_bytes
@@ -236,7 +242,7 @@ procedure main(void) {
     start context_options if k__count_i < argument_count() {
         constant WORD__BYTE_CHUNK := argument(k__count_i);
         constant SIZE__COUNT_I := WORD__BYTE_CHUNK.size__count_i;
-        start context_file if ended__flag or (SIZE__COUNT_I < 2) or (not starts_with_text__flag(WORD__BYTE_CHUNK.bytes__bits8[first for SIZE__COUNT_I], "-")) {
+        start context_file if ended__flag or (SIZE__COUNT_I < SHORTEST_OPTION__COUNT_I) or (not starts_with_text__flag(WORD__BYTE_CHUNK.bytes__bits8[first for SIZE__COUNT_I], "-")) {
             start context_room if inputs__count_i < INPUT_LIMIT__COUNT_I {
                 argument__count_i[first + inputs__count_i] := k__count_i;
                 inputs__count_i++;
@@ -258,7 +264,7 @@ procedure main(void) {
                 chosen__flag[first + 1] := true;
                 leave context_letter;
             } else if letter__bits8 == byte_of__bits8("c") {
-                chosen__flag[first + 2] := true;
+                chosen__flag[first + BYTES_CHOICE__COUNT_I] := true;
                 leave context_letter;
             } else {
                 write_error("wc: invalid option -- ");
@@ -274,10 +280,10 @@ procedure main(void) {
         k__count_i++;
         restart context_options;
     } end context_options
-    start context_all if not (chosen__flag[first] or chosen__flag[first + 1] or chosen__flag[first + 2]) {
+    start context_all if not (chosen__flag[first] or chosen__flag[first + 1] or chosen__flag[first + BYTES_CHOICE__COUNT_I]) {
         chosen__flag[first] := true;
         chosen__flag[first + 1] := true;
-        chosen__flag[first + 2] := true;
+        chosen__flag[first + BYTES_CHOICE__COUNT_I] := true;
         leave context_all;
     } end context_all
     // With no file named, standard input.

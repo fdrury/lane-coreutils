@@ -5,9 +5,13 @@
 // order, each name followed by a space: "bytes characters fields ".
 // Imported by name, e.g. `use local common.options { long_option__count_i };`.
 
+// What `long_option__count_i` gives for a name that more than one option
+// starts with (an ambiguous name).
+constant AMBIGUOUS_OPTION__COUNT_I := -2;
+
 // Which option the word (`--name` or `--name=value`) names: its position
 // in `names__text`, counting from 0; -1 if no option starts with the
-// name; -2 if more than one does (an ambiguous name).
+// name; AMBIGUOUS_OPTION__COUNT_I (-2) if more than one does.
 function long_option__count_i(word__bits8[], names__text[]) range -2 to 64;
 
 // Whether the word carries a value, after `=`.

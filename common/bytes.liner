@@ -7,6 +7,20 @@
 // 18 digits, so a number one digit longer is refused, never wrapped.
 constant NUMBER_LIMIT__COUNT_I := 999_999_999_999_999_999;
 
+// The base of the numbers the tools read and write: decimal.
+constant DECIMAL_BASE__COUNT_I := 10;
+
+// The codes of the control bytes that C's escapes name and Lane's
+// character literals don't: `\a`, `\b`, `\e`, `\f`, `\v`.
+constant ALERT_CODE__COUNT_I := 7;
+constant BACKSPACE_CODE__COUNT_I := 8;
+constant ESC_CODE__COUNT_I := 27;
+constant FORM_FEED_CODE__COUNT_I := 12;
+constant VERTICAL_TAB_CODE__COUNT_I := 11;
+// The code of the last control byte, delete; ASCII's printable bytes lie
+// between space and it.
+constant DELETE_CODE__COUNT_I := 127;
+
 // Whether the bytes are exactly the text: `-n` given as an argument is
 // `same_text__flag(word, "-n")`.
 function same_text__flag(bytes__bits8[], text__text[]);

@@ -8,6 +8,9 @@
 use local common.bytes { last_part__count_i, without_slashes__count_i };
 use local common.report { write_name, write_try_help };
 
+// The operands basename takes: NAME and SUFFIX.
+constant OPERANDS_LIMIT__COUNT_I := 2;
+
 // Whether `name__bits8` ends with `suffix__bits8` and is longer.
 function strips__flag(name__bits8[], suffix__bits8[]) {
     constant AT__COUNT_I := name__bits8.length - suffix__bits8.length;
@@ -22,8 +25,8 @@ procedure main(void) {
         set_exit_status(1);
         return;
     } end context_operands
-    start context_extra if argument_count() > 2 {
-        constant EXTRA__BYTE_CHUNK := argument(2);
+    start context_extra if argument_count() > OPERANDS_LIMIT__COUNT_I {
+        constant EXTRA__BYTE_CHUNK := argument(OPERANDS_LIMIT__COUNT_I);
         write_error("basename: extra operand ");
         write_name(EXTRA__BYTE_CHUNK.bytes__bits8[first for EXTRA__BYTE_CHUNK.size__count_i], true);
         write_error("\n");
@@ -46,7 +49,7 @@ procedure write_base(void) {
         write_output("\n");
         return;
     } end context_root
-    start context_suffix if argument_count() == 2 {
+    start context_suffix if argument_count() == OPERANDS_LIMIT__COUNT_I {
         constant SUFFIX__BYTE_CHUNK := argument(1);
         start context_strip if strips__flag(NAME__BYTE_CHUNK.bytes__bits8[first + PART__COUNT_I for LENGTH__COUNT_I], SUFFIX__BYTE_CHUNK.bytes__bits8[first for SUFFIX__BYTE_CHUNK.size__count_i]) {
             write_output(NAME__BYTE_CHUNK.bytes__bits8[first + PART__COUNT_I for LENGTH__COUNT_I - SUFFIX__BYTE_CHUNK.size__count_i]);

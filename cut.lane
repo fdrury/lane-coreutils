@@ -22,8 +22,8 @@
 // characters beyond bytes (UTF-8).
 // Run: lane run cut.lane --start main -- -b LIST | -c LIST | -f LIST [-d DELIM] [-s] [FILE...]
 
-use local common.bytes { NUMBER_LIMIT__COUNT_I, byte_of__bits8, same_text__flag, starts_with_text__flag };
-use local common.options { has_value__flag, long_option__count_i, value_at__count_i, write_ambiguous, write_long_failure, write_unsupported };
+use local common.bytes { DECIMAL_BASE__COUNT_I, NUMBER_LIMIT__COUNT_I, byte_of__bits8, same_text__flag, starts_with_text__flag };
+use local common.options { AMBIGUOUS_OPTION__COUNT_I, has_value__flag, long_option__count_i, value_at__count_i, write_ambiguous, write_long_failure, write_unsupported };
 use local common.report { write_file_failure, write_invalid_option, write_missing_argument, write_name, write_try_help, write_unrecognized_option };
 
 // The most ranges a list may give, and the slots a Cut_List has for its
@@ -39,6 +39,26 @@ constant HOLD_LIMIT__COUNT_I := 65_536;
 // 3 delimiter, 4 only-delimited, 5 output-delimiter, 6 complement, 7
 // zero-terminated.
 constant LONG_NAMES__TEXT[106] := "bytes characters fields delimiter only-delimited output-delimiter complement zero-terminated help version ";
+constant DELIMITER_OPTION__COUNT_I := 3;
+constant ONLY_DELIMITED_OPTION__COUNT_I := 4;
+constant OUTPUT_DELIMITER_OPTION__COUNT_I := 5;
+constant COMPLEMENT_OPTION__COUNT_I := 6;
+constant ZERO_TERMINATED_OPTION__COUNT_I := 7;
+// What an option takes as its value (0 nothing, 1 a byte list): a field
+// list, the delimiter, the output delimiter.
+constant TAKES_FIELD_LIST__COUNT_I := 2;
+constant TAKES_DELIMITER__COUNT_I := 3;
+constant TAKES_OUTPUT_DELIMITER__COUNT_I := 4;
+// Why a list is refused, by GNU's message (`write_failure`).
+constant FROM_ZERO__COUNT_I := 1;
+constant DECREASING__COUNT_I := 2;
+constant INVALID_RANGE__COUNT_I := 3;
+constant NO_ENDPOINT__COUNT_I := 4;
+constant INVALID_POSITION__COUNT_I := 5;
+constant TOO_LARGE__COUNT_I := 6;
+constant TOO_MANY_RANGES__COUNT_I := 7;
+// The shortest option word, `-b`: a lone `-` is a file.
+constant SHORTEST_OPTION__COUNT_I := 2;
 
 // A refused list, for failure `failure__count_i` (see `write_failure`),
 // quoting `length__count_i` bytes of the list from `at__count_i`.
@@ -99,9 +119,9 @@ function parsed__cut_list(list__bits8[], complement__flag) {
         } end context_byte
         start context_kind if (at__count_i < list__bits8.length) and (byte__bits8 == byte_of__bits8("-")) {
             in_digits__flag := false;
-            return refused__cut_list(3, 0, 0) if dash__flag;
+            return refused__cut_list(INVALID_RANGE__COUNT_I, 0, 0) if dash__flag;
             dash__flag := true;
-            return refused__cut_list(1, 0, 0) if low_given__flag and (value__count_i == 0);
+            return refused__cut_list(FROM_ZERO__COUNT_I, 0, 0) if low_given__flag and (value__count_i == 0);
             initial__count_i := 1;
             start context_low if low_given__flag {
                 initial__count_i := maximum(value__count_i, 1);
@@ -115,24 +135,24 @@ function parsed__cut_list(list__bits8[], complement__flag) {
             in_digits__flag := false;
             start context_item if dash__flag {
                 dash__flag := false;
-                return refused__cut_list(4, 0, 0) if (not low_given__flag) and (not high_given__flag);
+                return refused__cut_list(NO_ENDPOINT__COUNT_I, 0, 0) if (not low_given__flag) and (not high_given__flag);
                 low__count_i := initial__count_i;
                 high__count_i := ENDLESS__COUNT_I;
                 start context_high if high_given__flag {
-                    return refused__cut_list(2, 0, 0) if value__count_i < initial__count_i;
+                    return refused__cut_list(DECREASING__COUNT_I, 0, 0) if value__count_i < initial__count_i;
                     high__count_i := maximum(value__count_i, 1);
                     leave context_high;
                 } end context_high
                 leave context_item;
             } else {
-                return refused__cut_list(1, 0, 0) if value__count_i == 0;
+                return refused__cut_list(FROM_ZERO__COUNT_I, 0, 0) if value__count_i == 0;
                 low__count_i := maximum(value__count_i, 1);
                 high__count_i := maximum(value__count_i, 1);
                 leave context_item;
             }
             end context_item
             value__count_i := 0;
-            return refused__cut_list(7, 0, 0) if count__count_i == LIST_LIMIT__COUNT_I;
+            return refused__cut_list(TOO_MANY_RANGES__COUNT_I, 0, 0) if count__count_i == LIST_LIMIT__COUNT_I;
             lows__count_i[first + count__count_i] := low__count_i;
             highs__count_i[first + count__count_i] := high__count_i;
             count__count_i++;
@@ -156,12 +176,12 @@ function parsed__cut_list(list__bits8[], complement__flag) {
                 leave context_side;
             }
             end context_side
-            return refused__cut_list(6, digits_at__count_i, digit_run__count_i(list__bits8, digits_at__count_i)) if value__count_i > ((NUMBER_LIMIT__COUNT_I - DIGIT__COUNT_I) / 10).round_toward_zero();
-            value__count_i := (value__count_i * 10) + DIGIT__COUNT_I;
+            return refused__cut_list(TOO_LARGE__COUNT_I, digits_at__count_i, digit_run__count_i(list__bits8, digits_at__count_i)) if value__count_i > ((NUMBER_LIMIT__COUNT_I - DIGIT__COUNT_I) / DECIMAL_BASE__COUNT_I).round_toward_zero();
+            value__count_i := (value__count_i * DECIMAL_BASE__COUNT_I) + DIGIT__COUNT_I;
             at__count_i++;
             restart context_scan;
         } else {
-            return refused__cut_list(5, at__count_i, list__bits8.length - at__count_i);
+            return refused__cut_list(INVALID_POSITION__COUNT_I, at__count_i, list__bits8.length - at__count_i);
         }
         end context_kind
     } end context_scan
@@ -247,7 +267,7 @@ function parsed__cut_list(list__bits8[], complement__flag) {
 // (`-b`, `-c`) and fields (`-f`) have their own words.
 procedure write_failure(list__cut_list, text__bits8[], bytes__flag) {
     write_error("cut: ");
-    start context_which if list__cut_list.failure__count_i == 1 {
+    start context_which if list__cut_list.failure__count_i == FROM_ZERO__COUNT_I {
         start context_words if bytes__flag {
             write_error("byte/character positions are numbered from 1");
             leave context_words;
@@ -257,10 +277,10 @@ procedure write_failure(list__cut_list, text__bits8[], bytes__flag) {
         }
         end context_words
         leave context_which;
-    } else if list__cut_list.failure__count_i == 2 {
+    } else if list__cut_list.failure__count_i == DECREASING__COUNT_I {
         write_error("invalid decreasing range");
         leave context_which;
-    } else if list__cut_list.failure__count_i == 3 {
+    } else if list__cut_list.failure__count_i == INVALID_RANGE__COUNT_I {
         start context_words if bytes__flag {
             write_error("invalid byte or character range");
             leave context_words;
@@ -270,10 +290,10 @@ procedure write_failure(list__cut_list, text__bits8[], bytes__flag) {
         }
         end context_words
         leave context_which;
-    } else if list__cut_list.failure__count_i == 4 {
+    } else if list__cut_list.failure__count_i == NO_ENDPOINT__COUNT_I {
         write_error("invalid range with no endpoint: -");
         leave context_which;
-    } else if list__cut_list.failure__count_i == 5 {
+    } else if list__cut_list.failure__count_i == INVALID_POSITION__COUNT_I {
         start context_words if bytes__flag {
             write_error("invalid byte/character position ");
             leave context_words;
@@ -284,7 +304,7 @@ procedure write_failure(list__cut_list, text__bits8[], bytes__flag) {
         end context_words
         write_name(text__bits8[first + list__cut_list.at__count_i for list__cut_list.length__count_i], true);
         leave context_which;
-    } else if list__cut_list.failure__count_i == 6 {
+    } else if list__cut_list.failure__count_i == TOO_LARGE__COUNT_I {
         start context_words if bytes__flag {
             write_error("byte/character offset ");
             leave context_words;
@@ -579,7 +599,7 @@ procedure main(void) {
         variable takes__count_i range 0 to 4 := 0;
         variable holder__count_i range 0 to 2_147_483_647 := 0;
         variable skip__count_i range 0 to 65_536 := 0;
-        start context_kind if ended__flag or (SIZE__COUNT_I < 2) or (not starts_with_text__flag(WORD__BYTE_CHUNK.bytes__bits8[first for SIZE__COUNT_I], "-")) {
+        start context_kind if ended__flag or (SIZE__COUNT_I < SHORTEST_OPTION__COUNT_I) or (not starts_with_text__flag(WORD__BYTE_CHUNK.bytes__bits8[first for SIZE__COUNT_I], "-")) {
             start context_room if files__count_i == FILE_LIMIT__COUNT_I {
                 write_error("cut: too many files (the limit is 1024)\n");
                 set_exit_status(1);
@@ -598,17 +618,17 @@ procedure main(void) {
                 write_unrecognized_option("cut", WORD__BYTE_CHUNK.bytes__bits8[first for SIZE__COUNT_I]);
                 set_exit_status(1);
                 return;
-            } else if OPTION__COUNT_I == -2 {
+            } else if OPTION__COUNT_I == AMBIGUOUS_OPTION__COUNT_I {
                 write_ambiguous("cut", WORD__BYTE_CHUNK.bytes__bits8[first for SIZE__COUNT_I], LONG_NAMES__TEXT);
                 set_exit_status(1);
                 return;
-            } else if (OPTION__COUNT_I <= 3) or (OPTION__COUNT_I == 5) {
+            } else if (OPTION__COUNT_I <= DELIMITER_OPTION__COUNT_I) or (OPTION__COUNT_I == OUTPUT_DELIMITER_OPTION__COUNT_I) {
                 // An option with a value: `=VALUE`, or the next argument.
-                takes__count_i := 4;
+                takes__count_i := TAKES_OUTPUT_DELIMITER__COUNT_I;
                 start context_takes if OPTION__COUNT_I <= 1 {
                     takes__count_i := 1;
                     leave context_takes;
-                } else if OPTION__COUNT_I <= 3 {
+                } else if OPTION__COUNT_I <= DELIMITER_OPTION__COUNT_I {
                     takes__count_i := OPTION__COUNT_I;
                     leave context_takes;
                 } else {
@@ -631,16 +651,16 @@ procedure main(void) {
                 }
                 end context_where
                 leave context_long;
-            } else if OPTION__COUNT_I <= 7 {
+            } else if OPTION__COUNT_I <= ZERO_TERMINATED_OPTION__COUNT_I {
                 start context_value if VALUE__FLAG {
                     write_long_failure("cut", LONG_NAMES__TEXT, OPTION__COUNT_I, "doesn't allow an argument");
                     set_exit_status(1);
                     return;
                 } end context_value
-                start context_which if OPTION__COUNT_I == 4 {
+                start context_which if OPTION__COUNT_I == ONLY_DELIMITED_OPTION__COUNT_I {
                     only_delimited__flag := true;
                     leave context_which;
-                } else if OPTION__COUNT_I == 6 {
+                } else if OPTION__COUNT_I == COMPLEMENT_OPTION__COUNT_I {
                     complement__flag := true;
                     leave context_which;
                 } else {
@@ -662,10 +682,10 @@ procedure main(void) {
                 start context_letter if (letter__bits8 == byte_of__bits8("b")) or (letter__bits8 == byte_of__bits8("c")) or (letter__bits8 == byte_of__bits8("f")) or (letter__bits8 == byte_of__bits8("d")) {
                     takes__count_i := 1;
                     start context_takes if letter__bits8 == byte_of__bits8("f") {
-                        takes__count_i := 2;
+                        takes__count_i := TAKES_FIELD_LIST__COUNT_I;
                         leave context_takes;
                     } else if letter__bits8 == byte_of__bits8("d") {
-                        takes__count_i := 3;
+                        takes__count_i := TAKES_DELIMITER__COUNT_I;
                         leave context_takes;
                     } else {
                         // `-b` and `-c`, as set above.
@@ -712,7 +732,7 @@ procedure main(void) {
         start context_value if takes__count_i > 0 {
             constant VALUE__BYTE_CHUNK := argument(holder__count_i);
             constant LENGTH__COUNT_I := VALUE__BYTE_CHUNK.size__count_i - skip__count_i;
-            start context_which if takes__count_i <= 2 {
+            start context_which if takes__count_i <= TAKES_FIELD_LIST__COUNT_I {
                 bytes__flag := bytes__flag or (takes__count_i == 1);
                 start context_twice if list_at__count_i >= 0 {
                     refuse("only one list may be specified");
@@ -721,7 +741,7 @@ procedure main(void) {
                 list_at__count_i := holder__count_i;
                 list_skip__count_i := skip__count_i;
                 leave context_which;
-            } else if takes__count_i == 3 {
+            } else if takes__count_i == TAKES_DELIMITER__COUNT_I {
                 start context_single if LENGTH__COUNT_I > 1 {
                     refuse("the delimiter must be a single character");
                     return;

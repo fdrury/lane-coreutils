@@ -1,6 +1,21 @@
 // Checksums: the bodies of the functions that checksums.liner lists, with
 // their comments.
 
+// The bits in a byte, and how many values a byte holds.
+constant BYTE_BITS__COUNT_I := 8;
+constant BYTE_VALUES__COUNT_I := 256;
+
+// How far the top byte of the 32-bit CRC lies from its bottom.
+constant TOP_BYTE_SHIFT__COUNT_I := 24;
+
+// The sums are kept modulo 2^16 and 2^32; a 16-bit sum's top bit.
+constant SUM16_MODULUS__COUNT_I := 65_536;
+constant SUM32_MODULUS__COUNT_I := 4_294_967_296;
+constant SUM16_TOP_BIT__COUNT_I := 32_768;
+
+// Halving moves a sum one bit right.
+constant BINARY_BASE__COUNT_I := 2;
+
 // The CRC of each byte value, for the table-driven CRC (GNU's `crctab`).
 constant CRC_TABLE__BITS32[256] := {
     0x0000_0000,
@@ -263,8 +278,8 @@ constant CRC_TABLE__BITS32[256] := {
 
 // One step of the CRC: the byte, as a number in 0..255, goes in.
 function crc_step__bits32(crc__bits32, code__count_i range 0 to 255) {
-    constant INDEX__COUNT_I := to_count((crc__bits32 >> 24) xor to_bits32(code__count_i));
-    return (crc__bits32 << 8) xor CRC_TABLE__BITS32[first + INDEX__COUNT_I];
+    constant INDEX__COUNT_I := to_count((crc__bits32 >> TOP_BYTE_SHIFT__COUNT_I) xor to_bits32(code__count_i));
+    return (crc__bits32 << BYTE_BITS__COUNT_I) xor CRC_TABLE__BITS32[first + INDEX__COUNT_I];
 }
 
 function crc_after__bits32(crc__bits32, bytes__bits8[]) {
@@ -280,8 +295,8 @@ function crc_finished__bits32(crc__bits32, length__count_i range 0 to 4_611_686_
     variable value__bits32 := crc__bits32;
     variable rest__count_i range 0 to 4_611_686_018_427_387_903 := length__count_i;
     start context_length if rest__count_i > 0 {
-        value__bits32 := crc_step__bits32(value__bits32, rest__count_i rem 256);
-        rest__count_i := (rest__count_i / 256).round_toward_zero();
+        value__bits32 := crc_step__bits32(value__bits32, rest__count_i rem BYTE_VALUES__COUNT_I);
+        rest__count_i := (rest__count_i / BYTE_VALUES__COUNT_I).round_toward_zero();
         restart context_length;
     } end context_length
     return not value__bits32;
@@ -290,8 +305,8 @@ function crc_finished__bits32(crc__bits32, length__count_i range 0 to 4_611_686_
 function bsd_sum_after__count_i(sum__count_i range 0 to 65_535, bytes__bits8[]) range 0 to 65_535 {
     variable value__count_i range 0 to 65_535 := sum__count_i;
     start context_bytes for byte__bits8 in bytes__bits8 {
-        constant ROTATED__COUNT_I := (value__count_i / 2).round_toward_zero() + ((value__count_i rem 2) * 32_768);
-        value__count_i := (ROTATED__COUNT_I + to_count(byte__bits8)) rem 65_536;
+        constant ROTATED__COUNT_I := (value__count_i / BINARY_BASE__COUNT_I).round_toward_zero() + ((value__count_i rem BINARY_BASE__COUNT_I) * SUM16_TOP_BIT__COUNT_I);
+        value__count_i := (ROTATED__COUNT_I + to_count(byte__bits8)) rem SUM16_MODULUS__COUNT_I;
         restart context_bytes;
     } end context_bytes
     return value__count_i;
@@ -300,13 +315,13 @@ function bsd_sum_after__count_i(sum__count_i range 0 to 65_535, bytes__bits8[]) 
 function sysv_sum_after__count_i(sum__count_i range 0 to 4_294_967_295, bytes__bits8[]) range 0 to 4_294_967_295 {
     variable value__count_i range 0 to 4_294_967_295 := sum__count_i;
     start context_bytes for byte__bits8 in bytes__bits8 {
-        value__count_i := (value__count_i + to_count(byte__bits8)) rem 4_294_967_296;
+        value__count_i := (value__count_i + to_count(byte__bits8)) rem SUM32_MODULUS__COUNT_I;
         restart context_bytes;
     } end context_bytes
     return value__count_i;
 }
 
 function sysv_folded__count_i(sum__count_i range 0 to 4_294_967_295) range 0 to 65_535 {
-    constant HALVES__COUNT_I := (sum__count_i rem 65_536) + (sum__count_i / 65_536).round_toward_zero();
-    return (HALVES__COUNT_I rem 65_536) + (HALVES__COUNT_I / 65_536).round_toward_zero();
+    constant HALVES__COUNT_I := (sum__count_i rem SUM16_MODULUS__COUNT_I) + (sum__count_i / SUM16_MODULUS__COUNT_I).round_toward_zero();
+    return (HALVES__COUNT_I rem SUM16_MODULUS__COUNT_I) + (HALVES__COUNT_I / SUM16_MODULUS__COUNT_I).round_toward_zero();
 }
