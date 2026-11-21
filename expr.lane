@@ -21,12 +21,11 @@
 
 use local common.bytes { DECIMAL_BASE__COUNT_I, NUMBER_LIMIT__COUNT_I, same_text__flag,
         starts_with_text__flag };
-use local common.expressions { decimal__decimal_text, integer_order__byte_order,
-        write_quoted };
+use local common.expressions { decimal__decimal_text, integer_order__byte_order };
 use local common.lines { order__byte_order };
 use local common.options { has_value__flag, long_option__option_match,
         write_unsupported };
-use local common.report { write_try_help };
+use local common.report { write_quoted, write_try_help };
 
 // The bytes of every string read or made (static memory).
 constant POOL_LIMIT__COUNT_I := 4_194_304;

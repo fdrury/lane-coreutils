@@ -18,9 +18,9 @@
 //      lane run test.lane --start bracket__test_status -- EXPRESSION ]
 
 use local common.bytes { same_bytes__flag, same_text__flag };
-use local common.expressions { decimal__decimal_text, integer_order__byte_order,
-        write_quoted };
+use local common.expressions { decimal__decimal_text, integer_order__byte_order };
 use local common.options { write_unsupported };
+use local common.report { write_quoted };
 
 // The most expressions in parentheses read at once (static memory).
 constant FRAME_LIMIT__COUNT_I := 16_384;

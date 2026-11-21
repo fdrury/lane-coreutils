@@ -3,65 +3,14 @@
 
 use local common.bytes { DECIMAL_BASE__COUNT_I, NUMBER_LIMIT__COUNT_I };
 
-// The first byte and the last of printable ASCII, space and `~`.
-constant SPACE_CODE__COUNT_I := 32;
-constant TILDE_CODE__COUNT_I := 126;
-// An octal escape: three digits, each worth a power of eight.
-constant OCTAL_BASE__COUNT_I := 8;
-constant OCTAL_SQUARE__COUNT_I := 64;
 // The most bytes a number's text takes: a `-` and 18 digits.
 constant DECIMAL_LIMIT__COUNT_I := 19;
-// C's control bytes that have a letter of their own after a backslash,
-// from bell (7) to carriage return (13), and those letters.
-constant BELL_CODE__COUNT_I := 7;
-constant RETURN_CODE__COUNT_I := 13;
-constant ESCAPE_LETTERS__TEXT := "abtnvfr";
 
 // Whether the byte is a decimal digit.
 function digit__flag(byte__byte) {
     constant CODE__COUNT_I := to_count(byte__byte);
     return (CODE__COUNT_I >= character_code("0"))
             and (CODE__COUNT_I <= character_code("9"));
-}
-
-procedure write_quoted(word__byte[]) {
-    write_error("'");
-    start context_bytes for byte__byte in word__byte {
-        constant CODE__COUNT_I := to_count(byte__byte);
-        start context_kind if (byte__byte == to_byte("'"))
-                or (byte__byte == to_byte("\\")) {
-            write_error("\\");
-            write_error(byte__byte);
-            leave context_kind;
-        } else if (CODE__COUNT_I >= BELL_CODE__COUNT_I)
-                and (CODE__COUNT_I <= RETURN_CODE__COUNT_I) {
-            write_error("\\");
-            write_error(
-                    ESCAPE_LETTERS__TEXT[first + (CODE__COUNT_I - BELL_CODE__COUNT_I)]);
-            leave context_kind;
-        } else if (CODE__COUNT_I < SPACE_CODE__COUNT_I)
-                or (CODE__COUNT_I > TILDE_CODE__COUNT_I) {
-            constant HIGH__COUNT_I :=
-                    (CODE__COUNT_I / OCTAL_SQUARE__COUNT_I).round_toward_zero();
-            constant MIDDLE__COUNT_I :=
-                    (CODE__COUNT_I / OCTAL_BASE__COUNT_I).round_toward_zero()
-                    rem OCTAL_BASE__COUNT_I;
-            constant LOW__COUNT_I := CODE__COUNT_I rem OCTAL_BASE__COUNT_I;
-            write_error("\\");
-            write_error(to_byte(character_code("0") + HIGH__COUNT_I));
-            write_error(to_byte(character_code("0") + MIDDLE__COUNT_I));
-            write_error(to_byte(character_code("0") + LOW__COUNT_I));
-            leave context_kind;
-        } else {
-            // Printable ASCII stands as it is.
-            write_error(byte__byte);
-            leave context_kind;
-        }
-        end context_kind
-        restart context_bytes;
-    } end context_bytes
-    write_error("'");
-    return;
 }
 
 // Where the digits that start at `from__count_i` end: at the first byte

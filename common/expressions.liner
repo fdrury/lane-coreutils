@@ -1,15 +1,8 @@
-// Expressions: what `expr` and `test` share. GNU's `quote` in the C
-// locale, the decimal digits of a whole number, and whole numbers
-// written as digits of any length, compared as GNU's `strintcmp`
-// compares them. Imported by name, e.g.
-// `use local common.expressions { write_quoted };`.
-
-// Writes the bytes on standard error as GNU's `quote` writes them in the
-// C locale (`locale_quoting_style`): in single quotes, with a backslash
-// before a single quote or a backslash, C's escapes for the control
-// bytes that have one (`\t`, `\n`, ...), and three octal digits for the
-// other bytes that aren't printable ASCII (`\377`).
-procedure write_quoted(word__byte[]);
+// Expressions: what `expr` and `test` share: the decimal digits of a
+// whole number, and whole numbers written as digits of any length,
+// compared as GNU's `strintcmp` compares them (GNU's `quote` is
+// `common.report`'s `write_quoted`). Imported by name, e.g.
+// `use local common.expressions { integer_order__byte_order };`.
 
 // How two whole numbers compare (`Byte_Order`, coreutils.recipe), as
 // GNU's `strintcmp` compares them: each is an optional `-` and then
