@@ -1,8 +1,20 @@
 // Reporting failures: the bodies of the procedures that report.liner
 // lists, with their comments.
 
+use local common.bytes { DELETE_CODE__COUNT_I, OCTAL_BASE__COUNT_I };
+
 // The punctuation GNU leaves unquoted in a name.
 constant SAFE__TEXT[11] := "%+,-./:=@^_";
+
+// The letters of C's escapes for the controls from bell (7) to carriage
+// return (13), in order: `\a \b \t \n \v \f \r`.
+constant CONTROL_LETTERS__TEXT := "abtnvfr";
+constant BELL_CODE__COUNT_I := 7;
+constant RETURN_CODE__COUNT_I := 13;
+// The first printable byte, a space.
+constant SPACE_CODE__COUNT_I := 32;
+// The weight of the first of three octal digits.
+constant OCTAL_HIGH_WEIGHT__COUNT_I := 64;
 
 // Whether the byte may stand in a name without quotes.
 function unquoted__flag(byte__byte) {
@@ -38,6 +50,45 @@ procedure write_name(name__byte[], always__flag) {
         leave context_quote;
     }
     end context_quote
+    return;
+}
+
+procedure write_quoted(word__byte[]) {
+    write_error("'");
+    start context_bytes for byte__byte in word__byte {
+        constant CODE__COUNT_I := to_count(byte__byte);
+        start context_kind if (byte__byte == to_byte("'"))
+                or (byte__byte == to_byte("\\")) {
+            write_error("\\");
+            write_error(byte__byte);
+            leave context_kind;
+        } else if (CODE__COUNT_I >= BELL_CODE__COUNT_I)
+                and (CODE__COUNT_I <= RETURN_CODE__COUNT_I) {
+            write_error("\\");
+            write_error(CONTROL_LETTERS__TEXT[first
+                    + (CODE__COUNT_I - BELL_CODE__COUNT_I)]);
+            leave context_kind;
+        } else if (CODE__COUNT_I >= SPACE_CODE__COUNT_I)
+                and (CODE__COUNT_I < DELETE_CODE__COUNT_I) {
+            write_error(byte__byte);
+            leave context_kind;
+        } else {
+            constant HIGH__COUNT_I :=
+                    (CODE__COUNT_I / OCTAL_HIGH_WEIGHT__COUNT_I).round_toward_zero();
+            constant MIDDLE__COUNT_I :=
+                    (CODE__COUNT_I / OCTAL_BASE__COUNT_I).round_toward_zero()
+                    rem OCTAL_BASE__COUNT_I;
+            write_error("\\");
+            write_error(to_byte(character_code("0") + HIGH__COUNT_I));
+            write_error(to_byte(character_code("0") + MIDDLE__COUNT_I));
+            write_error(to_byte(character_code("0")
+                    + (CODE__COUNT_I rem OCTAL_BASE__COUNT_I)));
+            leave context_kind;
+        }
+        end context_kind
+        restart context_bytes;
+    } end context_bytes
+    write_error("'");
     return;
 }
 

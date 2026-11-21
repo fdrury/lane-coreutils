@@ -25,7 +25,7 @@ verbose=0
 [ "${1:-}" = "-v" ] && { verbose=1; shift; }
 export LC_ALL=C
 
-tools="true false echo yes cat head wc basename dirname seq tee pwd tr uniq cut nl fold tail paste sum cksum tac comm join expand unexpand od base64 base32 md5sum sha1sum sha256sum factor split sort basenc pr sha224sum sha384sum sha512sum b2sum tsort fmt expr test ["
+tools="true false echo yes cat head wc basename dirname seq tee pwd tr uniq cut nl fold tail paste sum cksum tac comm join expand unexpand od base64 base32 md5sum sha1sum sha256sum factor split sort basenc pr sha224sum sha384sum sha512sum b2sum tsort fmt expr test [ printf"
 [ $# -gt 0 ] && tools="$*"
 
 # The file each tool is written in: its own name, but `[` (no file name
@@ -273,6 +273,93 @@ run seq_zero_step   $none seq 1 0 3
 run seq_bad         $none seq a
 run seq_extra       $none seq 1 2 3 4
 run seq_none        $none seq
+run seq_separator   $none seq -s, 1 5
+run seq_sep_empty   $none seq -s '' 1 5
+run seq_sep_long    $none seq -s ', ' 1 3
+run seq_sep_bytes   $none seq -s $'\xc3\xa9\t' 1 3
+run seq_sep_space   $none seq -s ' ' 5
+run seq_sep_empty_range $none seq -s ', ' 3 1
+run seq_sep_dash    $none seq -s -1 1 3
+run seq_sep_attached $none seq -s: -w 8 10
+run seq_sep_long_opt $none seq --separator=: 1 3
+run seq_sep_long_next $none seq --sep '' 1 3
+run seq_sep_long_empty $none seq --separator= 1 3
+run seq_sep_missing $none seq -s
+run seq_sep_long_missing $none seq --sep
+run seq_width       $none seq -w 1 10
+run seq_width_one   $none seq -w 10
+run seq_width_negative $none seq -w -5 10
+run seq_width_down  $none seq -w 5 -1 -3
+run seq_width_zeros $none seq -w 007 9
+run seq_width_plus  $none seq -w +7 10
+run seq_width_last_plus $none seq -w 1 +010
+run seq_width_neg_zeros $none seq -w -05 5
+run seq_width_tens  $none seq -w -10 3 1
+run seq_width_hundred $none seq -w -100 50 1
+run seq_width_big   $none seq -w 999999999999999998 999999999999999999
+run seq_width_long  $none seq --equal-width 8 10
+run seq_width_short $none seq --e 8 10
+run seq_width_value $none seq --equal-width=x 1
+run seq_width_sep   $none seq -s, -w -3 3
+run seq_negative_zero $none seq -0 2
+run seq_negative_zeros $none seq -00 -1 -3
+run seq_width_negative_zero $none seq -w -0 2
+run seq_to_negative_zero $none seq -w 3 -1 -0
+run seq_format_g    $none seq -f %g 1 3
+run seq_format_e    $none seq -f %e 1 3
+run seq_format_f    $none seq -f %f -2 1
+run seq_format_upper $none seq -f '%E %%' 1000000 1000001
+run seq_format_prefix $none seq -f 'x%%%gy%%' 1 2
+run seq_format_long $none seq -f %Lf 1 2
+run seq_format_grouping $none seq -f "%'g" 1234567 1234567
+run seq_format_g_switch $none seq -f '%g' 999999 1000000
+run seq_format_g_carry $none seq -f '%.5g' 999994 999995
+run seq_format_negative_zero $none seq -f '%e' -0 -0
+run seq_format_a    $none seq -f '%a' 1 3 40
+# Each format on a few numbers: flags, widths, precisions, rounding (to
+# even on a tie, and a carry into one digit more), zero and negative zero.
+scripted seq_format_flags seq 'for f in %+e %-8.3e "% g" %05.1f %#.0f %#.0e %G %F %-+12.4E %012e; do $t -f "$f|" -3 4 12345; done'
+scripted seq_format_round seq 'for f in %.0e %.1e %.2g %.1g %.3g %#.3g %#.2g %.0g %#.0g %.g; do $t -f "$f|" 25 50 1175; done'
+scripted seq_format_huge seq 'for f in %g %.16e %.17e %.30g %#.30g %.20e %f %.5g; do $t -f "$f|" 999999999999999999 999999999999999999; $t -f "$f|" 123456789012345678 123456789012345678; done'
+scripted seq_format_zero seq 'for f in %e %#g %.0g %#.3g %.0e %#.0e %g %+g "% g" %a %#a %.3a %f; do $t -f "$f|" 0 0; $t -f "$f|" -0 -0; done'
+scripted seq_format_wide seq 'for f in %.30f %-+40.20e %50g %-50g %.30e; do $t -f "$f|" -123 -123; done'
+scripted seq_format_hex seq 'for f in %.0a %.1a %.2a %#a %#.0a %A %+.3a %010a %-12a %.15a %.16a %La; do $t -f "$f|" 1 6 31; $t -f "$f|" 511 512 1023; $t -f "$f|" 65535 65535; done'
+scripted seq_format_hex_big seq 'for f in %a %A %.2a %.0a %-30a; do $t -f "$f|" 999999999999999999 999999999999999999; $t -f "$f|" -1000000 -1000000; done'
+run seq_format_long_opt $none seq --format=%g --separator=: 1 3
+run seq_format_none $none seq -f abc 1 2
+run seq_format_empty $none seq --format= 1 3
+run seq_format_unknown $none seq -f %d 1 2
+run seq_format_quoted $none seq -f $'it\'s\n%s' 1 2
+run seq_format_ends $none seq -f %5 1 2
+run seq_format_ends_dash $none seq -f '%%%-' 1 2
+run seq_format_two  $none seq -f %g%g 1 2
+run seq_format_percent_end $none seq -f '%g%%%' 1 2
+run seq_format_only_percent $none seq -f %% 1 2
+run seq_format_length $none seq -f %lf 1 2
+run seq_format_star $none seq -f '%*g' 1 2
+run seq_format_point $none seq -f '%5.2.3g' 1 2
+run seq_format_width $none seq -f %g -w 1 2
+run seq_format_missing $none seq -f
+run seq_format_long_missing $none seq --format
+run seq_format_bad_operand $none seq -f a 1 x
+run seq_format_write_error $none seq -f '%2147483648g' 1 1
+run seq_dashdash    $none seq -- -1 2
+run seq_dashdash_options $none seq -w -- -2 1
+run seq_option_after $none seq 1 -w 3
+run seq_option_last $none seq 1 3 -w
+run seq_letters     $none seq -ws: 1 3
+run seq_letter_digit $none seq -w1 3
+run seq_number_letter $none seq -1w 3
+run seq_dash        $none seq - 1
+run seq_bad_option  $none seq -x 1
+run seq_bad_long    $none seq --bogus 1
+run seq_zero_step_first $none seq 1 0 x
+run seq_bad_first   $none seq x 0 1
+run seq_quoted      $none seq "it's"
+run seq_extra_dashes $none seq 1 2 3 --
+run seq_format_dash_value $none seq -f -%g 3
+run seq_extremes    $none seq -999999999999999999 999999999999999999 999999999999999999
+run seq_width_extremes $none seq -w -999999999999999999 -999999999999999998
 
 scripted tee_files   tee 'printf "a
 b
@@ -2106,6 +2193,98 @@ run bracket_extra   $none '[' a b c d ']'
 run bracket_help_operand $none '[' --help ']'
 run bracket_terminal_invalid $none '[' -t 1x ']'
 # (end of expr, test, [)
+
+# printf
+run printf_text     $none printf 'hello\n'
+run printf_integers $none printf '%d %i %o %u %x %X\n' 42 -42 8 7 255 255
+run printf_widths   $none printf '%5d|%-5d|%05d|%5x|%-6o|%3u|\n' -42 -42 -42 255 8 1234
+run printf_precision $none printf '%.3d|%5.3d|%-5.3d|%05.3d|%.0d|%5.0d|%.3x|\n' 7 7 7 12 0 0 10
+run printf_signs    $none printf '%+d|% d|%+ d|% +d|%-+5d|%+05d|%+.0d|% .0d|%+u|% u|%+x|% o|\n' 1 2 3 4 5 6 0 0 1 2 3 4
+run printf_alternate $none printf '%#o|%#.0o|%#5o|%#05o|%#x|%#X|%#08x|%#-8x|%#.5x|%.0x|%#.0x|%#x|\n' 0 0 8 8 255 255 255 255 255 0 0 0
+run printf_zero_left $none printf '%0-5d|%-05d|%05.3d|% 05d|\n' 1 2 12 9
+run printf_grouping $none printf "%'d|%Id|%'i|%'u|%I5d|%'-5d|\n" 1234567 1 2 3 4 5
+run printf_lengths  $none printf '%ld %hhd %lld %jd %zd %td %Ld %llx %hx|%hs|%lc|\n' 1 2 3 4 5 6 7 -1 65536 a b
+run printf_strings  $none printf '%s|%5s|%-5s|%.2s|%5.1s|%.0s|%.10s|%-6.2s|\n' abc abc abc abc abc abc abc world
+run printf_chars    $none printf '%c|%5c|%-5c|%c|%c|\n' A abc '' xyz 1
+run printf_char_empty $none printf '%c%c%c' '' x
+run printf_ignored_flags $none printf '%+s|% s|%-s|%+c|% c|%-c|\n' a b c d e f
+run printf_star     $none printf '%*d|%-*d|%*s|%-*s|%0*d|\n' 4 1 4 2 3 x 3 y 5 3
+run printf_star_negative $none printf '%*d|%-*d|%.*d|\n' -5 3 -5 3 -5 3
+run printf_star_precision $none printf '%*.*d|%-*.*s|%.*s|\n' 6 3 5 6 2 hello 1 abc
+run printf_star_missing $none printf '%*s|%.*s|%*s|%s|\n' 3
+run printf_star_numbers $none printf '%*d|%*d|%*d|\n' '' 3 "'a" 3 0x3 3
+run printf_star_junk $none printf '%*d|%d\n' 3x 1 2
+run printf_star_big $none printf '%*d|\n' 99999999999 3
+run printf_star_huge $none printf '%*d|\n' 99999999999999999999 3
+run printf_star_min $none printf '%*c|' -2147483649 a
+run printf_precision_big $none printf '%.*d|\n' 99999999999 3
+run printf_precision_star_c $none printf '%.*c|' 2147483648 a
+run printf_precision_negative $none printf '%.*d|%.*d|' -2147483649 1 -99999999999999999999 1
+run printf_write_error $none printf '%2147483648s|%d\c' abc 5
+run printf_write_error_star $none printf '%*c|' -2147483648 a
+run printf_write_error_precision $none printf '%.*d|%.*s|' 2147483647 1 2147483647 abc
+run printf_reuse    $none printf '%s\n' a b c
+run printf_reuse_partial $none printf '%s %s\n' a b c
+run printf_reuse_mixed $none printf '%s=%d\n' a 1 b
+run printf_reuse_star $none printf '%*d|' 2 1 3 2 4
+run printf_missing  $none printf 'x%sy%dz%c|%b|%*d|\n'
+run printf_extra    $none printf 'x\n' a b
+run printf_extra_percent $none printf '%%\n' a
+run printf_percent  $none printf '%%%d%%\n' 5
+run printf_numbers  $none printf '%d|' '' "'a" '"z' "''" '+5' '-0' '0x1F' '0X1f' '010' '-010' '00' ' 12' $'\t7' 9223372036854775807 -9223372036854775808
+run printf_number_bases $none printf '%i|%o|%x|%X|%u|%o|%o|\n' 0x1F 0x1F 0x1F 0x1F 0x1F 07 0777
+run printf_character_rest $none printf '%d|%x|\n' "'ab" $'"\xc3\xa9'
+run printf_character_alone $none printf '%d|%d|' "'" '"'
+run printf_junk     $none printf '%d|' abc '-' '+' ' ' '+-3' '- 1' '--1'
+run printf_partly   $none printf '%d|%x|%d|%d|%d|' '12 ' 1x 0x 0xg 08
+run printf_quoting  $none printf '%d|' $'a\nb"\\\x80\x01\x7f\t z' "it's"
+run printf_range    $none printf '%d|%d|%d|%d|' 9223372036854775808 -9223372036854775809 99999999999999999999 0xffffffffffffffff
+run printf_unsigned $none printf '%u|%x|%o|%X|\n' -1 -1 -1 -255
+run printf_unsigned_edges $none printf '%u|' -18446744073709551615 18446744073709551615 0xffffffffffffffff 01777777777777777777777
+run printf_unsigned_range $none printf '%u|' -18446744073709551616 18446744073709551616 02000000000000000000000
+run printf_warnings_go_on $none printf '%d %d\n' 1 x 3
+run printf_escapes  $none printf 'a\\b\"c\a\b\e\f\n\r\t\v|\q\%\'
+run printf_octal    $none printf 'x\0101\101\1234\08\777\0|'
+run printf_hex      $none printf '\x41\x4g\xff\x0|'
+run printf_unicode  $none printf "\\u00e9|\\u0041|\\U0001F600|\\u0024\\u0040\\u0060|\\u009f|\\U00000041|\\U000000a0|\\U7fffffff|\\uFFFF|\\u0000|"
+run printf_backslash_end $none printf 'abc\'
+run printf_backslash_alone $none printf '\'
+run printf_hex_missing $none printf 'a\xq'
+run printf_unicode_missing $none printf "a\\u12"
+run printf_unicode_long_missing $none printf "a\\U0001F60"
+run printf_surrogate $none printf "a\\ud800"
+run printf_surrogate_long $none printf "a\\U0000DFFF"
+run printf_stop     $none printf 'a\cb'
+run printf_stop_later $none printf '%d\c%d' 1 2
+run printf_stop_warned $none printf '%d %b\n' x 'q\c' y
+run printf_b        $none printf '%b|' '\0101\101\0\08\1234\x41\x4g\xff' 'a\\b' '\"' "\\'" '\e\f\n\t' '\z' 'end\'
+run printf_b_unicode $none printf '%b|' "\\u00e9\\U0001F600\\u0041"
+run printf_b_stop   $none printf '%b|%s' 'a\cb' never
+run printf_b_bad    $none printf '%b' '\q\x\u12'
+run printf_b_mixed  $none printf '%b %s\n' 'a\tb' 'c\td' e
+run printf_dashdash $none printf -- '%s\n' a
+run printf_dashes_only $none printf --
+run printf_dash_format $none printf -x
+run printf_long_format $none printf --help2
+run printf_missing_operand $none printf
+run printf_invalid  $none printf '%y\n' a
+run printf_invalid_after $none printf 'abc%'
+run printf_invalid_flags $none printf '%#d'
+run printf_invalid_grouping $none printf "%'x"
+run printf_invalid_zero $none printf '%0s'
+run printf_invalid_zero_c $none printf '%-0c'
+run printf_invalid_alternate $none printf '%#s'
+run printf_invalid_precision $none printf '%.c'
+run printf_invalid_width $none printf '%5'
+run printf_invalid_length $none printf '%l'
+run printf_invalid_percent $none printf '%5%|'
+run printf_invalid_star_percent $none printf '%*%|' 3
+run printf_invalid_positional $none printf '%1$d\n' 1
+run printf_invalid_b_width $none printf '%5b|' ab
+run printf_invalid_dot $none printf '%.2%'
+run printf_invalid_star $none printf '%*y' 5
+run printf_big_fields $none printf '%70000d|%-70001s|%.70002d|' 1 x 5
+run printf_long_argument $none printf "%s|%d|$(head -c 60000 /dev/zero | tr '\0' f)\n" "$(head -c 65536 /dev/zero | tr '\0' a)" 7
 
 echo "coreutils compared with GNU: $pass same, $fail different"
 [ $fail = 0 ] || { echo "different:$failed"; exit 1; }

@@ -1,91 +1,919 @@
-// seq: write the whole numbers from FIRST to LAST, one per line, a step
-// of INCREMENT apart: `seq LAST` (from 1), `seq FIRST LAST`, `seq FIRST
-// INCREMENT LAST`. Whole numbers only, of up to 18 digits; GNU `seq` also
-// takes decimal numbers, and its options (-s, -w, -f) are not supported
-// yet. A word that is not a whole number is refused as GNU refuses one
-// that is no number at all.
-// Run: lane run seq.lane --start seq__seq_status -- [FIRST [INCREMENT]] LAST
+// seq: write the whole numbers from FIRST to LAST, a step of INCREMENT
+// apart: `seq LAST` (from 1), `seq FIRST LAST`, `seq FIRST INCREMENT
+// LAST`, either direction, whole numbers of up to 18 digits. Each number
+// is followed by the separator (`-s SEP`, `--separator`: any bytes, a
+// newline by default), the last by a newline; an empty range writes
+// nothing. `-w` (`--equal-width`) pads the numbers with zeros to the
+// width of the wider of FIRST and LAST as written (`-05` counts 3, `+5`
+// counts 1). `-f FORMAT` (`--format`) writes each number by a printf
+// format with one floating-point directive (`%e`, `%f`, `%g`, `%a`, and
+// capitals, with flags `-+ #0'`, a width, a precision, and `L`), which
+// whole numbers are written by exactly, as GNU's long double does; `%%`
+// is a `%`. GNU's errors for a format with no directive or more than
+// one, another conversion, or a `%` at the end, and for `-f` with `-w`.
+// Options
+// come before the operands, as GNU's seq takes them, and `-5` or `-.5`
+// is an operand. A negative zero FIRST is written `-0`, as GNU's is.
+// Not supported yet: decimal numbers (refused as GNU refuses a word
+// that is no number: "invalid floating point argument"; Lane has no
+// decimal numbers yet, LN-182), numbers of more than 18 digits, leading
+// blanks, and `--help`, `--version` (LN-185). A width or a precision of
+// 2^31 - 1 or more is GNU's "write error".
+// Run: lane run seq.lane --start seq__seq_status -- [OPTION]... [FIRST [INCREMENT]] LAST
 
-use local common.bytes { NUMBER_LIMIT__COUNT_I, number__count_ni };
-use local common.report { write_name, write_try_help };
+use local common.bytes { DECIMAL_BASE__COUNT_I, HEX_BASE__COUNT_I, NUMBER_LIMIT__COUNT_I,
+        decimal_digit__count_ni, number__count_ni, same_text__flag };
+use local common.formats { FIELD_LIMIT__COUNT_I, base_digits__digits, write_field };
+use local common.options { has_value__flag, long_option__option_match, value_at__count_i,
+        write_ambiguous, write_long_failure, write_unsupported };
+use local common.report { write_invalid_option, write_missing_argument, write_quoted,
+        write_try_help, write_unrecognized_option };
 
-// The most operands, FIRST INCREMENT LAST, and where LAST is among them.
+// GNU's long options, in its order (`common.options`), and the position
+// of each this seq reads.
+constant LONG_NAMES__TEXT := "equal-width format separator help version ";
+constant EQUAL_WIDTH_OPTION__COUNT_I := 0;
+constant FORMAT_OPTION__COUNT_I := 1;
+constant SEPARATOR_OPTION__COUNT_I := 2;
+// The shortest option word, `-w`: a lone `-` is an operand.
+constant SHORTEST_OPTION__COUNT_I := 2;
+// The most operands, FIRST INCREMENT LAST.
 constant OPERANDS_LIMIT__COUNT_I := 3;
-constant LAST_AT__COUNT_I := 2;
-// The operands FIRST LAST, without INCREMENT.
-constant FIRST_LAST_OPERANDS__COUNT_I := 2;
+// The flags of a directive of `seq -f`, and its conversions.
+constant FORMAT_FLAGS__TEXT := "-+#0 '";
+constant FLOATS__TEXT := "aAeEfFgG";
+// C's precision when none is given.
+constant DEFAULT_PRECISION__COUNT_I := 6;
+// 2^32, the weight of the high half of a 64-bit number.
+constant HALF_MODULUS__COUNT_I := 4_294_967_296;
+// The size of a `Digits` record's bytes.
+constant DIGITS_SIZE__COUNT_I := 24;
+// The least digits of a decimal exponent (`e+05`).
+constant EXPONENT_DIGITS__COUNT_I := 2;
+// `%a` as glibc writes a long double: the leading hex digit holds the top
+// 4 bits of the 64-bit mantissa (8 to 15, so its exponent is 3 less than
+// the top bit's), then up to 15 hex digits of 60 bits more.
+constant LEAD_BITS__COUNT_I := 3;
+constant FRACTION_BITS__COUNT_I := 60;
+constant FRACTION_DIGITS__COUNT_I := 15;
+constant BITS_PER_DIGIT__COUNT_I := 4;
+// The highest bit a number below 10^18 sets (59), 2^60, and 16, which a
+// leading hex digit carries over at.
+constant TOP_BIT__COUNT_I := 59;
+constant POWER_LIMIT__COUNT_I := 1_152_921_504_606_846_976;
+constant DIGIT_CARRY__COUNT_I := 16;
+// 10^18, the largest power of ten a number read needs.
+constant TEN_LIMIT__COUNT_I := 1_000_000_000_000_000_000;
+// How far a number may go: past the limit by a step at most.
+constant STEPPED_LIMIT__COUNT_I := 1_999_999_999_999_999_998;
+// Two: the length of `e+` and of a digit and its point, and what halves
+// and tells odd from even.
+constant PAIR__COUNT_I := 2;
+// Zeros, for the hex digits of a fraction.
+constant ZEROS__BYTE[16] := { all 0x30 };
 
-// Reports a usage error (the exit status is then 1): "seq: ", the
-// message, argument `k__count_i` quoted, then GNU's hint.
-procedure refuse(message__text[], k__count_i range 0 to 3) {
-    write_error("seq: ");
-    write_error(message__text);
-    write_name(argument(k__count_i), true);
-    write_error("\n");
-    write_try_help("seq");
+// Whether the byte is one of the text's characters.
+function among__flag(byte__byte, set__text[]) {
+    start context_set for symbol__character in set__text {
+        return true if byte__byte == to_byte(symbol__character);
+        restart context_set;
+    } end context_set
+    return false;
+}
+
+// 10 to the power, up to 10^18.
+function power_of_ten__count_i(power__count_i range 0 to 18)
+        range 1 to TEN_LIMIT__COUNT_I {
+    variable result__count_i range 1 to TEN_LIMIT__COUNT_I := 1;
+    start context_multiply if context_multiply.restarts() < power__count_i {
+        result__count_i := result__count_i * DECIMAL_BASE__COUNT_I;
+        restart context_multiply;
+    } end context_multiply
+    return result__count_i;
+}
+
+// 2 to the power, up to 2^60.
+function power_of_two__count_i(power__count_i range 0 to 60)
+        range 1 to POWER_LIMIT__COUNT_I {
+    variable result__count_i range 1 to POWER_LIMIT__COUNT_I := 1;
+    start context_multiply if context_multiply.restarts() < power__count_i {
+        result__count_i := result__count_i + result__count_i;
+        restart context_multiply;
+    } end context_multiply
+    return result__count_i;
+}
+
+// The digits of a number below 2^60 in the base.
+function digits_of__digits(value__count_i range 0 to POWER_LIMIT__COUNT_I,
+        base__count_i range 8 to 16, upper__flag) {
+    return base_digits__digits(
+            (value__count_i / HALF_MODULUS__COUNT_I).round_toward_zero(),
+            value__count_i rem HALF_MODULUS__COUNT_I, base__count_i, upper__flag);
+}
+
+// The directive seq writes by when no format is given: `%.0f`, or with
+// `-w` `%0W.0f` for the width W.
+function default_directive__format_directive(equal_width__flag,
+        width__count_i range 0 to 65_536) {
+    variable out__format_directive := Format_Directive {
+        left__flag := false,
+        plus__flag := false,
+        space__flag := false,
+        alternate__flag := false,
+        zero__flag := equal_width__flag,
+        grouping__flag := false,
+        width__count_i := 0,
+        width_star__flag := false,
+        precision__count_i := 0,
+        precision__flag := true,
+        precision_star__flag := false,
+        conversion__byte := to_byte("f"),
+        converted__flag := true,
+        end__count_i := 0,
+    };
+    start context_width if equal_width__flag {
+        out__format_directive.width__count_i := width__count_i;
+        leave context_width;
+    } end context_width
+    return out__format_directive;
+}
+
+// Checks the format of `-f` as GNU's seq does (`long_double_format`):
+// one directive, a `%`, flags, a width, a precision, an `L`, and a
+// floating-point conversion, with only `%%` around it. Reports what is
+// wrong.
+procedure checked_format__seq_format(format__byte[]) {
+    variable out__format_directive := default_directive__format_directive(false, 0);
+    variable directive_at__count_i range 0 to 65_536 := 0;
+    variable at__count_i range 0 to 65_536 := 0;
+    out__format_directive.precision__flag := false;
+    // The first `%` that isn't part of `%%`.
+    start context_find {
+        start context_end if directive_at__count_i >= format__byte.length {
+            write_error("seq: format ");
+            write_quoted(format__byte);
+            write_error(" has no % directive\n");
+            return FAILED__SEQ_FORMAT;
+        } end context_end
+        start context_percent if format__byte[first
+                + directive_at__count_i] == to_byte("%") {
+            leave context_find if (directive_at__count_i + 1) == format__byte.length;
+            leave context_find if format__byte[first
+                    + (directive_at__count_i + 1)] != to_byte("%");
+            directive_at__count_i := directive_at__count_i + 1;
+            leave context_percent;
+        } end context_percent
+        directive_at__count_i := directive_at__count_i + 1;
+        restart context_find;
+    } end context_find
+    at__count_i := directive_at__count_i + 1;
+    start context_flags if (at__count_i < format__byte.length)
+            and among__flag(format__byte[first + at__count_i], FORMAT_FLAGS__TEXT) {
+        constant FLAG__BYTE := format__byte[first + at__count_i];
+        out__format_directive.left__flag := out__format_directive.left__flag
+                or (FLAG__BYTE == to_byte("-"));
+        out__format_directive.plus__flag := out__format_directive.plus__flag
+                or (FLAG__BYTE == to_byte("+"));
+        out__format_directive.space__flag := out__format_directive.space__flag
+                or (FLAG__BYTE == to_byte(" "));
+        out__format_directive.alternate__flag := out__format_directive.alternate__flag
+                or (FLAG__BYTE == to_byte("#"));
+        out__format_directive.zero__flag := out__format_directive.zero__flag
+                or (FLAG__BYTE == to_byte("0"));
+        at__count_i := at__count_i + 1;
+        restart context_flags;
+    } end context_flags
+    start context_width if at__count_i < format__byte.length {
+        constant DIGIT__COUNT_NI :=
+                decimal_digit__count_ni(format__byte[first + at__count_i]);
+        leave context_width if DIGIT__COUNT_NI is null;
+        out__format_directive.width__count_i := minimum(
+                (out__format_directive.width__count_i * DECIMAL_BASE__COUNT_I)
+                + DIGIT__COUNT_NI,
+                FIELD_LIMIT__COUNT_I);
+        at__count_i := at__count_i + 1;
+        restart context_width;
+    } end context_width
+    start context_point if (at__count_i < format__byte.length)
+            and (format__byte[first + at__count_i] == to_byte(".")) {
+        out__format_directive.precision__flag := true;
+        at__count_i := at__count_i + 1;
+        start context_precision if at__count_i < format__byte.length {
+            constant DIGIT__COUNT_NI :=
+                    decimal_digit__count_ni(format__byte[first + at__count_i]);
+            leave context_precision if DIGIT__COUNT_NI is null;
+            out__format_directive.precision__count_i := minimum(
+                    (out__format_directive.precision__count_i * DECIMAL_BASE__COUNT_I)
+                        + DIGIT__COUNT_NI,
+                    FIELD_LIMIT__COUNT_I);
+            at__count_i := at__count_i + 1;
+            restart context_precision;
+        } end context_precision
+        leave context_point;
+    } end context_point
+    start context_long if (at__count_i < format__byte.length)
+            and (format__byte[first + at__count_i] == to_byte("L")) {
+        at__count_i := at__count_i + 1;
+        leave context_long;
+    } end context_long
+    start context_ends if at__count_i == format__byte.length {
+        write_error("seq: format ");
+        write_quoted(format__byte);
+        write_error(" ends in %\n");
+        return FAILED__SEQ_FORMAT;
+    } end context_ends
+    start context_unknown if not among__flag(format__byte[first + at__count_i],
+            FLOATS__TEXT) {
+        write_error("seq: format ");
+        write_quoted(format__byte);
+        write_error(" has unknown %");
+        write_error(format__byte[first + at__count_i]);
+        write_error(" directive\n");
+        return FAILED__SEQ_FORMAT;
+    } end context_unknown
+    out__format_directive.conversion__byte := format__byte[first + at__count_i];
+    out__format_directive.end__count_i := at__count_i + 1;
+    at__count_i := at__count_i + 1;
+    // After it, only `%%`.
+    start context_rest if at__count_i < format__byte.length {
+        start context_percent if format__byte[first + at__count_i] == to_byte("%") {
+            start context_more if ((at__count_i + 1) == format__byte.length)
+                    or (format__byte[first + (at__count_i + 1)] != to_byte("%")) {
+                write_error("seq: format ");
+                write_quoted(format__byte);
+                write_error(" has too many % directives\n");
+                return FAILED__SEQ_FORMAT;
+            } end context_more
+            at__count_i := at__count_i + 1;
+            leave context_percent;
+        } end context_percent
+        at__count_i := at__count_i + 1;
+        restart context_rest;
+    } end context_rest
+    return PARSED__SEQ_FORMAT(out__format_directive, directive_at__count_i);
+}
+
+// Writes the bytes around a format's directive, `%%` as `%`.
+procedure write_literal(text__byte[]) {
+    variable at__count_i range 0 to 65_536 := 0;
+    start context_bytes if at__count_i < text__byte.length {
+        write_output(text__byte[first + at__count_i]);
+        start context_percent if text__byte[first + at__count_i] == to_byte("%") {
+            at__count_i := at__count_i + 1;
+            leave context_percent;
+        } end context_percent
+        at__count_i := at__count_i + 1;
+        restart context_bytes;
+    } end context_bytes
     return;
 }
 
+// The text of a whole number for `%f`: its digits, a point if
+// `point__flag`, then `zeros__count_i` zeros.
+function fixed__float_text(magnitude__count_i range 0 to NUMBER_LIMIT__COUNT_I,
+        point__flag,
+        zeros__count_i range 0 to FIELD_LIMIT__COUNT_I) {
+    constant DIGITS__DIGITS :=
+            digits_of__digits(magnitude__count_i, DECIMAL_BASE__COUNT_I, false);
+    constant LENGTH__COUNT_I := DIGITS__DIGITS.length__count_i;
+    variable text__float_text := Float_Text {
+        head__byte := { all 0x0 },
+        head_length__count_i := LENGTH__COUNT_I,
+        tail__count_i := zeros__count_i,
+        suffix__byte := { all 0x0 },
+        suffix_length__count_i := 0,
+    };
+    text__float_text.head__byte[first for LENGTH__COUNT_I] :=
+            DIGITS__DIGITS.bytes__byte[first + (DIGITS_SIZE__COUNT_I - LENGTH__COUNT_I)
+            for LENGTH__COUNT_I];
+    start context_point if point__flag {
+        text__float_text.head__byte[first + LENGTH__COUNT_I] := to_byte(".");
+        text__float_text.head_length__count_i := LENGTH__COUNT_I + 1;
+        leave context_point;
+    } end context_point
+    return text__float_text;
+}
+
+// The text of a whole number for `%e` with the precision: one digit, a
+// point, the precision's digits (rounded to even, as glibc rounds an
+// exact value), then `e+NN`. For `%g` (`strip__flag`) the zeros that end
+// the fraction are left out, and the point with them; `#` keeps it.
+function exponent__float_text(magnitude__count_i range 0 to NUMBER_LIMIT__COUNT_I,
+        precision__count_i range 0 to FIELD_LIMIT__COUNT_I, alternate__flag, strip__flag,
+        upper__flag) {
+    constant LENGTH__COUNT_I :=
+            digits_of__digits(magnitude__count_i, DECIMAL_BASE__COUNT_I, false)
+            .length__count_i;
+    variable text__float_text := Float_Text {
+        head__byte := { all 0x0 },
+        head_length__count_i := 1,
+        tail__count_i := 0,
+        suffix__byte := { all 0x0 },
+        suffix_length__count_i := 0,
+    };
+    variable mantissa__count_i range 0 to NUMBER_LIMIT__COUNT_I := magnitude__count_i;
+    variable exponent__count_i range 0 to 18 := LENGTH__COUNT_I - 1;
+    variable kept__count_i range 1 to 24 := LENGTH__COUNT_I;
+    start context_round if (precision__count_i + 1) < LENGTH__COUNT_I {
+        constant DIVISOR__COUNT_I :=
+                power_of_ten__count_i(LENGTH__COUNT_I - (precision__count_i + 1));
+        constant QUOTIENT__COUNT_I :=
+                (magnitude__count_i / DIVISOR__COUNT_I).round_toward_zero();
+        constant REMAINDER__COUNT_I := magnitude__count_i rem DIVISOR__COUNT_I;
+        constant HALF__COUNT_I := (DIVISOR__COUNT_I / PAIR__COUNT_I).round_toward_zero();
+        mantissa__count_i := QUOTIENT__COUNT_I;
+        kept__count_i := precision__count_i + 1;
+        start context_up if (REMAINDER__COUNT_I > HALF__COUNT_I)
+                or ((REMAINDER__COUNT_I == HALF__COUNT_I)
+                and ((QUOTIENT__COUNT_I rem PAIR__COUNT_I) == 1)) {
+            mantissa__count_i := QUOTIENT__COUNT_I + 1;
+            leave context_up;
+        } end context_up
+        // 9.99 rounded up is 10.0: one digit more, so the exponent grows.
+        start context_carry if mantissa__count_i == power_of_ten__count_i(kept__count_i) {
+            mantissa__count_i := power_of_ten__count_i(precision__count_i);
+            exponent__count_i := LENGTH__COUNT_I;
+            leave context_carry;
+        } end context_carry
+        leave context_round;
+    } else {
+        text__float_text.tail__count_i := (precision__count_i + 1) - LENGTH__COUNT_I;
+        leave context_round;
+    }
+    end context_round
+    start context_strip if strip__flag and (not alternate__flag) {
+        text__float_text.tail__count_i := 0;
+        start context_zeros if (kept__count_i > 1)
+                and ((mantissa__count_i rem DECIMAL_BASE__COUNT_I) == 0) {
+            mantissa__count_i :=
+                    (mantissa__count_i / DECIMAL_BASE__COUNT_I).round_toward_zero();
+            kept__count_i := kept__count_i - 1;
+            restart context_zeros;
+        } end context_zeros
+        leave context_strip;
+    } end context_strip
+    start context_head {
+        constant DIGITS__DIGITS :=
+                digits_of__digits(mantissa__count_i, DECIMAL_BASE__COUNT_I, false);
+        constant FROM__COUNT_I := DIGITS_SIZE__COUNT_I - kept__count_i;
+        text__float_text.head__byte[first] :=
+                DIGITS__DIGITS.bytes__byte[first + FROM__COUNT_I];
+        start context_point if alternate__flag or (kept__count_i > 1)
+                or (text__float_text.tail__count_i > 0) {
+            text__float_text.head__byte[first + 1] := to_byte(".");
+            text__float_text.head__byte[first + PAIR__COUNT_I for kept__count_i - 1] :=
+                    DIGITS__DIGITS.bytes__byte[first + (FROM__COUNT_I + 1)
+                    for kept__count_i - 1];
+            text__float_text.head_length__count_i := kept__count_i + 1;
+            leave context_point;
+        } end context_point
+        leave context_head;
+    } end context_head
+    text__float_text.suffix__byte[first] := to_byte("e");
+    start context_upper if upper__flag {
+        text__float_text.suffix__byte[first] := to_byte("E");
+        leave context_upper;
+    } end context_upper
+    // The exponent of a number below 10^18 has two digits.
+    text__float_text.suffix__byte[first + 1] := to_byte("+");
+    text__float_text.suffix__byte[first + PAIR__COUNT_I] := to_byte(character_code("0")
+            + (exponent__count_i / DECIMAL_BASE__COUNT_I).round_toward_zero());
+    text__float_text.suffix__byte[first + (PAIR__COUNT_I + 1)] :=
+            to_byte(character_code("0")
+            + (exponent__count_i rem DECIMAL_BASE__COUNT_I));
+    text__float_text.suffix_length__count_i := PAIR__COUNT_I + EXPONENT_DIGITS__COUNT_I;
+    return text__float_text;
+}
+
+// The text of a whole number for `%a`, as glibc writes a long double:
+// a hex digit from 8 to 15 (0 for zero), a point, the hex digits after
+// it (all that aren't zero, or the precision's, rounded to even), then
+// `p` and the exponent of 2 in decimal.
+function hex__float_text(magnitude__count_i range 0 to NUMBER_LIMIT__COUNT_I,
+        precision__count_i range 0 to FIELD_LIMIT__COUNT_I, precision__flag,
+        alternate__flag,
+        upper__flag) {
+    variable text__float_text := Float_Text {
+        head__byte := { all 0x0 },
+        head_length__count_i := 1,
+        tail__count_i := 0,
+        suffix__byte := { all 0x0 },
+        suffix_length__count_i := 0,
+    };
+    // The top bit, and the number's 60 bits after the leading digit's.
+    variable top__count_i range 0 to TOP_BIT__COUNT_I := 0;
+    variable lead__count_i range 0 to DIGIT_CARRY__COUNT_I := 0;
+    variable fraction__count_i range 0 to POWER_LIMIT__COUNT_I := 0;
+    variable exponent__count_i range -3 to 60 := 0;
+    // The digits after the point, and how many of them are written.
+    variable digits__count_i range 0 to POWER_LIMIT__COUNT_I := 0;
+    variable count__count_i range 0 to 15 := 0;
+    start context_number if magnitude__count_i > 0 {
+        start context_top if power_of_two__count_i(top__count_i
+                + 1) <= magnitude__count_i {
+            top__count_i := top__count_i + 1;
+            restart context_top;
+        } end context_top
+        exponent__count_i := top__count_i - LEAD_BITS__COUNT_I;
+        start context_split if top__count_i >= LEAD_BITS__COUNT_I {
+            constant WEIGHT__COUNT_I :=
+                    power_of_two__count_i(top__count_i - LEAD_BITS__COUNT_I);
+            lead__count_i := (magnitude__count_i / WEIGHT__COUNT_I).round_toward_zero();
+            fraction__count_i := (magnitude__count_i rem WEIGHT__COUNT_I)
+                    * power_of_two__count_i(FRACTION_BITS__COUNT_I
+                    - (top__count_i - LEAD_BITS__COUNT_I));
+            leave context_split;
+        } else {
+            lead__count_i :=
+                    magnitude__count_i
+                    * power_of_two__count_i(LEAD_BITS__COUNT_I - top__count_i);
+            leave context_split;
+        }
+        end context_split
+        leave context_number;
+    } end context_number
+    start context_digits if precision__flag
+            and (precision__count_i < FRACTION_DIGITS__COUNT_I) {
+        constant UNIT__COUNT_I := power_of_two__count_i(BITS_PER_DIGIT__COUNT_I
+                * (FRACTION_DIGITS__COUNT_I - precision__count_i));
+        constant KEPT__COUNT_I := (fraction__count_i / UNIT__COUNT_I).round_toward_zero();
+        constant REMAINDER__COUNT_I := fraction__count_i rem UNIT__COUNT_I;
+        constant HALF__COUNT_I := (UNIT__COUNT_I / PAIR__COUNT_I).round_toward_zero();
+        variable odd__flag := (KEPT__COUNT_I rem PAIR__COUNT_I) == 1;
+        count__count_i := precision__count_i;
+        digits__count_i := KEPT__COUNT_I;
+        start context_lead if precision__count_i == 0 {
+            odd__flag := (lead__count_i rem PAIR__COUNT_I) == 1;
+            leave context_lead;
+        } end context_lead
+        start context_up if (REMAINDER__COUNT_I > HALF__COUNT_I)
+                or ((REMAINDER__COUNT_I == HALF__COUNT_I) and odd__flag) {
+            digits__count_i := KEPT__COUNT_I + 1;
+            // f.f rounded up is 10.0: the leading digit becomes 1, 4 bits on.
+            leave context_up if digits__count_i
+                    < power_of_two__count_i(BITS_PER_DIGIT__COUNT_I * precision__count_i);
+            digits__count_i := 0;
+            lead__count_i := lead__count_i + 1;
+            leave context_up if lead__count_i < DIGIT_CARRY__COUNT_I;
+            lead__count_i := 1;
+            exponent__count_i := exponent__count_i + BITS_PER_DIGIT__COUNT_I;
+            leave context_up;
+        } end context_up
+        leave context_digits;
+    } else if precision__flag {
+        count__count_i := FRACTION_DIGITS__COUNT_I;
+        digits__count_i := fraction__count_i;
+        text__float_text.tail__count_i := precision__count_i - FRACTION_DIGITS__COUNT_I;
+        leave context_digits;
+    } else {
+        // No precision: every digit up to the last that isn't zero.
+        count__count_i := FRACTION_DIGITS__COUNT_I;
+        digits__count_i := fraction__count_i;
+        start context_zeros if (count__count_i > 0)
+                and ((digits__count_i rem HEX_BASE__COUNT_I) == 0) {
+            digits__count_i := (digits__count_i / HEX_BASE__COUNT_I).round_toward_zero();
+            count__count_i := count__count_i - 1;
+            restart context_zeros;
+        } end context_zeros
+        leave context_digits;
+    }
+    end context_digits
+    start context_head {
+        constant LEAD__DIGITS :=
+                digits_of__digits(lead__count_i, HEX_BASE__COUNT_I, upper__flag);
+        constant FRACTION__DIGITS :=
+                digits_of__digits(digits__count_i, HEX_BASE__COUNT_I, upper__flag);
+        constant SHOWN__COUNT_I :=
+                minimum(FRACTION__DIGITS.length__count_i, count__count_i);
+        text__float_text.head__byte[first] := LEAD__DIGITS.bytes__byte[last];
+        start context_point if alternate__flag or (count__count_i > 0)
+                or (text__float_text.tail__count_i > 0) {
+            text__float_text.head__byte[first + 1] := to_byte(".");
+            // Zeros in front of the fraction's digits, up to the count.
+            text__float_text.head__byte[first + PAIR__COUNT_I for count__count_i] :=
+                    ZEROS__BYTE[first
+                    for count__count_i];
+            text__float_text.head__byte[first
+                    + (PAIR__COUNT_I + (count__count_i - SHOWN__COUNT_I))
+                    for SHOWN__COUNT_I] := FRACTION__DIGITS.bytes__byte[first
+                    + (DIGITS_SIZE__COUNT_I - SHOWN__COUNT_I) for SHOWN__COUNT_I];
+            text__float_text.head_length__count_i := PAIR__COUNT_I + count__count_i;
+            leave context_point;
+        } end context_point
+        leave context_head;
+    } end context_head
+    text__float_text.suffix__byte[first] := to_byte("p");
+    start context_upper if upper__flag {
+        text__float_text.suffix__byte[first] := to_byte("P");
+        leave context_upper;
+    } end context_upper
+    text__float_text.suffix__byte[first + 1] := to_byte("+");
+    start context_negative if exponent__count_i < 0 {
+        text__float_text.suffix__byte[first + 1] := to_byte("-");
+        leave context_negative;
+    } end context_negative
+    start context_exponent {
+        constant EXPONENT__DIGITS := digits_of__digits(absolute_value(exponent__count_i),
+                DECIMAL_BASE__COUNT_I, false);
+        constant EXPONENT_LENGTH__COUNT_I := EXPONENT__DIGITS.length__count_i;
+        text__float_text.suffix__byte[first + PAIR__COUNT_I
+                for EXPONENT_LENGTH__COUNT_I] :=
+                EXPONENT__DIGITS.bytes__byte[first
+                + (DIGITS_SIZE__COUNT_I - EXPONENT_LENGTH__COUNT_I)
+                for EXPONENT_LENGTH__COUNT_I];
+        text__float_text.suffix_length__count_i :=
+                PAIR__COUNT_I + EXPONENT_LENGTH__COUNT_I;
+        leave context_exponent;
+    } end context_exponent
+    return text__float_text;
+}
+
+// Writes a whole number (its sign apart) by the directive, as glibc's
+// printf writes it as a long double.
+procedure write_number(spec__format_directive, negative__flag,
+        magnitude__count_i range 0 to NUMBER_LIMIT__COUNT_I) {
+    constant CONVERSION__BYTE := spec__format_directive.conversion__byte;
+    constant UPPER__FLAG :=
+            (CONVERSION__BYTE == to_byte("E")) or (CONVERSION__BYTE == to_byte("G"))
+            or (CONVERSION__BYTE == to_byte("A"));
+    constant LENGTH__COUNT_I :=
+            digits_of__digits(magnitude__count_i, DECIMAL_BASE__COUNT_I, false)
+            .length__count_i;
+    variable precision__count_i range 0 to FIELD_LIMIT__COUNT_I :=
+            DEFAULT_PRECISION__COUNT_I;
+    variable prefix__byte[3] := { all 0x0 };
+    variable prefix_length__count_i range 0 to 3 := 1;
+    variable text__float_text;
+    start context_precision if spec__format_directive.precision__flag {
+        precision__count_i := spec__format_directive.precision__count_i;
+        leave context_precision;
+    } end context_precision
+    start context_sign if negative__flag {
+        prefix__byte[first] := to_byte("-");
+        leave context_sign;
+    } else if spec__format_directive.plus__flag {
+        prefix__byte[first] := to_byte("+");
+        leave context_sign;
+    } else if spec__format_directive.space__flag {
+        prefix__byte[first] := to_byte(" ");
+        leave context_sign;
+    } else {
+        prefix_length__count_i := 0;
+        leave context_sign;
+    }
+    end context_sign
+    start context_kind if (CONVERSION__BYTE == to_byte("f"))
+            or (CONVERSION__BYTE == to_byte("F")) {
+        text__float_text := fixed__float_text(magnitude__count_i,
+                (precision__count_i > 0) or spec__format_directive.alternate__flag,
+                precision__count_i);
+        leave context_kind;
+    } else if (CONVERSION__BYTE == to_byte("e")) or (CONVERSION__BYTE == to_byte("E")) {
+        text__float_text := exponent__float_text(magnitude__count_i, precision__count_i,
+                spec__format_directive.alternate__flag, false, UPPER__FLAG);
+        leave context_kind;
+    } else if (CONVERSION__BYTE == to_byte("g")) or (CONVERSION__BYTE == to_byte("G")) {
+        // `%g` is `%f` when the exponent is below the precision (at least
+        // 1), else `%e` with one digit less; zeros ending the fraction go,
+        // unless `#`. A whole number of no more digits than the precision
+        // is written as it is.
+        constant SIGNIFICANT__COUNT_I := maximum(precision__count_i, 1);
+        start context_style if LENGTH__COUNT_I <= SIGNIFICANT__COUNT_I {
+            start context_alternate if spec__format_directive.alternate__flag {
+                text__float_text := fixed__float_text(magnitude__count_i, true,
+                        SIGNIFICANT__COUNT_I - LENGTH__COUNT_I);
+                leave context_alternate;
+            } else {
+                text__float_text := fixed__float_text(magnitude__count_i, false, 0);
+                leave context_alternate;
+            }
+            end context_alternate
+            leave context_style;
+        } else {
+            text__float_text :=
+                    exponent__float_text(magnitude__count_i, SIGNIFICANT__COUNT_I - 1,
+                    spec__format_directive.alternate__flag, true, UPPER__FLAG);
+            leave context_style;
+        }
+        end context_style
+        leave context_kind;
+    } else {
+        // `%a` and `%A`, after `0x`.
+        prefix__byte[first + prefix_length__count_i] := to_byte("0");
+        prefix__byte[first + (prefix_length__count_i + 1)] := to_byte("x");
+        start context_upper if UPPER__FLAG {
+            prefix__byte[first + (prefix_length__count_i + 1)] := to_byte("X");
+            leave context_upper;
+        } end context_upper
+        prefix_length__count_i := prefix_length__count_i + PAIR__COUNT_I;
+        text__float_text := hex__float_text(magnitude__count_i, precision__count_i,
+                spec__format_directive.precision__flag,
+                spec__format_directive.alternate__flag,
+                UPPER__FLAG);
+        leave context_kind;
+    }
+    end context_kind
+    write_field(prefix__byte[first for prefix_length__count_i], 0,
+            text__float_text.head__byte[first for text__float_text.head_length__count_i],
+            text__float_text.tail__count_i,
+            text__float_text.suffix__byte[first
+            for text__float_text.suffix_length__count_i],
+            spec__format_directive.width__count_i, spec__format_directive.left__flag,
+            spec__format_directive.zero__flag);
+    return;
+}
+
+// The operand at the position as a whole number, or null after GNU's
+// report of a word that is no number.
+procedure scanned__count_ni(position__count_i range 0 to 2_147_483_647)
+        range -NUMBER_LIMIT__COUNT_I to NUMBER_LIMIT__COUNT_I {
+    constant VALUE__COUNT_NI := number__count_ni(argument(position__count_i));
+    start context_number on VALUE__COUNT_NI {
+        null {
+            write_error("seq: invalid floating point argument: ");
+            write_quoted(argument(position__count_i));
+            write_error("\n");
+            write_try_help("seq");
+            return null;
+        }
+        not null {
+            return VALUE__COUNT_NI;
+        }
+    } end context_number
+}
+
+// The width of an operand as GNU's seq counts it for `-w`: its bytes but
+// a `+` in front.
+function operand_width__count_i(word__byte[]) range 0 to 65_536 {
+    return word__byte.length - 1 if (word__byte.length > 0)
+            and (word__byte[first] == to_byte("+"));
+    return word__byte.length;
+}
+
+// Whether the word is a negative number to GNU's seq, not an option: `-`
+// then a digit or a point.
+function negative_number__flag(word__byte[]) {
+    return false if (word__byte.length < SHORTEST_OPTION__COUNT_I)
+            or (word__byte[first] != to_byte("-"));
+    return (word__byte[first + 1] == to_byte("."))
+            or (decimal_digit__count_ni(word__byte[first + 1]) is not null);
+}
+
 procedure seq__seq_status(void) {
-    variable numbers__count_i[3] range -NUMBER_LIMIT__COUNT_I to NUMBER_LIMIT__COUNT_I := { all 0 };
+    variable k__count_i range 0 to 2_147_483_647 := 0;
+    variable equal_width__flag := false;
+    variable format__flag := false;
+    variable format_at__count_i range 0 to 2_147_483_647 := 0;
+    variable format_skip__count_i range 0 to 65_536 := 0;
+    variable separator__flag := false;
+    variable separator_at__count_i range 0 to 2_147_483_647 := 0;
+    variable separator_skip__count_i range 0 to 65_536 := 0;
+    variable operands__count_i range 0 to 2_147_483_647 := 0;
+    variable spec__format_directive := default_directive__format_directive(false, 0);
+    variable directive_at__count_i range 0 to 65_536 := 0;
     variable first__count_i range -NUMBER_LIMIT__COUNT_I to NUMBER_LIMIT__COUNT_I := 1;
     variable step__count_i range -NUMBER_LIMIT__COUNT_I to NUMBER_LIMIT__COUNT_I := 1;
-    variable last__count_i range -NUMBER_LIMIT__COUNT_I to NUMBER_LIMIT__COUNT_I;
+    variable last__count_ni range -NUMBER_LIMIT__COUNT_I to NUMBER_LIMIT__COUNT_I := null;
+    variable last__count_i range -NUMBER_LIMIT__COUNT_I to NUMBER_LIMIT__COUNT_I := 0;
+    variable negative_zero__flag := false;
+    variable first_width__count_i range 0 to 65_536 := 1;
+    variable started__flag := false;
     // The number after the last one written may pass the limit by a step.
-    variable at__count_i range ?;
-    start context_missing if argument_count() == 0 {
+    variable at__count_i range -STEPPED_LIMIT__COUNT_I to STEPPED_LIMIT__COUNT_I;
+    // The options, up to the first operand (GNU's seq doesn't look past it).
+    start context_options if k__count_i < argument_count() {
+        constant LENGTH__COUNT_I := argument(k__count_i).length;
+        // The argument holding a format or separator, and the bytes before it.
+        variable holder__count_i range 0 to 2_147_483_647 := k__count_i;
+        variable skip__count_i range 0 to 65_536 := 0;
+        variable valued__flag := false;
+        variable format_value__flag := false;
+        leave context_options if negative_number__flag(argument(k__count_i));
+        leave context_options if (LENGTH__COUNT_I < SHORTEST_OPTION__COUNT_I)
+                or (argument(k__count_i)[first] != to_byte("-"));
+        start context_kind if same_text__flag(argument(k__count_i), "--") {
+            k__count_i := k__count_i + 1;
+            leave context_options;
+        } else if argument(k__count_i)[first + 1] == to_byte("-") {
+            constant MATCH__OPTION_MATCH :=
+                    long_option__option_match(argument(k__count_i), LONG_NAMES__TEXT);
+            constant VALUE__FLAG := has_value__flag(argument(k__count_i));
+            variable option__count_i range 0 to 64;
+            start context_match on MATCH__OPTION_MATCH {
+                FOUND__OPTION_MATCH {
+                    option__count_i := MATCH__OPTION_MATCH.option__count_i;
+                    leave context_match;
+                }
+                UNKNOWN__OPTION_MATCH {
+                    write_unrecognized_option("seq", argument(k__count_i));
+                    return FAILED__SEQ_STATUS;
+                }
+                AMBIGUOUS__OPTION_MATCH {
+                    write_ambiguous("seq", argument(k__count_i), LONG_NAMES__TEXT);
+                    return FAILED__SEQ_STATUS;
+                }
+            } end context_match
+            start context_long if option__count_i == EQUAL_WIDTH_OPTION__COUNT_I {
+                start context_value if VALUE__FLAG {
+                    write_long_failure("seq", LONG_NAMES__TEXT, option__count_i,
+                            "doesn't allow an argument");
+                    return FAILED__SEQ_STATUS;
+                } end context_value
+                equal_width__flag := true;
+                leave context_long;
+            } else if (option__count_i == FORMAT_OPTION__COUNT_I)
+                    or (option__count_i == SEPARATOR_OPTION__COUNT_I) {
+                valued__flag := true;
+                format_value__flag := option__count_i == FORMAT_OPTION__COUNT_I;
+                start context_where if VALUE__FLAG {
+                    skip__count_i := value_at__count_i(argument(k__count_i));
+                    leave context_where;
+                } else if (k__count_i + 1) < argument_count() {
+                    k__count_i := k__count_i + 1;
+                    holder__count_i := k__count_i;
+                    leave context_where;
+                } else {
+                    write_long_failure("seq", LONG_NAMES__TEXT, option__count_i,
+                            "requires an argument");
+                    return FAILED__SEQ_STATUS;
+                }
+                end context_where
+                leave context_long;
+            } else {
+                write_unsupported("seq", LONG_NAMES__TEXT, option__count_i);
+                return FAILED__SEQ_STATUS;
+            }
+            end context_long
+            leave context_kind;
+        } else {
+            start context_letters
+                    for letter__byte in argument(k__count_i)[first + 1 for LENGTH__COUNT_I
+                    - 1] {
+                constant LETTER_AT__COUNT_I := context_letters.restarts() + 1;
+                start context_letter if letter__byte == to_byte("w") {
+                    equal_width__flag := true;
+                    leave context_letter;
+                } else if (letter__byte == to_byte("f"))
+                        or (letter__byte == to_byte("s")) {
+                    valued__flag := true;
+                    format_value__flag := letter__byte == to_byte("f");
+                    // The value: the rest of the word, or the next argument.
+                    start context_where if (LETTER_AT__COUNT_I + 1) < LENGTH__COUNT_I {
+                        skip__count_i := LETTER_AT__COUNT_I + 1;
+                        leave context_where;
+                    } else if (k__count_i + 1) < argument_count() {
+                        k__count_i := k__count_i + 1;
+                        holder__count_i := k__count_i;
+                        leave context_where;
+                    } else {
+                        write_missing_argument("seq", letter__byte);
+                        return FAILED__SEQ_STATUS;
+                    }
+                    end context_where
+                    leave context_letters;
+                } else {
+                    write_invalid_option("seq", letter__byte);
+                    return FAILED__SEQ_STATUS;
+                }
+                end context_letter
+                restart context_letters;
+            } end context_letters
+            leave context_kind;
+        }
+        end context_kind
+        start context_value if valued__flag and format_value__flag {
+            format__flag := true;
+            format_at__count_i := holder__count_i;
+            format_skip__count_i := skip__count_i;
+            leave context_value;
+        } else if valued__flag {
+            separator__flag := true;
+            separator_at__count_i := holder__count_i;
+            separator_skip__count_i := skip__count_i;
+            leave context_value;
+        } else {
+            // No value: `-w` alone.
+            leave context_value;
+        }
+        end context_value
+        k__count_i := k__count_i + 1;
+        restart context_options;
+    } end context_options
+    operands__count_i := argument_count() - k__count_i;
+    start context_missing if operands__count_i == 0 {
         write_error("seq: missing operand\n");
         write_try_help("seq");
         return FAILED__SEQ_STATUS;
     } end context_missing
-    start context_extra if argument_count() > OPERANDS_LIMIT__COUNT_I {
-        refuse("extra operand ", OPERANDS_LIMIT__COUNT_I);
+    start context_extra if operands__count_i > OPERANDS_LIMIT__COUNT_I {
+        write_error("seq: extra operand ");
+        write_quoted(argument(k__count_i + OPERANDS_LIMIT__COUNT_I));
+        write_error("\n");
+        write_try_help("seq");
         return FAILED__SEQ_STATUS;
     } end context_extra
-    start context_numbers if context_numbers.restarts() < argument_count() {
-        constant VALUE__COUNT_NI := number__count_ni(argument(context_numbers.restarts()));
-        start context_number on VALUE__COUNT_NI {
-            null {
-                refuse("invalid floating point argument: ", context_numbers.restarts());
+    start context_format if format__flag {
+        constant FORMAT__SEQ_FORMAT := checked_format__seq_format(
+                argument(format_at__count_i)[first + format_skip__count_i for all]);
+        start context_checked on FORMAT__SEQ_FORMAT {
+            PARSED__SEQ_FORMAT {
+                spec__format_directive := FORMAT__SEQ_FORMAT.spec__format_directive;
+                directive_at__count_i := FORMAT__SEQ_FORMAT.directive_at__count_i;
+                leave context_checked;
+            }
+            FAILED__SEQ_FORMAT {
                 return FAILED__SEQ_STATUS;
             }
-            not null {
-                numbers__count_i[first + context_numbers.restarts()] := VALUE__COUNT_NI;
-                leave context_number;
-            }
-        } end context_number
+        } end context_checked
+        start context_both if equal_width__flag {
+            write_error("seq: format string may not be specified "
+                    "when printing equal width strings\n");
+            write_try_help("seq");
+            return FAILED__SEQ_STATUS;
+        } end context_both
+        leave context_format;
+    } end context_format
+    // The operands in GNU's order: a zero increment is refused before LAST
+    // is read.
+    last__count_ni := scanned__count_ni(k__count_i);
+    return FAILED__SEQ_STATUS if last__count_ni is null;
+    last__count_i := last__count_ni;
+    start context_first if operands__count_i > 1 {
+        constant SECOND__COUNT_NI := scanned__count_ni(k__count_i + 1);
+        return FAILED__SEQ_STATUS if SECOND__COUNT_NI is null;
+        first__count_i := last__count_i;
+        first_width__count_i := operand_width__count_i(argument(k__count_i));
+        negative_zero__flag :=
+                (first__count_i == 0) and (argument(k__count_i)[first] == to_byte("-"));
+        last__count_i := SECOND__COUNT_NI;
+        leave context_first;
+    } end context_first
+    start context_step if operands__count_i == OPERANDS_LIMIT__COUNT_I {
+        step__count_i := last__count_i;
+        start context_zero if step__count_i == 0 {
+            write_error("seq: invalid Zero increment value: ");
+            write_quoted(argument(k__count_i + 1));
+            write_error("\n");
+            write_try_help("seq");
+            return FAILED__SEQ_STATUS;
+        } end context_zero
+        start context_third {
+            constant THIRD__COUNT_NI := scanned__count_ni(k__count_i + PAIR__COUNT_I);
+            return FAILED__SEQ_STATUS if THIRD__COUNT_NI is null;
+            last__count_i := THIRD__COUNT_NI;
+            leave context_third;
+        } end context_third
+        leave context_step;
+    } end context_step
+    start context_default if not format__flag {
+        spec__format_directive := default_directive__format_directive(equal_width__flag,
+                maximum(first_width__count_i,
+                operand_width__count_i(argument(k__count_i + (operands__count_i - 1)))));
+        leave context_default;
+    } end context_default
+    at__count_i := first__count_i;
+    start context_numbers if ((step__count_i > 0) and (at__count_i <= last__count_i))
+            or ((step__count_i < 0) and (at__count_i >= last__count_i)) {
+        // GNU's printf can't write a field of 2^31 - 1 bytes or more.
+        start context_wide if (not started__flag)
+                and (maximum(spec__format_directive.width__count_i,
+                    spec__format_directive.precision__count_i) >= FIELD_LIMIT__COUNT_I) {
+            write_error("seq: write error: Value too large for defined data type\n");
+            return FAILED__SEQ_STATUS;
+        } end context_wide
+        start context_separator if started__flag and separator__flag {
+            write_output(argument(separator_at__count_i)[first + separator_skip__count_i
+                    for all]);
+            leave context_separator;
+        } else if started__flag {
+            write_output("\n");
+            leave context_separator;
+        } else {
+            // The first number: no separator before it.
+            leave context_separator;
+        }
+        end context_separator
+        start context_prefix if format__flag {
+            write_literal(argument(format_at__count_i)[first + format_skip__count_i
+                    for directive_at__count_i]);
+            leave context_prefix;
+        } end context_prefix
+        write_number(spec__format_directive, (at__count_i < 0)
+                or (negative_zero__flag and (not started__flag)),
+                absolute_value(at__count_i));
+        start context_suffix if format__flag {
+            write_literal(argument(format_at__count_i)[first
+                    + (format_skip__count_i + spec__format_directive.end__count_i)
+                    for all]);
+            leave context_suffix;
+        } end context_suffix
+        started__flag := true;
+        at__count_i := at__count_i + step__count_i;
         restart context_numbers;
     } end context_numbers
-    start context_shape if argument_count() == 1 {
-        last__count_i := numbers__count_i[first];
-        leave context_shape;
-    } else if argument_count() == FIRST_LAST_OPERANDS__COUNT_I {
-        first__count_i := numbers__count_i[first];
-        last__count_i := numbers__count_i[first + 1];
-        leave context_shape;
-    } else {
-        first__count_i := numbers__count_i[first];
-        step__count_i := numbers__count_i[first + 1];
-        last__count_i := numbers__count_i[first + LAST_AT__COUNT_I];
-        leave context_shape;
-    }
-    end context_shape
-    start context_zero if step__count_i == 0 {
-        refuse("invalid Zero increment value: ", 1);
-        return FAILED__SEQ_STATUS;
-    } end context_zero
-    at__count_i := first__count_i;
-    start context_up if (step__count_i > 0) and (at__count_i <= last__count_i) {
-        write_output(at__count_i);
+    start context_end if started__flag {
         write_output("\n");
-        at__count_i := at__count_i + step__count_i;
-        restart context_up;
-    } end context_up
-    start context_down if (step__count_i < 0) and (at__count_i >= last__count_i) {
-        write_output(at__count_i);
-        write_output("\n");
-        at__count_i := at__count_i + step__count_i;
-        restart context_down;
-    } end context_down
+        leave context_end;
+    } end context_end
     return SUCCESS__SEQ_STATUS;
 }

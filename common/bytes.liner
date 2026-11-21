@@ -10,6 +10,12 @@ constant NUMBER_LIMIT__COUNT_I := 999_999_999_999_999_999;
 // The base of the numbers the tools read and write: decimal.
 constant DECIMAL_BASE__COUNT_I := 10;
 
+// The bases of octal and hex numbers, and the value of the hex digit `a`
+// (or `A`).
+constant OCTAL_BASE__COUNT_I := 8;
+constant HEX_BASE__COUNT_I := 16;
+constant HEX_A_VALUE__COUNT_I := 10;
+
 // The code of the last control byte, delete; ASCII's printable bytes lie
 // between space and it.
 constant DELETE_CODE__COUNT_I := 127;
@@ -34,6 +40,18 @@ function starts_with_text__flag(bytes__byte[], text__text[]);
 // more digits, and nothing else. Null if they spell no number or one
 // beyond the limit.
 function number__count_ni(bytes__byte[]) range -NUMBER_LIMIT__COUNT_I to NUMBER_LIMIT__COUNT_I;
+
+// The value of the byte as a decimal digit (`0`-`9`), or null if it is
+// none.
+function decimal_digit__count_ni(byte__byte) range 0 to 9;
+
+// The value of the byte as a hex digit (`0`-`9`, `a`-`f`, `A`-`F`), or
+// null if it is none.
+function hex_digit__count_ni(byte__byte) range 0 to 15;
+
+// The value of the byte as an octal digit (`0`-`7`), or null if it is
+// none.
+function octal_digit__count_ni(byte__byte) range 0 to 7;
 
 // Where the last part of a path starts, as GNU's `last_component` finds
 // it: after the last run of slashes that something follows, so the last

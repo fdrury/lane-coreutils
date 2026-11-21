@@ -9,10 +9,9 @@
 // GNU's `--help` and `--version` are not supported yet.
 // Run: lane run echo.lane --start echo__echo_status -- [-neE] WORD...
 
-// The value of the hex digit `a` (or `A`), and the bases of hex and octal.
-constant HEX_A_VALUE__COUNT_I := 10;
-constant HEX_BASE__COUNT_I := 16;
-constant OCTAL_BASE__COUNT_I := 8;
+use local common.bytes { HEX_BASE__COUNT_I, OCTAL_BASE__COUNT_I, hex_digit__count_ni,
+        octal_digit__count_ni };
+
 // How many values a byte holds.
 constant BYTE_VALUES__COUNT_I := 256;
 
@@ -32,22 +31,6 @@ constant AFTER_ZERO_DIGITS__COUNT_I := 3;
 constant AFTER_DIGIT_DIGITS__COUNT_I := 2;
 // What `escape_code__count_i` gives, and an `Escape` holds, for no escape.
 constant NO_ESCAPE__COUNT_I := 256;
-
-// The value of a hex digit, or null.
-function hex_digit__count_ni(byte__byte) range 0 to 15 {
-    constant CODE__COUNT_I := to_count(byte__byte);
-    return CODE__COUNT_I - character_code("0") if (CODE__COUNT_I >= character_code("0")) and (CODE__COUNT_I <= character_code("9"));
-    return (CODE__COUNT_I - character_code("a")) + HEX_A_VALUE__COUNT_I if (CODE__COUNT_I >= character_code("a")) and (CODE__COUNT_I <= character_code("f"));
-    return (CODE__COUNT_I - character_code("A")) + HEX_A_VALUE__COUNT_I if (CODE__COUNT_I >= character_code("A")) and (CODE__COUNT_I <= character_code("F"));
-    return null;
-}
-
-// The value of an octal digit, or null.
-function octal_digit__count_ni(byte__byte) range 0 to 7 {
-    constant CODE__COUNT_I := to_count(byte__byte);
-    return CODE__COUNT_I - character_code("0") if (CODE__COUNT_I >= character_code("0")) and (CODE__COUNT_I <= character_code("7"));
-    return null;
-}
 
 // Whether the word is an option: `-` and one or more of `n`, `e`, `E`.
 function option__flag(word__byte[]) {

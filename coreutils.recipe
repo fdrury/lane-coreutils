@@ -767,3 +767,124 @@ outcome Expr_Step {
     INVALID__EXPR_STEP,
     FAILED__EXPR_STEP,
 }
+
+// printf and seq
+
+// The digits of a whole number in a base (`common.formats`), the last at
+// the end of `bytes__byte`: `length__count_i` of them (22 at most, 2^64 -
+// 1 in octal).
+record Digits {
+    bytes__byte[24];
+    length__count_i range 1 to 24;
+}
+
+// One directive of a format, as `printf` and `seq -f` read it
+// (`%-08.3x`): its flags (`-`, `+`, a space, `#`, `0`, and `'`, which
+// changes nothing in the C locale); its width, and whether an argument
+// gives it (`*`); its precision, whether there is one (a `.`), and
+// whether an argument gives it; the conversion byte, unless the format
+// ended first; and where the directive ends in the format. A width or a
+// precision beyond 2^31 - 1 is held as 2^31 - 1.
+record Format_Directive {
+    left__flag;
+    plus__flag;
+    space__flag;
+    alternate__flag;
+    zero__flag;
+    grouping__flag;
+    width__count_i range 0 to 2_147_483_647;
+    width_star__flag;
+    precision__count_i range 0 to 2_147_483_647;
+    precision__flag;
+    precision_star__flag;
+    conversion__byte;
+    converted__flag;
+    end__count_i range 0 to 65_536;
+}
+
+// Why `printf` warns about a numeric argument, in GNU's words: out of
+// range ("Numerical result out of range"), no number at all ("expected a
+// numeric value"), a number followed by more ("value not completely
+// converted"), or a character constant (`'ab`) followed by more (only a
+// warning: the exit status stays 0).
+choice Number_Problem {
+    NONE__NUMBER_PROBLEM,
+    OUT_OF_RANGE__NUMBER_PROBLEM,
+    NOT_NUMERIC__NUMBER_PROBLEM,
+    PARTLY_CONVERTED__NUMBER_PROBLEM,
+    IGNORED_CHARACTERS__NUMBER_PROBLEM,
+}
+
+// A numeric argument of `printf`, as GNU's `strtoimax` (signed) or
+// `strtoumax` (unsigned) reads it, out-of-range values held at the
+// nearest end: its sign and magnitude, high * 2^32 + low (signed: up to
+// 2^63; unsigned: never negative, up to 2^64 - 1, a negative number
+// taken as 2^64 less its magnitude), and what is wrong with it.
+record Printf_Number {
+    negative__flag;
+    high__count_i range 0 to 4_294_967_295;
+    low__count_i range 0 to 4_294_967_295;
+    problem__number_problem;
+}
+
+// What a backslash escape of `printf` did: written, taking
+// `length__count_i` bytes of the format (the backslash too); `\c`, which
+// ends all output at once; or failed, already reported.
+outcome Escape_Step {
+    WRITTEN__ESCAPE_STEP gives length__count_i range 1 to 10,
+    STOPPED__ESCAPE_STEP,
+    FAILED__ESCAPE_STEP,
+}
+
+// A width or precision `printf` read from an argument (`*`): the
+// directive with it, and whether the argument drew a warning that fails
+// the run; or a value out of range, already reported.
+outcome Star_Read {
+    GIVEN__STAR_READ gives (star_directive__format_directive, star_warned__flag),
+    INVALID__STAR_READ,
+}
+
+// How one directive of `printf` went: written; written with a warning
+// that fails the run; or refused (floating point), already reported.
+choice Printf_Conversion {
+    DONE__PRINTF_CONVERSION,
+    WARNED__PRINTF_CONVERSION,
+    REFUSED__PRINTF_CONVERSION,
+}
+
+// How a pass over `printf`'s format ended: at the format's end; at `\c`,
+// which ends the run at once; or at an error, already reported.
+choice Printf_End {
+    FINISHED__PRINTF_END,
+    STOPPED__PRINTF_END,
+    FAILED__PRINTF_END,
+}
+
+// One pass over `printf`'s format: the next argument to use, how the
+// pass ended, whether a warning fails the run, and whether a field was
+// too wide to write (GNU's "write error" at the end).
+record Printf_Pass {
+    next__count_i range 0 to 2_147_483_647;
+    end__printf_end;
+    warned__flag;
+    write_failed__flag;
+}
+
+// A whole number as `seq` writes it for a floating-point directive
+// (`%e`, `%f`, `%g`, `%a`), without its sign or `0x`: the bytes up to
+// the last digit known (`1.234`), then `tail__count_i` zeros, then the
+// exponent (`e+05`), if any.
+record Float_Text {
+    head__byte[24];
+    head_length__count_i range 0 to 24;
+    tail__count_i range 0 to 2_147_483_647;
+    suffix__byte[8];
+    suffix_length__count_i range 0 to 8;
+}
+
+// The format of `seq -f`, checked: its directive, and where the `%`
+// starts; or a refusal, already reported.
+outcome Seq_Format {
+    PARSED__SEQ_FORMAT gives (spec__format_directive, directive_at__count_i range 0 to 65_536),
+    FAILED__SEQ_FORMAT,
+}

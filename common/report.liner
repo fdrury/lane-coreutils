@@ -9,6 +9,15 @@
 // (controls, bytes beyond ASCII) as escapes; this writes them as they are.
 procedure write_name(name__byte[], always__flag);
 
+// Writes an argument as GNU's `quote` writes it in the C locale (its
+// `locale_quoting_style`, as in "printf: 'x': expected a numeric value"
+// and "seq: invalid floating point argument: 'x'"): in single quotes,
+// with C's escapes inside: `\'` for a single quote, `\\` for a
+// backslash, `\n`, `\t`, and the other letter escapes for those
+// controls, and three octal digits (`\200`) for any other byte that
+// isn't printable ASCII.
+procedure write_quoted(word__byte[]);
+
 // Writes why a file couldn't be opened or read, as GNU's `strerror` says
 // it ("No such file or directory").
 procedure write_reason(error__file_error);

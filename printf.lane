@@ -1,0 +1,1153 @@
+// printf: write FORMAT, its directives replaced by the ARGUMENTs, as
+// GNU's printf does in the C locale. Directives: `%d` and `%i` (signed),
+// `%o`, `%u`, `%x`, `%X` (unsigned, 64 bits: a negative number is taken
+// as 2^64 less its magnitude), `%c`, `%s`, `%b` (the argument with its
+// backslash escapes, `\0NNN` for octal), and `%%`; flags `-`, `+`, space,
+// `#`, `0` (and `'`, which changes nothing in the C locale), a width and
+// a precision, each from the format or from an argument (`*`), and C's
+// length letters (`l`, `h`, ...), which change nothing. The format's
+// escapes: `\\ \" \a \b \c \e \f \n \r \t \v`, `\NNN` (octal), `\xHH`,
+// and the 4- and 8-digit Unicode escapes (a backslash, `u` or `U`, then
+// hex), which in the C locale write ASCII as the byte and any other
+// character as the escape in capitals, as GNU's do. `\c` ends all output.
+// The format is used again while arguments remain; a missing argument is
+// 0, or empty. Numbers are read as C's `strtoimax` reads them (`0x1F`,
+// `010` octal, signs, leading blanks, `'c` for the code of byte c), with
+// GNU's warnings ("expected a numeric value", "value not completely
+// converted", "Numerical result out of range"): the output is still
+// written and the exit status is 1. GNU's errors end the run: a
+// directive it doesn't know ("invalid conversion specification"), a hex
+// escape with no digits, a surrogate code point, a width or precision
+// out of range. Not supported yet, and refused before anything is
+// written: floating point (`%f %e %g %a` and capitals: Lane has no
+// decimal numbers yet, LN-182) and `%q` (quoting for the shell); also
+// `--help` and `--version` (LN-185) and `POSIXLY_CORRECT`. A field of
+// 2^31 - 1 bytes or more is GNU's "write error".
+// Run: lane run printf.lane --start printf__printf_status -- FORMAT [ARGUMENT]...
+
+use local common.bytes { DECIMAL_BASE__COUNT_I, HEX_BASE__COUNT_I, OCTAL_BASE__COUNT_I,
+        decimal_digit__count_ni, hex_digit__count_ni, octal_digit__count_ni,
+        same_text__flag };
+use local common.formats { FIELD_LIMIT__COUNT_I, base_digits__digits, write_field };
+use local common.options { write_unsupported };
+use local common.report { write_quoted, write_try_help };
+
+// The long options GNU's printf reads when they are its only argument.
+constant LONG_NAMES__TEXT := "help version ";
+constant VERSION_OPTION__COUNT_I := 1;
+// A 64-bit number in halves: 2^32, the largest half, and the high half
+// of 2^63 (2^31, which is also the magnitude of C's `INT_MIN`).
+constant HALF_MODULUS__COUNT_I := 4_294_967_296;
+constant HALF_LIMIT__COUNT_I := 4_294_967_295;
+constant SIGN_HALF__COUNT_I := 2_147_483_648;
+// C's `INT_MAX`, the largest width or precision.
+constant INT_LIMIT__COUNT_I := 2_147_483_647;
+// How many values a byte holds.
+constant BYTE_VALUES__COUNT_I := 256;
+// The C locale's white space: tab, newline, vertical tab, form feed, and
+// carriage return (9 to 13), and space.
+constant TAB_CODE__COUNT_I := 9;
+constant RETURN_CODE__COUNT_I := 13;
+constant SPACE_CODE__COUNT_I := 32;
+// The lengths of escapes: a backslash and a letter (`\n`); the most
+// digits of a hex escape (`\xHH`) and of an octal one (`\NNN`); the
+// digits of the short and long Unicode escapes.
+constant LETTER_ESCAPE__COUNT_I := 2;
+constant HEX_ESCAPE_DIGITS__COUNT_I := 2;
+constant OCTAL_ESCAPE_DIGITS__COUNT_I := 3;
+constant SHORT_UNICODE_DIGITS__COUNT_I := 4;
+constant LONG_UNICODE_DIGITS__COUNT_I := 8;
+// Unicode: the surrogates, which no escape may name; the first code
+// point beyond ASCII; and the first beyond the 16-bit plane.
+constant SURROGATE_FIRST__COUNT_I := 55_296;
+constant SURROGATE_LAST__COUNT_I := 57_343;
+constant ASCII_LIMIT__COUNT_I := 128;
+constant PLANE_LIMIT__COUNT_I := 65_536;
+// What `escape_code__count_i` gives for a letter that makes no escape.
+constant NO_ESCAPE__COUNT_I := 256;
+// The most bytes before a number's prefix: a `0x` takes two.
+constant HEX_PREFIX__COUNT_I := 2;
+// The size of a `Digits` record's bytes.
+constant DIGITS_SIZE__COUNT_I := 24;
+// The flag letters of a directive, and the length letters C allows.
+constant LENGTH_LETTERS__TEXT := "lLhjtz";
+// The conversions GNU's printf takes, then those that a flag or a
+// precision rules out: `'` (or `I`), `#`, `0`, and `.`.
+constant CONVERSIONS__TEXT := "aAcdeEfFgGiosuxX";
+constant NOT_GROUPED__TEXT := "aAceEosxX";
+constant NOT_ALTERNATE__TEXT := "cdisu";
+constant NOT_ZERO_PADDED__TEXT := "cs";
+constant FLOATS__TEXT := "aAeEfFgG";
+// The byte `%c` writes for an empty argument, and an empty view.
+constant NUL__BYTE[1] := { all 0x0 };
+
+// Whether the byte is one of the text's characters.
+function among__flag(byte__byte, set__text[]) {
+    start context_set for symbol__character in set__text {
+        return true if byte__byte == to_byte(symbol__character);
+        restart context_set;
+    } end context_set
+    return false;
+}
+
+// Whether the byte is white space in the C locale (C's `isspace`).
+function blank__flag(byte__byte) {
+    constant CODE__COUNT_I := to_count(byte__byte);
+    return (CODE__COUNT_I == SPACE_CODE__COUNT_I)
+            or ((CODE__COUNT_I >= TAB_CODE__COUNT_I)
+            and (CODE__COUNT_I <= RETURN_CODE__COUNT_I));
+}
+
+// How many bytes from `at__count_i` are plain, to the next backslash, or
+// to the next `%` too if `percent__flag`.
+function plain_run__count_i(text__byte[], at__count_i range 0 to 65_536, percent__flag)
+        range 0 to 65_536 {
+    variable end__count_i range 0 to 65_536 := at__count_i;
+    start context_scan if end__count_i < text__byte.length {
+        leave context_scan if text__byte[first + end__count_i] == to_byte("\\");
+        leave context_scan if percent__flag
+                and (text__byte[first + end__count_i] == to_byte("%"));
+        end__count_i := end__count_i + 1;
+        restart context_scan;
+    } end context_scan
+    return end__count_i - at__count_i;
+}
+
+// The number the argument spells, as GNU's printf reads it: signed (C's
+// `strtoimax`, from -2^63 to 2^63 - 1) or not (`strtoumax`, up to 2^64 -
+// 1), out-of-range values held at the nearest end. A first byte `'` or
+// `"` with a byte after it gives that byte's code.
+function read_number__printf_number(word__byte[], signed__flag) {
+    variable value__printf_number := Printf_Number {
+        negative__flag := false,
+        high__count_i := 0,
+        low__count_i := 0,
+        problem__number_problem := NONE__NUMBER_PROBLEM,
+    };
+    variable at__count_i range 0 to 65_536 := 0;
+    variable base__count_i range 8 to 16 := DECIMAL_BASE__COUNT_I;
+    variable digits__flag := false;
+    variable overflow__flag := false;
+    variable negative__flag := false;
+    variable high__count_i range 0 to HALF_LIMIT__COUNT_I := 0;
+    variable low__count_i range 0 to HALF_LIMIT__COUNT_I := 0;
+    start context_character if (word__byte.length > 1)
+            and ((word__byte[first] == to_byte("'"))
+            or (word__byte[first] == to_byte("\""))) {
+        value__printf_number.low__count_i := to_count(word__byte[first + 1]);
+        start context_more if word__byte.length > LETTER_ESCAPE__COUNT_I {
+            value__printf_number.problem__number_problem :=
+                    IGNORED_CHARACTERS__NUMBER_PROBLEM;
+            leave context_more;
+        } end context_more
+        return value__printf_number;
+    } end context_character
+    start context_blanks if (at__count_i < word__byte.length)
+            and blank__flag(word__byte[first + at__count_i]) {
+        at__count_i := at__count_i + 1;
+        restart context_blanks;
+    } end context_blanks
+    start context_sign if (at__count_i < word__byte.length)
+            and ((word__byte[first + at__count_i] == to_byte("-"))
+                or (word__byte[first + at__count_i] == to_byte("+"))) {
+        negative__flag := word__byte[first + at__count_i] == to_byte("-");
+        at__count_i := at__count_i + 1;
+        leave context_sign;
+    } end context_sign
+    // `0x` and a hex digit start a hex number; any other `0`, an octal one.
+    start context_base if (at__count_i < word__byte.length)
+            and (word__byte[first + at__count_i] == to_byte("0")) {
+        base__count_i := OCTAL_BASE__COUNT_I;
+        leave context_base if (at__count_i + HEX_PREFIX__COUNT_I) >= word__byte.length;
+        leave context_base if (word__byte[first + (at__count_i + 1)] != to_byte("x"))
+                and (word__byte[first + (at__count_i + 1)] != to_byte("X"));
+        leave context_base
+                if hex_digit__count_ni(word__byte[first
+                + (at__count_i + HEX_PREFIX__COUNT_I)]) is null;
+        base__count_i := HEX_BASE__COUNT_I;
+        at__count_i := at__count_i + HEX_PREFIX__COUNT_I;
+        leave context_base;
+    } end context_base
+    start context_digits if at__count_i < word__byte.length {
+        constant DIGIT__COUNT_NI := hex_digit__count_ni(word__byte[first + at__count_i]);
+        leave context_digits if DIGIT__COUNT_NI is null;
+        leave context_digits if DIGIT__COUNT_NI >= base__count_i;
+        digits__flag := true;
+        at__count_i := at__count_i + 1;
+        // Past 2^64 - 1 the digits are still read, but the value is held.
+        restart context_digits if overflow__flag;
+        start context_shift {
+            constant NEXT_LOW__COUNT_I :=
+                    (low__count_i * base__count_i) + DIGIT__COUNT_NI;
+            constant CARRY__COUNT_I :=
+                    (NEXT_LOW__COUNT_I / HALF_MODULUS__COUNT_I).round_toward_zero();
+            constant NEXT_HIGH__COUNT_I :=
+                    (high__count_i * base__count_i) + CARRY__COUNT_I;
+            start context_over if NEXT_HIGH__COUNT_I > HALF_LIMIT__COUNT_I {
+                overflow__flag := true;
+                leave context_shift;
+            } end context_over
+            high__count_i := NEXT_HIGH__COUNT_I;
+            low__count_i := NEXT_LOW__COUNT_I rem HALF_MODULUS__COUNT_I;
+            leave context_shift;
+        } end context_shift
+        restart context_digits;
+    } end context_digits
+    start context_none if not digits__flag {
+        // No number: C's `strtoimax` gives 0 and reads nothing, so only an
+        // empty argument is a whole number.
+        start context_empty if word__byte.length > 0 {
+            value__printf_number.problem__number_problem := NOT_NUMERIC__NUMBER_PROBLEM;
+            leave context_empty;
+        } end context_empty
+        return value__printf_number;
+    } end context_none
+    start context_held if signed__flag {
+        start context_range if overflow__flag
+                or (negative__flag and ((high__count_i > SIGN_HALF__COUNT_I)
+                    or ((high__count_i == SIGN_HALF__COUNT_I) and (low__count_i > 0))))
+                or ((not negative__flag) and (high__count_i >= SIGN_HALF__COUNT_I)) {
+            value__printf_number.problem__number_problem := OUT_OF_RANGE__NUMBER_PROBLEM;
+            high__count_i := SIGN_HALF__COUNT_I - 1;
+            low__count_i := HALF_LIMIT__COUNT_I;
+            start context_low_end if negative__flag {
+                high__count_i := SIGN_HALF__COUNT_I;
+                low__count_i := 0;
+                leave context_low_end;
+            } end context_low_end
+            leave context_range;
+        } end context_range
+        value__printf_number.negative__flag := negative__flag
+                and ((high__count_i > 0) or (low__count_i > 0));
+        leave context_held;
+    } else if overflow__flag {
+        value__printf_number.problem__number_problem := OUT_OF_RANGE__NUMBER_PROBLEM;
+        high__count_i := HALF_LIMIT__COUNT_I;
+        low__count_i := HALF_LIMIT__COUNT_I;
+        leave context_held;
+    } else if negative__flag and ((high__count_i > 0) or (low__count_i > 0)) {
+        // 2^64 less the magnitude: every bit flipped, then 1 added.
+        high__count_i := HALF_LIMIT__COUNT_I - high__count_i;
+        low__count_i := HALF_LIMIT__COUNT_I - low__count_i;
+        start context_carry if low__count_i == HALF_LIMIT__COUNT_I {
+            low__count_i := 0;
+            high__count_i := (high__count_i + 1) rem HALF_MODULUS__COUNT_I;
+            leave context_carry;
+        } else {
+            low__count_i := low__count_i + 1;
+            leave context_carry;
+        }
+        end context_carry
+        leave context_held;
+    } else {
+        // An unsigned number in range, not negative: as it was read.
+        leave context_held;
+    }
+    end context_held
+    value__printf_number.high__count_i := high__count_i;
+    value__printf_number.low__count_i := low__count_i;
+    start context_rest if (at__count_i < word__byte.length)
+            and (value__printf_number.problem__number_problem == NONE__NUMBER_PROBLEM) {
+        value__printf_number.problem__number_problem := PARTLY_CONVERTED__NUMBER_PROBLEM;
+        leave context_rest;
+    } end context_rest
+    return value__printf_number;
+}
+
+// Writes GNU's warning about the number read from the argument, if any;
+// gives whether it fails the run (all but the bytes after a character
+// constant).
+procedure report_number__flag(word__byte[], value__printf_number) {
+    constant PROBLEM__NUMBER_PROBLEM := value__printf_number.problem__number_problem;
+    start context_problem on PROBLEM__NUMBER_PROBLEM {
+        NONE__NUMBER_PROBLEM {
+            return false;
+        }
+        IGNORED_CHARACTERS__NUMBER_PROBLEM {
+            write_error("printf: warning: ");
+            write_error(word__byte[first + LETTER_ESCAPE__COUNT_I for all]);
+            write_error(": character(s) following character constant "
+                    "have been ignored\n");
+            return false;
+        }
+        OUT_OF_RANGE__NUMBER_PROBLEM {
+            write_error("printf: ");
+            write_quoted(word__byte);
+            write_error(": Numerical result out of range\n");
+            return true;
+        }
+        NOT_NUMERIC__NUMBER_PROBLEM {
+            write_error("printf: ");
+            write_quoted(word__byte);
+            write_error(": expected a numeric value\n");
+            return true;
+        }
+        PARTLY_CONVERTED__NUMBER_PROBLEM {
+            write_error("printf: ");
+            write_quoted(word__byte);
+            write_error(": value not completely converted\n");
+            return true;
+        }
+    } end context_problem
+}
+
+// The directive whose `%` is at `at__count_i` in the format, as GNU's
+// printf reads it: flags, a width (digits, or `*`), a precision (`.`,
+// then digits or `*`), C's length letters, and the conversion byte.
+function directive_at__format_directive(format__byte[], at__count_i range 0 to 65_535) {
+    variable out__format_directive := Format_Directive {
+        left__flag := false,
+        plus__flag := false,
+        space__flag := false,
+        alternate__flag := false,
+        zero__flag := false,
+        grouping__flag := false,
+        width__count_i := 0,
+        width_star__flag := false,
+        precision__count_i := 0,
+        precision__flag := false,
+        precision_star__flag := false,
+        conversion__byte := 0x0,
+        converted__flag := false,
+        end__count_i := format__byte.length,
+    };
+    variable position__count_i range 0 to 65_536 := at__count_i + 1;
+    start context_flags if position__count_i < format__byte.length {
+        constant FLAG__BYTE := format__byte[first + position__count_i];
+        start context_flag if FLAG__BYTE == to_byte("-") {
+            out__format_directive.left__flag := true;
+            leave context_flag;
+        } else if FLAG__BYTE == to_byte("+") {
+            out__format_directive.plus__flag := true;
+            leave context_flag;
+        } else if FLAG__BYTE == to_byte(" ") {
+            out__format_directive.space__flag := true;
+            leave context_flag;
+        } else if FLAG__BYTE == to_byte("#") {
+            out__format_directive.alternate__flag := true;
+            leave context_flag;
+        } else if FLAG__BYTE == to_byte("0") {
+            out__format_directive.zero__flag := true;
+            leave context_flag;
+        } else if (FLAG__BYTE == to_byte("'")) or (FLAG__BYTE == to_byte("I")) {
+            out__format_directive.grouping__flag := true;
+            leave context_flag;
+        } else {
+            // No flag: the width or what follows starts here.
+            leave context_flags;
+        }
+        end context_flag
+        position__count_i := position__count_i + 1;
+        restart context_flags;
+    } end context_flags
+    start context_width if (position__count_i < format__byte.length)
+            and (format__byte[first + position__count_i] == to_byte("*")) {
+        out__format_directive.width_star__flag := true;
+        position__count_i := position__count_i + 1;
+        leave context_width;
+    } else {
+        start context_digits if position__count_i < format__byte.length {
+            constant DIGIT__COUNT_NI :=
+                    decimal_digit__count_ni(format__byte[first + position__count_i]);
+            leave context_digits if DIGIT__COUNT_NI is null;
+            out__format_directive.width__count_i := minimum(
+                    (out__format_directive.width__count_i * DECIMAL_BASE__COUNT_I)
+                    + DIGIT__COUNT_NI,
+                    INT_LIMIT__COUNT_I);
+            position__count_i := position__count_i + 1;
+            restart context_digits;
+        } end context_digits
+        leave context_width;
+    }
+    end context_width
+    start context_precision if (position__count_i < format__byte.length)
+            and (format__byte[first + position__count_i] == to_byte(".")) {
+        out__format_directive.precision__flag := true;
+        position__count_i := position__count_i + 1;
+        start context_star if (position__count_i < format__byte.length)
+                and (format__byte[first + position__count_i] == to_byte("*")) {
+            out__format_directive.precision_star__flag := true;
+            position__count_i := position__count_i + 1;
+            leave context_star;
+        } end context_star
+        leave context_precision if out__format_directive.precision_star__flag;
+        start context_digits if position__count_i < format__byte.length {
+            constant DIGIT__COUNT_NI :=
+                    decimal_digit__count_ni(format__byte[first + position__count_i]);
+            leave context_digits if DIGIT__COUNT_NI is null;
+            out__format_directive.precision__count_i := minimum(
+                    (out__format_directive.precision__count_i * DECIMAL_BASE__COUNT_I)
+                        + DIGIT__COUNT_NI,
+                    INT_LIMIT__COUNT_I);
+            position__count_i := position__count_i + 1;
+            restart context_digits;
+        } end context_digits
+        leave context_precision;
+    } end context_precision
+    start context_lengths if (position__count_i < format__byte.length)
+            and among__flag(format__byte[first + position__count_i],
+            LENGTH_LETTERS__TEXT) {
+        position__count_i := position__count_i + 1;
+        restart context_lengths;
+    } end context_lengths
+    start context_conversion if position__count_i < format__byte.length {
+        out__format_directive.conversion__byte := format__byte[first + position__count_i];
+        out__format_directive.converted__flag := true;
+        out__format_directive.end__count_i := position__count_i + 1;
+        leave context_conversion;
+    } end context_conversion
+    return out__format_directive;
+}
+
+// Whether GNU's printf takes the directive: a conversion it knows, with
+// no flag or precision that rules the conversion out.
+function valid__flag(spec__format_directive) {
+    constant CONVERSION__BYTE := spec__format_directive.conversion__byte;
+    return false if not spec__format_directive.converted__flag;
+    return false if not among__flag(CONVERSION__BYTE, CONVERSIONS__TEXT);
+    return false if spec__format_directive.grouping__flag
+            and among__flag(CONVERSION__BYTE, NOT_GROUPED__TEXT);
+    return false if spec__format_directive.alternate__flag
+            and among__flag(CONVERSION__BYTE, NOT_ALTERNATE__TEXT);
+    return false if spec__format_directive.zero__flag
+            and among__flag(CONVERSION__BYTE, NOT_ZERO_PADDED__TEXT);
+    return false if spec__format_directive.precision__flag
+            and (CONVERSION__BYTE == to_byte("c"));
+    return true;
+}
+
+// The code point of the Unicode escape (`u` and 4 hex digits, or `U` and
+// 8) whose backslash is at `at__count_i`, or null if its digits are
+// missing.
+function unicode_code__count_ni(text__byte[], at__count_i range 0 to 65_535)
+        range 0 to 4_294_967_295 {
+    variable digits__count_i range 4 to 8 := SHORT_UNICODE_DIGITS__COUNT_I;
+    variable code__count_i range 0 to 4_294_967_295 := 0;
+    start context_long if text__byte[first + (at__count_i + 1)] == to_byte("U") {
+        digits__count_i := LONG_UNICODE_DIGITS__COUNT_I;
+        leave context_long;
+    } end context_long
+    return null if (at__count_i + LETTER_ESCAPE__COUNT_I
+            + digits__count_i) > text__byte.length;
+    start context_digits
+            for digit__byte in text__byte[first + (at__count_i + LETTER_ESCAPE__COUNT_I)
+            for digits__count_i] {
+        constant DIGIT__COUNT_NI := hex_digit__count_ni(digit__byte);
+        return null if DIGIT__COUNT_NI is null;
+        code__count_i := (code__count_i * HEX_BASE__COUNT_I) + DIGIT__COUNT_NI;
+        restart context_digits;
+    } end context_digits
+    return code__count_i;
+}
+
+// Whether the escape whose backslash is at `at__count_i` ends the pass
+// over the format: `\c`, or one GNU refuses (a hex or Unicode escape
+// without its digits, or a surrogate).
+function stops__flag(text__byte[], at__count_i range 0 to 65_535) {
+    constant LETTER__BYTE := text__byte[first + (at__count_i + 1)];
+    return true if LETTER__BYTE == to_byte("c");
+    start context_hex if LETTER__BYTE == to_byte("x") {
+        return true if (at__count_i + LETTER_ESCAPE__COUNT_I) >= text__byte.length;
+        return hex_digit__count_ni(text__byte[first
+                + (at__count_i + LETTER_ESCAPE__COUNT_I)]) is null;
+    } end context_hex
+    start context_unicode if (LETTER__BYTE == to_byte("u"))
+            or (LETTER__BYTE == to_byte("U")) {
+        constant CODE__COUNT_NI := unicode_code__count_ni(text__byte, at__count_i);
+        return true if CODE__COUNT_NI is null;
+        return (CODE__COUNT_NI >= SURROGATE_FIRST__COUNT_I)
+                and (CODE__COUNT_NI <= SURROGATE_LAST__COUNT_I);
+    } end context_unicode
+    return false;
+}
+
+// Where the format first holds a directive this printf refuses (`%q`, or
+// floating point), before anything GNU's would stop at first (`\c`, an
+// escape or a directive it refuses); null if it holds none.
+function unsupported_at__count_ni(format__byte[]) range 0 to 65_535 {
+    variable at__count_i range 0 to 65_536 := 0;
+    start context_scan if at__count_i < format__byte.length {
+        start context_kind if (at__count_i + 1) == format__byte.length {
+            // A last `%` is refused by GNU's printf; a last backslash is a byte.
+            return null;
+        } else if format__byte[first + at__count_i] == to_byte("\\") {
+            return null if stops__flag(format__byte, at__count_i);
+            at__count_i := at__count_i + LETTER_ESCAPE__COUNT_I;
+            leave context_kind;
+        } else if format__byte[first + at__count_i] != to_byte("%") {
+            at__count_i := at__count_i + 1;
+            leave context_kind;
+        } else if (format__byte[first + (at__count_i + 1)] == to_byte("%"))
+                or (format__byte[first + (at__count_i + 1)] == to_byte("b")) {
+            at__count_i := at__count_i + LETTER_ESCAPE__COUNT_I;
+            leave context_kind;
+        } else if format__byte[first + (at__count_i + 1)] == to_byte("q") {
+            return at__count_i;
+        } else {
+            constant SPEC__FORMAT_DIRECTIVE :=
+                    directive_at__format_directive(format__byte, at__count_i);
+            return null if not valid__flag(SPEC__FORMAT_DIRECTIVE);
+            return at__count_i if among__flag(SPEC__FORMAT_DIRECTIVE.conversion__byte,
+                    FLOATS__TEXT);
+            at__count_i := SPEC__FORMAT_DIRECTIVE.end__count_i;
+            leave context_kind;
+        }
+        end context_kind
+        restart context_scan;
+    } end context_scan
+    return null;
+}
+
+// Writes the refusal of a directive this printf doesn't support yet,
+// whose `%` is at `at__count_i` in the format.
+procedure refuse(format__byte[], at__count_i range 0 to 65_535) {
+    start context_kind if format__byte[first + (at__count_i + 1)] == to_byte("q") {
+        write_error("printf: %q: quoting for the shell is not supported yet\n");
+        leave context_kind;
+    } else {
+        constant SPEC__FORMAT_DIRECTIVE :=
+                directive_at__format_directive(format__byte, at__count_i);
+        write_error("printf: ");
+        write_error(format__byte[first + at__count_i
+                for SPEC__FORMAT_DIRECTIVE.end__count_i - at__count_i]);
+        write_error(": floating point is not supported yet (no decimal numbers)\n");
+        leave context_kind;
+    }
+    end context_kind
+    return;
+}
+
+// The byte a one-letter escape (`\n`, `\\`, `\"`, ...) stands for, or
+// NO_ESCAPE__COUNT_I if the letter makes no such escape.
+function escape_code__count_i(letter__byte) range 0 to 256 {
+    return character_code("\\") if letter__byte == to_byte("\\");
+    return character_code("\"") if letter__byte == to_byte("\"");
+    return character_code("\a") if letter__byte == to_byte("a");
+    return character_code("\b") if letter__byte == to_byte("b");
+    return character_code("\e") if letter__byte == to_byte("e");
+    return character_code("\f") if letter__byte == to_byte("f");
+    return character_code("\n") if letter__byte == to_byte("n");
+    return character_code("\r") if letter__byte == to_byte("r");
+    return character_code("\t") if letter__byte == to_byte("t");
+    return character_code("\v") if letter__byte == to_byte("v");
+    return NO_ESCAPE__COUNT_I;
+}
+
+// Writes the hex digits of the code, at least `digits__count_i` of them
+// (zeros in front), in capitals or not, on standard output or standard
+// error.
+procedure write_hex(code__count_i range 0 to 4_294_967_295, digits__count_i range 4 to 8,
+        upper__flag,
+        error__flag) {
+    constant DIGITS__DIGITS :=
+            base_digits__digits(0, code__count_i, HEX_BASE__COUNT_I, upper__flag);
+    variable zeros__count_i range 0 to 8 :=
+            maximum(digits__count_i - DIGITS__DIGITS.length__count_i, 0);
+    start context_zeros if zeros__count_i > 0 {
+        start context_where if error__flag {
+            write_error("0");
+            leave context_where;
+        } else {
+            write_output("0");
+            leave context_where;
+        }
+        end context_where
+        zeros__count_i := zeros__count_i - 1;
+        restart context_zeros;
+    } end context_zeros
+    start context_where if error__flag {
+        write_error(DIGITS__DIGITS.bytes__byte[first
+                + (DIGITS_SIZE__COUNT_I - DIGITS__DIGITS.length__count_i)
+                for DIGITS__DIGITS.length__count_i]);
+        leave context_where;
+    } else {
+        write_output(DIGITS__DIGITS.bytes__byte[first
+                + (DIGITS_SIZE__COUNT_I - DIGITS__DIGITS.length__count_i)
+                for DIGITS__DIGITS.length__count_i]);
+        leave context_where;
+    }
+    end context_where
+    return;
+}
+
+// Writes the escape whose backslash is at `at__count_i` in the text, as
+// GNU's printf does (`print_esc`): in a format, `\NNN` takes up to three
+// octal digits; in `%b`'s argument (`octal_zero__flag`), a `0` after the
+// backslash doesn't count among them (`\0NNN`).
+procedure escaped__escape_step(text__byte[], at__count_i range 0 to 65_535,
+        octal_zero__flag) {
+    variable code__count_i range 0 to 511 := 0;
+    variable end__count_i range 0 to 65_536 := at__count_i + 1;
+    variable digits__count_i range 0 to 3 := 0;
+    start context_last if end__count_i == text__byte.length {
+        write_output("\\");
+        return WRITTEN__ESCAPE_STEP(1);
+    } end context_last
+    start context_kind if text__byte[first + end__count_i] == to_byte("x") {
+        end__count_i := end__count_i + 1;
+        start context_digits if (digits__count_i < HEX_ESCAPE_DIGITS__COUNT_I)
+                and (end__count_i < text__byte.length) {
+            constant DIGIT__COUNT_NI :=
+                    hex_digit__count_ni(text__byte[first + end__count_i]);
+            leave context_digits if DIGIT__COUNT_NI is null;
+            code__count_i := (code__count_i * HEX_BASE__COUNT_I) + DIGIT__COUNT_NI;
+            end__count_i := end__count_i + 1;
+            digits__count_i := digits__count_i + 1;
+            restart context_digits;
+        } end context_digits
+        start context_none if digits__count_i == 0 {
+            write_error("printf: missing hexadecimal number in escape\n");
+            return FAILED__ESCAPE_STEP;
+        } end context_none
+        write_output(to_byte(code__count_i));
+        leave context_kind;
+    } else if octal_digit__count_ni(text__byte[first + end__count_i]) is not null {
+        start context_zero if octal_zero__flag
+                and (text__byte[first + end__count_i] == to_byte("0")) {
+            end__count_i := end__count_i + 1;
+            leave context_zero;
+        } end context_zero
+        start context_digits if (digits__count_i < OCTAL_ESCAPE_DIGITS__COUNT_I)
+                and (end__count_i < text__byte.length) {
+            constant DIGIT__COUNT_NI :=
+                    octal_digit__count_ni(text__byte[first + end__count_i]);
+            leave context_digits if DIGIT__COUNT_NI is null;
+            code__count_i := (code__count_i * OCTAL_BASE__COUNT_I) + DIGIT__COUNT_NI;
+            end__count_i := end__count_i + 1;
+            digits__count_i := digits__count_i + 1;
+            restart context_digits;
+        } end context_digits
+        // A byte keeps the low 8 bits, as C's `putchar` does.
+        write_output(to_byte(code__count_i rem BYTE_VALUES__COUNT_I));
+        leave context_kind;
+    } else if text__byte[first + end__count_i] == to_byte("c") {
+        return STOPPED__ESCAPE_STEP;
+    } else if escape_code__count_i(text__byte[first
+            + end__count_i]) < NO_ESCAPE__COUNT_I {
+        write_output(to_byte(escape_code__count_i(text__byte[first + end__count_i])));
+        end__count_i := end__count_i + 1;
+        leave context_kind;
+    } else if (text__byte[first + end__count_i] == to_byte("u"))
+            or (text__byte[first + end__count_i] == to_byte("U")) {
+        constant LETTER__BYTE := text__byte[first + end__count_i];
+        constant CODE__COUNT_NI := unicode_code__count_ni(text__byte, at__count_i);
+        variable width__count_i range 4 to 8 := SHORT_UNICODE_DIGITS__COUNT_I;
+        start context_long if LETTER__BYTE == to_byte("U") {
+            width__count_i := LONG_UNICODE_DIGITS__COUNT_I;
+            leave context_long;
+        } end context_long
+        start context_code on CODE__COUNT_NI {
+            null {
+                write_error("printf: missing hexadecimal number in escape\n");
+                return FAILED__ESCAPE_STEP;
+            }
+            not null {
+                start context_surrogate if (CODE__COUNT_NI >= SURROGATE_FIRST__COUNT_I)
+                        and (CODE__COUNT_NI <= SURROGATE_LAST__COUNT_I) {
+                    write_error("printf: invalid universal character name \\");
+                    write_error(LETTER__BYTE);
+                    write_hex(CODE__COUNT_NI, width__count_i, false, true);
+                    write_error("\n");
+                    return FAILED__ESCAPE_STEP;
+                } end context_surrogate
+                // The C locale writes ASCII; any other character stays an
+                // escape, in capitals, 4 digits below 2^16.
+                start context_write if CODE__COUNT_NI < ASCII_LIMIT__COUNT_I {
+                    write_output(to_byte(CODE__COUNT_NI));
+                    leave context_write;
+                } else if CODE__COUNT_NI < PLANE_LIMIT__COUNT_I {
+                    write_output("\\u");
+                    write_hex(CODE__COUNT_NI, SHORT_UNICODE_DIGITS__COUNT_I, true, false);
+                    leave context_write;
+                } else {
+                    write_output("\\U");
+                    write_hex(CODE__COUNT_NI, LONG_UNICODE_DIGITS__COUNT_I, true, false);
+                    leave context_write;
+                }
+                end context_write
+                leave context_code;
+            }
+        } end context_code
+        end__count_i := end__count_i + 1 + width__count_i;
+        leave context_kind;
+    } else {
+        // No escape: the backslash and the byte stay.
+        write_output(text__byte[first + at__count_i for LETTER_ESCAPE__COUNT_I]);
+        end__count_i := end__count_i + 1;
+        leave context_kind;
+    }
+    end context_kind
+    return WRITTEN__ESCAPE_STEP(end__count_i - at__count_i);
+}
+
+// Writes the argument of `%b`, its escapes turned into the bytes they
+// stand for.
+procedure written_escaped__printf_end(word__byte[]) {
+    variable at__count_i range 0 to 65_536 := 0;
+    start context_walk if at__count_i < word__byte.length {
+        start context_kind if word__byte[first + at__count_i] == to_byte("\\") {
+            constant STEP__ESCAPE_STEP :=
+                    escaped__escape_step(word__byte, at__count_i, true);
+            start context_step on STEP__ESCAPE_STEP {
+                WRITTEN__ESCAPE_STEP {
+                    at__count_i := at__count_i + STEP__ESCAPE_STEP.length__count_i;
+                    leave context_step;
+                }
+                STOPPED__ESCAPE_STEP {
+                    return STOPPED__PRINTF_END;
+                }
+                FAILED__ESCAPE_STEP {
+                    return FAILED__PRINTF_END;
+                }
+            } end context_step
+            leave context_kind;
+        } else {
+            constant RUN__COUNT_I := plain_run__count_i(word__byte, at__count_i, false);
+            write_output(word__byte[first + at__count_i for RUN__COUNT_I]);
+            at__count_i := at__count_i + RUN__COUNT_I;
+            leave context_kind;
+        }
+        end context_kind
+        restart context_walk;
+    } end context_walk
+    return FINISHED__PRINTF_END;
+}
+
+// Writes a number for `%d`, `%i`, `%o`, `%u`, `%x`, or `%X`, as C's
+// printf does: a sign (`%d` and `%i` only), `0x` for `%#x`, zeros up to
+// the precision (none and no digits for 0 with a precision of 0), and a
+// `0` in front for `%#o`; padded to the width.
+procedure write_integer(spec__format_directive, value__printf_number) {
+    constant CONVERSION__BYTE := spec__format_directive.conversion__byte;
+    constant ZERO__FLAG := (value__printf_number.high__count_i == 0)
+            and (value__printf_number.low__count_i == 0);
+    variable base__count_i range 8 to 16 := DECIMAL_BASE__COUNT_I;
+    variable prefix__byte[2] := { all 0x0 };
+    variable prefix_length__count_i range 0 to 2 := 0;
+    variable length__count_i range 0 to 24;
+    variable zeros__count_i range 0 to FIELD_LIMIT__COUNT_I := 0;
+    variable start__count_i range 0 to 24 := 0;
+    start context_base if CONVERSION__BYTE == to_byte("o") {
+        base__count_i := OCTAL_BASE__COUNT_I;
+        leave context_base;
+    } else if (CONVERSION__BYTE == to_byte("x")) or (CONVERSION__BYTE == to_byte("X")) {
+        base__count_i := HEX_BASE__COUNT_I;
+        leave context_base;
+    } else {
+        // `%d`, `%i`, `%u`: decimal, as set above.
+        leave context_base;
+    }
+    end context_base
+    start context_digits {
+        constant DIGITS__DIGITS := base_digits__digits(value__printf_number.high__count_i,
+                value__printf_number.low__count_i, base__count_i,
+                CONVERSION__BYTE == to_byte("X"));
+        length__count_i := DIGITS__DIGITS.length__count_i;
+        start context_none if spec__format_directive.precision__flag
+                and (spec__format_directive.precision__count_i == 0) and ZERO__FLAG {
+            length__count_i := 0;
+            leave context_none;
+        } end context_none
+        start context_precision if spec__format_directive.precision__flag
+                and (spec__format_directive.precision__count_i > length__count_i) {
+            zeros__count_i := spec__format_directive.precision__count_i - length__count_i;
+            leave context_precision;
+        } end context_precision
+        start context_sign if (CONVERSION__BYTE == to_byte("d"))
+                or (CONVERSION__BYTE == to_byte("i")) {
+            prefix_length__count_i := 1;
+            start context_which if value__printf_number.negative__flag {
+                prefix__byte[first] := to_byte("-");
+                leave context_which;
+            } else if spec__format_directive.plus__flag {
+                prefix__byte[first] := to_byte("+");
+                leave context_which;
+            } else if spec__format_directive.space__flag {
+                prefix__byte[first] := to_byte(" ");
+                leave context_which;
+            } else {
+                prefix_length__count_i := 0;
+                leave context_which;
+            }
+            end context_which
+            leave context_sign;
+        } end context_sign
+        start context_alternate if spec__format_directive.alternate__flag {
+            start context_kind if base__count_i == OCTAL_BASE__COUNT_I {
+                // A `0` in front, unless the digits start with one already.
+                start context_front if (zeros__count_i == 0)
+                        and ((length__count_i == 0) or (not ZERO__FLAG)) {
+                    zeros__count_i := 1;
+                    leave context_front;
+                } end context_front
+                leave context_kind;
+            } else if (base__count_i == HEX_BASE__COUNT_I) and (not ZERO__FLAG) {
+                prefix__byte[first] := to_byte("0");
+                prefix__byte[last] := CONVERSION__BYTE;
+                prefix_length__count_i := HEX_PREFIX__COUNT_I;
+                leave context_kind;
+            } else {
+                // Hex 0 has no `0x`; `#` is refused with the others.
+                leave context_kind;
+            }
+            end context_kind
+            leave context_alternate;
+        } end context_alternate
+        start context_start if length__count_i > 0 {
+            start__count_i := DIGITS_SIZE__COUNT_I - length__count_i;
+            leave context_start;
+        } end context_start
+        write_field(prefix__byte[first for prefix_length__count_i], zeros__count_i,
+                DIGITS__DIGITS.bytes__byte[first + start__count_i for length__count_i], 0,
+                NUL__BYTE[first for 0], spec__format_directive.width__count_i,
+                spec__format_directive.left__flag,
+                spec__format_directive.zero__flag
+                and (not spec__format_directive.precision__flag));
+        leave context_digits;
+    } end context_digits
+    return;
+}
+
+// Writes the directive's conversion of the argument (empty if there is
+// none left), unless the field is too wide to write: numbers are still
+// read, for their warnings.
+procedure converted__printf_conversion(format__byte[], at__count_i range 0 to 65_535,
+        spec__format_directive, word__byte[], too_wide__flag) {
+    constant CONVERSION__BYTE := spec__format_directive.conversion__byte;
+    start context_kind if (CONVERSION__BYTE == to_byte("d"))
+            or (CONVERSION__BYTE == to_byte("i"))
+            or (CONVERSION__BYTE == to_byte("o")) or (CONVERSION__BYTE == to_byte("u"))
+            or (CONVERSION__BYTE == to_byte("x")) or (CONVERSION__BYTE == to_byte("X")) {
+        constant VALUE__PRINTF_NUMBER := read_number__printf_number(word__byte,
+                (CONVERSION__BYTE == to_byte("d")) or (CONVERSION__BYTE == to_byte("i")));
+        constant WARNED__FLAG := report_number__flag(word__byte, VALUE__PRINTF_NUMBER);
+        start context_write if not too_wide__flag {
+            write_integer(spec__format_directive, VALUE__PRINTF_NUMBER);
+            leave context_write;
+        } end context_write
+        return WARNED__PRINTF_CONVERSION if WARNED__FLAG;
+        return DONE__PRINTF_CONVERSION;
+    } else if too_wide__flag {
+        leave context_kind;
+    } else if (CONVERSION__BYTE == to_byte("c")) and (word__byte.length == 0) {
+        write_field(NUL__BYTE[first for 0], 0, NUL__BYTE, 0, NUL__BYTE[first for 0],
+                spec__format_directive.width__count_i, spec__format_directive.left__flag,
+                false);
+        leave context_kind;
+    } else if CONVERSION__BYTE == to_byte("c") {
+        write_field(NUL__BYTE[first for 0], 0, word__byte[first for 1], 0,
+                NUL__BYTE[first for 0],
+                spec__format_directive.width__count_i, spec__format_directive.left__flag,
+                false);
+        leave context_kind;
+    } else if CONVERSION__BYTE == to_byte("s") {
+        variable length__count_i range 0 to 65_536 := word__byte.length;
+        start context_precision if spec__format_directive.precision__flag {
+            length__count_i :=
+                    minimum(length__count_i, spec__format_directive.precision__count_i);
+            leave context_precision;
+        } end context_precision
+        write_field(NUL__BYTE[first for 0], 0, word__byte[first for length__count_i], 0,
+                NUL__BYTE[first for 0], spec__format_directive.width__count_i,
+                spec__format_directive.left__flag, false);
+        leave context_kind;
+    } else {
+        refuse(format__byte, at__count_i);
+        return REFUSED__PRINTF_CONVERSION;
+    }
+    end context_kind
+    return DONE__PRINTF_CONVERSION;
+}
+
+// The directive with its width read from the argument (`*`): a negative
+// width is a `-` flag, and GNU refuses one outside C's `int`.
+procedure with_width__star_read(spec__format_directive, word__byte[]) {
+    constant VALUE__PRINTF_NUMBER := read_number__printf_number(word__byte, true);
+    constant WARNED__FLAG := report_number__flag(word__byte, VALUE__PRINTF_NUMBER);
+    variable out__format_directive := spec__format_directive;
+    start context_range if (VALUE__PRINTF_NUMBER.high__count_i > 0)
+            or (VALUE__PRINTF_NUMBER.low__count_i > SIGN_HALF__COUNT_I)
+            or ((VALUE__PRINTF_NUMBER.low__count_i == SIGN_HALF__COUNT_I)
+                and (not VALUE__PRINTF_NUMBER.negative__flag)) {
+        write_error("printf: invalid field width: ");
+        write_quoted(word__byte);
+        write_error("\n");
+        return INVALID__STAR_READ;
+    } end context_range
+    out__format_directive.width__count_i :=
+            minimum(VALUE__PRINTF_NUMBER.low__count_i, INT_LIMIT__COUNT_I);
+    out__format_directive.left__flag := out__format_directive.left__flag
+            or VALUE__PRINTF_NUMBER.negative__flag;
+    return GIVEN__STAR_READ(out__format_directive, WARNED__FLAG);
+}
+
+// The directive with its precision read from the argument (`.*`): a
+// negative precision is none, and GNU refuses one beyond C's `INT_MAX`.
+procedure with_precision__star_read(spec__format_directive, word__byte[]) {
+    constant VALUE__PRINTF_NUMBER := read_number__printf_number(word__byte, true);
+    constant WARNED__FLAG := report_number__flag(word__byte, VALUE__PRINTF_NUMBER);
+    variable out__format_directive := spec__format_directive;
+    start context_sign if VALUE__PRINTF_NUMBER.negative__flag {
+        out__format_directive.precision__flag := false;
+        leave context_sign;
+    } else if (VALUE__PRINTF_NUMBER.high__count_i > 0)
+            or (VALUE__PRINTF_NUMBER.low__count_i > INT_LIMIT__COUNT_I) {
+        write_error("printf: invalid precision: ");
+        write_quoted(word__byte);
+        write_error("\n");
+        return INVALID__STAR_READ;
+    } else {
+        out__format_directive.precision__count_i := VALUE__PRINTF_NUMBER.low__count_i;
+        leave context_sign;
+    }
+    end context_sign
+    return GIVEN__STAR_READ(out__format_directive, WARNED__FLAG);
+}
+
+// Writes one pass over the format, from argument `next__count_i` on, as
+// GNU's `print_formatted` does.
+procedure run_pass__printf_pass(format__byte[], next__count_i range 0 to 2_147_483_647) {
+    variable pass__printf_pass := Printf_Pass {
+        next__count_i := next__count_i,
+        end__printf_end := FINISHED__PRINTF_END,
+        warned__flag := false,
+        write_failed__flag := false,
+    };
+    variable at__count_i range 0 to 65_536 := 0;
+    start context_walk if at__count_i < format__byte.length {
+        start context_kind if format__byte[first + at__count_i] == to_byte("\\") {
+            constant STEP__ESCAPE_STEP :=
+                    escaped__escape_step(format__byte, at__count_i, false);
+            start context_step on STEP__ESCAPE_STEP {
+                WRITTEN__ESCAPE_STEP {
+                    at__count_i := at__count_i + STEP__ESCAPE_STEP.length__count_i;
+                    leave context_step;
+                }
+                STOPPED__ESCAPE_STEP {
+                    pass__printf_pass.end__printf_end := STOPPED__PRINTF_END;
+                    return pass__printf_pass;
+                }
+                FAILED__ESCAPE_STEP {
+                    pass__printf_pass.end__printf_end := FAILED__PRINTF_END;
+                    return pass__printf_pass;
+                }
+            } end context_step
+            leave context_kind;
+        } else if format__byte[first + at__count_i] != to_byte("%") {
+            constant RUN__COUNT_I := plain_run__count_i(format__byte, at__count_i, true);
+            write_output(format__byte[first + at__count_i for RUN__COUNT_I]);
+            at__count_i := at__count_i + RUN__COUNT_I;
+            leave context_kind;
+        } else if ((at__count_i + 1) < format__byte.length)
+                and (format__byte[first + (at__count_i + 1)] == to_byte("%")) {
+            write_output("%");
+            at__count_i := at__count_i + LETTER_ESCAPE__COUNT_I;
+            leave context_kind;
+        } else if ((at__count_i + 1) < format__byte.length)
+                and (format__byte[first + (at__count_i + 1)] == to_byte("b")) {
+            at__count_i := at__count_i + LETTER_ESCAPE__COUNT_I;
+            leave context_kind if pass__printf_pass.next__count_i >= argument_count();
+            start context_argument {
+                constant END__PRINTF_END := written_escaped__printf_end(
+                        argument(pass__printf_pass.next__count_i));
+                pass__printf_pass.next__count_i := pass__printf_pass.next__count_i + 1;
+                pass__printf_pass.end__printf_end := END__PRINTF_END;
+                return pass__printf_pass if END__PRINTF_END != FINISHED__PRINTF_END;
+                leave context_argument;
+            } end context_argument
+            leave context_kind;
+        } else if ((at__count_i + 1) < format__byte.length)
+                and (format__byte[first + (at__count_i + 1)] == to_byte("q")) {
+            refuse(format__byte, at__count_i);
+            pass__printf_pass.end__printf_end := FAILED__PRINTF_END;
+            return pass__printf_pass;
+        } else {
+            variable spec__format_directive :=
+                    directive_at__format_directive(format__byte, at__count_i);
+            variable conversion__printf_conversion := DONE__PRINTF_CONVERSION;
+            variable too_wide__flag := false;
+            start context_width if spec__format_directive.width_star__flag
+                    and (pass__printf_pass.next__count_i < argument_count()) {
+                constant READ__STAR_READ := with_width__star_read(spec__format_directive,
+                        argument(pass__printf_pass.next__count_i));
+                pass__printf_pass.next__count_i := pass__printf_pass.next__count_i + 1;
+                start context_read on READ__STAR_READ {
+                    GIVEN__STAR_READ {
+                        spec__format_directive :=
+                                READ__STAR_READ.star_directive__format_directive;
+                        pass__printf_pass.warned__flag := pass__printf_pass.warned__flag
+                                or READ__STAR_READ.star_warned__flag;
+                        leave context_read;
+                    }
+                    INVALID__STAR_READ {
+                        pass__printf_pass.end__printf_end := FAILED__PRINTF_END;
+                        return pass__printf_pass;
+                    }
+                } end context_read
+                leave context_width;
+            } end context_width
+            start context_precision if spec__format_directive.precision_star__flag
+                    and (pass__printf_pass.next__count_i < argument_count()) {
+                constant READ__STAR_READ :=
+                        with_precision__star_read(spec__format_directive,
+                        argument(pass__printf_pass.next__count_i));
+                pass__printf_pass.next__count_i := pass__printf_pass.next__count_i + 1;
+                start context_read on READ__STAR_READ {
+                    GIVEN__STAR_READ {
+                        spec__format_directive :=
+                                READ__STAR_READ.star_directive__format_directive;
+                        pass__printf_pass.warned__flag := pass__printf_pass.warned__flag
+                                or READ__STAR_READ.star_warned__flag;
+                        leave context_read;
+                    }
+                    INVALID__STAR_READ {
+                        pass__printf_pass.end__printf_end := FAILED__PRINTF_END;
+                        return pass__printf_pass;
+                    }
+                } end context_read
+                leave context_precision;
+            } end context_precision
+            start context_valid if not valid__flag(spec__format_directive) {
+                write_error("printf: ");
+                write_error(format__byte[first + at__count_i
+                        for spec__format_directive.end__count_i - at__count_i]);
+                write_error(": invalid conversion specification\n");
+                pass__printf_pass.end__printf_end := FAILED__PRINTF_END;
+                return pass__printf_pass;
+            } end context_valid
+            // GNU's printf can't write a field of 2^31 - 1 bytes or more.
+            too_wide__flag :=
+                    (spec__format_directive.width__count_i >= FIELD_LIMIT__COUNT_I)
+                    or (spec__format_directive.precision__flag
+                        and (spec__format_directive.conversion__byte != to_byte("s"))
+                        and (spec__format_directive.precision__count_i
+                            >= FIELD_LIMIT__COUNT_I));
+            pass__printf_pass.write_failed__flag := pass__printf_pass.write_failed__flag
+                    or too_wide__flag;
+            start context_argument if pass__printf_pass.next__count_i < argument_count() {
+                conversion__printf_conversion :=
+                        converted__printf_conversion(format__byte, at__count_i,
+                        spec__format_directive, argument(pass__printf_pass.next__count_i),
+                        too_wide__flag);
+                pass__printf_pass.next__count_i := pass__printf_pass.next__count_i + 1;
+                leave context_argument;
+            } else {
+                conversion__printf_conversion :=
+                        converted__printf_conversion(format__byte, at__count_i,
+                        spec__format_directive, NUL__BYTE[first for 0], too_wide__flag);
+                leave context_argument;
+            }
+            end context_argument
+            start context_conversion on conversion__printf_conversion {
+                DONE__PRINTF_CONVERSION {
+                    leave context_conversion;
+                }
+                WARNED__PRINTF_CONVERSION {
+                    pass__printf_pass.warned__flag := true;
+                    leave context_conversion;
+                }
+                REFUSED__PRINTF_CONVERSION {
+                    pass__printf_pass.end__printf_end := FAILED__PRINTF_END;
+                    return pass__printf_pass;
+                }
+            } end context_conversion
+            at__count_i := spec__format_directive.end__count_i;
+            leave context_kind;
+        }
+        end context_kind
+        restart context_walk;
+    } end context_walk
+    return pass__printf_pass;
+}
+
+procedure printf__printf_status(void) {
+    variable format_at__count_i range 0 to 1 := 0;
+    variable next__count_i range 0 to 2_147_483_647 := 0;
+    variable unsupported__count_ni range 0 to 65_535 := null;
+    variable warned__flag := false;
+    variable write_failed__flag := false;
+    // GNU's printf reads `--help` and `--version` only as its one argument.
+    start context_help if argument_count() == 1 {
+        start context_which if same_text__flag(argument(0), "--help") {
+            write_unsupported("printf", LONG_NAMES__TEXT, 0);
+            return FAILED__PRINTF_STATUS;
+        } else if same_text__flag(argument(0), "--version") {
+            write_unsupported("printf", LONG_NAMES__TEXT, VERSION_OPTION__COUNT_I);
+            return FAILED__PRINTF_STATUS;
+        } else {
+            // Any other single argument is the format.
+            leave context_which;
+        }
+        end context_which
+        leave context_help;
+    } end context_help
+    start context_dashes if (argument_count() > 0)
+            and same_text__flag(argument(0), "--") {
+        format_at__count_i := 1;
+        leave context_dashes;
+    } end context_dashes
+    start context_missing if format_at__count_i >= argument_count() {
+        write_error("printf: missing operand\n");
+        write_try_help("printf");
+        return FAILED__PRINTF_STATUS;
+    } end context_missing
+    unsupported__count_ni := unsupported_at__count_ni(argument(format_at__count_i));
+    start context_unsupported on unsupported__count_ni {
+        null {
+            leave context_unsupported;
+        }
+        not null {
+            refuse(argument(format_at__count_i), unsupported__count_ni);
+            return FAILED__PRINTF_STATUS;
+        }
+    } end context_unsupported
+    next__count_i := format_at__count_i + 1;
+    // The format is used again while each pass uses arguments and some
+    // remain.
+    start context_passes {
+        constant PASS__PRINTF_PASS :=
+                run_pass__printf_pass(argument(format_at__count_i), next__count_i);
+        constant END__PRINTF_END := PASS__PRINTF_PASS.end__printf_end;
+        warned__flag := warned__flag or PASS__PRINTF_PASS.warned__flag;
+        write_failed__flag := write_failed__flag or PASS__PRINTF_PASS.write_failed__flag;
+        start context_end on END__PRINTF_END {
+            FINISHED__PRINTF_END {
+                leave context_end;
+            }
+            STOPPED__PRINTF_END {
+                // `\c` ends the run with success, whatever was warned.
+                start context_failed if write_failed__flag {
+                    write_error("printf: write error\n");
+                    return FAILED__PRINTF_STATUS;
+                } end context_failed
+                return SUCCESS__PRINTF_STATUS;
+            }
+            FAILED__PRINTF_END {
+                start context_failed if write_failed__flag {
+                    write_error("printf: write error\n");
+                    leave context_failed;
+                } end context_failed
+                return FAILED__PRINTF_STATUS;
+            }
+        } end context_end
+        start context_again if (PASS__PRINTF_PASS.next__count_i > next__count_i)
+                and (PASS__PRINTF_PASS.next__count_i < argument_count()) {
+            next__count_i := PASS__PRINTF_PASS.next__count_i;
+            restart context_passes;
+        } end context_again
+        next__count_i := PASS__PRINTF_PASS.next__count_i;
+        leave context_passes;
+    } end context_passes
+    start context_excess if next__count_i < argument_count() {
+        write_error("printf: warning: ignoring excess arguments, starting with ");
+        write_quoted(argument(next__count_i));
+        write_error("\n");
+        leave context_excess;
+    } end context_excess
+    start context_failed if write_failed__flag {
+        write_error("printf: write error\n");
+        return FAILED__PRINTF_STATUS;
+    } end context_failed
+    return FAILED__PRINTF_STATUS if warned__flag;
+    return SUCCESS__PRINTF_STATUS;
+}

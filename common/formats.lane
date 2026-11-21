@@ -1,0 +1,100 @@
+// Fields: the bodies of the helpers that formats.liner lists, with their
+// comments.
+
+// 2^32, the weight of the high half of a 64-bit number.
+constant HALF_MODULUS__COUNT_I := 4_294_967_296;
+// The digits of every base up to 16, in small letters and in capitals.
+constant DIGITS__TEXT := "0123456789abcdef";
+constant UPPER_DIGITS__TEXT := "0123456789ABCDEF";
+// Spaces and zeros are written a block at a time.
+constant BLOCK__COUNT_I := 64;
+constant SPACES__BYTE[64] := { all 0x20 };
+constant ZEROS__BYTE[64] := { all 0x30 };
+
+function base_digits__digits(high__count_i range 0 to 4_294_967_295,
+        low__count_i range 0 to 4_294_967_295, base__count_i range 8 to 16, upper__flag) {
+    variable result__digits := Digits {
+        bytes__byte := { all 0x0 },
+        length__count_i := 1,
+    };
+    variable high_left__count_i range 0 to 4_294_967_295 := high__count_i;
+    variable low_left__count_i range 0 to 4_294_967_295 := low__count_i;
+    variable length__count_i range 0 to 24 := 0;
+    // Digits from the last, dividing both halves by the base.
+    start context_digits {
+        constant TOP__COUNT_I :=
+                (high_left__count_i rem base__count_i) * HALF_MODULUS__COUNT_I;
+        constant REST__COUNT_I := TOP__COUNT_I + low_left__count_i;
+        constant DIGIT__COUNT_I := REST__COUNT_I rem base__count_i;
+        high_left__count_i := (high_left__count_i / base__count_i).round_toward_zero();
+        low_left__count_i := (REST__COUNT_I / base__count_i).round_toward_zero();
+        start context_case if upper__flag {
+            result__digits.bytes__byte[last - length__count_i] :=
+                    to_byte(UPPER_DIGITS__TEXT[first + DIGIT__COUNT_I]);
+            leave context_case;
+        } else {
+            result__digits.bytes__byte[last - length__count_i] :=
+                    to_byte(DIGITS__TEXT[first + DIGIT__COUNT_I]);
+            leave context_case;
+        }
+        end context_case
+        length__count_i := length__count_i + 1;
+        restart context_digits if (high_left__count_i > 0) or (low_left__count_i > 0);
+        leave context_digits;
+    } end context_digits
+    result__digits.length__count_i := length__count_i;
+    return result__digits;
+}
+
+procedure write_field(prefix__byte[], zeros__count_i range 0 to FIELD_LIMIT__COUNT_I,
+        head__byte[], tail__count_i range 0 to FIELD_LIMIT__COUNT_I, suffix__byte[],
+        width__count_i range 0 to FIELD_LIMIT__COUNT_I, left__flag, zero_pad__flag) {
+    constant LENGTH__COUNT_I :=
+            prefix__byte.length + zeros__count_i + head__byte.length + tail__count_i
+            + suffix__byte.length;
+    variable pad__count_i range 0 to FIELD_LIMIT__COUNT_I := 0;
+    start context_short if width__count_i > LENGTH__COUNT_I {
+        pad__count_i := width__count_i - LENGTH__COUNT_I;
+        leave context_short;
+    } end context_short
+    start context_before if (not left__flag) and (not zero_pad__flag) {
+        write_spaces(pad__count_i);
+        leave context_before;
+    } end context_before
+    write_output(prefix__byte);
+    start context_zero_pad if (not left__flag) and zero_pad__flag {
+        write_zeros(pad__count_i);
+        leave context_zero_pad;
+    } end context_zero_pad
+    write_zeros(zeros__count_i);
+    write_output(head__byte);
+    write_zeros(tail__count_i);
+    write_output(suffix__byte);
+    start context_after if left__flag {
+        write_spaces(pad__count_i);
+        leave context_after;
+    } end context_after
+    return;
+}
+
+procedure write_spaces(count__count_i range 0 to FIELD_LIMIT__COUNT_I) {
+    variable left__count_i range 0 to FIELD_LIMIT__COUNT_I := count__count_i;
+    start context_blocks if left__count_i > 0 {
+        constant SIZE__COUNT_I := minimum(left__count_i, BLOCK__COUNT_I);
+        write_output(SPACES__BYTE[first for SIZE__COUNT_I]);
+        left__count_i := left__count_i - SIZE__COUNT_I;
+        restart context_blocks;
+    } end context_blocks
+    return;
+}
+
+procedure write_zeros(count__count_i range 0 to FIELD_LIMIT__COUNT_I) {
+    variable left__count_i range 0 to FIELD_LIMIT__COUNT_I := count__count_i;
+    start context_blocks if left__count_i > 0 {
+        constant SIZE__COUNT_I := minimum(left__count_i, BLOCK__COUNT_I);
+        write_output(ZEROS__BYTE[first for SIZE__COUNT_I]);
+        left__count_i := left__count_i - SIZE__COUNT_I;
+        restart context_blocks;
+    } end context_blocks
+    return;
+}

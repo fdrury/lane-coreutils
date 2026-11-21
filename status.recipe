@@ -468,3 +468,13 @@ encoding exit_code of Test_Status {
     FAILS__TEST_STATUS is 1,
     FAILED__TEST_STATUS is 2,
 }
+
+choice Printf_Status {
+    SUCCESS__PRINTF_STATUS,
+    FAILED__PRINTF_STATUS,
+}
+
+encoding exit_code of Printf_Status {
+    SUCCESS__PRINTF_STATUS is 0,
+    FAILED__PRINTF_STATUS is 1,
+}
