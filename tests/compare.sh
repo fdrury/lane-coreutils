@@ -25,7 +25,7 @@ verbose=0
 [ "${1:-}" = "-v" ] && { verbose=1; shift; }
 export LC_ALL=C
 
-tools="true false echo yes cat head wc basename dirname seq tee pwd tr uniq cut nl fold tail paste sum cksum tac comm join expand unexpand od base64 base32 md5sum sha1sum sha256sum factor split sort basenc pr sha224sum sha384sum sha512sum b2sum"
+tools="true false echo yes cat head wc basename dirname seq tee pwd tr uniq cut nl fold tail paste sum cksum tac comm join expand unexpand od base64 base32 md5sum sha1sum sha256sum factor split sort basenc pr sha224sum sha384sum sha512sum b2sum tsort fmt"
 [ $# -gt 0 ] && tools="$*"
 
 # Whether the cases of tool $1 run: it is chosen, and written.
@@ -1601,6 +1601,72 @@ run b2sum_check_odd_strict $none b2sum --strict -c odd.b2sum
 run b2sum_check_sha512 $none b2sum -c sums.sha512sum
 run sha512sum_check_b2sum $none sha512sum -w -c sums.b2sum
 # (end of sha224sum, sha384sum, sha512sum, b2sum)
+
+# tsort
+printf 'a b\nb c\nc d\n' > chain.txt
+printf 'd c\nc b\nb a\n' > chain_back.txt
+printf 'top left\ntop right\nleft bottom\nright bottom\n' > diamond.txt
+printf 'a a\nb b\nb a\nc c\n' > self_pairs.txt
+printf 'a b\na b\nb c\na b\nc d c d\n' > dup_pairs.txt
+printf 'a b\nb c\nc a\n' > loop.txt
+printf 'a b\nb a\nc d\nd c\ne e\n' > two_loops.txt
+printf 'start a\na b\nb c\nc a\nc end\nx y\ny x\nb x\n' > tangled.txt
+printf 'p q\nq r\nr s\ns q\nr p\nt u\n' > nested_loops.txt
+printf '  a\t\tb \n\n\tc   d\nb\nd\n' > blank_tokens.txt
+printf 'a\rb c\vd\fe f\n' > control_tokens.txt
+printf 'a\0b c\0d\nc a\0z\n' > nul_tokens.txt
+printf 'z y x' > odd.txt
+printf 'b a' > tsort_partial.txt
+if chosen tsort; then
+    awk 'BEGIN { for (i = 0; i < 5000; i++) print i, i + 1 }' > ascending_pairs.txt
+    awk 'BEGIN { for (i = 5000; i > 0; i--) print "k" i, "k" (i - 1) }' > descending_pairs.txt
+    awk 'BEGIN { srand(7); for (i = 0; i < 40000; i++) { a = int(rand() * 8000); b = a + 1 + int(rand() * 50); print "n" a, "n" b } }' > dag.txt
+    awk 'BEGIN { srand(11); for (i = 0; i < 3000; i++) print "v" int(rand() * 400), "v" int(rand() * 400) }' > random_graph.txt
+    awk 'BEGIN { for (i = 0; i < 262144; i++) print i, i + 1 }' > many_tokens.txt
+    yes 'a b' | head -n 524289 > many_pairs.txt
+fi
+run tsort_chain     $none tsort chain.txt
+run tsort_chain_back $none tsort chain_back.txt
+run tsort_diamond   $none tsort diamond.txt
+run tsort_self      $none tsort self_pairs.txt
+run tsort_duplicates $none tsort dup_pairs.txt
+run tsort_loop      $none tsort loop.txt
+run tsort_two_loops $none tsort two_loops.txt
+run tsort_tangled   $none tsort tangled.txt
+run tsort_nested    $none tsort nested_loops.txt
+run tsort_blanks    $none tsort blank_tokens.txt
+run tsort_controls  $none tsort control_tokens.txt
+run tsort_nul       $none tsort nul_tokens.txt
+run tsort_partial   $none tsort tsort_partial.txt
+run tsort_stdin     diamond.txt tsort
+run tsort_dash      loop.txt tsort -
+run tsort_dashdash  dup_pairs.txt tsort -- -
+run tsort_empty     $none tsort empty.txt
+run tsort_empty_stdin $none tsort
+run tsort_odd       $none tsort odd.txt
+run tsort_odd_stdin odd.txt tsort
+run tsort_odd_bytes $none tsort bytes.bin
+run tsort_one       $none tsort partial.txt
+run tsort_big       $none tsort big.txt
+run tsort_ascending $none tsort ascending_pairs.txt
+run tsort_descending $none tsort descending_pairs.txt
+run tsort_dag       $none tsort dag.txt
+run tsort_random    $none tsort random_graph.txt
+run tsort_missing   $none tsort missing.txt
+run tsort_space_name $none tsort 'no such.txt'
+run tsort_folder    $none tsort folder
+run tsort_locked    $none tsort locked.txt
+run tsort_extra     $none tsort chain.txt loop.txt
+run tsort_extra_dashdash $none tsort -- chain.txt -x
+run tsort_bad_option $none tsort -x chain.txt
+run tsort_option_after $none tsort chain.txt -yz
+run tsort_bad_long  $none tsort --bogus
+run tsort_long_value $none tsort --help=x
+run tsort_short_value $none tsort --v=1
+limit tsort_long_token 'static memory limit' /dev/zero tsort
+limit tsort_items   'static memory limit' many_tokens.txt tsort
+limit tsort_pairs   'static memory limit' many_pairs.txt tsort
+# (end of tsort)
 
 echo "coreutils compared with GNU: $pass same, $fail different"
 [ $fail = 0 ] || { echo "different:$failed"; exit 1; }

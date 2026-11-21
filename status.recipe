@@ -413,3 +413,26 @@ encoding exit_code of B2sum_Status {
     SUCCESS__B2SUM_STATUS is 0,
     FAILED__B2SUM_STATUS is 1,
 }
+
+// GNU's tsort exits 1 for a loop in its input too, after writing the
+// order it found.
+
+choice Tsort_Status {
+    SUCCESS__TSORT_STATUS,
+    FAILED__TSORT_STATUS,
+}
+
+encoding exit_code of Tsort_Status {
+    SUCCESS__TSORT_STATUS is 0,
+    FAILED__TSORT_STATUS is 1,
+}
+
+choice Fmt_Status {
+    SUCCESS__FMT_STATUS,
+    FAILED__FMT_STATUS,
+}
+
+encoding exit_code of Fmt_Status {
+    SUCCESS__FMT_STATUS is 0,
+    FAILED__FMT_STATUS is 1,
+}
