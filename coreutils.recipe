@@ -415,3 +415,31 @@ choice Encoding_Option {
     HELP__ENCODING_OPTION,
     VERSION__ENCODING_OPTION,
 }
+
+// How `split` divides its input: not chosen yet (then 1000 lines each),
+// by lines (`-l`), by bytes (`-b`), or by lines given as digits (`-3`,
+// GNU's older form of `-l 3`).
+choice Split_Way {
+    UNCHOSEN__SPLIT_WAY,
+    LINES__SPLIT_WAY,
+    BYTES__SPLIT_WAY,
+    DIGITS__SPLIT_WAY,
+}
+
+// The symbols of `split`'s file suffixes: `a` to `z` (GNU's default),
+// `0` to `9` (`-d`), or `0` to `9` and `a` to `f` (`-x`).
+choice Suffix_Alphabet {
+    LETTERS__SUFFIX_ALPHABET,
+    DECIMAL__SUFFIX_ALPHABET,
+    HEXADECIMAL__SUFFIX_ALPHABET,
+}
+
+// A number read from a `split` option, as GNU's `xstrtoimax` reads it:
+// the number (scaled by a size suffix such as `K`, and held at
+// 4611686018427387903 past that), and whether its digits went past 2^63
+// - 1 (GNU then adds "Numerical result out of range" to a refusal); or no
+// number, with the same flag.
+outcome Parsed_Size {
+    SIZE__PARSED_SIZE gives (size__count_i range -4_611_686_018_427_387_903 to 4_611_686_018_427_387_903, overflowed__flag),
+    INVALID__PARSED_SIZE gives digits_overflowed__flag,
+}

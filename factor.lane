@@ -1,0 +1,434 @@
+// factor: write the prime factors of each number named, smallest first,
+// as GNU does: "12: 2 2 3". With no number, the numbers are read from
+// standard input, separated by spaces, tabs, and newlines. A number may
+// start with spaces and a `+`, and leading zeros are dropped ("0012" is
+// written 12); 0 and 1 have no factors ("1:"). `-h` (`--exponents`)
+// writes a repeated factor once with its power ("12: 2^2 3"). Options may
+// come anywhere before `--`, as GNU's do (so `-5` is an option, as in
+// GNU, and refused). A word that is not a number is reported ("factor:
+// 'x' is not a valid positive integer"), the others are still factored,
+// and the exit status is 1.
+//
+// Factoring: trial division up to 4096, then Miller-Rabin with the first
+// twelve primes as bases (exact below 3.3 * 10^24) and Pollard's rho for
+// what is left, with a stack of cofactors, not recursion (R5). Every
+// intermediate fits 64 bits (a product modulo N is built by doubling and
+// adding), so numbers are limited to 2^62 - 1 (4611686018427387903, a
+// static limit): a larger one is reported, and the exit status is 1,
+// where GNU's factor takes numbers of any size. A word read from standard
+// input is held in 65536 bytes (static memory): a longer one is an error.
+// `--help` and `--version` are refused as not supported yet.
+// Run: lane run factor.lane --start factor__factor_status -- [-h] [NUMBER...]
+
+use local common.bytes { DECIMAL_BASE__COUNT_I, same_text__flag, starts_with_text__flag };
+use local common.options { long_option__option_match, write_ambiguous, write_unsupported };
+use local common.report { write_invalid_option, write_name, write_reason, write_unrecognized_option };
+
+// The largest number factored: 2^62 - 1, so the sum of two numbers below
+// it never passes 2^63 - 1.
+constant VALUE_LIMIT__COUNT_I := 4_611_686_018_427_387_903;
+// The most prime factors a number below 2^62 has.
+constant FACTORS_LIMIT__COUNT_I := 62;
+// Trial division goes up to this divisor; what is left after it, if
+// below its square, is prime.
+constant TRIAL_LIMIT__COUNT_I := 4096;
+constant TRIAL_SQUARE__COUNT_I := 16_777_216;
+// Two numbers up to this one multiply within 63 bits.
+constant SMALL_LIMIT__COUNT_I := 3_037_000_499;
+constant BINARY_BASE__COUNT_I := 2;
+// Trial division tries 2, then 3, 5, 7, ...
+constant FIRST_ODD__COUNT_I := 3;
+constant CHUNK__COUNT_I := 65_536;
+constant WORD_LIMIT__COUNT_I := 65_536;
+// The bases of the Miller-Rabin test: the first twelve primes, which
+// decide every number below 3.3 * 10^24.
+constant BASES__COUNT_I[12] := {
+    2,
+    3,
+    5,
+    7,
+    11,
+    13,
+    17,
+    19,
+    23,
+    29,
+    31,
+    37,
+};
+// GNU's long options, in its order (`common.options`).
+constant LONG_NAMES__TEXT := "exponents help version ";
+constant EXPONENTS_OPTION__COUNT_I := 0;
+
+// The worse of two statuses: failed if either failed.
+function worse__factor_status(a__factor_status, b__factor_status) {
+    return FAILED__FACTOR_STATUS if (a__factor_status == FAILED__FACTOR_STATUS) or (b__factor_status == FAILED__FACTOR_STATUS);
+    return SUCCESS__FACTOR_STATUS;
+}
+
+// `a__count_i` times `b__count_i`, modulo `m__count_i`, without passing
+// 2^63: directly when both are small, else by doubling and adding.
+function product_mod__count_i(a__count_i range 0 to VALUE_LIMIT__COUNT_I, b__count_i range 0 to VALUE_LIMIT__COUNT_I, m__count_i range 1 to VALUE_LIMIT__COUNT_I) range 0 to VALUE_LIMIT__COUNT_I {
+    variable result__count_i range 0 to VALUE_LIMIT__COUNT_I := 0;
+    variable addend__count_i range 0 to VALUE_LIMIT__COUNT_I := a__count_i rem m__count_i;
+    variable rest__count_i range 0 to VALUE_LIMIT__COUNT_I := b__count_i rem m__count_i;
+    start context_small if (addend__count_i <= SMALL_LIMIT__COUNT_I) and (rest__count_i <= SMALL_LIMIT__COUNT_I) {
+        variable small_a__count_i range 0 to SMALL_LIMIT__COUNT_I := addend__count_i;
+        variable small_b__count_i range 0 to SMALL_LIMIT__COUNT_I := rest__count_i;
+        return (small_a__count_i * small_b__count_i) rem m__count_i;
+    } end context_small
+    start context_bits if rest__count_i > 0 {
+        start context_add if (rest__count_i rem BINARY_BASE__COUNT_I) == 1 {
+            result__count_i := (result__count_i + addend__count_i) rem m__count_i;
+            leave context_add;
+        } end context_add
+        addend__count_i := (addend__count_i + addend__count_i) rem m__count_i;
+        rest__count_i := (rest__count_i / BINARY_BASE__COUNT_I).round_toward_zero();
+        restart context_bits;
+    } end context_bits
+    return result__count_i;
+}
+
+// `base__count_i` to the power `power__count_i`, modulo `m__count_i`.
+function power_mod__count_i(base__count_i range 0 to VALUE_LIMIT__COUNT_I, power__count_i range 0 to VALUE_LIMIT__COUNT_I, m__count_i range 1 to VALUE_LIMIT__COUNT_I) range 0 to VALUE_LIMIT__COUNT_I {
+    variable result__count_i range 0 to VALUE_LIMIT__COUNT_I := 1 rem m__count_i;
+    variable square__count_i range 0 to VALUE_LIMIT__COUNT_I := base__count_i rem m__count_i;
+    variable rest__count_i range 0 to VALUE_LIMIT__COUNT_I := power__count_i;
+    start context_bits if rest__count_i > 0 {
+        start context_multiply if (rest__count_i rem BINARY_BASE__COUNT_I) == 1 {
+            result__count_i := product_mod__count_i(result__count_i, square__count_i, m__count_i);
+            leave context_multiply;
+        } end context_multiply
+        square__count_i := product_mod__count_i(square__count_i, square__count_i, m__count_i);
+        rest__count_i := (rest__count_i / BINARY_BASE__COUNT_I).round_toward_zero();
+        restart context_bits;
+    } end context_bits
+    return result__count_i;
+}
+
+// Whether `n__count_i` (odd, with no factor up to the trial limit) is
+// prime: Miller-Rabin with each base of BASES__COUNT_I.
+function prime__flag(n__count_i range 2 to VALUE_LIMIT__COUNT_I) {
+    variable odd__count_i range 0 to VALUE_LIMIT__COUNT_I := n__count_i - 1;
+    variable twos__count_i range 0 to 64 := 0;
+    start context_halve if (odd__count_i > 0) and ((odd__count_i rem BINARY_BASE__COUNT_I) == 0) {
+        odd__count_i := (odd__count_i / BINARY_BASE__COUNT_I).round_toward_zero();
+        twos__count_i := twos__count_i + 1;
+        restart context_halve;
+    } end context_halve
+    start context_bases for base__count_i in BASES__COUNT_I {
+        variable x__count_i range 0 to VALUE_LIMIT__COUNT_I;
+        return true if base__count_i == n__count_i;
+        x__count_i := power_mod__count_i(base__count_i, odd__count_i, n__count_i);
+        restart context_bases if (x__count_i == 1) or (x__count_i == (n__count_i - 1));
+        start context_square if context_square.restarts() < (twos__count_i - 1) {
+            x__count_i := product_mod__count_i(x__count_i, x__count_i, n__count_i);
+            restart context_bases if x__count_i == (n__count_i - 1);
+            restart context_square;
+        } end context_square
+        return false;
+    } end context_bases
+    return true;
+}
+
+// The greatest common divisor of two numbers.
+function divisor__count_i(a__count_i range 0 to VALUE_LIMIT__COUNT_I, b__count_i range 0 to VALUE_LIMIT__COUNT_I) range 0 to VALUE_LIMIT__COUNT_I {
+    variable x__count_i range 0 to VALUE_LIMIT__COUNT_I := a__count_i;
+    variable y__count_i range 0 to VALUE_LIMIT__COUNT_I := b__count_i;
+    start context_euclid if y__count_i > 0 {
+        constant REST__COUNT_I := x__count_i rem y__count_i;
+        x__count_i := y__count_i;
+        y__count_i := REST__COUNT_I;
+        restart context_euclid;
+    } end context_euclid
+    return x__count_i;
+}
+
+// A factor of the composite `n__count_i` other than 1, found by
+// Pollard's rho with x^2 + c, trying c = 1, 2, ... until one is found
+// that isn't `n__count_i` itself.
+function rho_factor__count_i(n__count_i range 2 to VALUE_LIMIT__COUNT_I) range 1 to VALUE_LIMIT__COUNT_I {
+    variable c__count_i range 1 to VALUE_LIMIT__COUNT_I := 1;
+    start context_tries {
+        variable x__count_i range 0 to VALUE_LIMIT__COUNT_I := BINARY_BASE__COUNT_I;
+        variable y__count_i range 0 to VALUE_LIMIT__COUNT_I := BINARY_BASE__COUNT_I;
+        variable found__count_i range 0 to VALUE_LIMIT__COUNT_I := 1;
+        start context_walk if found__count_i == 1 {
+            x__count_i := (product_mod__count_i(x__count_i, x__count_i, n__count_i) + c__count_i) rem n__count_i;
+            y__count_i := (product_mod__count_i(y__count_i, y__count_i, n__count_i) + c__count_i) rem n__count_i;
+            y__count_i := (product_mod__count_i(y__count_i, y__count_i, n__count_i) + c__count_i) rem n__count_i;
+            found__count_i := divisor__count_i(absolute_value(x__count_i - y__count_i), n__count_i);
+            restart context_walk;
+        } end context_walk
+        return found__count_i if found__count_i != n__count_i;
+        c__count_i := c__count_i + 1;
+        restart context_tries;
+    } end context_tries
+}
+
+// Writes the line for `value__count_i`: the number, a colon, and each
+// prime factor after a space, smallest first; with `exponents__flag`, a
+// repeated factor once, with its power after `^`.
+procedure write_factors(value__count_i range 0 to VALUE_LIMIT__COUNT_I, exponents__flag) {
+    variable primes__count_i[FACTORS_LIMIT__COUNT_I] range 0 to VALUE_LIMIT__COUNT_I := { all 0 };
+    variable count__count_i range 0 to FACTORS_LIMIT__COUNT_I := 0;
+    // Cofactors still to split, each with no factor up to the trial limit.
+    variable stack__count_i[FACTORS_LIMIT__COUNT_I] range 0 to VALUE_LIMIT__COUNT_I := { all 0 };
+    variable held__count_i range 0 to FACTORS_LIMIT__COUNT_I := 0;
+    variable rest__count_i range 0 to VALUE_LIMIT__COUNT_I := value__count_i;
+    variable trial__count_i range 2 to TRIAL_LIMIT__COUNT_I + 1 := BINARY_BASE__COUNT_I;
+    variable k__count_i range 0 to FACTORS_LIMIT__COUNT_I := 0;
+    start context_trial if (rest__count_i > 1) and (trial__count_i <= TRIAL_LIMIT__COUNT_I) {
+        start context_divides if (rest__count_i rem trial__count_i) == 0 {
+            primes__count_i[first + count__count_i] := trial__count_i;
+            count__count_i := count__count_i + 1;
+            rest__count_i := (rest__count_i / trial__count_i).round_toward_zero();
+            restart context_trial;
+        } end context_divides
+        start context_next if trial__count_i == BINARY_BASE__COUNT_I {
+            trial__count_i := FIRST_ODD__COUNT_I;
+            leave context_next;
+        } else {
+            trial__count_i := trial__count_i + BINARY_BASE__COUNT_I;
+            leave context_next;
+        }
+        end context_next
+        restart context_trial;
+    } end context_trial
+    start context_left if rest__count_i > 1 {
+        stack__count_i[first] := rest__count_i;
+        held__count_i := 1;
+        leave context_left;
+    } end context_left
+    start context_split if held__count_i > 0 {
+        constant N__COUNT_I := stack__count_i[first + (held__count_i - 1)];
+        held__count_i := held__count_i - 1;
+        start context_kind if (N__COUNT_I < TRIAL_SQUARE__COUNT_I) or prime__flag(N__COUNT_I) {
+            primes__count_i[first + count__count_i] := N__COUNT_I;
+            count__count_i := count__count_i + 1;
+            leave context_kind;
+        } else {
+            constant PART__COUNT_I := rho_factor__count_i(N__COUNT_I);
+            stack__count_i[first + held__count_i] := PART__COUNT_I;
+            stack__count_i[first + held__count_i + 1] := (N__COUNT_I / PART__COUNT_I).round_toward_zero();
+            held__count_i := held__count_i + BINARY_BASE__COUNT_I;
+            leave context_kind;
+        }
+        end context_kind
+        restart context_split;
+    } end context_split
+    // Smallest first: insertion sort.
+    start context_sort if k__count_i < count__count_i {
+        constant KEY__COUNT_I := primes__count_i[first + k__count_i];
+        variable at__count_i range 0 to FACTORS_LIMIT__COUNT_I := k__count_i;
+        start context_shift if (at__count_i > 0) and (primes__count_i[first + (at__count_i - 1)] > KEY__COUNT_I) {
+            primes__count_i[first + at__count_i] := primes__count_i[first + (at__count_i - 1)];
+            at__count_i := at__count_i - 1;
+            restart context_shift;
+        } end context_shift
+        primes__count_i[first + at__count_i] := KEY__COUNT_I;
+        k__count_i := k__count_i + 1;
+        restart context_sort;
+    } end context_sort
+    write_output(value__count_i);
+    write_output(":");
+    k__count_i := 0;
+    start context_write if k__count_i < count__count_i {
+        variable power__count_i range 1 to FACTORS_LIMIT__COUNT_I := 1;
+        write_output(" ");
+        write_output(primes__count_i[first + k__count_i]);
+        start context_repeats if exponents__flag and ((k__count_i + power__count_i) < count__count_i) and (primes__count_i[first + (k__count_i + power__count_i)] == primes__count_i[first + k__count_i]) {
+            power__count_i := power__count_i + 1;
+            restart context_repeats;
+        } end context_repeats
+        start context_power if power__count_i > 1 {
+            write_output("^{power__count_i}");
+            leave context_power;
+        } end context_power
+        k__count_i := k__count_i + power__count_i;
+        restart context_write;
+    } end context_write
+    write_output("\n");
+    return;
+}
+
+// Factors the word, or reports it if it isn't a number this factor
+// takes: spaces and a `+` may come first, then digits only.
+procedure factor_word__factor_status(word__byte[], exponents__flag) {
+    variable at__count_i range 0 to 65_536 := 0;
+    variable value__count_i range 0 to VALUE_LIMIT__COUNT_I := 0;
+    variable large__flag := false;
+    start context_spaces if (at__count_i < word__byte.length) and (word__byte[first + at__count_i] == to_byte(" ")) {
+        at__count_i := at__count_i + 1;
+        restart context_spaces;
+    } end context_spaces
+    start context_plus if (at__count_i < word__byte.length) and (word__byte[first + at__count_i] == to_byte("+")) {
+        at__count_i := at__count_i + 1;
+        leave context_plus;
+    } end context_plus
+    start context_none if at__count_i == word__byte.length {
+        write_error("factor: ");
+        write_name(word__byte, true);
+        write_error(" is not a valid positive integer\n");
+        return FAILED__FACTOR_STATUS;
+    } end context_none
+    start context_digits for byte__byte in word__byte[first + at__count_i for all] {
+        constant DIGIT__COUNT_I := to_count(byte__byte) - character_code("0");
+        start context_bad if (DIGIT__COUNT_I < 0) or (DIGIT__COUNT_I >= DECIMAL_BASE__COUNT_I) {
+            write_error("factor: ");
+            write_name(word__byte, true);
+            write_error(" is not a valid positive integer\n");
+            return FAILED__FACTOR_STATUS;
+        } end context_bad
+        start context_large if large__flag or (value__count_i > ((VALUE_LIMIT__COUNT_I - DIGIT__COUNT_I) / DECIMAL_BASE__COUNT_I).round_toward_zero()) {
+            large__flag := true;
+            restart context_digits;
+        } end context_large
+        value__count_i := (value__count_i * DECIMAL_BASE__COUNT_I) + DIGIT__COUNT_I;
+        restart context_digits;
+    } end context_digits
+    start context_limit if large__flag {
+        write_error("factor: ");
+        write_name(word__byte, true);
+        write_error(" is larger than 4611686018427387903, the largest number this factor takes (a static limit)\n");
+        return FAILED__FACTOR_STATUS;
+    } end context_limit
+    write_factors(value__count_i, exponents__flag);
+    return SUCCESS__FACTOR_STATUS;
+}
+
+// Whether the byte separates numbers in standard input: a space, a tab,
+// or a newline, as GNU's.
+function separator__flag(byte__byte) {
+    return (byte__byte == to_byte(" ")) or (byte__byte == to_byte("\t")) or (byte__byte == to_byte("\n"));
+}
+
+// Factors each word of standard input.
+procedure factor_input__factor_status(exponents__flag) {
+    variable status__factor_status := SUCCESS__FACTOR_STATUS;
+    variable word__byte[WORD_LIMIT__COUNT_I] := { all 0x0 };
+    variable length__count_i range 0 to WORD_LIMIT__COUNT_I := 0;
+    variable read__read_result := read_chunk(standard_input());
+    start context_read on read__read_result {
+        DATA__READ_RESULT {
+            start context_bytes for byte__byte in read__read_result.data__byte[first for read__read_result.size__count_i] {
+                variable factored__factor_status;
+                start context_word if not separator__flag(byte__byte) {
+                    start context_long if length__count_i == WORD_LIMIT__COUNT_I {
+                        write_error("factor: a word of the input is longer than 65536 bytes, the most this factor holds\n");
+                        return FAILED__FACTOR_STATUS;
+                    } end context_long
+                    word__byte[first + length__count_i] := byte__byte;
+                    length__count_i := length__count_i + 1;
+                    restart context_bytes;
+                } end context_word
+                restart context_bytes if length__count_i == 0;
+                factored__factor_status := factor_word__factor_status(word__byte[first for length__count_i], exponents__flag);
+                status__factor_status := worse__factor_status(status__factor_status, factored__factor_status);
+                length__count_i := 0;
+                restart context_bytes;
+            } end context_bytes
+            read__read_result := read_chunk(standard_input());
+            restart context_read;
+        }
+        ENDED__READ_RESULT {
+            variable last__factor_status;
+            start context_last if length__count_i > 0 {
+                last__factor_status := factor_word__factor_status(word__byte[first for length__count_i], exponents__flag);
+                status__factor_status := worse__factor_status(status__factor_status, last__factor_status);
+                leave context_last;
+            } end context_last
+            leave context_read;
+        }
+        FAILED__READ_RESULT {
+            write_error("factor: error reading input: ");
+            write_reason(read__read_result.read_error__file_error);
+            write_error("\n");
+            return FAILED__FACTOR_STATUS;
+        }
+    } end context_read
+    return status__factor_status;
+}
+
+// Whether argument `position__count_i` is an option, before `--`: it
+// starts with `-` and is longer than `-`.
+function option__flag(position__count_i range 0 to 2_147_483_647) {
+    return (argument(position__count_i).length > 1) and starts_with_text__flag(argument(position__count_i), "-");
+}
+
+procedure factor__factor_status(void) {
+    variable exponents__flag := false;
+    variable ended__flag := false;
+    variable numbers__count_i range 0 to 2_147_483_647 := 0;
+    variable k__count_i range 0 to 2_147_483_647 := 0;
+    variable status__factor_status := SUCCESS__FACTOR_STATUS;
+    // First the options, wherever they are.
+    start context_options if k__count_i < argument_count() {
+        start context_kind if ended__flag or (not option__flag(k__count_i)) {
+            numbers__count_i := numbers__count_i + 1;
+            leave context_kind;
+        } else if same_text__flag(argument(k__count_i), "--") {
+            ended__flag := true;
+            leave context_kind;
+        } else if starts_with_text__flag(argument(k__count_i), "--") {
+            constant MATCH__OPTION_MATCH := long_option__option_match(argument(k__count_i), LONG_NAMES__TEXT);
+            start context_match on MATCH__OPTION_MATCH {
+                FOUND__OPTION_MATCH {
+                    start context_which if MATCH__OPTION_MATCH.option__count_i == EXPONENTS_OPTION__COUNT_I {
+                        exponents__flag := true;
+                        leave context_match;
+                    } end context_which
+                    write_unsupported("factor", LONG_NAMES__TEXT, MATCH__OPTION_MATCH.option__count_i);
+                    return FAILED__FACTOR_STATUS;
+                }
+                UNKNOWN__OPTION_MATCH {
+                    write_unrecognized_option("factor", argument(k__count_i));
+                    return FAILED__FACTOR_STATUS;
+                }
+                AMBIGUOUS__OPTION_MATCH {
+                    write_ambiguous("factor", argument(k__count_i), LONG_NAMES__TEXT);
+                    return FAILED__FACTOR_STATUS;
+                }
+            } end context_match
+            leave context_kind;
+        } else {
+            start context_letters for letter__byte in argument(k__count_i)[first + 1 for all] {
+                start context_letter if letter__byte == to_byte("h") {
+                    exponents__flag := true;
+                    restart context_letters;
+                } end context_letter
+                write_invalid_option("factor", letter__byte);
+                return FAILED__FACTOR_STATUS;
+            } end context_letters
+            leave context_kind;
+        }
+        end context_kind
+        k__count_i := k__count_i + 1;
+        restart context_options;
+    } end context_options
+    start context_none if numbers__count_i == 0 {
+        status__factor_status := factor_input__factor_status(exponents__flag);
+        return status__factor_status;
+    } end context_none
+    // Then the numbers, in order.
+    k__count_i := 0;
+    ended__flag := false;
+    start context_numbers if k__count_i < argument_count() {
+        variable factored__factor_status;
+        start context_which if (not ended__flag) and same_text__flag(argument(k__count_i), "--") {
+            ended__flag := true;
+            leave context_which;
+        } else if (not ended__flag) and option__flag(k__count_i) {
+            // An option, read above.
+            leave context_which;
+        } else {
+            factored__factor_status := factor_word__factor_status(argument(k__count_i), exponents__flag);
+            status__factor_status := worse__factor_status(status__factor_status, factored__factor_status);
+            leave context_which;
+        }
+        end context_which
+        k__count_i := k__count_i + 1;
+        restart context_numbers;
+    } end context_numbers
+    return status__factor_status;
+}

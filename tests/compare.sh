@@ -1028,6 +1028,95 @@ limit md5sum_long_list 'longer than 65536 bytes' $none md5sum -c long_line.txt
 # (end of base64, base32, md5sum, sha1sum, sha256sum)
 
 # factor, split
+printf '6 7\n  8\t9\n\n10\n+11 0012\n' > numbers.txt
+printf '4 x 9\n-3\n1x 10\n\n' > bad_numbers.txt
+printf '12' > number_partial.txt
+seq 999999999999990000 999999999999990150 > big_numbers.txt
+seq 26 > seq26.txt
+seq 700 > seq700.txt
+run factor_small    $none factor 0 1 2 3 4 5 6 12 97 100 1001
+run factor_plus     $none factor +12 ' 7' 0012 '  +0' 000000000000000000000000000017
+run factor_exponents $none factor -h 1024 360 97 1 0
+run factor_exponents_long $none factor 360 --exponents
+run factor_exponents_short $none factor --exp 72
+run factor_large    $none factor 999999999999999989 1000000016000000063 4611686018427387903 4611686014132420609 4611685975477714963 4611686018427387847
+run factor_squares  $none factor -h 1000000014000000049 4611686014132420609 1152921504606846976
+run factor_stdin    numbers.txt factor
+run factor_stdin_bad bad_numbers.txt factor
+run factor_stdin_partial number_partial.txt factor
+run factor_stdin_big big_numbers.txt factor
+run factor_stdin_empty $none factor
+run factor_bad      $none factor 4 x 9
+run factor_empty_word $none factor ''
+run factor_trailing $none factor '7 '
+run factor_dashdash $none factor -- -5 6
+run factor_dash     $none factor -
+run factor_bad_option $none factor -x
+run factor_negative $none factor -12
+run factor_bad_long $none factor --bogus 3
+run factor_option_after $none factor 12 -h 8
+limit factor_too_large 'the largest number this factor takes' $none factor 4611686018427387904
+show='for f in *; do echo "== $f"; cat "$f"; done'
+scripted split_default split '$t ../big.txt; echo "status $?"; ls; wc -l x*'
+scripted split_lines split '$t -l 3 ../twelve.txt; echo "status $?"; '"$show"
+scripted split_lines_joined split '$t -l5 ../twelve.txt pre; '"$show"
+scripted split_bytes split '$t -b 5 ../twelve.txt; '"$show"
+scripted split_bytes_big split '$t -b 1K ../big.txt; ls | wc -l; cat x* | cmp - ../big.txt; wc -c xaa; $t -b 2KB ../big.txt y; ls y* | wc -l; wc -c yaa'
+scripted split_binary split '$t -b 3 ../bytes.bin; '"$show"
+scripted split_partial split '$t -l 1 ../partial.txt ../a.txt; echo "status $?"; '"$show"
+scripted split_long_line split '$t -l 1 ../long_line.txt; ls; cmp xaa ../long_line.txt; $t -b 65536 ../long_line.txt y; wc -c y*'
+scripted split_numeric split '$t -d -l 2 ../twelve.txt; ls'
+scripted split_hex  split '$t -x -l 2 ../seq700.txt; ls | sed -n "1p;10,12p;16,17p;255,256p"; ls | wc -l'
+scripted split_widen split '$t -l 1 ../seq700.txt; ls | sed -n "649,652p;699,700p"; ls | wc -l; cat xyz xzaaa xzaax'
+scripted split_widen_numeric split '$t -d -l 1 ../seq700.txt; ls | sed -n "89,92p;699,700p"; ls | wc -l; cat x9000'
+scripted split_suffix_length split '$t -a 3 -l 4 ../twelve.txt; ls; $t -a 1 -l 1 ../seq26.txt p; echo "status $?"; ls p* | wc -l; $t -a 0 -l 5 ../twelve.txt q; ls q*'
+scripted split_exhausted split '$t -a 1 -l 1 ../seq700.txt; echo "status $?"; ls | wc -l; cat xz'
+scripted split_exhausted_numeric split '$t -d -a 2 -l 6 ../seq700.txt; echo "status $?"; ls | wc -l; cat x99'
+scripted split_additional split '$t -l 5 --additional-suffix=.txt ../twelve.txt; $t -l 5 --additional-suffix= ../twelve.txt y; $t -l 5 --additional-suffix .z ../twelve.txt z; ls'
+scripted split_stdin split 'printf "a\nb\nc" | $t -l 2 - p; echo "status $?"; '"$show"
+scripted split_stdin_default split 'printf "a\nb\n" | $t; '"$show"
+scripted split_empty split '$t ../empty.txt; echo "status $?"; ls | wc -l'
+scripted split_old  split 'seq 10 | $t -3; ls; seq 10 | $t -3 -4 y; ls y*; seq 10 | $t -34 z; ls z*; seq 10 | $t -d3 w; ls w*'
+scripted split_long_opts split '$t --lines=4 ../twelve.txt a; $t --bytes 6 ../twelve.txt b; $t --suffix-length=1 --numeric-suffixes -l 5 ../twelve.txt c; $t --hex-suffixes --addi=.z -l 6 ../twelve.txt d; ls'
+scripted split_ignored split '$t -e -u -l 6 ../twelve.txt; $t --elide --unbuffered -l 6 ../twelve.txt y; ls'
+scripted split_option_after split '$t ../twelve.txt -l 6 pre; ls; $t -l 6 -- ../twelve.txt q; ls q*'
+scripted split_size_forms split 'for s in b 3K KiB 2kB 1KD 1MB 1E 1Q 99999999999999999999 " 7000" +9000; do rm -f x*; $t -b "$s" ../big.txt; echo "$s: $(ls | wc -l) $(wc -c < xaa)"; done'
+scripted split_huge_count split 'seq 5 | $t -l 99999999999999999999999; ls; seq 5 | $t -l " +2" y; ls y*; seq 5 | $t -99999999999999999999999 z; ls z*'
+scripted split_dash_prefix split 'seq 3 | $t -l 1 - -; ls'
+scripted split_create_fails split '$t -l 1 ../a.txt missing/x; echo "status $?"'
+run split_missing   $none split missing.txt
+run split_folder    $none split folder
+run split_bad_lines $none split -l x a.txt
+run split_zero_lines $none split -l 0 a.txt
+run split_negative  $none split -l -3 a.txt
+run split_negative_huge $none split -l -99999999999999999999 a.txt
+run split_lines_suffix $none split -l 3K a.txt
+run split_bad_bytes $none split -b 1x a.txt
+run split_block_second $none split -b 1bB a.txt
+run split_half_suffix $none split -b 1Ki a.txt
+run split_empty_bytes $none split -b '' a.txt
+run split_lowercase_g $none split -b 1g a.txt
+run split_zero_bytes $none split -b 0 a.txt
+run split_overflow_bad $none split -b 99999999999999999999x a.txt
+run split_two_ways  $none split -l 3 -b 4 a.txt
+run split_two_lines $none split -l 3 -l 4 a.txt
+run split_digits_then_l $none split -3 -l 4 a.txt
+run split_l_then_digits $none split -l 4 -3 a.txt
+run split_digits_zero $none split -0 a.txt
+run split_zero_extra $none split -00 a b c
+run split_bad_suffix_length $none split -a x a.txt
+run split_negative_suffix_length $none split -a -1 a.txt
+run split_huge_suffix_length $none split -a 99999999999999999999 a.txt
+run split_additional_slash $none split --additional-suffix=a/b a.txt
+run split_extra     $none split a.txt p q
+run split_bad_option $none split -q
+run split_bad_long  $none split --bogus
+run split_ambiguous $none split --l 3 a.txt
+run split_no_value  $none split -l
+run split_no_value_a $none split -a
+run split_long_no_value $none split --lines
+run split_long_value $none split --unbuffered=1 a.txt
+limit split_long_suffix 'static memory limit' $none split -a 5000 a.txt
 # (end of factor, split)
 
 # sort
