@@ -861,6 +861,170 @@ limit od_wide       'static memory limit' a.txt od -w100000
 # (end of expand, unexpand, od)
 
 # base64, base32, md5sum, sha1sum, sha256sum
+printf 'aGVsbG8gd29y\nbGQ=\n' > b64.txt
+printf 'aGVsbG8*d29y' > b64_bad.txt
+printf 'aGVsbG8' > b64_short.txt
+printf 'aGVsbG8=aGVs\naGVsbA==\naGVz\n' > b64_pads.txt
+printf 'aGVs\r\nbG8=\n' > b64_cr.txt
+printf 'aGVs====' > b64_pad_bad.txt
+printf 'aG=x' > b64_pad_mid.txt
+printf 'NBSWY3DPEB3W64TMMQ======\n' > b32.txt
+printf 'NBSWY3DP*' > b32_bad.txt
+printf 'NBSWY3DPNB' > b32_short.txt
+printf 'NB======NBSW====NBSWY===NBSWY3D=\n' > b32_pads.txt
+printf 'NBSWY=AA' > b32_pad_bad.txt
+printf 'nbswy3dp' > b32_lower.txt
+base64 big.txt > big.b64
+base32 bytes.bin > bytes.b32
+run base64_file     $none base64 a.txt
+run base64_stdin    big.txt base64
+run base64_bytes    $none base64 bytes.bin
+run base64_empty    $none base64 empty.txt
+run base64_long     $none base64 long_line.txt
+run base64_wrap     $none base64 -w 4 a.txt
+run base64_wrap1    $none base64 -w1 partial.txt
+run base64_wrap0    $none base64 -w 0 big.txt
+run base64_wrap_long $none base64 --wrap=7 bytes.bin
+run base64_wrap_short_name $none base64 --w 9 a.txt
+run base64_wrap_huge $none base64 -w 99999999999999999999999 a.txt
+run base64_wrap_space $none base64 -w ' +3' a.txt
+run base64_wrap_minus0 $none base64 -w -0 a.txt
+run base64_wrap_last $none base64 -w 3 -w 5 a.txt
+run base64_option_after $none base64 a.txt -w 2
+run base64_cluster  $none base64 -dw5 b64.txt
+run base64_dash     a.txt base64 -
+run base64_dashdash $none base64 -- a.txt
+run base64_decode   $none base64 -d b64.txt
+run base64_decode_big $none base64 --decode big.b64
+run base64_decode_stdin b64.txt base64 -d
+run base64_decode_pads $none base64 -d b64_pads.txt
+run base64_decode_bad $none base64 -d b64_bad.txt
+run base64_decode_short $none base64 -d b64_short.txt
+run base64_decode_cr $none base64 -d b64_cr.txt
+run base64_decode_pad_bad $none base64 -d b64_pad_bad.txt
+run base64_decode_pad_mid $none base64 -d b64_pad_mid.txt
+run base64_decode_text $none base64 -d a.txt
+run base64_decode_empty $none base64 -d empty.txt
+run base64_garbage  $none base64 -di b64_bad.txt
+run base64_garbage_cr $none base64 -d --ignore-garbage b64_cr.txt
+run base64_missing  $none base64 missing.txt
+run base64_folder   $none base64 folder
+run base64_folder_d $none base64 -d folder
+run base64_extra    $none base64 a.txt b.txt
+run base64_extra_dash $none base64 - -
+run base64_bad_wrap $none base64 -w x a.txt
+run base64_negative_wrap $none base64 -w -1 a.txt
+run base64_empty_wrap $none base64 -w '' a.txt
+run base64_no_wrap  $none base64 -w
+run base64_long_no_wrap $none base64 --wrap
+run base64_bad_option $none base64 -x
+run base64_bad_long $none base64 --bogus
+run base64_decode_value $none base64 --decode=x a.txt
+run base32_file     $none base32 a.txt
+run base32_stdin    big.txt base32
+run base32_bytes    $none base32 -w 7 bytes.bin
+run base32_wrap0    $none base32 -w0 partial.txt
+run base32_decode   $none base32 -d b32.txt
+run base32_decode_bytes $none base32 -d bytes.b32
+run base32_decode_pads $none base32 -d b32_pads.txt
+run base32_decode_bad $none base32 -d b32_bad.txt
+run base32_decode_short $none base32 -d b32_short.txt
+run base32_decode_pad_bad $none base32 -d b32_pad_bad.txt
+run base32_decode_lower $none base32 -d b32_lower.txt
+run base32_garbage  $none base32 -di b32_bad.txt
+run base32_missing  $none base32 missing.txt
+run base32_extra    $none base32 a b
+run base32_bad_option $none base32 -q
+head -c 55 big.txt > b55.txt
+head -c 56 big.txt > b56.txt
+head -c 63 big.txt > b63.txt
+head -c 64 big.txt > b64n.txt
+head -c 65 big.txt > b65.txt
+head -c 119 big.txt > b119.txt
+head -c 120 big.txt > b120.txt
+head -c 65600 big.txt > b65600.txt
+printf 'x' > 'back\slash.txt'
+printf 'y' > "$(printf 'new\nline.txt')"
+printf 'z' > "$(printf 'cr\rname.txt')"
+run md5sum_file     $none md5sum a.txt
+run md5sum_files    $none md5sum a.txt bytes.bin empty.txt big.txt long_line.txt
+run md5sum_blocks   $none md5sum b55.txt b56.txt b63.txt b64n.txt b65.txt b119.txt b120.txt b65600.txt
+run md5sum_stdin    big.txt md5sum
+run md5sum_dash     a.txt md5sum - a.txt -
+run md5sum_binary   $none md5sum -b a.txt
+run md5sum_text     $none md5sum -bt a.txt
+run md5sum_tag      $none md5sum --tag a.txt
+run md5sum_tag_binary $none md5sum -t --tag a.txt
+run md5sum_escaped  $none md5sum 'back\slash.txt' "$(printf 'new\nline.txt')" "$(printf 'cr\rname.txt')"
+run md5sum_escaped_tag $none md5sum --tag 'back\slash.txt'
+run md5sum_zero     $none md5sum -z 'back\slash.txt' a.txt
+run md5sum_dashdash $none md5sum -- a.txt
+run md5sum_missing  $none md5sum missing.txt a.txt
+run md5sum_folder   $none md5sum folder
+run md5sum_locked   $none md5sum locked.txt
+run md5sum_empty_name $none md5sum ''
+run md5sum_bad_option $none md5sum -x
+run md5sum_bad_long $none md5sum --bogus
+run md5sum_ambiguous $none md5sum --s a.txt
+run md5sum_long_value $none md5sum --binary=1 a.txt
+run md5sum_tag_text $none md5sum --tag -t a.txt
+run md5sum_quiet_alone $none md5sum --quiet a.txt
+run md5sum_status_alone $none md5sum --status a.txt
+run md5sum_warn_alone $none md5sum -w a.txt
+run md5sum_strict_alone $none md5sum --strict a.txt
+run md5sum_missing_alone $none md5sum --ignore-missing a.txt
+run md5sum_check_tag $none md5sum -c --tag a.txt
+run md5sum_check_binary $none md5sum -c -b a.txt
+run md5sum_check_zero $none md5sum -cz a.txt
+md5sum a.txt big.txt 'back\slash.txt' "$(printf 'new\nline.txt')" > sums.md5
+printf 'garbage line\n\n# a comment\n' >> sums.md5
+md5sum --tag bytes.bin b55.txt >> sums.md5
+printf '%s  missing.txt\n%s  folder\n' "$(md5sum < empty.txt | cut -c1-32)" "$(md5sum < empty.txt | cut -c1-32)" > broken.md5
+printf '%s  a.txt\r\n' "$(md5sum < big.txt | cut -c1-32)" >> broken.md5
+md5sum a.txt | tr a-f A-F > upper.md5
+printf '%s a.txt\n%s b55.txt\n' "$(md5sum < a.txt | cut -c1-32)" "$(md5sum < b55.txt | cut -c1-32)" > reversed.md5
+printf '%s  a.txt\n%s b55.txt\n' "$(md5sum < a.txt | cut -c1-32)" "$(md5sum < b55.txt | cut -c1-32)" > mixed.md5
+printf '%s  -\n' "$(md5sum < a.txt | cut -c1-32)" > dash.md5
+printf '\\%s  bad\\qescape\n%s *a.txt' "$(md5sum < a.txt | cut -c1-32)" "$(md5sum < a.txt | cut -c1-32)" > odd.md5
+run md5sum_check    $none md5sum -c sums.md5
+run md5sum_check_stdin sums.md5 md5sum -c
+run md5sum_check_quiet $none md5sum --quiet -c sums.md5 broken.md5
+run md5sum_check_status $none md5sum --status -c broken.md5
+run md5sum_check_warn $none md5sum -w -c sums.md5
+run md5sum_check_strict $none md5sum --strict -c sums.md5
+run md5sum_check_broken $none md5sum -c broken.md5
+run md5sum_check_ignore $none md5sum --ignore-missing -c broken.md5
+run md5sum_check_none $none md5sum --ignore-missing -c dash.md5
+run md5sum_check_upper $none md5sum -c upper.md5
+run md5sum_check_reversed $none md5sum -c reversed.md5
+run md5sum_check_mixed $none md5sum -cw mixed.md5
+run md5sum_check_dash_stdin dash.md5 md5sum -c
+run md5sum_check_dash $none md5sum -c dash.md5
+run md5sum_check_odd $none md5sum --warn -c odd.md5
+run md5sum_check_text $none md5sum -c a.txt
+run md5sum_check_missing $none md5sum -c missing.txt sums.md5
+run md5sum_check_folder $none md5sum -c folder
+run md5sum_check_empty $none md5sum -c empty.txt
+run sha1sum_files   $none sha1sum a.txt bytes.bin empty.txt big.txt long_line.txt
+run sha1sum_blocks  $none sha1sum b55.txt b56.txt b63.txt b64n.txt b65.txt b119.txt b120.txt b65600.txt
+run sha1sum_stdin   big.txt sha1sum
+run sha1sum_tag     $none sha1sum --tag -b a.txt
+run sha1sum_missing $none sha1sum missing.txt folder a.txt
+sha1sum a.txt big.txt > sums.sha1
+sha1sum --tag bytes.bin >> sums.sha1
+run sha1sum_check   $none sha1sum -c sums.sha1
+run sha1sum_check_md5 $none sha1sum -c sums.md5
+run sha256sum_files $none sha256sum a.txt bytes.bin empty.txt big.txt long_line.txt
+run sha256sum_blocks $none sha256sum b55.txt b56.txt b63.txt b64n.txt b65.txt b119.txt b120.txt b65600.txt
+run sha256sum_stdin big.txt sha256sum
+run sha256sum_tag   $none sha256sum --tag a.txt 'back\slash.txt'
+run sha256sum_missing $none sha256sum missing.txt
+sha256sum a.txt big.txt > sums.sha256
+sha256sum --tag b55.txt >> sums.sha256
+printf 'x' >> b55.txt
+run sha256sum_check $none sha256sum -c sums.sha256
+run sha256sum_bad_long $none sha256sum --t a.txt
+limit md5sum_long_list 'longer than 65536 bytes' $none md5sum -c long_line.txt
 # (end of base64, base32, md5sum, sha1sum, sha256sum)
 
 # factor, split

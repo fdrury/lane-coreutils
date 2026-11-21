@@ -1,0 +1,10 @@
+// Encodings: what `base64` and `base32` share, which is all of them but
+// the alphabet and the size of a group: reading the options, encoding
+// with lines wrapped, and decoding as GNU's `basenc` does, a chunk at a
+// time. Imported by name, e.g.
+// `use local common.encodings { run_encoding__shared_run };`.
+
+// Runs the tool named `tool__text` on its arguments, with the encoding of
+// `kind__encoding_kind`. Each tool gives back its own status for the
+// run's result.
+procedure run_encoding__shared_run(tool__text[], kind__encoding_kind);

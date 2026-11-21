@@ -1,0 +1,28 @@
+// Digests: MD5 (RFC 1321), SHA-1 (FIPS 180-4), and SHA-256 (FIPS
+// 180-4), computed a chunk at a time, so an input of any length is
+// digested in a fixed amount of static memory: a `Digest_State`
+// (coreutils.recipe) carries the words of the hash so far, the bytes of a
+// block not yet full, and the length. Imported by name, e.g.
+// `use local common.digests { digest_after__digest_state };`.
+
+// The most bytes `digest_after__digest_state` takes at once: a chunk.
+constant DIGEST_CHUNK_LIMIT__COUNT_I := 65_536;
+
+// The longest digest, in hex digits (SHA-256's 32 bytes).
+constant HEX_LIMIT__COUNT_I := 64;
+
+// The state before the first byte, for the kind of digest.
+function digest_start__digest_state(kind__digest_kind);
+
+// The state after more bytes (at most a chunk).
+function digest_after__digest_state(state__digest_state, kind__digest_kind, bytes__byte[])
+requires bytes__byte.length <= DIGEST_CHUNK_LIMIT__COUNT_I;
+
+// The digest of everything given to the state, in lowercase hex digits:
+// the first `hex_length__count_i(kind__digest_kind)` bytes of the result
+// hold them, and the rest are spaces.
+function digest_hex__byte(state__digest_state, kind__digest_kind);
+
+// How many hex digits the kind of digest has: 32 for MD5, 40 for SHA-1,
+// 64 for SHA-256.
+function hex_length__count_i(kind__digest_kind) range 32 to 64;

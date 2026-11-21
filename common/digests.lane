@@ -1,0 +1,688 @@
+// Digests: the bodies of the functions that digests.liner lists, with
+// their comments, and the block functions of each kind of digest.
+
+constant HEX_DIGITS__TEXT := "0123456789abcdef";
+constant HEX_BASE__COUNT_I := 16;
+constant MD5_HEX__COUNT_I := 32;
+constant SHA1_HEX__COUNT_I := 40;
+constant SHA256_HEX__COUNT_I := 64;
+
+// A block is 64 bytes, read as 16 32-bit words: low byte first for MD5,
+// high byte first for SHA-1 and SHA-256. The input ends with the byte
+// 0x80, zero bytes, and the length in bits as the last 8 bytes of the
+// last block, in the same byte order.
+constant BLOCK_BYTES__COUNT_I := 64;
+constant BLOCK_WORDS__COUNT_I := 16;
+constant WORD_BYTES__COUNT_I := 4;
+constant LENGTH_AT__COUNT_I := 56;
+constant END_MARKER__BYTE := 0x80;
+constant HEX_PER_BYTE__COUNT_I := 2;
+constant SPACE__BYTE := 0x20;
+// A block before any byte is put in it.
+constant EMPTY_BLOCK__BYTE[64] := { all 0x00 };
+constant BYTE_BITS__COUNT_I := 8;
+constant BYTE_VALUES__COUNT_I := 256;
+constant LOW_BYTE__BITS32 := 0x0000_00ff;
+// The length in bits in two 32-bit halves: the low half holds the
+// length's bytes below 2^29, times 8; the high half, the rest.
+constant LOW_HALF_BYTES__COUNT_I := 536_870_912;
+constant HALF_VALUES__COUNT_I := 4_294_967_296;
+// The places of a word's bytes, from its low byte up.
+constant SECOND_BYTE__COUNT_I := 1;
+constant THIRD_BYTE__COUNT_I := 2;
+constant FOURTH_BYTE__COUNT_I := 3;
+constant SECOND_SHIFT__COUNT_I := 8;
+constant THIRD_SHIFT__COUNT_I := 16;
+constant FOURTH_SHIFT__COUNT_I := 24;
+
+// The words of each state: MD5 keeps 4, SHA-1 5, SHA-256 8.
+constant MD5_WORDS__COUNT_I := 4;
+constant SHA1_WORDS__COUNT_I := 5;
+constant SHA256_WORDS__COUNT_I := 8;
+constant STATE_WORDS__COUNT_I := 8;
+// The third to eighth words of a state.
+constant C_WORD__COUNT_I := 2;
+constant D_WORD__COUNT_I := 3;
+constant E_WORD__COUNT_I := 4;
+constant F_WORD__COUNT_I := 5;
+constant G_WORD__COUNT_I := 6;
+constant H_WORD__COUNT_I := 7;
+
+// MD5's 64 rounds are four passes of 16, mixing with F, G, H, and I in
+// turn (RFC 1321, 3.4). Pass F reads message word i in round i, pass G
+// word (5i + 1) mod 16, pass H word (3i + 5) mod 16, pass I word 7i mod 16.
+constant MD5_ROUNDS__COUNT_I := 64;
+constant G_PASS_START__COUNT_I := 16;
+constant H_PASS_START__COUNT_I := 32;
+constant I_PASS_START__COUNT_I := 48;
+constant G_WORD_STEP__COUNT_I := 5;
+constant H_WORD_STEP__COUNT_I := 3;
+constant H_WORD_START__COUNT_I := 5;
+constant I_WORD_STEP__COUNT_I := 7;
+
+// SHA-1's 80 rounds: four passes of 20, each with its own mixing function
+// and constant (FIPS 180-4, 4.1.1 and 4.2.1); each word after the 16th is
+// the earlier words 3, 8, 14, and 16 back, mixed and rotated by 1.
+constant SHA1_ROUNDS__COUNT_I := 80;
+constant SHA1_PASS2__COUNT_I := 20;
+constant SHA1_PASS3__COUNT_I := 40;
+constant SHA1_PASS4__COUNT_I := 60;
+constant SHA1_BACK_A__COUNT_I := 3;
+constant SHA1_BACK_B__COUNT_I := 8;
+constant SHA1_BACK_C__COUNT_I := 14;
+constant SHA1_BACK_D__COUNT_I := 16;
+constant SHA1_ROTATE_A__COUNT_I := 5;
+constant SHA1_ROTATE_B__COUNT_I := 30;
+constant SHA1_K1__BITS32 := 0x5a82_7999;
+constant SHA1_K2__BITS32 := 0x6ed9_eba1;
+constant SHA1_K3__BITS32 := 0x8f1b_bcdc;
+constant SHA1_K4__BITS32 := 0xca62_c1d6;
+
+// SHA-256's 64 rounds, and the rotations and shifts of its four
+// functions (FIPS 180-4, 4.1.2): the big sigmas of a and e, the small
+// sigmas of the words 15 and 2 back; each word after the 16th adds those
+// and the words 7 and 16 back.
+constant SHA256_ROUNDS__COUNT_I := 64;
+constant BIG0_A__COUNT_I := 2;
+constant BIG0_B__COUNT_I := 13;
+constant BIG0_C__COUNT_I := 22;
+constant BIG1_A__COUNT_I := 6;
+constant BIG1_B__COUNT_I := 11;
+constant BIG1_C__COUNT_I := 25;
+constant SMALL0_A__COUNT_I := 7;
+constant SMALL0_B__COUNT_I := 18;
+constant SMALL0_SHIFT__COUNT_I := 3;
+constant SMALL1_A__COUNT_I := 17;
+constant SMALL1_B__COUNT_I := 19;
+constant SMALL1_SHIFT__COUNT_I := 10;
+constant SHA256_BACK_A__COUNT_I := 2;
+constant SHA256_BACK_B__COUNT_I := 7;
+constant SHA256_BACK_C__COUNT_I := 15;
+constant SHA256_BACK_D__COUNT_I := 16;
+
+// The states each digest starts from (the unused words are 0).
+constant MD5_START__BITS32[8] := {
+    0x6745_2301,
+    0xefcd_ab89,
+    0x98ba_dcfe,
+    0x1032_5476,
+    0x0000_0000,
+    0x0000_0000,
+    0x0000_0000,
+    0x0000_0000,
+};
+constant SHA1_START__BITS32[8] := {
+    0x6745_2301,
+    0xefcd_ab89,
+    0x98ba_dcfe,
+    0x1032_5476,
+    0xc3d2_e1f0,
+    0x0000_0000,
+    0x0000_0000,
+    0x0000_0000,
+};
+constant SHA256_START__BITS32[8] := {
+    0x6a09_e667,
+    0xbb67_ae85,
+    0x3c6e_f372,
+    0xa54f_f53a,
+    0x510e_527f,
+    0x9b05_688c,
+    0x1f83_d9ab,
+    0x5be0_cd19,
+};
+
+// MD5's rotation in each round.
+constant MD5_ROTATIONS__COUNT_I[64] := {
+    7,
+    12,
+    17,
+    22,
+    7,
+    12,
+    17,
+    22,
+    7,
+    12,
+    17,
+    22,
+    7,
+    12,
+    17,
+    22,
+    5,
+    9,
+    14,
+    20,
+    5,
+    9,
+    14,
+    20,
+    5,
+    9,
+    14,
+    20,
+    5,
+    9,
+    14,
+    20,
+    4,
+    11,
+    16,
+    23,
+    4,
+    11,
+    16,
+    23,
+    4,
+    11,
+    16,
+    23,
+    4,
+    11,
+    16,
+    23,
+    6,
+    10,
+    15,
+    21,
+    6,
+    10,
+    15,
+    21,
+    6,
+    10,
+    15,
+    21,
+    6,
+    10,
+    15,
+    21,
+};
+
+// MD5's round constants: floor(abs(sin(i + 1)) * 2^32).
+constant MD5_SINES__BITS32[64] := {
+    0xd76a_a478,
+    0xe8c7_b756,
+    0x2420_70db,
+    0xc1bd_ceee,
+    0xf57c_0faf,
+    0x4787_c62a,
+    0xa830_4613,
+    0xfd46_9501,
+    0x6980_98d8,
+    0x8b44_f7af,
+    0xffff_5bb1,
+    0x895c_d7be,
+    0x6b90_1122,
+    0xfd98_7193,
+    0xa679_438e,
+    0x49b4_0821,
+    0xf61e_2562,
+    0xc040_b340,
+    0x265e_5a51,
+    0xe9b6_c7aa,
+    0xd62f_105d,
+    0x0244_1453,
+    0xd8a1_e681,
+    0xe7d3_fbc8,
+    0x21e1_cde6,
+    0xc337_07d6,
+    0xf4d5_0d87,
+    0x455a_14ed,
+    0xa9e3_e905,
+    0xfcef_a3f8,
+    0x676f_02d9,
+    0x8d2a_4c8a,
+    0xfffa_3942,
+    0x8771_f681,
+    0x6d9d_6122,
+    0xfde5_380c,
+    0xa4be_ea44,
+    0x4bde_cfa9,
+    0xf6bb_4b60,
+    0xbebf_bc70,
+    0x289b_7ec6,
+    0xeaa1_27fa,
+    0xd4ef_3085,
+    0x0488_1d05,
+    0xd9d4_d039,
+    0xe6db_99e5,
+    0x1fa2_7cf8,
+    0xc4ac_5665,
+    0xf429_2244,
+    0x432a_ff97,
+    0xab94_23a7,
+    0xfc93_a039,
+    0x655b_59c3,
+    0x8f0c_cc92,
+    0xffef_f47d,
+    0x8584_5dd1,
+    0x6fa8_7e4f,
+    0xfe2c_e6e0,
+    0xa301_4314,
+    0x4e08_11a1,
+    0xf753_7e82,
+    0xbd3a_f235,
+    0x2ad7_d2bb,
+    0xeb86_d391,
+};
+
+// SHA-256's round constants: the first 32 bits of the fractional parts
+// of the cube roots of the first 64 primes.
+constant SHA256_K__BITS32[64] := {
+    0x428a_2f98,
+    0x7137_4491,
+    0xb5c0_fbcf,
+    0xe9b5_dba5,
+    0x3956_c25b,
+    0x59f1_11f1,
+    0x923f_82a4,
+    0xab1c_5ed5,
+    0xd807_aa98,
+    0x1283_5b01,
+    0x2431_85be,
+    0x550c_7dc3,
+    0x72be_5d74,
+    0x80de_b1fe,
+    0x9bdc_06a7,
+    0xc19b_f174,
+    0xe49b_69c1,
+    0xefbe_4786,
+    0x0fc1_9dc6,
+    0x240c_a1cc,
+    0x2de9_2c6f,
+    0x4a74_84aa,
+    0x5cb0_a9dc,
+    0x76f9_88da,
+    0x983e_5152,
+    0xa831_c66d,
+    0xb003_27c8,
+    0xbf59_7fc7,
+    0xc6e0_0bf3,
+    0xd5a7_9147,
+    0x06ca_6351,
+    0x1429_2967,
+    0x27b7_0a85,
+    0x2e1b_2138,
+    0x4d2c_6dfc,
+    0x5338_0d13,
+    0x650a_7354,
+    0x766a_0abb,
+    0x81c2_c92e,
+    0x9272_2c85,
+    0xa2bf_e8a1,
+    0xa81a_664b,
+    0xc24b_8b70,
+    0xc76c_51a3,
+    0xd192_e819,
+    0xd699_0624,
+    0xf40e_3585,
+    0x106a_a070,
+    0x19a4_c116,
+    0x1e37_6c08,
+    0x2748_774c,
+    0x34b0_bcb5,
+    0x391c_0cb3,
+    0x4ed8_aa4a,
+    0x5b9c_ca4f,
+    0x682e_6ff3,
+    0x748f_82ee,
+    0x78a5_636f,
+    0x84c8_7814,
+    0x8cc7_0208,
+    0x90be_fffa,
+    0xa450_6ceb,
+    0xbef9_a3f7,
+    0xc671_78f2,
+};
+
+// The bits of a byte, as a 32-bit word.
+function bits_of__bits32(byte__byte) {
+    return to_bits32(to_count(byte__byte));
+}
+
+// The 16 words of a block, each from 4 bytes, low byte first (MD5).
+function little_words__bits32(block__byte[])
+requires block__byte.length == BLOCK_BYTES__COUNT_I;
+{
+    variable words__bits32[16] := { all 0x0000_0000 };
+    start context_pack if context_pack.restarts() < BLOCK_WORDS__COUNT_I {
+        constant AT__COUNT_I := context_pack.restarts() * WORD_BYTES__COUNT_I;
+        words__bits32[first + context_pack.restarts()] := bits_of__bits32(block__byte[first + AT__COUNT_I]) or (bits_of__bits32(block__byte[first + AT__COUNT_I + SECOND_BYTE__COUNT_I]) << SECOND_SHIFT__COUNT_I) or (bits_of__bits32(block__byte[first + AT__COUNT_I + THIRD_BYTE__COUNT_I]) << THIRD_SHIFT__COUNT_I) or (bits_of__bits32(block__byte[first + AT__COUNT_I + FOURTH_BYTE__COUNT_I]) << FOURTH_SHIFT__COUNT_I);
+        restart context_pack;
+    } end context_pack
+    return words__bits32;
+}
+
+// The first 16 words of a block, each from 4 bytes, high byte first
+// (SHA-1, SHA-256), in an array of `size__count_i` words (80 for
+// SHA-1, 64 for SHA-256) whose later words are 0.
+function big_words__bits32(block__byte[], size__count_i range 16 to 80)
+requires block__byte.length == BLOCK_BYTES__COUNT_I;
+{
+    variable words__bits32[80] := { all 0x0000_0000 };
+    start context_pack if context_pack.restarts() < BLOCK_WORDS__COUNT_I {
+        constant AT__COUNT_I := context_pack.restarts() * WORD_BYTES__COUNT_I;
+        words__bits32[first + context_pack.restarts()] := (bits_of__bits32(block__byte[first + AT__COUNT_I]) << FOURTH_SHIFT__COUNT_I) or (bits_of__bits32(block__byte[first + AT__COUNT_I + SECOND_BYTE__COUNT_I]) << THIRD_SHIFT__COUNT_I) or (bits_of__bits32(block__byte[first + AT__COUNT_I + THIRD_BYTE__COUNT_I]) << SECOND_SHIFT__COUNT_I) or bits_of__bits32(block__byte[first + AT__COUNT_I + FOURTH_BYTE__COUNT_I]);
+        restart context_pack;
+    } end context_pack
+    return words__bits32;
+}
+
+// MD5's state after one more block.
+function md5_block__bits32(state__bits32[], block__byte[])
+requires (state__bits32.length == STATE_WORDS__COUNT_I) and (block__byte.length == BLOCK_BYTES__COUNT_I);
+{
+    constant WORDS__BITS32 := little_words__bits32(block__byte);
+    variable next__bits32[8] := state__bits32;
+    variable a__bits32 := state__bits32[first];
+    variable b__bits32 := state__bits32[first + 1];
+    variable c__bits32 := state__bits32[first + C_WORD__COUNT_I];
+    variable d__bits32 := state__bits32[first + D_WORD__COUNT_I];
+    start context_round if context_round.restarts() < MD5_ROUNDS__COUNT_I {
+        constant ROUND__COUNT_I := context_round.restarts();
+        variable mix__bits32;
+        variable word__count_i range 0 to 15;
+        variable sum__bits32;
+        start context_mix if ROUND__COUNT_I < G_PASS_START__COUNT_I {
+            mix__bits32 := (b__bits32 and c__bits32) or ((not b__bits32) and d__bits32);
+            word__count_i := ROUND__COUNT_I;
+            leave context_mix;
+        } else if ROUND__COUNT_I < H_PASS_START__COUNT_I {
+            mix__bits32 := (d__bits32 and b__bits32) or ((not d__bits32) and c__bits32);
+            word__count_i := ((G_WORD_STEP__COUNT_I * ROUND__COUNT_I) + 1) mod BLOCK_WORDS__COUNT_I;
+            leave context_mix;
+        } else if ROUND__COUNT_I < I_PASS_START__COUNT_I {
+            mix__bits32 := b__bits32 xor c__bits32 xor d__bits32;
+            word__count_i := ((H_WORD_STEP__COUNT_I * ROUND__COUNT_I) + H_WORD_START__COUNT_I) mod BLOCK_WORDS__COUNT_I;
+            leave context_mix;
+        } else {
+            mix__bits32 := c__bits32 xor (b__bits32 or (not d__bits32));
+            word__count_i := (I_WORD_STEP__COUNT_I * ROUND__COUNT_I) mod BLOCK_WORDS__COUNT_I;
+            leave context_mix;
+        } end context_mix
+        sum__bits32 := a__bits32 +% mix__bits32 +% MD5_SINES__BITS32[first + ROUND__COUNT_I] +% WORDS__BITS32[first + word__count_i];
+        a__bits32 := d__bits32;
+        d__bits32 := c__bits32;
+        c__bits32 := b__bits32;
+        b__bits32 := b__bits32 +% (sum__bits32 <<% MD5_ROTATIONS__COUNT_I[first + ROUND__COUNT_I]);
+        restart context_round;
+    } end context_round
+    next__bits32[first] := state__bits32[first] +% a__bits32;
+    next__bits32[first + 1] := state__bits32[first + 1] +% b__bits32;
+    next__bits32[first + C_WORD__COUNT_I] := state__bits32[first + C_WORD__COUNT_I] +% c__bits32;
+    next__bits32[first + D_WORD__COUNT_I] := state__bits32[first + D_WORD__COUNT_I] +% d__bits32;
+    return next__bits32;
+}
+
+// SHA-1's state after one more block.
+function sha1_block__bits32(state__bits32[], block__byte[])
+requires (state__bits32.length == STATE_WORDS__COUNT_I) and (block__byte.length == BLOCK_BYTES__COUNT_I);
+{
+    variable words__bits32[80] := big_words__bits32(block__byte, SHA1_ROUNDS__COUNT_I);
+    variable next__bits32[8] := state__bits32;
+    variable a__bits32 := state__bits32[first];
+    variable b__bits32 := state__bits32[first + 1];
+    variable c__bits32 := state__bits32[first + C_WORD__COUNT_I];
+    variable d__bits32 := state__bits32[first + D_WORD__COUNT_I];
+    variable e__bits32 := state__bits32[first + E_WORD__COUNT_I];
+    start context_expand if context_expand.restarts() < (SHA1_ROUNDS__COUNT_I - BLOCK_WORDS__COUNT_I) {
+        constant AT__COUNT_I := BLOCK_WORDS__COUNT_I + context_expand.restarts();
+        words__bits32[first + AT__COUNT_I] := (words__bits32[first + (AT__COUNT_I - SHA1_BACK_A__COUNT_I)] xor words__bits32[first + (AT__COUNT_I - SHA1_BACK_B__COUNT_I)] xor words__bits32[first + (AT__COUNT_I - SHA1_BACK_C__COUNT_I)] xor words__bits32[first + (AT__COUNT_I - SHA1_BACK_D__COUNT_I)]) <<% 1;
+        restart context_expand;
+    } end context_expand
+    start context_round if context_round.restarts() < SHA1_ROUNDS__COUNT_I {
+        constant ROUND__COUNT_I := context_round.restarts();
+        variable mix__bits32;
+        variable k__bits32;
+        variable sum__bits32;
+        start context_mix if ROUND__COUNT_I < SHA1_PASS2__COUNT_I {
+            mix__bits32 := (b__bits32 and c__bits32) or ((not b__bits32) and d__bits32);
+            k__bits32 := SHA1_K1__BITS32;
+            leave context_mix;
+        } else if ROUND__COUNT_I < SHA1_PASS3__COUNT_I {
+            mix__bits32 := b__bits32 xor c__bits32 xor d__bits32;
+            k__bits32 := SHA1_K2__BITS32;
+            leave context_mix;
+        } else if ROUND__COUNT_I < SHA1_PASS4__COUNT_I {
+            mix__bits32 := (b__bits32 and c__bits32) or (b__bits32 and d__bits32) or (c__bits32 and d__bits32);
+            k__bits32 := SHA1_K3__BITS32;
+            leave context_mix;
+        } else {
+            mix__bits32 := b__bits32 xor c__bits32 xor d__bits32;
+            k__bits32 := SHA1_K4__BITS32;
+            leave context_mix;
+        } end context_mix
+        sum__bits32 := (a__bits32 <<% SHA1_ROTATE_A__COUNT_I) +% mix__bits32 +% e__bits32 +% k__bits32 +% words__bits32[first + ROUND__COUNT_I];
+        e__bits32 := d__bits32;
+        d__bits32 := c__bits32;
+        c__bits32 := b__bits32 <<% SHA1_ROTATE_B__COUNT_I;
+        b__bits32 := a__bits32;
+        a__bits32 := sum__bits32;
+        restart context_round;
+    } end context_round
+    next__bits32[first] := state__bits32[first] +% a__bits32;
+    next__bits32[first + 1] := state__bits32[first + 1] +% b__bits32;
+    next__bits32[first + C_WORD__COUNT_I] := state__bits32[first + C_WORD__COUNT_I] +% c__bits32;
+    next__bits32[first + D_WORD__COUNT_I] := state__bits32[first + D_WORD__COUNT_I] +% d__bits32;
+    next__bits32[first + E_WORD__COUNT_I] := state__bits32[first + E_WORD__COUNT_I] +% e__bits32;
+    return next__bits32;
+}
+
+// SHA-256's state after one more block.
+function sha256_block__bits32(state__bits32[], block__byte[])
+requires (state__bits32.length == STATE_WORDS__COUNT_I) and (block__byte.length == BLOCK_BYTES__COUNT_I);
+{
+    variable words__bits32[80] := big_words__bits32(block__byte, SHA256_ROUNDS__COUNT_I);
+    variable next__bits32[8] := state__bits32;
+    variable a__bits32 := state__bits32[first];
+    variable b__bits32 := state__bits32[first + 1];
+    variable c__bits32 := state__bits32[first + C_WORD__COUNT_I];
+    variable d__bits32 := state__bits32[first + D_WORD__COUNT_I];
+    variable e__bits32 := state__bits32[first + E_WORD__COUNT_I];
+    variable f__bits32 := state__bits32[first + F_WORD__COUNT_I];
+    variable g__bits32 := state__bits32[first + G_WORD__COUNT_I];
+    variable h__bits32 := state__bits32[first + H_WORD__COUNT_I];
+    start context_expand if context_expand.restarts() < (SHA256_ROUNDS__COUNT_I - BLOCK_WORDS__COUNT_I) {
+        constant AT__COUNT_I := BLOCK_WORDS__COUNT_I + context_expand.restarts();
+        constant BACK15__BITS32 := words__bits32[first + (AT__COUNT_I - SHA256_BACK_C__COUNT_I)];
+        constant BACK2__BITS32 := words__bits32[first + (AT__COUNT_I - SHA256_BACK_A__COUNT_I)];
+        constant SMALL0__BITS32 := (BACK15__BITS32 >>% SMALL0_A__COUNT_I) xor (BACK15__BITS32 >>% SMALL0_B__COUNT_I) xor (BACK15__BITS32 >> SMALL0_SHIFT__COUNT_I);
+        constant SMALL1__BITS32 := (BACK2__BITS32 >>% SMALL1_A__COUNT_I) xor (BACK2__BITS32 >>% SMALL1_B__COUNT_I) xor (BACK2__BITS32 >> SMALL1_SHIFT__COUNT_I);
+        words__bits32[first + AT__COUNT_I] := SMALL1__BITS32 +% words__bits32[first + (AT__COUNT_I - SHA256_BACK_B__COUNT_I)] +% SMALL0__BITS32 +% words__bits32[first + (AT__COUNT_I - SHA256_BACK_D__COUNT_I)];
+        restart context_expand;
+    } end context_expand
+    start context_round if context_round.restarts() < SHA256_ROUNDS__COUNT_I {
+        constant ROUND__COUNT_I := context_round.restarts();
+        constant BIG1__BITS32 := (e__bits32 >>% BIG1_A__COUNT_I) xor (e__bits32 >>% BIG1_B__COUNT_I) xor (e__bits32 >>% BIG1_C__COUNT_I);
+        constant CHOOSE__BITS32 := (e__bits32 and f__bits32) xor ((not e__bits32) and g__bits32);
+        constant FIRST_SUM__BITS32 := h__bits32 +% BIG1__BITS32 +% CHOOSE__BITS32 +% SHA256_K__BITS32[first + ROUND__COUNT_I] +% words__bits32[first + ROUND__COUNT_I];
+        constant BIG0__BITS32 := (a__bits32 >>% BIG0_A__COUNT_I) xor (a__bits32 >>% BIG0_B__COUNT_I) xor (a__bits32 >>% BIG0_C__COUNT_I);
+        constant MAJORITY__BITS32 := (a__bits32 and b__bits32) xor (a__bits32 and c__bits32) xor (b__bits32 and c__bits32);
+        h__bits32 := g__bits32;
+        g__bits32 := f__bits32;
+        f__bits32 := e__bits32;
+        e__bits32 := d__bits32 +% FIRST_SUM__BITS32;
+        d__bits32 := c__bits32;
+        c__bits32 := b__bits32;
+        b__bits32 := a__bits32;
+        a__bits32 := FIRST_SUM__BITS32 +% BIG0__BITS32 +% MAJORITY__BITS32;
+        restart context_round;
+    } end context_round
+    next__bits32[first] := state__bits32[first] +% a__bits32;
+    next__bits32[first + 1] := state__bits32[first + 1] +% b__bits32;
+    next__bits32[first + C_WORD__COUNT_I] := state__bits32[first + C_WORD__COUNT_I] +% c__bits32;
+    next__bits32[first + D_WORD__COUNT_I] := state__bits32[first + D_WORD__COUNT_I] +% d__bits32;
+    next__bits32[first + E_WORD__COUNT_I] := state__bits32[first + E_WORD__COUNT_I] +% e__bits32;
+    next__bits32[first + F_WORD__COUNT_I] := state__bits32[first + F_WORD__COUNT_I] +% f__bits32;
+    next__bits32[first + G_WORD__COUNT_I] := state__bits32[first + G_WORD__COUNT_I] +% g__bits32;
+    next__bits32[first + H_WORD__COUNT_I] := state__bits32[first + H_WORD__COUNT_I] +% h__bits32;
+    return next__bits32;
+}
+
+// The state's words after one more block, for the kind of digest.
+function block_after__bits32(state__bits32[], kind__digest_kind, block__byte[])
+requires (state__bits32.length == STATE_WORDS__COUNT_I) and (block__byte.length == BLOCK_BYTES__COUNT_I);
+{
+    start context_kind on kind__digest_kind {
+        MD5__DIGEST_KIND {
+            return md5_block__bits32(state__bits32, block__byte);
+        }
+        SHA1__DIGEST_KIND {
+            return sha1_block__bits32(state__bits32, block__byte);
+        }
+        SHA256__DIGEST_KIND {
+            return sha256_block__bits32(state__bits32, block__byte);
+        }
+    } end context_kind
+}
+
+function digest_start__digest_state(kind__digest_kind) {
+    variable state__digest_state := Digest_State {
+        words__bits32 := MD5_START__BITS32,
+        pending__byte := EMPTY_BLOCK__BYTE,
+        pending_count__count_i := 0,
+        length__count_i := 0,
+    };
+    start context_kind on kind__digest_kind {
+        MD5__DIGEST_KIND {
+            leave context_kind;
+        }
+        SHA1__DIGEST_KIND {
+            state__digest_state.words__bits32 := SHA1_START__BITS32;
+            leave context_kind;
+        }
+        SHA256__DIGEST_KIND {
+            state__digest_state.words__bits32 := SHA256_START__BITS32;
+            leave context_kind;
+        }
+    } end context_kind
+    return state__digest_state;
+}
+
+function digest_after__digest_state(state__digest_state, kind__digest_kind, bytes__byte[])
+requires bytes__byte.length <= DIGEST_CHUNK_LIMIT__COUNT_I;
+{
+    constant SIZE__COUNT_I := bytes__byte.length;
+    variable next__digest_state := state__digest_state;
+    variable at__count_i range 0 to DIGEST_CHUNK_LIMIT__COUNT_I := 0;
+    // First the block begun before, until it is full.
+    start context_fill if (next__digest_state.pending_count__count_i > 0) and (at__count_i < SIZE__COUNT_I) {
+        next__digest_state.pending__byte[first + next__digest_state.pending_count__count_i] := bytes__byte[first + at__count_i];
+        next__digest_state.pending_count__count_i := next__digest_state.pending_count__count_i + 1;
+        at__count_i := at__count_i + 1;
+        start context_full if next__digest_state.pending_count__count_i == BLOCK_BYTES__COUNT_I {
+            next__digest_state.words__bits32 := block_after__bits32(next__digest_state.words__bits32, kind__digest_kind, next__digest_state.pending__byte);
+            next__digest_state.pending_count__count_i := 0;
+            leave context_full;
+        } end context_full
+        restart context_fill;
+    } end context_fill
+    // Then every whole block, where it lies.
+    start context_blocks if (SIZE__COUNT_I - at__count_i) >= BLOCK_BYTES__COUNT_I {
+        next__digest_state.words__bits32 := block_after__bits32(next__digest_state.words__bits32, kind__digest_kind, bytes__byte[first + at__count_i for BLOCK_BYTES__COUNT_I]);
+        at__count_i := at__count_i + BLOCK_BYTES__COUNT_I;
+        restart context_blocks;
+    } end context_blocks
+    // Then the start of the next block, kept.
+    start context_rest if at__count_i < SIZE__COUNT_I {
+        next__digest_state.pending__byte[first + next__digest_state.pending_count__count_i] := bytes__byte[first + at__count_i];
+        next__digest_state.pending_count__count_i := next__digest_state.pending_count__count_i + 1;
+        at__count_i := at__count_i + 1;
+        restart context_rest;
+    } end context_rest
+    next__digest_state.length__count_i := next__digest_state.length__count_i + SIZE__COUNT_I;
+    return next__digest_state;
+}
+
+// The 8 bytes of the input's length in bits, low byte first for MD5,
+// high byte first for SHA-1 and SHA-256.
+function length_bytes__byte(length__count_i range 0 to 4_611_686_018_427_387_903, kind__digest_kind) {
+    variable bytes__byte[8] := { all 0x00 };
+    // The low and the high 32 bits of the length in bits.
+    variable low__count_i range 0 to HALF_VALUES__COUNT_I := (length__count_i rem LOW_HALF_BYTES__COUNT_I) * BYTE_BITS__COUNT_I;
+    variable high__count_i range 0 to HALF_VALUES__COUNT_I := (length__count_i / LOW_HALF_BYTES__COUNT_I).round_toward_zero() rem HALF_VALUES__COUNT_I;
+    constant LITTLE__FLAG := kind__digest_kind == MD5__DIGEST_KIND;
+    start context_bytes if context_bytes.restarts() < BYTE_BITS__COUNT_I {
+        constant K__COUNT_I := context_bytes.restarts();
+        variable value__byte;
+        start context_half if K__COUNT_I < WORD_BYTES__COUNT_I {
+            value__byte := to_byte(low__count_i rem BYTE_VALUES__COUNT_I);
+            low__count_i := (low__count_i / BYTE_VALUES__COUNT_I).round_toward_zero();
+            leave context_half;
+        } else {
+            value__byte := to_byte(high__count_i rem BYTE_VALUES__COUNT_I);
+            high__count_i := (high__count_i / BYTE_VALUES__COUNT_I).round_toward_zero();
+            leave context_half;
+        }
+        end context_half
+        start context_order if LITTLE__FLAG {
+            bytes__byte[first + K__COUNT_I] := value__byte;
+            leave context_order;
+        } else {
+            bytes__byte[last - K__COUNT_I] := value__byte;
+            leave context_order;
+        }
+        end context_order
+        restart context_bytes;
+    } end context_bytes
+    return bytes__byte;
+}
+
+function hex_length__count_i(kind__digest_kind) range 32 to 64 {
+    start context_kind on kind__digest_kind {
+        MD5__DIGEST_KIND {
+            return MD5_HEX__COUNT_I;
+        }
+        SHA1__DIGEST_KIND {
+            return SHA1_HEX__COUNT_I;
+        }
+        SHA256__DIGEST_KIND {
+            return SHA256_HEX__COUNT_I;
+        }
+    } end context_kind
+}
+
+function digest_hex__byte(state__digest_state, kind__digest_kind) {
+    constant HEX_COUNT__COUNT_I := hex_length__count_i(kind__digest_kind);
+    constant LITTLE__FLAG := kind__digest_kind == MD5__DIGEST_KIND;
+    variable words__bits32[8] := state__digest_state.words__bits32;
+    variable tail__byte[128] := { all 0x00 };
+    variable tail_size__count_i range 64 to 128 := BLOCK_BYTES__COUNT_I;
+    variable hex__byte[64] := { all SPACE__BYTE };
+    // The end: the bytes held, the end marker, zeros, and the length, in
+    // one block, or two if the length doesn't fit after the marker.
+    start context_held for byte__byte in state__digest_state.pending__byte[first for state__digest_state.pending_count__count_i] {
+        tail__byte[first + context_held.restarts()] := byte__byte;
+        restart context_held;
+    } end context_held
+    tail__byte[first + state__digest_state.pending_count__count_i] := END_MARKER__BYTE;
+    start context_two if state__digest_state.pending_count__count_i >= LENGTH_AT__COUNT_I {
+        tail_size__count_i := BLOCK_BYTES__COUNT_I + BLOCK_BYTES__COUNT_I;
+        leave context_two;
+    } end context_two
+    tail__byte[first + (tail_size__count_i - BYTE_BITS__COUNT_I) for BYTE_BITS__COUNT_I] := length_bytes__byte(state__digest_state.length__count_i, kind__digest_kind);
+    words__bits32 := block_after__bits32(words__bits32, kind__digest_kind, tail__byte[first for BLOCK_BYTES__COUNT_I]);
+    start context_second if tail_size__count_i > BLOCK_BYTES__COUNT_I {
+        words__bits32 := block_after__bits32(words__bits32, kind__digest_kind, tail__byte[first + BLOCK_BYTES__COUNT_I for BLOCK_BYTES__COUNT_I]);
+        leave context_second;
+    } end context_second
+    // Each word's bytes, low byte first for MD5, high byte first for the
+    // others, each byte's high half first.
+    start context_digits if context_digits.restarts() < (HEX_COUNT__COUNT_I / HEX_PER_BYTE__COUNT_I).round_toward_zero() {
+        constant BYTE_AT__COUNT_I := context_digits.restarts();
+        constant WORD__BITS32 := words__bits32[first + (BYTE_AT__COUNT_I / WORD_BYTES__COUNT_I).round_toward_zero()];
+        variable place__count_i range 0 to 3 := BYTE_AT__COUNT_I rem WORD_BYTES__COUNT_I;
+        variable value__count_i range 0 to 255;
+        start context_order if not LITTLE__FLAG {
+            place__count_i := FOURTH_BYTE__COUNT_I - place__count_i;
+            leave context_order;
+        } end context_order
+        value__count_i := to_count((WORD__BITS32 >> (BYTE_BITS__COUNT_I * place__count_i)) and LOW_BYTE__BITS32);
+        hex__byte[first + (HEX_PER_BYTE__COUNT_I * BYTE_AT__COUNT_I)] := to_byte(HEX_DIGITS__TEXT[first + (value__count_i / HEX_BASE__COUNT_I).round_toward_zero()]);
+        hex__byte[first + (HEX_PER_BYTE__COUNT_I * BYTE_AT__COUNT_I) + 1] := to_byte(HEX_DIGITS__TEXT[first + (value__count_i rem HEX_BASE__COUNT_I)]);
+        restart context_digits;
+    } end context_digits
+    return hex__byte;
+}

@@ -1,0 +1,18 @@
+// base32: encode the file named (`-`, or none, is standard input) in
+// base32 (RFC 4648), in lines of 76 characters, or N with `-w N` (0: one
+// line, with no newline at its end); or, with `-d`, decode it, leaving
+// out newlines (and, with `-i`, every byte outside the alphabet). An
+// invalid group stops decoding as GNU's does: the bytes decoded before
+// the fault are written, then "base32: invalid input", and the exit
+// status is 1. One file at most. Options may come anywhere before `--`.
+// The input is read a chunk at a time, so it may be any length.
+// `--help` and `--version` are not supported yet.
+// Run: lane run base32.lane --start base32__base32_status -- [-d] [-i] [-w N] [FILE]
+
+use local common.encodings { run_encoding__shared_run };
+
+procedure base32__base32_status(void) {
+    constant RUN__SHARED_RUN := run_encoding__shared_run("base32", BASE32__ENCODING_KIND);
+    return FAILED__BASE32_STATUS if RUN__SHARED_RUN == FAILED__SHARED_RUN;
+    return SUCCESS__BASE32_STATUS;
+}

@@ -292,3 +292,126 @@ outcome Parsed_Od_Formats {
     PARSED__PARSED_OD_FORMATS gives formats__od_formats,
     FAILED__PARSED_OD_FORMATS,
 }
+
+// The digests `md5sum`, `sha1sum`, and `sha256sum` compute
+// (common.digests).
+choice Digest_Kind {
+    MD5__DIGEST_KIND,
+    SHA1__DIGEST_KIND,
+    SHA256__DIGEST_KIND,
+}
+
+// A digest part way through its input (common.digests): the words of the
+// hash after every whole 64-byte block so far (MD5 uses the first 4,
+// SHA-1 5, SHA-256 all 8), the bytes of the next block received so far,
+// and how many bytes came in all.
+record Digest_State {
+    words__bits32[8];
+    pending__byte[64];
+    pending_count__count_i range 0 to 64;
+    length__count_i range 0 to 4_611_686_018_427_387_903;
+}
+
+// What digesting a file gave (common.sums): its digest in hex digits
+// (the first 32, 40, or 64 bytes; the rest are spaces); or why it
+// couldn't be opened, or read.
+outcome File_Digest {
+    DIGESTED__FILE_DIGEST gives hex__byte[64],
+    OPEN_FAILED__FILE_DIGEST gives open_error__file_error,
+    READ_FAILED__FILE_DIGEST gives read_error__file_error,
+}
+
+// How a run shared by several tools ended (common.sums for `md5sum`,
+// `sha1sum`, `sha256sum`; common.encodings for `base64`, `base32`): each
+// tool gives back its own status for it.
+choice Shared_Run {
+    SUCCEEDED__SHARED_RUN,
+    FAILED__SHARED_RUN,
+}
+
+// The encodings `base64` and `base32` write and read (common.encodings).
+choice Encoding_Kind {
+    BASE64__ENCODING_KIND,
+    BASE32__ENCODING_KIND,
+}
+
+// The options of `md5sum`, `sha1sum`, and `sha256sum` (common.sums), in
+// the order of GNU's long options.
+choice Sum_Option {
+    CHECK__SUM_OPTION,
+    IGNORE_MISSING__SUM_OPTION,
+    QUIET__SUM_OPTION,
+    STATUS__SUM_OPTION,
+    WARN__SUM_OPTION,
+    STRICT__SUM_OPTION,
+    TAG__SUM_OPTION,
+    ZERO__SUM_OPTION,
+    BINARY__SUM_OPTION,
+    TEXT__SUM_OPTION,
+    HELP__SUM_OPTION,
+    VERSION__SUM_OPTION,
+}
+
+// The options given to a digest tool (common.sums). `mode_given__flag`:
+// `-b`, `-t`, or `--tag` came (`--tag` reads as `-b`), and
+// `binary__flag` is what the last of them said.
+record Sum_Flags {
+    check__flag;
+    ignore_missing__flag;
+    quiet__flag;
+    status__flag;
+    warn__flag;
+    strict__flag;
+    tag__flag;
+    zero__flag;
+    mode_given__flag;
+    binary__flag;
+}
+
+// How the lines of a checksum file have named their files so far
+// (common.sums): none yet; GNU's "HASH  NAME" (or "HASH *NAME"); or the
+// reversed BSD form "HASH NAME", which a file may not mix with the first.
+choice Sum_Format {
+    UNKNOWN__SUM_FORMAT,
+    STANDARD__SUM_FORMAT,
+    REVERSED__SUM_FORMAT,
+}
+
+// A line of a checksum file, read (common.sums): where its hex digest
+// starts, where its file name starts and ends, whether the name is
+// escaped (`\n`, `\r`, `\\`), and the file's form after it; or not a
+// checksum line at all.
+outcome Parsed_Sum {
+    SUM__PARSED_SUM gives (hex_at__count_i range 0 to 65_536, name_at__count_i range 0 to 65_536, name_end__count_i range 0 to 65_536, escaped__flag, format__sum_format),
+    MALFORMED__PARSED_SUM,
+}
+
+// What checking one listed file gave (common.sums): its digest matched,
+// or didn't; it was missing and `--ignore-missing` passed over it; or it
+// couldn't be opened or read.
+choice Check_Result {
+    MATCHED__CHECK_RESULT,
+    MISMATCHED__CHECK_RESULT,
+    MISSING__CHECK_RESULT,
+    UNREADABLE__CHECK_RESULT,
+}
+
+// One group of `base64` or `base32` characters decoded, as GNU's
+// `decode_4` and `decode_8` decode it (common.encodings): the bytes
+// written (up to 5), and whether the group was valid. An invalid group
+// still gives the bytes decoded before the fault, which GNU writes.
+record Decoded_Group {
+    bytes__byte[5];
+    count__count_i range 0 to 5;
+    valid__flag;
+}
+
+// The options of `base64` and `base32` (common.encodings), in the order
+// of GNU's long options.
+choice Encoding_Option {
+    DECODE__ENCODING_OPTION,
+    WRAP__ENCODING_OPTION,
+    IGNORE_GARBAGE__ENCODING_OPTION,
+    HELP__ENCODING_OPTION,
+    VERSION__ENCODING_OPTION,
+}
