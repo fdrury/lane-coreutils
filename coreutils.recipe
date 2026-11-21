@@ -293,30 +293,39 @@ outcome Parsed_Od_Formats {
     FAILED__PARSED_OD_FORMATS,
 }
 
-// The digests `md5sum`, `sha1sum`, and `sha256sum` compute
-// (common.digests).
+// The digests `md5sum`, `sha1sum`, `sha256sum`, `sha224sum`,
+// `sha384sum`, `sha512sum`, and `b2sum` compute (common.digests).
 choice Digest_Kind {
     MD5__DIGEST_KIND,
     SHA1__DIGEST_KIND,
     SHA256__DIGEST_KIND,
+    SHA224__DIGEST_KIND,
+    SHA384__DIGEST_KIND,
+    SHA512__DIGEST_KIND,
+    BLAKE2B__DIGEST_KIND,
 }
 
-// A digest part way through its input (common.digests): the words of the
-// hash after every whole 64-byte block so far (MD5 uses the first 4,
-// SHA-1 5, SHA-256 all 8), the bytes of the next block received so far,
-// and how many bytes came in all.
+// A digest part way through its input (common.digests): the 32-bit words
+// of the hash after every whole block so far (MD5 uses the first 4,
+// SHA-1 5, SHA-224 and SHA-256 all 8), or its 64-bit words (SHA-384,
+// SHA-512, BLAKE2b); the bytes of the next block received so far (64 a
+// block, or 128 for the 64-bit digests; BLAKE2b keeps a full block until
+// more comes); how many bytes came in all; and the digest's size in
+// bytes (16 to 64, or any from 1 for BLAKE2b).
 record Digest_State {
     words__bits32[8];
-    pending__byte[64];
-    pending_count__count_i range 0 to 64;
+    wide__bits64[8];
+    pending__byte[128];
+    pending_count__count_i range 0 to 128;
     length__count_i range 0 to 4_611_686_018_427_387_903;
+    size__count_i range 1 to 64;
 }
 
 // What digesting a file gave (common.sums): its digest in hex digits
-// (the first 32, 40, or 64 bytes; the rest are spaces); or why it
-// couldn't be opened, or read.
+// (the first 2 to 128 bytes; the rest are spaces); or why it couldn't be
+// opened, or read.
 outcome File_Digest {
-    DIGESTED__FILE_DIGEST gives hex__byte[64],
+    DIGESTED__FILE_DIGEST gives hex__byte[128],
     OPEN_FAILED__FILE_DIGEST gives open_error__file_error,
     READ_FAILED__FILE_DIGEST gives read_error__file_error,
 }
@@ -344,8 +353,9 @@ choice Encoding_Kind {
     Z85__ENCODING_KIND,
 }
 
-// The options of `md5sum`, `sha1sum`, and `sha256sum` (common.sums), in
-// the order of GNU's long options.
+// The options of `md5sum`, `sha1sum`, `sha256sum`, `sha224sum`,
+// `sha384sum`, `sha512sum`, and `b2sum` (common.sums), in the order of
+// GNU's long options, then `--length`, which only `b2sum` has.
 choice Sum_Option {
     CHECK__SUM_OPTION,
     IGNORE_MISSING__SUM_OPTION,
@@ -359,6 +369,7 @@ choice Sum_Option {
     TEXT__SUM_OPTION,
     HELP__SUM_OPTION,
     VERSION__SUM_OPTION,
+    LENGTH__SUM_OPTION,
 }
 
 // The options given to a digest tool (common.sums). `mode_given__flag`:
@@ -388,10 +399,12 @@ choice Sum_Format {
 
 // A line of a checksum file, read (common.sums): where its hex digest
 // starts, where its file name starts and ends, whether the name is
-// escaped (`\n`, `\r`, `\\`), and the file's form after it; or not a
-// checksum line at all.
+// escaped (`\n`, `\r`, `\\`), the file's form after it, and how many hex
+// digits the digest has (`b2sum`'s vary); or not a checksum line at all.
 outcome Parsed_Sum {
-    SUM__PARSED_SUM gives (hex_at__count_i range 0 to 65_536, name_at__count_i range 0 to 65_536, name_end__count_i range 0 to 65_536, escaped__flag, format__sum_format),
+    SUM__PARSED_SUM gives (hex_at__count_i range 0 to 65_536,
+            name_at__count_i range 0 to 65_536, name_end__count_i range 0 to 65_536,
+            escaped__flag, format__sum_format, hex_count__count_i range 2 to 128),
     MALFORMED__PARSED_SUM,
 }
 
@@ -525,4 +538,24 @@ choice Pr_Plus {
     RANGE__PR_PLUS,
     INVALID__PR_PLUS,
     SUFFIX__PR_PLUS,
+}
+
+// b2sum
+
+// The value of `b2sum -l`, read as GNU's `xdectoumax` reads it
+// (common.sums): a length in bits (0 for the longest, 512); a multiple
+// of 8 over 512; not a multiple of 8; past 2^64 - 1; or not a number.
+outcome Parsed_Length {
+    BITS__PARSED_LENGTH gives bits__count_i range 0 to 512,
+    OVER__PARSED_LENGTH,
+    UNEVEN__PARSED_LENGTH,
+    OVERFLOWED__PARSED_LENGTH,
+    INVALID__PARSED_LENGTH,
+}
+
+// The length in a `BLAKE2b-BITS (NAME) = HASH` line of `b2sum -c`
+// (common.sums): its bits and where its digits end; or not a length.
+outcome Tag_Bits {
+    BITS__TAG_BITS gives (bits__count_i range 8 to 512, end__count_i range 0 to 65_536),
+    BAD__TAG_BITS,
 }

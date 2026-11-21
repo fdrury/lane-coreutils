@@ -1,0 +1,26 @@
+// b2sum: write the BLAKE2b digest (RFC 7693) of each file named (`-`, or
+// no file, is standard input) as GNU's b2sum writes it: 512 bits, or N
+// with `-l N` (`--length=N`, a multiple of 8 up to 512; 0 is 512), as
+// "HASH  NAME", "HASH *NAME" with `-b`, "BLAKE2b (NAME) = HASH" with
+// `--tag` ("BLAKE2b-N (NAME) = HASH" for a shorter digest), lines ending
+// in byte 0 with `-z`; a line whose name holds a backslash, a newline, or
+// a carriage return starts with a backslash and escapes them. With `-c`,
+// each file named is a list of digests to check, of any length GNU's
+// takes (a standard line's hex digits, or a tag's `-N`): "NAME: OK" or
+// "NAME: FAILED" for each file listed, with `--quiet`, `--status`,
+// `--warn`, `--strict`, and `--ignore-missing`, and GNU's closing
+// warnings. Options may come anywhere before `--`; a bad `-l` value is
+// refused with GNU's errors. A file that can't be opened or read is
+// reported on standard error, and the exit status is 1. The input is
+// digested a chunk at a time, so it may be any length; a line of a
+// checksum list longer than 65536 bytes stops b2sum with an error
+// (static memory). `--help` and `--version` are not supported yet.
+// Run: lane run b2sum.lane --start b2sum__b2sum_status -- [OPTION]... [FILE]...
+
+use local common.sums { run_sums__shared_run };
+
+procedure b2sum__b2sum_status(void) {
+    constant RUN__SHARED_RUN := run_sums__shared_run("b2sum", "BLAKE2b", BLAKE2B__DIGEST_KIND);
+    return FAILED__B2SUM_STATUS if RUN__SHARED_RUN == FAILED__SHARED_RUN;
+    return SUCCESS__B2SUM_STATUS;
+}

@@ -373,3 +373,43 @@ encoding exit_code of Pr_Status {
     SUCCESS__PR_STATUS is 0,
     FAILED__PR_STATUS is 1,
 }
+
+choice Sha224sum_Status {
+    SUCCESS__SHA224SUM_STATUS,
+    FAILED__SHA224SUM_STATUS,
+}
+
+encoding exit_code of Sha224sum_Status {
+    SUCCESS__SHA224SUM_STATUS is 0,
+    FAILED__SHA224SUM_STATUS is 1,
+}
+
+choice Sha384sum_Status {
+    SUCCESS__SHA384SUM_STATUS,
+    FAILED__SHA384SUM_STATUS,
+}
+
+encoding exit_code of Sha384sum_Status {
+    SUCCESS__SHA384SUM_STATUS is 0,
+    FAILED__SHA384SUM_STATUS is 1,
+}
+
+choice Sha512sum_Status {
+    SUCCESS__SHA512SUM_STATUS,
+    FAILED__SHA512SUM_STATUS,
+}
+
+encoding exit_code of Sha512sum_Status {
+    SUCCESS__SHA512SUM_STATUS is 0,
+    FAILED__SHA512SUM_STATUS is 1,
+}
+
+choice B2sum_Status {
+    SUCCESS__B2SUM_STATUS,
+    FAILED__B2SUM_STATUS,
+}
+
+encoding exit_code of B2sum_Status {
+    SUCCESS__B2SUM_STATUS is 0,
+    FAILED__B2SUM_STATUS is 1,
+}

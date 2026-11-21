@@ -25,7 +25,7 @@ verbose=0
 [ "${1:-}" = "-v" ] && { verbose=1; shift; }
 export LC_ALL=C
 
-tools="true false echo yes cat head wc basename dirname seq tee pwd tr uniq cut nl fold tail paste sum cksum tac comm join expand unexpand od base64 base32 md5sum sha1sum sha256sum factor split sort basenc pr"
+tools="true false echo yes cat head wc basename dirname seq tee pwd tr uniq cut nl fold tail paste sum cksum tac comm join expand unexpand od base64 base32 md5sum sha1sum sha256sum factor split sort basenc pr sha224sum sha384sum sha512sum b2sum"
 [ $# -gt 0 ] && tools="$*"
 
 # Whether the cases of tool $1 run: it is chosen, and written.
@@ -1438,6 +1438,169 @@ run pr_ambiguous    $none pr --omit a.txt
 limit pr_clock      'no clock' a.txt pr a.txt
 limit pr_clock_format 'no clock' a.txt pr -D '%Y' -l 12 a.txt
 # (end of pr)
+
+# sha224sum, sha384sum, sha512sum, b2sum
+# Blocks of 64 bytes (SHA-224) and 128 (the others): each length is a
+# block's edge, or where the length field no longer fits after the end
+# marker; 65536 is a whole chunk, so BLAKE2b keeps its last block across
+# reads.
+for n in 55 56 63 64 65 111 112 119 120 127 128 129 255 256 257 65536 65600; do
+    head -c $n big.txt > w$n.txt
+done
+printf 'before\n' > changed.txt
+for t in sha224sum sha384sum sha512sum b2sum; do
+    run ${t}_files      $none $t a.txt bytes.bin empty.txt big.txt long_line.txt
+    run ${t}_blocks     $none $t w55.txt w56.txt w63.txt w64.txt w65.txt w111.txt w112.txt w119.txt w120.txt w127.txt w128.txt w129.txt
+    run ${t}_blocks_big $none $t w255.txt w256.txt w257.txt w65536.txt w65600.txt
+    run ${t}_stdin      big.txt $t
+    run ${t}_stdin_block w128.txt $t
+    run ${t}_stdin_chunk w65536.txt $t -
+    run ${t}_stdin_empty $none $t
+    run ${t}_dash       a.txt $t - a.txt -
+    run ${t}_binary     $none $t -b a.txt
+    run ${t}_text       $none $t -bt a.txt
+    run ${t}_tag        $none $t --tag a.txt 'back\slash.txt' empty.txt
+    run ${t}_tag_text   $none $t --tag -t a.txt
+    run ${t}_escaped    $none $t 'back\slash.txt' "$(printf 'new\nline.txt')" "$(printf 'cr\rname.txt')"
+    run ${t}_zero       $none $t -z 'back\slash.txt' a.txt
+    run ${t}_zero_tag   $none $t -z --tag "$(printf 'new\nline.txt')"
+    run ${t}_missing    $none $t missing.txt a.txt
+    run ${t}_folder     $none $t folder a.txt
+    run ${t}_locked     $none $t locked.txt
+    run ${t}_bad_option $none $t -x a.txt
+    run ${t}_bad_long   $none $t --bogus a.txt
+    run ${t}_ambiguous  $none $t --s a.txt
+    run ${t}_long_value $none $t --tag=1 a.txt
+    run ${t}_warn_alone $none $t -w a.txt
+    run ${t}_check_tag  $none $t -c --tag a.txt
+    limit ${t}_long_list 'longer than 65536 bytes' $none $t -c long_line.txt
+    # Checksum lists: standard and tagged lines, then ones that fail.
+    $t a.txt big.txt w128.txt 'back\slash.txt' "$(printf 'new\nline.txt')" > sums.$t
+    $t --tag bytes.bin w111.txt empty.txt >> sums.$t
+    $t changed.txt > broken.$t
+    printf '%s  missing.txt\n%s  folder\n' "$($t < empty.txt | cut -d' ' -f1)" "$($t < empty.txt | cut -d' ' -f1)" >> broken.$t
+    printf '%s  a.txt\r\n' "$($t < a.txt | cut -d' ' -f1)" >> broken.$t
+    printf 'not a checksum line\n%s  short.txt\n' "$($t < a.txt | cut -c1-20)" >> broken.$t
+    $t --tag a.txt | sed 's/(/ (/' >> broken.$t
+    $t a.txt | tr a-f A-F > upper.$t
+    printf '%s a.txt\n%s w55.txt\n' "$($t < a.txt | cut -d' ' -f1)" "$($t < w55.txt | cut -d' ' -f1)" > reversed.$t
+    printf '%s  -\n' "$($t < a.txt | cut -d' ' -f1)" > dash.$t
+    run ${t}_check      $none $t -c sums.$t
+    run ${t}_check_stdin sums.$t $t -c
+    run ${t}_check_warn $none $t -w -c sums.$t broken.$t
+    run ${t}_check_quiet $none $t --quiet -c sums.$t broken.$t
+    run ${t}_check_status $none $t --status -c broken.$t
+    run ${t}_check_status_ok $none $t --status -c sums.$t
+    run ${t}_check_strict $none $t --strict -c sums.$t broken.$t
+    run ${t}_check_ignore $none $t --ignore-missing -c broken.$t
+    run ${t}_check_none $none $t --ignore-missing -c dash.$t
+    run ${t}_check_upper $none $t -c upper.$t
+    run ${t}_check_reversed $none $t -c reversed.$t
+    run ${t}_check_dash_stdin dash.$t $t -c
+    run ${t}_check_md5  $none $t -c sums.md5
+    run ${t}_check_text $none $t -c a.txt
+    run ${t}_check_missing $none $t -c missing.txt sums.$t
+    run ${t}_check_folder $none $t -c folder
+    run ${t}_check_empty $none $t -c empty.txt
+done
+printf 'after\n' > changed.txt
+for t in sha224sum sha384sum sha512sum b2sum; do
+    run ${t}_check_failed $none $t -c broken.$t
+    run ${t}_check_failed_warn $none $t --warn -c broken.$t
+done
+# Other digests' lists: every line is the wrong length or tag.
+run sha224sum_check_sha256 $none sha224sum -c sums.sha256
+run sha384sum_check_sha512 $none sha384sum -c sums.sha512sum
+run sha512sum_check_sha384 $none sha512sum -cw sums.sha384sum
+# b2sum's lengths: `-l` in bits, a multiple of 8 up to 512 (0 is 512),
+# and GNU's errors, in the order it reads the options.
+run b2sum_l8        $none b2sum -l 8 a.txt w128.txt
+run b2sum_l256      $none b2sum -l 256 a.txt big.txt empty.txt
+run b2sum_l0        $none b2sum -l 0 a.txt
+run b2sum_l512      $none b2sum -l 512 --tag a.txt
+run b2sum_l_tag     $none b2sum --tag -l 160 a.txt 'back\slash.txt'
+run b2sum_l_joined  $none b2sum -bl16 a.txt
+run b2sum_l_long    $none b2sum --length=24 a.txt
+run b2sum_l_long_next $none b2sum --len 32 a.txt
+run b2sum_l_prefix  $none b2sum --l=40 a.txt
+run b2sum_l_after   $none b2sum a.txt -l 48 w129.txt
+run b2sum_l_plus    $none b2sum -l +8 a.txt
+run b2sum_l_space   $none b2sum -l ' 64' a.txt
+run b2sum_l_zeros   $none b2sum -l 0000000000000000000000128 a.txt
+run b2sum_l_last    $none b2sum -l 600 -l 8 a.txt
+run b2sum_l_stdin   big.txt b2sum -l 384
+run b2sum_l_zero_tag $none b2sum -z --tag -l 8 a.txt
+run b2sum_l_uneven  $none b2sum -l 7 a.txt
+run b2sum_l_octal   $none b2sum -l 010 a.txt
+run b2sum_l_over    $none b2sum -l 520 a.txt
+run b2sum_l_over_big $none b2sum -l 18446744073709551608 a.txt
+run b2sum_l_uneven_big $none b2sum -l 18446744073709551615 a.txt
+run b2sum_l_overflow $none b2sum -l 99999999999999999999 a.txt
+run b2sum_l_overflow_junk $none b2sum -l 99999999999999999999x a.txt
+run b2sum_l_word    $none b2sum -l abc a.txt
+run b2sum_l_negative $none b2sum -l -8 a.txt
+run b2sum_l_suffix  $none b2sum -l 8x a.txt
+run b2sum_l_hex     $none b2sum -l 0x10 a.txt
+run b2sum_l_empty   $none b2sum -l '' a.txt
+run b2sum_l_long_empty $none b2sum --length= a.txt
+run b2sum_l_takes_file $none b2sum -l a.txt
+run b2sum_l_missing $none b2sum a.txt -l
+run b2sum_l_long_missing $none b2sum a.txt --length
+run b2sum_l_over_then_bad $none b2sum -l 600 -x a.txt
+run b2sum_l_bad_first $none b2sum -x -l 9 a.txt
+run b2sum_l_uneven_first $none b2sum -l 9 -x a.txt
+run b2sum_l_over_tag_text $none b2sum -l 600 --tag -t a.txt
+run b2sum_l_tag_text $none b2sum -l 8 --tag -t a.txt
+run b2sum_l_check_ignored $none b2sum -l 128 -c sums.b2sum
+run b2sum_l_check_over $none b2sum -c -l 1024 sums.b2sum
+run sha512sum_no_length $none sha512sum -l 8 a.txt
+run sha512sum_no_long_length $none sha512sum --length=8 a.txt
+# b2sum -c: a standard line's digest has any even number of hex digits
+# up to 128; a tag says its length after `-` (as C's strtoumax reads it,
+# in base 0) or passes over one byte that isn't `(`.
+h512=$(b2sum < a.txt | cut -d' ' -f1)
+h256=$(b2sum -l 256 < a.txt | cut -d' ' -f1)
+h8=$(b2sum -l 8 < a.txt | cut -d' ' -f1)
+{
+    b2sum -l 256 a.txt w65.txt
+    b2sum -l 8 --tag w55.txt big.txt
+    printf '%s  a.txt\n' "$h8"
+    printf 'BLAKE2b-0x100 (a.txt) = %s\n' "$h256"
+    printf 'BLAKE2b-0400 (a.txt) = %s\n' "$h256"
+    printf 'BLAKE2b- +256 (a.txt) = %s\n' "$h256"
+    printf 'BLAKE2b-256(a.txt) = %s\n' "$h256"
+    printf 'BLAKE2b-512 (a.txt) = %s\n' "$h512"
+    printf 'BLAKE2bX(a.txt) = %s\n' "$h512"
+    printf 'BLAKE2b  (a.txt) = %s\n' "$h512"
+    printf 'BLAKE2b(a.txt) = %s\n' "$h512"
+    printf '\\BLAKE2b-8 (back\\\\slash.txt) = %s\n' "$(b2sum -l 8 < 'back\slash.txt' | cut -d' ' -f1)"
+} > lengths.b2sum
+{
+    printf 'BLAKE2b-7 (a.txt) = %s\n' "$h8"
+    printf 'BLAKE2b-520 (a.txt) = %s\n' "$h512"
+    printf 'BLAKE2b-0 (a.txt) = %s\n' "$h8"
+    printf 'BLAKE2b--8 (a.txt) = %s\n' "$h8"
+    printf 'BLAKE2b-8x(a.txt) = %s\n' "$h8"
+    printf 'BLAKE2b-08 (a.txt) = %s\n' "$h8"
+    printf 'BLAKE2b-256 (a.txt) = %s\n' "$h512"
+    printf 'BLAKE2b-0x (a.txt) = %s\n' "$h8"
+    printf 'BLAKE2b- (a.txt) = %s\n' "$h8"
+    printf 'BLAKE2b (a.txt) = %s\n' "$h256"
+    printf 'blake2b (a.txt) = %s\n' "$h512"
+    printf 'abc  a.txt\n'
+    printf '%s0  a.txt\n' "$h512"
+    printf '%s00  a.txt\n' "$h512"
+    printf '%s  a.txt\n' "${h256}x"
+    printf 'ab\n'
+    printf 'ab \n'
+    printf 'x\n'
+} > odd.b2sum
+run b2sum_check_lengths $none b2sum -c lengths.b2sum
+run b2sum_check_odd $none b2sum -w -c odd.b2sum
+run b2sum_check_odd_strict $none b2sum --strict -c odd.b2sum
+run b2sum_check_sha512 $none b2sum -c sums.sha512sum
+run sha512sum_check_b2sum $none sha512sum -w -c sums.b2sum
+# (end of sha224sum, sha384sum, sha512sum, b2sum)
 
 echo "coreutils compared with GNU: $pass same, $fail different"
 [ $fail = 0 ] || { echo "different:$failed"; exit 1; }

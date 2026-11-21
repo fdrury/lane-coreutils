@@ -1,6 +1,8 @@
-// Sums: what `md5sum`, `sha1sum`, and `sha256sum` share, which is all of
-// them but the digest: reading the options, writing a digest line for
-// each file, and checking the files a checksum file lists (`-c`).
+// Sums: what `md5sum`, `sha1sum`, `sha224sum`, `sha256sum`, `sha384sum`,
+// `sha512sum`, and `b2sum` share, which is all of them but the digest:
+// reading the options, writing a digest line for each file, and checking
+// the files a checksum file lists (`-c`). For BLAKE2b (`b2sum`), also
+// `-l BITS` and digests of any length in a checksum file.
 // Imported by name, e.g. `use local common.sums { run_sums__shared_run };`.
 
 // Runs the tool named `tool__text` on its arguments, with the digest of
