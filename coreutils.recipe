@@ -650,3 +650,120 @@ choice Fmt_Phase {
     SECOND__FMT_PHASE,
     MORE__FMT_PHASE,
 }
+
+// expr, test
+
+// The decimal digits of a whole number (common.expressions): the first
+// `length__count_i` bytes, a `-` and then up to 18 digits.
+record Decimal_Text {
+    digits__byte[19];
+    length__count_i range 1 to 19;
+}
+
+// A term of `test` read (test.lane): its value, and the position of the
+// argument after it; or a failure, reported already.
+outcome Test_Value {
+    VALUE__TEST_VALUE gives (value__flag, next__count_i range 0 to 2_147_483_647),
+    FAILED__TEST_VALUE,
+}
+
+// A step of `test` (test.lane), as GNU's `posixtest` takes one: a value,
+// and the position of the argument after it; or the general grammar
+// (`-a`, `-o`, parentheses, GNU's `expr`) to read from an argument on,
+// its value then negated or not; or a failure, reported already.
+outcome Test_Step {
+    VALUE__TEST_STEP gives (value__flag, next__count_i range 0 to 2_147_483_647),
+    EXPRESSION__TEST_STEP gives (negated__flag, from__count_i range 0 to 2_147_483_647),
+    FAILED__TEST_STEP,
+}
+
+// An expression of `test` being read, GNU's `or` of `and`s of terms: the
+// value of the `-o`s so far, of the `-a`s so far, whether the term being
+// read is negated (by an odd number of `!`), and whether the whole value
+// is negated when the expression ends.
+record Test_Frame {
+    or_value__flag;
+    and_value__flag;
+    negated__flag;
+    negate_result__flag;
+}
+
+// What `test` does next: read a term; take in the term just read, then
+// look for `-a` or `-o`; or take in the value of an expression that
+// ended (in parentheses, or the whole test).
+choice Test_State {
+    TERM__TEST_STATE,
+    AFTER_TERM__TEST_STATE,
+    ENDED__TEST_STATE,
+}
+
+// A value of `expr` (expr.lane): a whole number (`number__flag`, up to 18
+// digits), or a string. Either way its text is in expr's pool of bytes,
+// from `from__count_i`, `length__count_i` long; a number's text is
+// written there once it is made (its length is 0 until then).
+record Expr_Value {
+    number__flag;
+    number__count_i range -999_999_999_999_999_999 to 999_999_999_999_999_999;
+    from__count_i range 0 to 4_194_304;
+    length__count_i range 0 to 65_536;
+}
+
+// What waits on `expr`'s stack: a binary operator after its left operand
+// (in GNU's order of precedence, from the loosest: `|`; `&`; the
+// comparisons; `+` and `-`; `*`, `/`, and `%`; `:`), an open
+// parenthesis, or a keyword (`length`, `match`, `index`, `substr`) with
+// the operands read so far. `NONE` is a word that is none of these.
+choice Expr_Mark {
+    OR__EXPR_MARK,
+    AND__EXPR_MARK,
+    LESS__EXPR_MARK,
+    LESS_EQUAL__EXPR_MARK,
+    EQUAL__EXPR_MARK,
+    NOT_EQUAL__EXPR_MARK,
+    GREATER_EQUAL__EXPR_MARK,
+    GREATER__EXPR_MARK,
+    PLUS__EXPR_MARK,
+    MINUS__EXPR_MARK,
+    TIMES__EXPR_MARK,
+    DIVIDE__EXPR_MARK,
+    REMAINDER__EXPR_MARK,
+    COLON__EXPR_MARK,
+    PARENTHESIS__EXPR_MARK,
+    LENGTH__EXPR_MARK,
+    MATCH__EXPR_MARK,
+    INDEX__EXPR_MARK,
+    SUBSTR__EXPR_MARK,
+    NONE__EXPR_MARK,
+}
+
+// An entry of `expr`'s stack: its mark; the operands read so far (a
+// binary operator's left one; a keyword's first two); whether the
+// operator is applied (GNU's `evaluate`: not on the side of a `|` or `&`
+// that its left operand already decides); and whether what follows it
+// is evaluated.
+record Expr_Entry {
+    mark__expr_mark;
+    left__expr_value;
+    middle__expr_value;
+    operands__count_i range 0 to 2;
+    evaluate__flag;
+    inner_evaluate__flag;
+}
+
+// What `expr` reads next (expr.lane): an operand (a string, `+ TOKEN`, a
+// keyword, or a `(`); an operand just complete, which a keyword waiting
+// for it takes; or an operator after a complete operand (or a `)`, or
+// the end).
+choice Expr_State {
+    OPERAND__EXPR_STATE,
+    COMPLETE__EXPR_STATE,
+    OPERATOR__EXPR_STATE,
+}
+
+// One operation of `expr` applied: its value, or a failure reported
+// already, of an invalid expression (exit status 2) or another error (3).
+outcome Expr_Step {
+    VALUE__EXPR_STEP gives value__expr_value,
+    INVALID__EXPR_STEP,
+    FAILED__EXPR_STEP,
+}

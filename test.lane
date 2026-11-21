@@ -1,0 +1,630 @@
+// test, [: check an expression and exit with what it says, as GNU's
+// `test` and `[` do: 0 if it is true, 1 if it is false (or empty), 2 for
+// an error. Strings: a string alone (true if not empty), `-n`, `-z`,
+// `=`, `==`, `!=`. Whole numbers of any length: `-eq`, `-ne`, `-lt`,
+// `-le`, `-gt`, `-ge`, with GNU's blanks and `+` around them, and `-l
+// STRING` for a string's length. `!`, `-a`, `-o`, and parentheses, read
+// by GNU's rules for one to four arguments and its grammar beyond them,
+// with GNU's messages. `[` wants `]` as its last argument. GNU 9.4's
+// test has no `<` or `>`, and refuses them; so does this one.
+// Not supported yet: the file tests (`-e`, `-f`, `-d`, `-r`, `-w`, `-x`,
+// `-s`, `-L`, ..., `-nt`, `-ot`, `-ef`) and `-t`, which need file
+// metadata (LN-172): each is refused, with exit status 2, once GNU would
+// look at the file. `[ --help` and `[ --version` are refused as not
+// supported yet (LN-185); `test` takes them as strings, as GNU's does.
+// GNU's grammar is recursive; this reads it with a stack of expressions
+// (R5), up to 16384 parentheses deep (a static limit).
+// Run: lane run test.lane --start test__test_status -- EXPRESSION
+//      lane run test.lane --start bracket__test_status -- EXPRESSION ]
+
+use local common.bytes { same_bytes__flag, same_text__flag };
+use local common.expressions { decimal__decimal_text, integer_order__byte_order,
+        write_quoted };
+use local common.options { write_unsupported };
+
+// The most expressions in parentheses read at once (static memory).
+constant FRAME_LIMIT__COUNT_I := 16_384;
+// The most arguments a program has (as `argument` counts them).
+constant ARGUMENT_LIMIT__COUNT_I := 2_147_483_647;
+// GNU's posixtest reads up to four arguments by rules of their own.
+constant TWO__COUNT_I := 2;
+constant THREE__COUNT_I := 3;
+constant FOUR__COUNT_I := 4;
+// The letters of GNU's file tests, after a `-`.
+constant FILE_LETTERS__TEXT := "erwxNOGfdsScbpLhugk";
+// `[`'s long options, which GNU takes only spelled out in full.
+constant LONG_NAMES__TEXT := "help version ";
+constant VERSION_OPTION__COUNT_I := 1;
+
+// An expression before its first term.
+constant NEW__TEST_FRAME := Test_Frame {
+    or_value__flag := false,
+    and_value__flag := true,
+    negated__flag := false,
+    negate_result__flag := false,
+};
+
+// Whether the byte is a blank, as C's `isblank` says: a space or a tab.
+function blank__flag(byte__byte) {
+    return (byte__byte == to_byte(" ")) or (byte__byte == to_byte("\t"));
+}
+
+// Whether the byte is a decimal digit.
+function digit__flag(byte__byte) {
+    constant CODE__COUNT_I := to_count(byte__byte);
+    return (CODE__COUNT_I >= character_code("0"))
+            and (CODE__COUNT_I <= character_code("9"));
+}
+
+// Whether the word is one of GNU's binary operators (GNU's `binop`).
+function binary__flag(word__byte[]) {
+    return same_text__flag(word__byte, "=")
+            or same_text__flag(word__byte, "!=")
+            or same_text__flag(word__byte, "==")
+            or same_text__flag(word__byte, "-nt")
+            or same_text__flag(word__byte, "-ot")
+            or same_text__flag(word__byte, "-ef")
+            or same_text__flag(word__byte, "-eq")
+            or same_text__flag(word__byte, "-ne")
+            or same_text__flag(word__byte, "-lt")
+            or same_text__flag(word__byte, "-le")
+            or same_text__flag(word__byte, "-gt")
+            or same_text__flag(word__byte, "-ge");
+}
+
+// Whether the word is a `-` and one more byte, as GNU's unary operators
+// are.
+function dash_letter__flag(word__byte[]) {
+    return (word__byte.length == TWO__COUNT_I) and (word__byte[first] == to_byte("-"));
+}
+
+// Where the blanks that start at `from__count_i` end.
+function blanks_end__count_i(word__byte[],
+        from__count_i range 0 to 65_536) range 0 to 65_536 {
+    variable at__count_i range 0 to 65_536 := from__count_i;
+    start context_scan if (at__count_i < word__byte.length)
+            and blank__flag(word__byte[first + at__count_i]) {
+        at__count_i := at__count_i + 1;
+        restart context_scan;
+    } end context_scan
+    return at__count_i;
+}
+
+// Where the number in the word starts, as GNU's `find_int` finds it:
+// after any blanks and a `+`, or at its `-`.
+function integer_start__count_i(word__byte[]) range 0 to 65_536 {
+    constant AT__COUNT_I := blanks_end__count_i(word__byte, 0);
+    return AT__COUNT_I if AT__COUNT_I == word__byte.length;
+    return AT__COUNT_I + 1 if word__byte[first + AT__COUNT_I] == to_byte("+");
+    return AT__COUNT_I;
+}
+
+// Whether the word is a whole number as GNU's `find_int` takes one:
+// blanks, a `+` or a `-`, one or more digits, and blanks.
+function integer__flag(word__byte[]) {
+    variable at__count_i range 0 to 65_536 := integer_start__count_i(word__byte);
+    variable digits__flag := false;
+    start context_sign if (at__count_i < word__byte.length)
+            and (word__byte[first + at__count_i] == to_byte("-")) {
+        // A `-` may follow blanks, but not a `+`.
+        return false if (at__count_i > 0)
+                and (word__byte[first + (at__count_i - 1)] == to_byte("+"));
+        at__count_i := at__count_i + 1;
+        leave context_sign;
+    } end context_sign
+    start context_digits if (at__count_i < word__byte.length)
+            and digit__flag(word__byte[first + at__count_i]) {
+        digits__flag := true;
+        at__count_i := at__count_i + 1;
+        restart context_digits;
+    } end context_digits
+    return digits__flag
+            and (blanks_end__count_i(word__byte, at__count_i) == word__byte.length);
+}
+
+// A step's value negated, or its expression's value negated when it
+// ends (`!` before three or four arguments).
+function negated__test_step(given__test_step) {
+    start context_negate on given__test_step {
+        VALUE__TEST_STEP {
+            return VALUE__TEST_STEP(not given__test_step.value__flag,
+                    given__test_step.next__count_i);
+        }
+        EXPRESSION__TEST_STEP {
+            return EXPRESSION__TEST_STEP(not given__test_step.negated__flag,
+                    given__test_step.from__count_i);
+        }
+        FAILED__TEST_STEP {
+            return FAILED__TEST_STEP;
+        }
+    } end context_negate
+}
+
+// A term's value as a step, its value negated or not, and the argument
+// after it moved on by `skipped__count_i` (a closing parenthesis).
+function as_step__test_step(read__test_value, negate__flag,
+        skipped__count_i range 0 to 1) {
+    start context_step on read__test_value {
+        VALUE__TEST_VALUE {
+            return VALUE__TEST_STEP(read__test_value.value__flag != negate__flag,
+                    read__test_value.next__count_i + skipped__count_i);
+        }
+        FAILED__TEST_VALUE {
+            return FAILED__TEST_STEP;
+        }
+    } end context_step
+}
+
+// Writes "TOOL: BEFORE'WORD'AFTER" and a newline, GNU's
+// `test_syntax_error` with the word quoted.
+procedure write_failure(tool__text[], before__text[], word__byte[], after__text[]) {
+    write_error(tool__text);
+    write_error(": ");
+    write_error(before__text);
+    write_quoted(word__byte);
+    write_error(after__text);
+    write_error("\n");
+    return;
+}
+
+// Writes GNU's `beyond`: "missing argument after" the last operand.
+procedure write_beyond(tool__text[], count__count_i range 1 to ARGUMENT_LIMIT__COUNT_I) {
+    write_failure(tool__text, "missing argument after ", argument(count__count_i - 1),
+            "");
+    return;
+}
+
+// GNU's `unary_operator` on argument `at__count_i` (a `-` and a letter),
+// of the `count__count_i` operands.
+procedure unary__test_value(tool__text[], at__count_i range 0 to ARGUMENT_LIMIT__COUNT_I,
+        count__count_i range 1 to ARGUMENT_LIMIT__COUNT_I) {
+    constant LETTER__BYTE := argument(at__count_i)[first + 1];
+    constant NEXT__COUNT_I := at__count_i + TWO__COUNT_I;
+    variable file__flag := false;
+    start context_files for symbol__character in FILE_LETTERS__TEXT {
+        file__flag := file__flag or (LETTER__BYTE == to_byte(symbol__character));
+        restart context_files;
+    } end context_files
+    start context_unknown if not (file__flag
+            or (LETTER__BYTE == to_byte("n"))
+            or (LETTER__BYTE == to_byte("z"))
+            or (LETTER__BYTE == to_byte("t"))) {
+        write_failure(tool__text, "", argument(at__count_i), ": unary operator expected");
+        return FAILED__TEST_VALUE;
+    } end context_unknown
+    // GNU's `unary_advance`: the operand must be there.
+    start context_operand if (at__count_i + 1) >= count__count_i {
+        write_beyond(tool__text, count__count_i);
+        return FAILED__TEST_VALUE;
+    } end context_operand
+    return VALUE__TEST_VALUE(argument(at__count_i + 1).length > 0, NEXT__COUNT_I)
+            if LETTER__BYTE == to_byte("n");
+    return VALUE__TEST_VALUE(argument(at__count_i + 1).length == 0, NEXT__COUNT_I)
+            if LETTER__BYTE == to_byte("z");
+    start context_terminal if LETTER__BYTE == to_byte("t") {
+        start context_integer if not integer__flag(argument(at__count_i + 1)) {
+            write_failure(tool__text, "invalid integer ", argument(at__count_i + 1), "");
+            return FAILED__TEST_VALUE;
+        } end context_integer
+        write_failure(tool__text, "", argument(at__count_i),
+                ": terminal tests are not supported yet");
+        return FAILED__TEST_VALUE;
+    } end context_terminal
+    write_failure(tool__text, "", argument(at__count_i),
+            ": file tests are not supported yet");
+    return FAILED__TEST_VALUE;
+}
+
+// GNU's `binary_operator` from argument `at__count_i`, of the
+// `count__count_i` operands; `left_length__flag`: the left operand is
+// `-l STRING`.
+procedure binary__test_value(tool__text[], at__count_i range 0 to ARGUMENT_LIMIT__COUNT_I,
+        count__count_i range 1 to ARGUMENT_LIMIT__COUNT_I, left_length__flag) {
+    variable position__count_i range 0 to ARGUMENT_LIMIT__COUNT_I := at__count_i;
+    variable operator__count_i range 0 to ARGUMENT_LIMIT__COUNT_I;
+    variable right_length__flag := false;
+    variable equal__flag;
+    start context_left if left_length__flag {
+        position__count_i := position__count_i + 1;
+        leave context_left;
+    } end context_left
+    operator__count_i := position__count_i + 1;
+    start context_right if ((operator__count_i + TWO__COUNT_I) < count__count_i)
+            and same_text__flag(argument(operator__count_i + 1), "-l") {
+        right_length__flag := true;
+        position__count_i := position__count_i + 1;
+        leave context_right;
+    } end context_right
+    start context_dash if argument(operator__count_i)[first] == to_byte("-") {
+        variable found__byte_order;
+        start context_files if same_text__flag(argument(operator__count_i), "-nt")
+                or same_text__flag(argument(operator__count_i), "-ot")
+                or same_text__flag(argument(operator__count_i), "-ef") {
+            start context_lengths if left_length__flag or right_length__flag {
+                write_error(tool__text);
+                write_error(": ");
+                write_error(argument(operator__count_i));
+                write_error(" does not accept -l\n");
+                return FAILED__TEST_VALUE;
+            } end context_lengths
+            write_failure(tool__text, "", argument(operator__count_i),
+                    ": file tests are not supported yet");
+            return FAILED__TEST_VALUE;
+        } end context_files
+        start context_left_integer if (not left_length__flag)
+                and (not integer__flag(argument(operator__count_i - 1))) {
+            write_failure(tool__text, "invalid integer ", argument(operator__count_i - 1),
+                    "");
+            return FAILED__TEST_VALUE;
+        } end context_left_integer
+        start context_right_integer if (not right_length__flag)
+                and (not integer__flag(argument(operator__count_i + 1))) {
+            write_failure(tool__text, "invalid integer ", argument(operator__count_i + 1),
+                    "");
+            return FAILED__TEST_VALUE;
+        } end context_right_integer
+        found__byte_order := order__byte_order(operator__count_i, left_length__flag,
+                right_length__flag);
+        return VALUE__TEST_VALUE(
+                holds__flag(argument(operator__count_i), found__byte_order),
+                position__count_i + THREE__COUNT_I);
+    } end context_dash
+    // `=`, `==`, or `!=`, on the strings on either side.
+    equal__flag := same_bytes__flag(argument(position__count_i),
+            argument(position__count_i + TWO__COUNT_I));
+    return VALUE__TEST_VALUE(not equal__flag, position__count_i + THREE__COUNT_I)
+            if same_text__flag(argument(operator__count_i), "!=");
+    return VALUE__TEST_VALUE(equal__flag, position__count_i + THREE__COUNT_I);
+}
+
+// How a length compares with the whole number in the bytes, as GNU's
+// `strintcmp` compares the length's digits with them.
+function length_order__byte_order(length__count_i range 0 to 65_536, bytes__byte[]) {
+    constant DIGITS__DECIMAL_TEXT := decimal__decimal_text(length__count_i);
+    constant DIGITS__COUNT_I := DIGITS__DECIMAL_TEXT.length__count_i;
+    return integer_order__byte_order(
+            DIGITS__DECIMAL_TEXT.digits__byte[first for DIGITS__COUNT_I], bytes__byte);
+}
+
+// The order turned around: what is before is after.
+function reversed__byte_order(given__byte_order) {
+    return AFTER__BYTE_ORDER if given__byte_order == BEFORE__BYTE_ORDER;
+    return BEFORE__BYTE_ORDER if given__byte_order == AFTER__BYTE_ORDER;
+    return SAME__BYTE_ORDER;
+}
+
+// How the whole numbers on either side of the operator at
+// `operator__count_i` compare: each the number in its argument, or (`-l`)
+// the length of the argument after the `-l`.
+function order__byte_order(operator__count_i range 1 to ARGUMENT_LIMIT__COUNT_I,
+        left_length__flag, right_length__flag) {
+    constant LEFT__COUNT_I := operator__count_i - 1;
+    constant RIGHT__COUNT_I := operator__count_i + 1;
+    start context_lengths if left_length__flag and right_length__flag {
+        constant LEFT_LENGTH__COUNT_I := argument(LEFT__COUNT_I).length;
+        constant RIGHT_LENGTH__COUNT_I := argument(RIGHT__COUNT_I + 1).length;
+        return BEFORE__BYTE_ORDER if LEFT_LENGTH__COUNT_I < RIGHT_LENGTH__COUNT_I;
+        return AFTER__BYTE_ORDER if LEFT_LENGTH__COUNT_I > RIGHT_LENGTH__COUNT_I;
+        return SAME__BYTE_ORDER;
+    } else if left_length__flag {
+        constant RIGHT_AT__COUNT_I := integer_start__count_i(argument(RIGHT__COUNT_I));
+        return length_order__byte_order(argument(LEFT__COUNT_I).length,
+                argument(RIGHT__COUNT_I)[first + RIGHT_AT__COUNT_I for all]);
+    } else if right_length__flag {
+        constant LEFT_AT__COUNT_I := integer_start__count_i(argument(LEFT__COUNT_I));
+        constant FOUND__BYTE_ORDER := length_order__byte_order(
+                argument(RIGHT__COUNT_I + 1).length,
+                argument(LEFT__COUNT_I)[first + LEFT_AT__COUNT_I for all]);
+        return reversed__byte_order(FOUND__BYTE_ORDER);
+    } else {
+        // Both are numbers written out.
+        constant LEFT_AT__COUNT_I := integer_start__count_i(argument(LEFT__COUNT_I));
+        constant RIGHT_AT__COUNT_I := integer_start__count_i(argument(RIGHT__COUNT_I));
+        return integer_order__byte_order(
+                argument(LEFT__COUNT_I)[first + LEFT_AT__COUNT_I for all],
+                argument(RIGHT__COUNT_I)[first + RIGHT_AT__COUNT_I for all]);
+    }
+    end context_lengths
+}
+
+// Whether two numbers in that order satisfy the integer operator
+// (`-eq`, `-ne`, `-lt`, `-le`, `-gt`, or `-ge`).
+function holds__flag(operator__byte[], found__byte_order) {
+    return found__byte_order == SAME__BYTE_ORDER
+            if same_text__flag(operator__byte, "-eq");
+    return found__byte_order != SAME__BYTE_ORDER
+            if same_text__flag(operator__byte, "-ne");
+    return found__byte_order == BEFORE__BYTE_ORDER
+            if same_text__flag(operator__byte, "-lt");
+    return found__byte_order != AFTER__BYTE_ORDER
+            if same_text__flag(operator__byte, "-le");
+    return found__byte_order == AFTER__BYTE_ORDER
+            if same_text__flag(operator__byte, "-gt");
+    return found__byte_order != BEFORE__BYTE_ORDER;
+}
+
+// GNU's `two_arguments` from argument `at__count_i`.
+procedure two__test_value(tool__text[], at__count_i range 0 to ARGUMENT_LIMIT__COUNT_I,
+        count__count_i range 1 to ARGUMENT_LIMIT__COUNT_I) {
+    return VALUE__TEST_VALUE(argument(at__count_i + 1).length == 0,
+            at__count_i + TWO__COUNT_I) if same_text__flag(argument(at__count_i), "!");
+    return unary__test_value(tool__text, at__count_i, count__count_i)
+            if dash_letter__flag(argument(at__count_i));
+    write_beyond(tool__text, count__count_i);
+    return FAILED__TEST_VALUE;
+}
+
+// GNU's `three_arguments` from argument `at__count_i`.
+procedure three__test_step(tool__text[], at__count_i range 0 to ARGUMENT_LIMIT__COUNT_I,
+        count__count_i range 1 to ARGUMENT_LIMIT__COUNT_I) {
+    start context_binary if binary__flag(argument(at__count_i + 1)) {
+        constant BINARY_READ__TEST_VALUE :=
+                binary__test_value(tool__text, at__count_i, count__count_i, false);
+        return as_step__test_step(BINARY_READ__TEST_VALUE, false, 0);
+    } end context_binary
+    start context_not if same_text__flag(argument(at__count_i), "!") {
+        constant PAIR__TEST_VALUE :=
+                two__test_value(tool__text, at__count_i + 1, count__count_i);
+        return as_step__test_step(PAIR__TEST_VALUE, true, 0);
+    } end context_not
+    return VALUE__TEST_STEP(argument(at__count_i + 1).length > 0,
+            at__count_i + THREE__COUNT_I) if same_text__flag(argument(at__count_i), "(")
+            and same_text__flag(argument(at__count_i + TWO__COUNT_I), ")");
+    return EXPRESSION__TEST_STEP(false, at__count_i)
+            if same_text__flag(argument(at__count_i + 1), "-a")
+            or same_text__flag(argument(at__count_i + 1), "-o");
+    write_failure(tool__text, "", argument(at__count_i + 1),
+            ": binary operator expected");
+    return FAILED__TEST_STEP;
+}
+
+// GNU's `posixtest` on the `arguments__count_i` arguments from
+// `at__count_i`.
+procedure posix__test_step(tool__text[], at__count_i range 0 to ARGUMENT_LIMIT__COUNT_I,
+        arguments__count_i range 1 to ARGUMENT_LIMIT__COUNT_I,
+        count__count_i range 1 to ARGUMENT_LIMIT__COUNT_I) {
+    return VALUE__TEST_STEP(argument(at__count_i).length > 0, at__count_i + 1)
+            if arguments__count_i == 1;
+    start context_two if arguments__count_i == TWO__COUNT_I {
+        constant PAIR__TEST_VALUE :=
+                two__test_value(tool__text, at__count_i, count__count_i);
+        return as_step__test_step(PAIR__TEST_VALUE, false, 0);
+    } end context_two
+    return three__test_step(tool__text, at__count_i, count__count_i)
+            if arguments__count_i == THREE__COUNT_I;
+    start context_four if arguments__count_i == FOUR__COUNT_I {
+        start context_not if same_text__flag(argument(at__count_i), "!") {
+            constant TRIPLE__TEST_STEP :=
+                    three__test_step(tool__text, at__count_i + 1, count__count_i);
+            return negated__test_step(TRIPLE__TEST_STEP);
+        } end context_not
+        start context_parenthesis if same_text__flag(argument(at__count_i), "(")
+                and same_text__flag(argument(at__count_i + THREE__COUNT_I), ")") {
+            constant PAIR__TEST_VALUE :=
+                    two__test_value(tool__text, at__count_i + 1, count__count_i);
+            return as_step__test_step(PAIR__TEST_VALUE, false, 1);
+        } end context_parenthesis
+        leave context_four;
+    } end context_four
+    return EXPRESSION__TEST_STEP(false, at__count_i);
+}
+
+// A term that isn't in parentheses, from argument `at__count_i`, as
+// GNU's `term` reads it after any `!`: a binary operator (with `-l` on
+// the left), a unary one, or a string.
+procedure term__test_value(tool__text[], at__count_i range 0 to ARGUMENT_LIMIT__COUNT_I,
+        count__count_i range 1 to ARGUMENT_LIMIT__COUNT_I) {
+    constant LEFT__COUNT_I := count__count_i - at__count_i;
+    start context_left_length if LEFT__COUNT_I >= FOUR__COUNT_I {
+        return binary__test_value(tool__text, at__count_i, count__count_i, true)
+                if same_text__flag(argument(at__count_i), "-l")
+                and binary__flag(argument(at__count_i + TWO__COUNT_I));
+        leave context_left_length;
+    } end context_left_length
+    start context_binary if LEFT__COUNT_I >= THREE__COUNT_I {
+        return binary__test_value(tool__text, at__count_i, count__count_i, false)
+                if binary__flag(argument(at__count_i + 1));
+        leave context_binary;
+    } end context_binary
+    return unary__test_value(tool__text, at__count_i, count__count_i)
+            if dash_letter__flag(argument(at__count_i));
+    return VALUE__TEST_VALUE(argument(at__count_i).length > 0, at__count_i + 1);
+}
+
+// How many arguments from `at__count_i` GNU's `term` gives to posixtest
+// after a `(`: up to the first `)` among the next four, or all the rest.
+function inside__count_i(at__count_i range 0 to ARGUMENT_LIMIT__COUNT_I,
+        count__count_i range 1 to ARGUMENT_LIMIT__COUNT_I)
+        range 1 to ARGUMENT_LIMIT__COUNT_I {
+    variable arguments__count_i range 1 to ARGUMENT_LIMIT__COUNT_I := 1;
+    start context_count if ((at__count_i + arguments__count_i) < count__count_i)
+            and (not same_text__flag(argument(at__count_i + arguments__count_i), ")")) {
+        return count__count_i - at__count_i if arguments__count_i == FOUR__COUNT_I;
+        arguments__count_i := arguments__count_i + 1;
+        restart context_count;
+    } end context_count
+    return arguments__count_i;
+}
+
+// Evaluates the `count__count_i` operands (one at least; for `[`, the
+// arguments before its `]`), as GNU's test does, reporting a failure as
+// "TOOL: ...".
+procedure evaluated__test_status(tool__text[],
+        count__count_i range 1 to ARGUMENT_LIMIT__COUNT_I) {
+    constant FIRST__TEST_STEP :=
+            posix__test_step(tool__text, 0, count__count_i, count__count_i);
+    variable frames__test_frame[FRAME_LIMIT__COUNT_I] := { all NEW__TEST_FRAME };
+    variable depth__count_i range 0 to FRAME_LIMIT__COUNT_I := 0;
+    variable at__count_i range 0 to ARGUMENT_LIMIT__COUNT_I := 0;
+    variable state__test_state := ENDED__TEST_STATE;
+    // The value of the term or the expression just read.
+    variable value__flag := false;
+    start context_first on FIRST__TEST_STEP {
+        VALUE__TEST_STEP {
+            value__flag := FIRST__TEST_STEP.value__flag;
+            at__count_i := FIRST__TEST_STEP.next__count_i;
+            leave context_first;
+        }
+        EXPRESSION__TEST_STEP {
+            frames__test_frame[first].negate_result__flag :=
+                    FIRST__TEST_STEP.negated__flag;
+            depth__count_i := 1;
+            at__count_i := FIRST__TEST_STEP.from__count_i;
+            state__test_state := TERM__TEST_STATE;
+            leave context_first;
+        }
+        FAILED__TEST_STEP {
+            return FAILED__TEST_STATUS;
+        }
+    } end context_first
+    start context_run {
+        start context_state if state__test_state == TERM__TEST_STATE {
+            constant TOP__COUNT_I := depth__count_i - 1;
+            variable negated__flag := false;
+            start context_not if (at__count_i < count__count_i)
+                    and same_text__flag(argument(at__count_i), "!") {
+                at__count_i := at__count_i + 1;
+                negated__flag := not negated__flag;
+                restart context_not;
+            } end context_not
+            start context_beyond if at__count_i >= count__count_i {
+                write_beyond(tool__text, count__count_i);
+                return FAILED__TEST_STATUS;
+            } end context_beyond
+            frames__test_frame[first + TOP__COUNT_I].negated__flag := negated__flag;
+            start context_term if same_text__flag(argument(at__count_i), "(") {
+                variable inside__test_step;
+                start context_empty if (at__count_i + 1) >= count__count_i {
+                    write_beyond(tool__text, count__count_i);
+                    return FAILED__TEST_STATUS;
+                } end context_empty
+                inside__test_step := posix__test_step(tool__text, at__count_i + 1,
+                        inside__count_i(at__count_i + 1, count__count_i), count__count_i);
+                start context_inside on inside__test_step {
+                    VALUE__TEST_STEP {
+                        value__flag := inside__test_step.value__flag;
+                        at__count_i := inside__test_step.next__count_i;
+                        state__test_state := ENDED__TEST_STATE;
+                        leave context_inside;
+                    }
+                    EXPRESSION__TEST_STEP {
+                        start context_room if depth__count_i == FRAME_LIMIT__COUNT_I {
+                            write_error(tool__text);
+                            write_error(": parentheses nest more than 16384 deep,"
+                                    " the most this test holds"
+                                    " (a static memory limit)\n");
+                            return FAILED__TEST_STATUS;
+                        } end context_room
+                        frames__test_frame[first + depth__count_i] := NEW__TEST_FRAME;
+                        frames__test_frame[first + depth__count_i].negate_result__flag :=
+                                inside__test_step.negated__flag;
+                        depth__count_i := depth__count_i + 1;
+                        at__count_i := inside__test_step.from__count_i;
+                        leave context_inside;
+                    }
+                    FAILED__TEST_STEP {
+                        return FAILED__TEST_STATUS;
+                    }
+                } end context_inside
+                leave context_term;
+            } else {
+                // Not in parentheses.
+                constant READ__TEST_VALUE :=
+                        term__test_value(tool__text, at__count_i, count__count_i);
+                start context_value on READ__TEST_VALUE {
+                    VALUE__TEST_VALUE {
+                        value__flag := READ__TEST_VALUE.value__flag != negated__flag;
+                        at__count_i := READ__TEST_VALUE.next__count_i;
+                        state__test_state := AFTER_TERM__TEST_STATE;
+                        leave context_value;
+                    }
+                    FAILED__TEST_VALUE {
+                        return FAILED__TEST_STATUS;
+                    }
+                } end context_value
+                leave context_term;
+            }
+            end context_term
+            leave context_state;
+        } else if state__test_state == AFTER_TERM__TEST_STATE {
+            constant TOP__COUNT_I := depth__count_i - 1;
+            constant AND__FLAG := frames__test_frame[first + TOP__COUNT_I].and_value__flag
+                    and value__flag;
+            frames__test_frame[first + TOP__COUNT_I].and_value__flag := AND__FLAG;
+            start context_and if (at__count_i < count__count_i)
+                    and same_text__flag(argument(at__count_i), "-a") {
+                at__count_i := at__count_i + 1;
+                state__test_state := TERM__TEST_STATE;
+                leave context_state;
+            } end context_and
+            frames__test_frame[first + TOP__COUNT_I].or_value__flag :=
+                    frames__test_frame[first + TOP__COUNT_I].or_value__flag or AND__FLAG;
+            start context_or if (at__count_i < count__count_i)
+                    and same_text__flag(argument(at__count_i), "-o") {
+                at__count_i := at__count_i + 1;
+                frames__test_frame[first + TOP__COUNT_I].and_value__flag := true;
+                state__test_state := TERM__TEST_STATE;
+                leave context_state;
+            } end context_or
+            value__flag := frames__test_frame[first + TOP__COUNT_I].or_value__flag
+                    != frames__test_frame[first + TOP__COUNT_I].negate_result__flag;
+            depth__count_i := TOP__COUNT_I;
+            state__test_state := ENDED__TEST_STATE;
+            leave context_state;
+        } else {
+            // An expression ended: the whole test, or one in parentheses.
+            leave context_run if depth__count_i == 0;
+            start context_close if at__count_i >= argument_count() {
+                write_error(tool__text);
+                write_error(": ')' expected\n");
+                return FAILED__TEST_STATUS;
+            } end context_close
+            start context_found if not same_text__flag(argument(at__count_i), ")") {
+                write_failure(tool__text, "')' expected, found ", argument(at__count_i),
+                        "");
+                return FAILED__TEST_STATUS;
+            } end context_found
+            at__count_i := at__count_i + 1;
+            value__flag := value__flag
+                    != frames__test_frame[first + (depth__count_i - 1)].negated__flag;
+            state__test_state := AFTER_TERM__TEST_STATE;
+            leave context_state;
+        }
+        end context_state
+        restart context_run;
+    } end context_run
+    start context_extra if at__count_i != count__count_i {
+        write_failure(tool__text, "extra argument ", argument(at__count_i), "");
+        return FAILED__TEST_STATUS;
+    } end context_extra
+    return HOLDS__TEST_STATUS if value__flag;
+    return FAILS__TEST_STATUS;
+}
+
+procedure test__test_status(void) {
+    return FAILS__TEST_STATUS if argument_count() == 0;
+    return evaluated__test_status("test", argument_count());
+}
+
+// `[`: the same test, between `[` and `]` (built as `[` by
+// `--start bracket__test_status`).
+procedure bracket__test_status(void) {
+    start context_option if argument_count() == 1 {
+        start context_help if same_text__flag(argument(0), "--help") {
+            write_unsupported("[", LONG_NAMES__TEXT, 0);
+            return FAILED__TEST_STATUS;
+        } end context_help
+        start context_version if same_text__flag(argument(0), "--version") {
+            write_unsupported("[", LONG_NAMES__TEXT, VERSION_OPTION__COUNT_I);
+            return FAILED__TEST_STATUS;
+        } end context_version
+        leave context_option;
+    } end context_option
+    start context_missing if (argument_count() == 0)
+            or (not same_text__flag(argument(argument_count() - 1), "]")) {
+        write_error("[: missing ']'\n");
+        return FAILED__TEST_STATUS;
+    } end context_missing
+    return FAILS__TEST_STATUS if argument_count() == 1;
+    return evaluated__test_status("[", argument_count() - 1);
+}

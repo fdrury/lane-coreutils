@@ -436,3 +436,35 @@ encoding exit_code of Fmt_Status {
     SUCCESS__FMT_STATUS is 0,
     FAILED__FMT_STATUS is 1,
 }
+
+// GNU's expr exits 0 if its value is neither null nor 0, 1 if it is, 2
+// for an invalid expression, and 3 for another error.
+
+choice Expr_Status {
+    SUCCESS__EXPR_STATUS,
+    NULL_VALUE__EXPR_STATUS,
+    INVALID__EXPR_STATUS,
+    FAILED__EXPR_STATUS,
+}
+
+encoding exit_code of Expr_Status {
+    SUCCESS__EXPR_STATUS is 0,
+    NULL_VALUE__EXPR_STATUS is 1,
+    INVALID__EXPR_STATUS is 2,
+    FAILED__EXPR_STATUS is 3,
+}
+
+// GNU's test and [ exit 0 if the expression is true, 1 if it is false,
+// and 2 for an error.
+
+choice Test_Status {
+    HOLDS__TEST_STATUS,
+    FAILS__TEST_STATUS,
+    FAILED__TEST_STATUS,
+}
+
+encoding exit_code of Test_Status {
+    HOLDS__TEST_STATUS is 0,
+    FAILS__TEST_STATUS is 1,
+    FAILED__TEST_STATUS is 2,
+}

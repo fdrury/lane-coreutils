@@ -25,12 +25,18 @@ verbose=0
 [ "${1:-}" = "-v" ] && { verbose=1; shift; }
 export LC_ALL=C
 
-tools="true false echo yes cat head wc basename dirname seq tee pwd tr uniq cut nl fold tail paste sum cksum tac comm join expand unexpand od base64 base32 md5sum sha1sum sha256sum factor split sort basenc pr sha224sum sha384sum sha512sum b2sum tsort fmt"
+tools="true false echo yes cat head wc basename dirname seq tee pwd tr uniq cut nl fold tail paste sum cksum tac comm join expand unexpand od base64 base32 md5sum sha1sum sha256sum factor split sort basenc pr sha224sum sha384sum sha512sum b2sum tsort fmt expr test ["
 [ $# -gt 0 ] && tools="$*"
+
+# The file each tool is written in: its own name, but `[` (no file name
+# for a build) is a second start in test.lane.
+source_of() {
+    if [ "$1" = "[" ]; then echo test; else echo "$1"; fi
+}
 
 # Whether the cases of tool $1 run: it is chosen, and written.
 chosen() {
-    [ -f "$here/$1.lane" ] || return 1
+    [ -f "$here/$(source_of "$1").lane" ] || return 1
     case " $tools " in *" $1 "*) return 0 ;; esac
     return 1
 }
@@ -38,13 +44,15 @@ chosen() {
 if [ "${LANE_SKIP_BUILD:-0}" != 1 ]; then
     mkdir -p "$bin"
     # Relative paths: a Windows `lane.exe` sees this folder as its own.
-    (cd "$here" && for t in $tools; do
-        [ -f "$t.lane" ] || continue
+    (cd "$here" && set -f && for t in $tools; do
+        src=$(source_of "$t")
+        [ -f "$src.lane" ] || continue
         # The start is named after the tool and gives its status (R122,
-        # LN-260): `head__head_status`.
+        # LN-260): `head__head_status`; `[` starts at `bracket__test_status`.
         start=${t}__${t}_status
-        "$lane" build "$t.lane" --start $start --target linux-x86-64 -o "build/linux/$t" 2>/dev/null ||
-            { echo "build failed: $t"; "$lane" build "$t.lane" --start $start --target linux-x86-64 -o "build/linux/$t"; exit 1; }
+        [ "$t" = "[" ] && start=bracket__test_status
+        "$lane" build "$src.lane" --start $start --target linux-x86-64 -o "build/linux/$t" 2>/dev/null ||
+            { echo "build failed: $t"; "$lane" build "$src.lane" --start $start --target linux-x86-64 -o "build/linux/$t"; exit 1; }
     done) || exit 1
     chmod +x "$bin"/* 2>/dev/null
 fi
@@ -1853,6 +1861,251 @@ run fmt_error_order $none fmt -w abc -x a.txt
 limit fmt_wide      'wider than 1000000 columns' wide_indent.txt fmt
 limit fmt_too_many  'the limit is 1024' $none fmt $(for i in $(seq 1025); do printf 'a.txt '; done)
 # (end of fmt)
+
+# expr, test, [
+run expr_add        $none expr 1 + 2
+run expr_precedence $none expr 1 + 2 '*' 3
+run expr_precedence_compare $none expr 1 + 1 = 2
+run expr_left_to_right $none expr 10 - 4 - 3
+run expr_left_to_right_divide $none expr 100 / 10 / 5
+run expr_parentheses $none expr '(' 1 + 2 ')' '*' 3
+run expr_nested     $none expr '(' '(' 2 + 3 ')' '*' '(' 4 - 1 ')' ')' / 2
+run expr_parenthesized_string $none expr '(' hello ')'
+run expr_divide     $none expr 17 / 5
+run expr_divide_negative $none expr -17 / 5
+run expr_divide_both_negative $none expr -17 / -5
+run expr_remainder  $none expr 17 % 5
+run expr_remainder_negative $none expr -17 % 5
+run expr_remainder_negative_divisor $none expr 17 % -5
+run expr_multiply_chain $none expr 2 '*' 3 '*' 7 / 4 % 4
+run expr_subtract_negative $none expr 3 - -4
+run expr_zero_result $none expr 3 - 3
+run expr_leading_zeros $none expr 007 + 0010
+run expr_leading_zeros_alone $none expr 007
+run expr_negative_zero $none expr -0
+run expr_negative_zero_sum $none expr -0 + 0
+run expr_negative   $none expr -5
+run expr_large      $none expr 999999999999999999 - 1
+run expr_large_negative $none expr -999999999999999999 + 999999999999999998
+run expr_large_product $none expr 999999999 '*' -999999999
+run expr_large_zeros $none expr 000000000000000000000000000001 + 1
+run expr_less       $none expr 10 '<' 9
+run expr_less_strings $none expr 10 '<' 9a
+run expr_less_equal $none expr 9 '<=' 9
+run expr_equal      $none expr abc = abc
+run expr_equal_twice $none expr abc == abd
+run expr_not_equal  $none expr abc '!=' abd
+run expr_greater_equal $none expr b '>=' c
+run expr_greater    $none expr -3 '>' -10
+run expr_greater_strings $none expr -3 '>' -10x
+run expr_compare_zeros $none expr 0010 = 10
+run expr_compare_negative_zero $none expr -0 = 0
+run expr_compare_long $none expr 99999999999999999999 '>' 99999999999999999998
+run expr_compare_long_negative $none expr -99999999999999999999 '<' -99999999999999999998
+run expr_compare_empty $none expr '' '<' a
+run expr_compare_bytes $none expr $'\xff' '>' a
+run expr_compare_prefix $none expr ab '<' abc
+run expr_compare_chain $none expr 3 '<' 2 '<' 1
+run expr_compare_sum $none expr '(' 3 '>' 2 ')' + 1
+run expr_or         $none expr 0 '|' 5
+run expr_or_left    $none expr a '|' b
+run expr_or_empty   $none expr '' '|' ''
+run expr_or_zeros   $none expr 00 '|' -0
+run expr_or_chain   $none expr '' '|' 0 '|' x
+run expr_and        $none expr 3 '&' 4
+run expr_and_empty  $none expr 3 '&' ''
+run expr_and_zero_left $none expr 0 '&' 4
+run expr_and_strings $none expr a '&' b
+run expr_or_and     $none expr 0 '|' 2 '&' 3
+run expr_and_compare $none expr 1 '<' 2 '&' 3 '>' 4
+run expr_skip_or    $none expr 1 '|' 1 / 0
+run expr_skip_and   $none expr 0 '&' 1 / 0
+run expr_skip_non_integer $none expr 1 '|' a + 1
+run expr_skip_nested $none expr 0 '&' '(' 1 / 0 '|' 2 ')'
+run expr_skip_match $none expr 1 '|' a : b
+run expr_skip_keyword_match $none expr '' '&' match a b
+run expr_skip_compare $none expr '' '&' a '<' b
+run expr_skip_then_evaluate $none expr 0 '&' 1 / 0 '|' 7
+run expr_evaluated_or $none expr 0 '|' 1 / 0
+run expr_length     $none expr length hello
+run expr_length_empty $none expr length ''
+run expr_length_sum $none expr length 1234 + 1
+run expr_length_nested $none expr length length abcdefghijklm
+run expr_length_parentheses $none expr length '(' 1 + 22 ')'
+run expr_length_operator $none expr length '*'
+run expr_length_binary $none expr length = length
+run expr_substr     $none expr substr hello 2 3
+run expr_substr_zero $none expr substr hello 0 2
+run expr_substr_negative $none expr substr hello 2 -1
+run expr_substr_past $none expr substr hello 6 1
+run expr_substr_rest $none expr substr hello 4 99
+run expr_substr_huge $none expr substr hello 2 99999999999999999999999
+run expr_substr_huge_start $none expr substr hello 99999999999999999999999 1
+run expr_substr_negative_zero $none expr substr hello -0 2
+run expr_substr_not_number $none expr substr hello a 2
+run expr_substr_number $none expr substr '(' 100 + 2345 ')' 2 2
+run expr_substr_quote $none expr substr abc 1 + 1
+run expr_index      $none expr index abcd dc
+run expr_index_none $none expr index abcd xyz
+run expr_index_empty $none expr index abcd ''
+run expr_index_number $none expr index 12345 54 + 1
+run expr_quote      $none expr + length
+run expr_quote_operator $none expr + '*'
+run expr_quote_parenthesis $none expr + '('
+run expr_quote_sum  $none expr 1 + + 2
+run expr_operator_alone $none expr '*'
+run expr_minus_alone $none expr -
+run expr_equal_alone $none expr =
+run expr_bar_alone  $none expr '|'
+run expr_empty      $none expr ''
+run expr_bytes      $none expr $'caf\xc3\xa9 \x01'
+run expr_dashdash   $none expr -- 5 + 1
+run expr_dashdash_only $none expr --
+run expr_dashdash_twice $none expr -- --
+run expr_dashdash_help $none expr -- --help
+run expr_option_like $none expr -x
+run expr_help_value $none expr --help=x
+run expr_unknown_long $none expr --x
+run expr_missing    $none expr
+run expr_missing_after $none expr 1 +
+run expr_missing_after_quote $none expr +
+run expr_missing_keyword $none expr length
+run expr_missing_substr $none expr substr abc 1
+run expr_missing_operand $none expr '('
+run expr_expecting_after $none expr '(' 1
+run expr_expecting_instead $none expr '(' 1 2
+run expr_expecting_nested $none expr '(' '(' 1 ')'
+run expr_unexpected_parenthesis $none expr ')'
+run expr_unexpected_parenthesis_after $none expr 1 + ')'
+run expr_empty_parentheses $none expr '(' ')'
+run expr_unexpected  $none expr 1 2
+run expr_unexpected_after_parentheses $none expr '(' 1 ')' 2
+run expr_unexpected_quote $none expr a "b'c"
+run expr_unexpected_escapes $none expr a $'b\tc\\d\n\x7f\xff"'
+run expr_unexpected_empty $none expr a ''
+run expr_non_integer $none expr a + 1
+run expr_non_integer_right $none expr 1 '*' x
+run expr_non_integer_plus $none expr +3 + 1
+run expr_non_integer_space $none expr ' 1' + 1
+run expr_non_integer_empty $none expr '' - 1
+run expr_division_by_zero $none expr 1 / 0
+run expr_remainder_by_zero $none expr 1 % 00
+run expr_division_by_negative_zero $none expr 5 / -0
+run expr_non_integer_first $none expr a / 0
+run expr_error_order $none expr 1 / 0 + ')'
+run expr_syntax_first $none expr 1 + ')' / 0
+limit_status=3 limit expr_large_operand 'the numbers this expr takes' $none expr 99999999999999999999 + 1
+limit_status=3 limit expr_large_sum 'the numbers this expr takes' $none expr 999999999999999999 + 1
+limit_status=3 limit expr_large_difference 'the numbers this expr takes' $none expr -999999999999999999 - 1
+limit_status=3 limit expr_large_product 'the numbers this expr takes' $none expr 1000000000 '*' 1000000000
+limit_status=3 limit expr_deep 'nests more than 16384 deep' $none expr $(printf '( %.0s' $(seq 16385)) 1
+run expr_many_parentheses $none expr $(printf '( %.0s' $(seq 1000)) 7 $(printf ') %.0s' $(seq 1000)) + 1
+run test_none       $none test
+run test_string     $none test hello
+run test_empty      $none test ''
+run test_n          $none test -n abc
+run test_n_empty    $none test -n ''
+run test_z          $none test -z ''
+run test_z_string   $none test -z a
+run test_n_alone    $none test -n
+run test_operators_alone $none test -a
+run test_parenthesis_alone $none test '('
+run test_not_alone  $none test '!'
+run test_equal      $none test abc = abc
+run test_equal_twice $none test abc == abd
+run test_not_equal  $none test abc '!=' abd
+run test_equal_empty $none test '' = ''
+run test_less       $none test a '<' b
+run test_greater    $none test b '>' a
+run test_eq         $none test 5 -eq 5
+run test_ne         $none test 5 -ne 5
+run test_lt         $none test -3 -lt 2
+run test_le         $none test 2 -le 2
+run test_gt         $none test 10 -gt 9
+run test_ge         $none test 9 -ge 10
+run test_int_zeros  $none test 007 -eq 7
+run test_int_blanks $none test ' +5 ' -eq 5
+run test_int_tabs   $none test $'\t7\t' -eq 7
+run test_int_negative_zero $none test ' -0 ' -eq '+0'
+run test_int_long   $none test 99999999999999999999999 -gt 99999999999999999999998
+run test_int_long_negative $none test -99999999999999999999999 -lt -99999999999999999999998
+run test_int_invalid $none test 5 -eq ' 5x'
+run test_int_empty  $none test 1 -eq ''
+run test_int_left_first $none test x -eq y
+run test_int_sign_twice $none test +-5 -eq -5
+run test_int_quoted $none test "a'b" -eq 1
+run test_int_escapes $none test $'a\tb\\\xff' -eq 1
+run test_length     $none test -l abc -eq 3
+run test_length_right $none test 3 -eq -l abc
+run test_length_both $none test -l ab -lt -l abc
+run test_length_strings $none test -l abc = x
+run test_length_equal_right $none test a = -l b
+run test_length_files $none test -l a -nt b
+run test_length_files_right $none test a -ot -l b
+run test_not        $none test ! a
+run test_not_empty  $none test ! ''
+run test_not_twice  $none test ! ! a
+run test_not_three  $none test ! ! ! a
+run test_not_binary $none test ! a = b
+run test_not_unary  $none test ! -z a
+run test_and        $none test a -a b
+run test_and_empty  $none test a -a ''
+run test_or         $none test '' -o b
+run test_or_empty   $none test '' -o ''
+run test_and_or     $none test a -o '' -a ''
+run test_or_and     $none test '' -a b -o c
+run test_long_and   $none test a -a b -a c -a d -a ''
+run test_not_in_and $none test a -a ! '' -a ! ! b
+run test_parentheses $none test '(' a ')'
+run test_parentheses_binary $none test '(' a = a ')'
+run test_parentheses_unary $none test '(' -n a ')'
+run test_parentheses_or $none test '(' '' -o a ')' -a b
+run test_parentheses_nested $none test '(' '(' a -a b ')' -o '(' '' ')' ')'
+run test_parentheses_not $none test ! '(' a = b ')'
+run test_parentheses_deep $none test '(' '(' '(' a ')' ')' ')'
+run test_parentheses_long $none test a -a '(' b -a c -a d -a '' ')'
+run test_parentheses_empty $none test '(' ')'
+run test_parentheses_missing $none test a -a '(' b
+run test_parentheses_found $none test a -a '(' b -a c d
+run test_five       $none test a = a -a b
+run test_four_not   $none test ! a = a
+run test_three_not  $none test ! -n ''
+run test_three_operators $none test = = =
+run test_three_and  $none test -a -a -a
+run test_two_operators $none test = =
+run test_extra      $none test a b c d
+run test_extra_five $none test a b c d e
+run test_binary_expected $none test a b c
+run test_missing    $none test a b
+run test_unary_expected $none test -q x
+run test_missing_after_not $none test a -a !
+run test_missing_after_and $none test a -a b -a
+run test_missing_unary $none test a -a -n
+run test_file_one_argument $none test -f
+run test_file_not   $none test ! -d
+run test_file_missing $none test a -a -f
+limit_status=2 limit test_file_refused 'file tests are not supported yet' $none test -f a.txt
+limit_status=2 limit test_newer_refused 'file tests are not supported yet' $none test a.txt -nt empty.txt
+limit_status=2 limit test_terminal_refused 'terminal tests are not supported yet' $none test -t 1
+limit_status=2 limit test_deep 'nest more than 16384 deep' $none test $(printf '( %.0s' $(seq 16390)) a
+run test_many_parentheses $none test $(printf '( %.0s' $(seq 1000)) a -a b $(printf ') %.0s' $(seq 1000))
+run test_terminal_invalid $none test -t x
+run bracket_true    $none '[' a ']'
+run bracket_false   $none '[' '' ']'
+run bracket_empty   $none '[' ']'
+run bracket_bracket $none '[' ']' ']'
+run bracket_missing $none '['
+run bracket_missing_end $none '[' a
+run bracket_not_last $none '[' a ']' b
+run bracket_int     $none '[' 1 -lt 2 ']'
+run bracket_invalid $none '[' x -eq 1 ']'
+run bracket_and_or  $none '[' a -a '(' '' -o b ')' ']'
+run bracket_parenthesis $none '[' '(' a ']'
+run bracket_parenthesis_found $none '[' a -a '(' b ']'
+run bracket_extra   $none '[' a b c d ']'
+run bracket_help_operand $none '[' --help ']'
+run bracket_terminal_invalid $none '[' -t 1x ']'
+# (end of expr, test, [)
 
 echo "coreutils compared with GNU: $pass same, $fail different"
 [ $fail = 0 ] || { echo "different:$failed"; exit 1; }
