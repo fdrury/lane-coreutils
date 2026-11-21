@@ -26,13 +26,16 @@ use local common.report { write_extra_operand, write_file_failure,
         write_invalid_option, write_name, write_reason,
         write_unrecognized_option };
 
-constant CHUNK__COUNT_I := 65_536;
 // The bytes of the distinct tokens, and of the token being read.
 constant TEXT_LIMIT__COUNT_I := 16_777_216;
 // The distinct tokens.
 constant ITEM_LIMIT__COUNT_I := 262_144;
 // The pairs of two different tokens.
 constant RELATION_LIMIT__COUNT_I := 524_288;
+// What passing each limit is called in its report.
+constant TEXT_FULL__TEXT := "the tokens are longer than 16777216 bytes in all";
+constant ITEMS_FULL__TEXT := "there are more than 262144 distinct tokens";
+constant RELATIONS_FULL__TEXT := "there are more than 524288 pairs";
 // The deepest path in the tree: a balanced tree of ITEM_LIMIT tokens is
 // at most 27 deep (1.44 log2 of its size), so 64 is room to spare.
 constant DEPTH_LIMIT__COUNT_I := 64;
@@ -81,26 +84,36 @@ procedure sorted__tsort_status(file__count_i range 0 to 9_223_372_036_854_775_80
     // a token before it; whether it is written; the next item in the
     // queue or the loop (-1: none); its first successor (-1: none).
     variable at__count_i[ITEM_LIMIT__COUNT_I] range 0 to TEXT_LIMIT__COUNT_I := { all 0 };
-    variable length__count_i[ITEM_LIMIT__COUNT_I] range 0 to TEXT_LIMIT__COUNT_I := { all 0 };
-    variable left__count_i[ITEM_LIMIT__COUNT_I] range -1 to ITEM_LIMIT__COUNT_I := { all -1 };
-    variable right__count_i[ITEM_LIMIT__COUNT_I] range -1 to ITEM_LIMIT__COUNT_I := { all -1 };
+    variable length__count_i[ITEM_LIMIT__COUNT_I] range 0 to TEXT_LIMIT__COUNT_I
+            := { all 0 };
+    variable left__count_i[ITEM_LIMIT__COUNT_I] range -1 to ITEM_LIMIT__COUNT_I
+            := { all -1 };
+    variable right__count_i[ITEM_LIMIT__COUNT_I] range -1 to ITEM_LIMIT__COUNT_I
+            := { all -1 };
     variable balance__count_i[ITEM_LIMIT__COUNT_I] range -1 to 1 := { all 0 };
-    variable count__count_i[ITEM_LIMIT__COUNT_I] range 0 to RELATION_LIMIT__COUNT_I := { all 0 };
+    variable count__count_i[ITEM_LIMIT__COUNT_I] range 0 to RELATION_LIMIT__COUNT_I
+            := { all 0 };
     variable printed__flag[ITEM_LIMIT__COUNT_I] := { all false };
-    variable qlink__count_i[ITEM_LIMIT__COUNT_I] range -1 to ITEM_LIMIT__COUNT_I := { all -1 };
-    variable top__count_i[ITEM_LIMIT__COUNT_I] range -1 to RELATION_LIMIT__COUNT_I := { all -1 };
+    variable qlink__count_i[ITEM_LIMIT__COUNT_I] range -1 to ITEM_LIMIT__COUNT_I
+            := { all -1 };
+    variable top__count_i[ITEM_LIMIT__COUNT_I] range -1 to RELATION_LIMIT__COUNT_I
+            := { all -1 };
     variable items__count_i range 0 to ITEM_LIMIT__COUNT_I := 0;
     variable root__count_i range -1 to ITEM_LIMIT__COUNT_I := -1;
     // Each pair (a successor): the item after, and the next successor of
     // the same item (-1: none).
-    variable successor__count_i[RELATION_LIMIT__COUNT_I] range 0 to ITEM_LIMIT__COUNT_I := { all 0 };
-    variable next__count_i[RELATION_LIMIT__COUNT_I] range -1 to RELATION_LIMIT__COUNT_I := { all -1 };
+    variable successor__count_i[RELATION_LIMIT__COUNT_I] range 0 to ITEM_LIMIT__COUNT_I
+            := { all 0 };
+    variable next__count_i[RELATION_LIMIT__COUNT_I] range -1 to RELATION_LIMIT__COUNT_I
+            := { all -1 };
     variable relations__count_i range 0 to RELATION_LIMIT__COUNT_I := 0;
     // The first token of a pair, while its second is read (-1: none).
     variable before__count_i range -1 to ITEM_LIMIT__COUNT_I := -1;
     // The items in the tree's order, and the path down to the next one.
-    variable order__count_i[ITEM_LIMIT__COUNT_I] range 0 to ITEM_LIMIT__COUNT_I := { all 0 };
-    variable path__count_i[DEPTH_LIMIT__COUNT_I] range 0 to ITEM_LIMIT__COUNT_I := { all 0 };
+    variable order__count_i[ITEM_LIMIT__COUNT_I] range 0 to ITEM_LIMIT__COUNT_I
+            := { all 0 };
+    variable path__count_i[DEPTH_LIMIT__COUNT_I] range 0 to ITEM_LIMIT__COUNT_I
+            := { all 0 };
     variable depth__count_i range 0 to DEPTH_LIMIT__COUNT_I := 0;
     variable node__count_i range -1 to ITEM_LIMIT__COUNT_I := -1;
     variable ordered__count_i range 0 to ITEM_LIMIT__COUNT_I := 0;
@@ -141,7 +154,8 @@ procedure sorted__tsort_status(file__count_i range 0 to 9_223_372_036_854_775_80
                 DATA__READ_RESULT {
                     leave context_bytes if context_bytes.restarts()
                             == read__read_result.size__count_i;
-                    byte__byte := read__read_result.data__byte[first + context_bytes.restarts()];
+                    byte__byte := read__read_result.data__byte[first
+                            + context_bytes.restarts()];
                     leave context_which;
                 }
                 ENDED__READ_RESULT {
@@ -154,9 +168,10 @@ procedure sorted__tsort_status(file__count_i range 0 to 9_223_372_036_854_775_80
                     leave context_bytes;
                 }
             } end context_which
-            start context_kind if (byte__byte != to_byte(" ")) and (byte__byte != to_byte("\t"))
+            start context_kind if (byte__byte != to_byte(" "))
+                    and (byte__byte != to_byte("\t"))
                     and (byte__byte != to_byte("\n")) {
-                return refused__tsort_status("the tokens are longer than 16777216 bytes in all")
+                return refused__tsort_status(TEXT_FULL__TEXT)
                         if (used__count_i + token__count_i) == TEXT_LIMIT__COUNT_I;
                 text__byte[first + used__count_i + token__count_i] := byte__byte;
                 start context_cut if (byte__byte == to_byte(0)) and (cut__count_i < 0) {
@@ -203,7 +218,8 @@ procedure sorted__tsort_status(file__count_i range 0 to 9_223_372_036_854_775_80
                     }
                     end context_side
                     start context_deeper if q__count_i >= 0 {
-                        start context_unbalanced if balance__count_i[first + q__count_i] != 0 {
+                        start context_unbalanced if balance__count_i[first + q__count_i]
+                                != 0 {
                             t__count_i := p__count_i;
                             s__count_i := q__count_i;
                             leave context_unbalanced;
@@ -212,7 +228,7 @@ procedure sorted__tsort_status(file__count_i range 0 to 9_223_372_036_854_775_80
                         restart context_down;
                     } end context_deeper
                     // A5: insert.
-                    return refused__tsort_status("there are more than 262144 distinct tokens")
+                    return refused__tsort_status(ITEMS_FULL__TEXT)
                             if items__count_i == ITEM_LIMIT__COUNT_I;
                     q__count_i := items__count_i;
                     start context_attach if DOWN__BYTE_ORDER == BEFORE__BYTE_ORDER {
@@ -235,7 +251,8 @@ procedure sorted__tsort_status(file__count_i range 0 to 9_223_372_036_854_775_80
                                 text__byte[first + used__count_i for visible__count_i],
                                 text__byte[first + at__count_i[first + s__count_i]
                                 for length__count_i[first + s__count_i]]);
-                        start context_from_side if FROM__BYTE_ORDER == BEFORE__BYTE_ORDER {
+                        start context_from_side if FROM__BYTE_ORDER
+                                == BEFORE__BYTE_ORDER {
                             walk__count_i := left__count_i[first + s__count_i];
                             a__count_i := -1;
                             leave context_from_side;
@@ -274,16 +291,19 @@ procedure sorted__tsort_status(file__count_i range 0 to 9_223_372_036_854_775_80
                                 balance__count_i[first + s__count_i] + a__count_i;
                         leave context_search;
                     } end context_balanced
-                    start context_rotate if balance__count_i[first + r__count_i] == a__count_i {
+                    start context_rotate if balance__count_i[first + r__count_i]
+                            == a__count_i {
                         // A8: a single rotation.
                         p__count_i := r__count_i;
                         start context_single if a__count_i < 0 {
-                            left__count_i[first + s__count_i] := right__count_i[first + r__count_i];
+                            left__count_i[first + s__count_i]
+                                    := right__count_i[first + r__count_i];
                             right__count_i[first + r__count_i] := s__count_i;
                             leave context_single;
                         } else {
                             // To the right.
-                            right__count_i[first + s__count_i] := left__count_i[first + r__count_i];
+                            right__count_i[first + s__count_i]
+                                    := left__count_i[first + r__count_i];
                             left__count_i[first + r__count_i] := s__count_i;
                             leave context_single;
                         }
@@ -295,24 +315,29 @@ procedure sorted__tsort_status(file__count_i range 0 to 9_223_372_036_854_775_80
                         // A9: a double rotation.
                         start context_double if a__count_i < 0 {
                             p__count_i := right__count_i[first + r__count_i];
-                            right__count_i[first + r__count_i] := left__count_i[first + p__count_i];
+                            right__count_i[first + r__count_i]
+                                    := left__count_i[first + p__count_i];
                             left__count_i[first + p__count_i] := r__count_i;
-                            left__count_i[first + s__count_i] := right__count_i[first + p__count_i];
+                            left__count_i[first + s__count_i]
+                                    := right__count_i[first + p__count_i];
                             right__count_i[first + p__count_i] := s__count_i;
                             leave context_double;
                         } else {
                             // To the right.
                             p__count_i := left__count_i[first + r__count_i];
-                            left__count_i[first + r__count_i] := right__count_i[first + p__count_i];
+                            left__count_i[first + r__count_i]
+                                    := right__count_i[first + p__count_i];
                             right__count_i[first + p__count_i] := r__count_i;
-                            right__count_i[first + s__count_i] := left__count_i[first + p__count_i];
+                            right__count_i[first + s__count_i]
+                                    := left__count_i[first + p__count_i];
                             left__count_i[first + p__count_i] := s__count_i;
                             leave context_double;
                         }
                         end context_double
                         balance__count_i[first + s__count_i] := 0;
                         balance__count_i[first + r__count_i] := 0;
-                        start context_was if balance__count_i[first + p__count_i] == a__count_i {
+                        start context_was if balance__count_i[first + p__count_i]
+                                == a__count_i {
                             balance__count_i[first + s__count_i] := -a__count_i;
                             leave context_was;
                         } else if balance__count_i[first + p__count_i] == -a__count_i {
@@ -362,11 +387,13 @@ procedure sorted__tsort_status(file__count_i range 0 to 9_223_372_036_854_775_80
             // T3: record the pair, unless it names one token twice.
             start context_pair if before__count_i >= 0 {
                 start context_different if before__count_i != found__count_i {
-                    return refused__tsort_status("there are more than 524288 pairs")
+                    return refused__tsort_status(RELATIONS_FULL__TEXT)
                             if relations__count_i == RELATION_LIMIT__COUNT_I;
-                    count__count_i[first + found__count_i] := count__count_i[first + found__count_i] + 1;
+                    count__count_i[first + found__count_i]
+                            := count__count_i[first + found__count_i] + 1;
                     successor__count_i[first + relations__count_i] := found__count_i;
-                    next__count_i[first + relations__count_i] := top__count_i[first + before__count_i];
+                    next__count_i[first + relations__count_i]
+                            := top__count_i[first + before__count_i];
                     top__count_i[first + before__count_i] := relations__count_i;
                     relations__count_i := relations__count_i + 1;
                     leave context_different;
@@ -415,7 +442,8 @@ procedure sorted__tsort_status(file__count_i range 0 to 9_223_372_036_854_775_80
     start context_passes if left_to_write__count_i > 0 {
         // T4: queue the tokens with no predecessor left, in the tree's
         // order.
-        start context_zeros for item__count_i in order__count_i[first for ordered__count_i] {
+        start context_zeros for item__count_i in order__count_i[first
+                for ordered__count_i] {
             start context_zero if (count__count_i[first + item__count_i] == 0)
                     and (not printed__flag[first + item__count_i]) {
                 start context_enqueue if head__count_i < 0 {
@@ -443,8 +471,10 @@ procedure sorted__tsort_status(file__count_i range 0 to 9_223_372_036_854_775_80
             left_to_write__count_i := left_to_write__count_i - 1;
             // T6: erase its pairs, queueing the tokens freed.
             start context_erase if successor_at__count_i >= 0 {
-                constant AFTER__COUNT_I := successor__count_i[first + successor_at__count_i];
-                count__count_i[first + AFTER__COUNT_I] := count__count_i[first + AFTER__COUNT_I] - 1;
+                constant AFTER__COUNT_I := successor__count_i[first
+                        + successor_at__count_i];
+                count__count_i[first + AFTER__COUNT_I]
+                        := count__count_i[first + AFTER__COUNT_I] - 1;
                 start context_freed if count__count_i[first + AFTER__COUNT_I] == 0 {
                     qlink__count_i[first + zeros__count_i] := AFTER__COUNT_I;
                     zeros__count_i := AFTER__COUNT_I;
@@ -466,7 +496,8 @@ procedure sorted__tsort_status(file__count_i range 0 to 9_223_372_036_854_775_80
         // GNU's `detect_loop` on each item in the tree's order, the walk
         // repeated until the loop is found, written, and broken.
         start context_detect {
-            start context_items for item__count_i in order__count_i[first for ordered__count_i] {
+            start context_items for item__count_i in order__count_i[first
+                    for ordered__count_i] {
                 // The successor looked at (`*p` in GNU's), and the one
                 // before it (-1: `p` is the item's `top`).
                 variable link__count_i range -1 to RELATION_LIMIT__COUNT_I;
@@ -480,22 +511,27 @@ procedure sorted__tsort_status(file__count_i range 0 to 9_223_372_036_854_775_80
                 start context_links if link__count_i >= 0 {
                     start context_to_loop if successor__count_i[first + link__count_i]
                             == loop__count_i {
-                        start context_found if qlink__count_i[first + item__count_i] >= 0 {
+                        start context_found if qlink__count_i[first + item__count_i]
+                                >= 0 {
                             // Retrace the loop until this item comes again.
                             start context_retrace if loop__count_i >= 0 {
-                                constant TMP__COUNT_I := qlink__count_i[first + loop__count_i];
+                                constant TMP__COUNT_I := qlink__count_i[first
+                                        + loop__count_i];
                                 write_error("tsort: ");
-                                write_error(text__byte[first + at__count_i[first + loop__count_i]
+                                write_error(text__byte[
+                                        first + at__count_i[first + loop__count_i]
                                         for length__count_i[first + loop__count_i]]);
                                 write_error("\n");
                                 start context_again if loop__count_i == item__count_i {
                                     // Drop the pair that closes the loop.
                                     constant S__COUNT_I := link__count_i;
-                                    constant AFTER__COUNT_I := successor__count_i[first + S__COUNT_I];
+                                    constant AFTER__COUNT_I := successor__count_i[first
+                                            + S__COUNT_I];
                                     count__count_i[first + AFTER__COUNT_I] :=
                                             count__count_i[first + AFTER__COUNT_I] - 1;
                                     start context_unlink if link_before__count_i < 0 {
-                                        top__count_i[first + item__count_i] := next__count_i[first + S__COUNT_I];
+                                        top__count_i[first + item__count_i]
+                                                := next__count_i[first + S__COUNT_I];
                                         leave context_unlink;
                                     } else {
                                         // From the successor before it.
@@ -511,7 +547,8 @@ procedure sorted__tsort_status(file__count_i range 0 to 9_223_372_036_854_775_80
                                 restart context_retrace;
                             } end context_retrace
                             start context_tidy if loop__count_i >= 0 {
-                                constant TMP__COUNT_I := qlink__count_i[first + loop__count_i];
+                                constant TMP__COUNT_I := qlink__count_i[first
+                                        + loop__count_i];
                                 qlink__count_i[first + loop__count_i] := -1;
                                 loop__count_i := TMP__COUNT_I;
                                 restart context_tidy;
@@ -539,7 +576,8 @@ procedure sorted__tsort_status(file__count_i range 0 to 9_223_372_036_854_775_80
 procedure tsort__tsort_status(void) {
     variable ended__flag := false;
     variable k__count_i range 0 to 2_147_483_647 := 0;
-    variable operand__count_i[OPERANDS_HELD__COUNT_I] range 0 to 2_147_483_647 := { all 0 };
+    variable operand__count_i[OPERANDS_HELD__COUNT_I] range 0 to 2_147_483_647
+            := { all 0 };
     variable operands__count_i range 0 to OPERANDS_HELD__COUNT_I := 0;
     variable status__tsort_status;
     // GNU reads options with `parse_gnu_standard_options_only`: the first
@@ -547,7 +585,8 @@ procedure tsort__tsort_status(void) {
     // option here is refused.
     start context_options if k__count_i < argument_count() {
         constant KIND__ARGUMENT_KIND := argument_kind__argument_kind(k__count_i);
-        start context_kind if ended__flag or (KIND__ARGUMENT_KIND == OPERAND__ARGUMENT_KIND) {
+        start context_kind if ended__flag
+                or (KIND__ARGUMENT_KIND == OPERAND__ARGUMENT_KIND) {
             start context_room if operands__count_i < OPERANDS_HELD__COUNT_I {
                 operand__count_i[first + operands__count_i] := k__count_i;
                 operands__count_i := operands__count_i + 1;
@@ -558,16 +597,18 @@ procedure tsort__tsort_status(void) {
             ended__flag := true;
             leave context_kind;
         } else if KIND__ARGUMENT_KIND == LONG_OPTION__ARGUMENT_KIND {
-            constant MATCH__OPTION_MATCH := long_option__option_match(argument(k__count_i),
-                    LONG_NAMES__TEXT);
+            constant MATCH__OPTION_MATCH := long_option__option_match(
+                    argument(k__count_i), LONG_NAMES__TEXT);
             start context_match on MATCH__OPTION_MATCH {
                 FOUND__OPTION_MATCH {
                     start context_value if has_value__flag(argument(k__count_i)) {
                         write_long_failure("tsort", LONG_NAMES__TEXT,
-                                MATCH__OPTION_MATCH.option__count_i, "doesn't allow an argument");
+                                MATCH__OPTION_MATCH.option__count_i,
+                                "doesn't allow an argument");
                         return FAILED__TSORT_STATUS;
                     } end context_value
-                    write_unsupported("tsort", LONG_NAMES__TEXT, MATCH__OPTION_MATCH.option__count_i);
+                    write_unsupported("tsort", LONG_NAMES__TEXT,
+                            MATCH__OPTION_MATCH.option__count_i);
                     return FAILED__TSORT_STATUS;
                 }
                 UNKNOWN__OPTION_MATCH {
@@ -601,7 +642,8 @@ procedure tsort__tsort_status(void) {
         variable open__open_result := open_file(argument(NAME_AT__COUNT_I));
         start context_open on open__open_result {
             OPENED__OPEN_RESULT {
-                status__tsort_status := sorted__tsort_status(open__open_result.file__count_i,
+                status__tsort_status
+                        := sorted__tsort_status(open__open_result.file__count_i,
                         NAME_AT__COUNT_I);
                 close_file(open__open_result.file__count_i);
                 leave context_open;

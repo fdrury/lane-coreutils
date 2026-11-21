@@ -1668,5 +1668,191 @@ limit tsort_items   'static memory limit' many_tokens.txt tsort
 limit tsort_pairs   'static memory limit' many_pairs.txt tsort
 # (end of tsort)
 
+# fmt
+printf '%s\n' \
+    'The quick brown fox jumps over the lazy dog.  It was a sunny day, and everyone' \
+    'was happy (very happy) to be outside.  Really?  Yes!  "Quoted sentence."  And' \
+    '(a parenthesized one.)  Then e.g. an abbreviation, i.e. not an end. One space after a' \
+    'period.  Mr. Smith went to Washington; he said: "hello"!' \
+    'Short.' \
+    'Line.' \
+    '' \
+    'Second paragraph: words, more words, and still more words to fill the lines well past the' \
+    'width, so that the filling has to choose its breaks between them all [with brackets],' \
+    "'single quotes' and \`backquotes', (nested (parentheses).) and a last word" > prose.txt
+printf '%s\n' \
+    '   Indented paragraph with three spaces, which goes on and on for long enough to need' \
+    '   breaking into a few lines when it is filled at a narrow width.' \
+    'Unindented line, which starts a new paragraph that also goes on long enough to wrap.' \
+    '' \
+    '  First line of a crown paragraph, longer than the others are going to be at all,' \
+    '    the second line indented more, and the' \
+    '    third line too, all part of one paragraph in crown mode.' \
+    'Tagged: a first line not indented' \
+    '        but the rest are, in a tagged paragraph that runs on for a while to wrap.' \
+    '        And a third line.' \
+    "$(printf '\tTab-indented line with words\tand a tab inside it, long enough to be wrapped.')" \
+    "$(printf '\tSecond tab line.')" \
+    '   ' \
+    "$(printf ' \t ')" \
+    '' \
+    '' \
+    'One more paragraph,' \
+    '   with a second line indented, so it starts a new paragraph.' \
+    'One-line paragraph.' \
+    '' \
+    '      Lone indented line.' > indented.txt
+printf '%s\n' \
+    'short words then averyveryveryverylongwordthatisdefinitelylongerthanthewidthofanyline and' \
+    'more words after it, then http://example.com/a/very/long/url/that/goes/on/and/on/forever.html' \
+    'done. x y z averyveryveryverylongwordthatisdefinitelylongerthanthewidthofanylineagain.' > long_words.txt
+printf '%s\n' \
+    '# This is a comment block that goes on for quite a while, longer than the' \
+    '# width allows, so it must be refilled with the prefix put back on each line.' \
+    '#' \
+    '#   An indented comment inside the block, which is long enough to be wrapped too.' \
+    'code_line(that, is, not, a, comment);' \
+    '    # an indented comment, after code, which also runs long enough to wrap around' \
+    '    # and goes on here.' \
+    '##double hash line, which may or may not match the prefix, long enough to wrap here' \
+    '#no space after the hash but still a prefix line that is long enough to need wrapping' \
+    ' #' \
+    '  # x' > prefixed.txt
+printf 'last paragraph with no newline at the end, long enough to wrap at forty columns.  ' > no_newline.txt
+printf 'ends.\n  \t ' > blank_end.txt
+printf 'one\n\n\n   \n\ntwo\n' > blank_lines.txt
+printf 'a\r\nb\rc d\v e\f f\r\n\r\n  g\r\n' > crlf.txt
+awk 'BEGIN { for (i = 0; i < 600; i++) printf "word%05d ", i; print "" }' > many_chars.txt
+awk 'BEGIN { for (i = 0; i < 2200; i++) printf "w%d ", i; print "" }' > many_words.txt
+awk 'BEGIN { for (i = 0; i < 997; i++) printf "w "; print "end." }' > words_997.txt
+awk 'BEGIN { s = ""; for (i = 0; i < 4990; i++) s = s "y"; print "a b c " s " d e" }' > fill_text.txt
+awk 'BEGIN { s = ""; for (i = 0; i < 50000; i++) s = s " "; print s "far word and more words"; print s "next line words" }' > deep_indent.txt
+awk 'BEGIN { s = ""; for (i = 0; i < 1000001; i++) s = s " "; print s "x" }' > wide_indent.txt
+awk 'BEGIN {
+    srand(5)
+    for (l = 0; l < 3000; l++) {
+        if (rand() < 0.08) { print ""; continue }
+        line = ""
+        if (rand() < 0.2) { ind = int(rand() * 6); for (j = 0; j < ind; j++) line = line " " }
+        if (rand() < 0.04) line = "\t" line
+        n = 1 + int(rand() * 14)
+        for (i = 0; i < n; i++) {
+            len = 1 + int(rand() * 12); w = ""
+            for (j = 0; j < len; j++) w = w sprintf("%c", 97 + int(rand() * 26))
+            p = rand()
+            if (p < 0.08) w = w "."; else if (p < 0.11) w = w "?"; else if (p < 0.16) w = w ","
+            else if (p < 0.18) w = "(" w; else if (p < 0.2) w = w ".)"; else if (p < 0.21) w = w ";"
+            sp = " "; q = rand(); if (q < 0.15) sp = "  "; else if (q < 0.18) sp = "\t"
+            line = line w; if (i < n - 1) line = line sp
+        }
+        if (rand() < 0.1) line = line "  "
+        print line
+    }
+}' > random_text.txt
+run fmt_prose       $none fmt prose.txt
+run fmt_stdin       prose.txt fmt
+run fmt_dash        prose.txt fmt a.txt - indented.txt
+run fmt_files       $none fmt prose.txt partial.txt indented.txt a.txt
+run fmt_indented    $none fmt -w 40 indented.txt
+run fmt_long_words  $none fmt -w 30 long_words.txt
+run fmt_no_newline  $none fmt -w 40 no_newline.txt
+run fmt_partial     $none fmt partial.txt
+run fmt_blank_end   $none fmt blank_end.txt
+run fmt_blank_lines $none fmt blank_lines.txt
+run fmt_crlf        $none fmt crlf.txt
+run fmt_bytes       $none fmt bytes.bin
+run fmt_spaces      $none fmt spaces.txt
+run fmt_empty       $none fmt empty.txt
+run fmt_empty_stdin $none fmt
+run fmt_big         $none fmt big.txt
+run fmt_big_narrow  $none fmt -w 20 big.txt
+run fmt_big_wide    $none fmt -w 2500 big.txt
+run fmt_long_line   $none fmt long_line.txt a.txt
+run fmt_many_chars  $none fmt many_chars.txt
+run fmt_many_words  $none fmt -w 60 many_words.txt
+run fmt_997_words   $none fmt -w 2500 words_997.txt
+run fmt_fill_text   $none fmt fill_text.txt
+run fmt_deep_indent $none fmt deep_indent.txt
+run fmt_random      $none fmt random_text.txt
+run fmt_random_40   $none fmt -w 40 random_text.txt
+run fmt_random_goal $none fmt -w 100 -g 90 random_text.txt
+run fmt_random_u    $none fmt -u -w 50 random_text.txt
+run fmt_random_c    $none fmt -c -w 45 random_text.txt
+run fmt_random_t    $none fmt -t -w 45 random_text.txt
+run fmt_random_s    $none fmt -s -w 30 random_text.txt
+run fmt_random_p    $none fmt -p '(' -w 35 random_text.txt
+run fmt_width_w     $none fmt -w 40 prose.txt
+run fmt_width_attached $none fmt -w40 prose.txt
+run fmt_width_long  $none fmt --width=40 prose.txt
+run fmt_width_long_apart $none fmt --width 40 prose.txt
+run fmt_width_short_long $none fmt --w=50 prose.txt
+run fmt_width_old   $none fmt -40 prose.txt
+run fmt_width_old_then_w $none fmt -40 -w 30 prose.txt
+run fmt_width_old_options $none fmt -60 -u -s prose.txt
+run fmt_width_zero  $none fmt -w 0 prose.txt
+run fmt_width_one   $none fmt -w 1 prose.txt
+run fmt_width_most  $none fmt -w 2500 prose.txt
+run fmt_width_blank $none fmt -w ' +30' prose.txt
+run fmt_goal        $none fmt -g 50 prose.txt
+run fmt_goal_width  $none fmt -g 50 -w 60 prose.txt
+run fmt_goal_long   $none fmt --goal=30 prose.txt
+run fmt_goal_zero   $none fmt -g 0 prose.txt
+run fmt_goal_old    $none fmt -40 -g 20 prose.txt
+run fmt_uniform     $none fmt -u prose.txt
+run fmt_uniform_long $none fmt --uniform-spacing -w 50 indented.txt
+run fmt_split       $none fmt -s -w 30 prose.txt
+run fmt_split_long  $none fmt --split-only -w 40 indented.txt
+run fmt_crown       $none fmt -c -w 40 indented.txt
+run fmt_crown_long  $none fmt --crown-margin -w 50 indented.txt
+run fmt_crown_big   $none fmt -c -w 30 big.txt
+run fmt_tagged      $none fmt -t -w 40 indented.txt
+run fmt_tagged_long $none fmt --tagged-paragraph -w 50 prose.txt
+run fmt_tagged_big  $none fmt -t big.txt
+run fmt_letters     $none fmt -cuw 35 indented.txt
+run fmt_prefix      $none fmt -p '#' -w 40 prefixed.txt
+run fmt_prefix_space $none fmt -p '# ' -w 40 prefixed.txt
+run fmt_prefix_lead $none fmt -p '    #' -w 40 prefixed.txt
+run fmt_prefix_long $none fmt --prefix=## -w 30 prefixed.txt
+run fmt_prefix_attached $none fmt -p# -c -w 35 prefixed.txt
+run fmt_prefix_none $none fmt -p zz -w 30 prefixed.txt
+run fmt_prefix_blank $none fmt -p '  ' -w 30 indented.txt
+run fmt_prefix_tabs $none fmt -p Tab -w 30 indented.txt
+run fmt_option_after $none fmt prose.txt -w 30
+run fmt_dashdash    $none fmt -w 50 -- prose.txt
+run fmt_missing     $none fmt a.txt missing.txt a.txt
+run fmt_space_name  $none fmt 'no such.txt'
+run fmt_folder      $none fmt folder a.txt
+run fmt_locked      $none fmt locked.txt
+run fmt_dash_file   $none fmt -- -w
+run fmt_bad_width   $none fmt -w abc a.txt
+run fmt_negative_width $none fmt -w -5 a.txt
+run fmt_empty_width $none fmt -w '' a.txt
+run fmt_width_suffix $none fmt -w '12 ' a.txt
+run fmt_width_range $none fmt -w 2501 a.txt
+run fmt_width_large $none fmt -w 1073741824 a.txt
+run fmt_width_half  $none fmt -w 1073741823 a.txt
+run fmt_width_huge  $none fmt -w 99999999999999999999 a.txt
+run fmt_width_old_bad $none fmt -72x a.txt
+run fmt_width_old_huge $none fmt -1000000000000 a.txt
+run fmt_goal_over   $none fmt -g 80 a.txt
+run fmt_goal_over_width $none fmt -w 70 -g 71 a.txt
+run fmt_goal_bad    $none fmt -g x -w 50 a.txt
+run fmt_width_first $none fmt -g x -w 3000 a.txt
+run fmt_digit_later $none fmt -s -7 a.txt
+run fmt_digit_cluster $none fmt -s7 a.txt
+run fmt_bad_option  $none fmt -x a.txt
+run fmt_bad_long    $none fmt --bogus a.txt
+run fmt_no_width    $none fmt -w
+run fmt_no_goal     $none fmt -g
+run fmt_no_prefix   $none fmt -p
+run fmt_long_no_value $none fmt --width
+run fmt_long_short_no_value $none fmt --p
+run fmt_long_value  $none fmt --crown=1 a.txt
+run fmt_help_value  $none fmt --help=x
+run fmt_error_order $none fmt -w abc -x a.txt
+limit fmt_wide      'wider than 1000000 columns' wide_indent.txt fmt
+limit fmt_too_many  'the limit is 1024' $none fmt $(for i in $(seq 1025); do printf 'a.txt '; done)
+# (end of fmt)
+
 echo "coreutils compared with GNU: $pass same, $fail different"
 [ $fail = 0 ] || { echo "different:$failed"; exit 1; }

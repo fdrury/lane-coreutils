@@ -559,3 +559,94 @@ outcome Tag_Bits {
     BITS__TAG_BITS gives (bits__count_i range 8 to 512, end__count_i range 0 to 65_536),
     BAD__TAG_BITS,
 }
+
+// fmt
+
+// The paragraph `fmt` is filling (fmt.lane), in static buffers of the
+// sizes GNU's fmt.c gives them: its text (`parabuf`, 5000 bytes) and how
+// much is used; for each word (`word`, 1000), where it starts in the
+// text, its length, the blanks after it (1, or 2 after a sentence's end,
+// at a line's end or with `-u`; otherwise as read, at most fmt.lane's
+// WIDE_LIMIT), and whether it starts with an opening bracket or quote,
+// ends with a period (before any closing ones), ends with punctuation,
+// or ends a sentence; how many words are complete (GNU's `word_limit`:
+// the word after them may be part read); and the length of the last
+// line written from it (`last_line_length`, 0 for none).
+record Fmt_Paragraph {
+    text__byte[5000];
+    used__count_i range 0 to 5000;
+    starts__count_i[1000] range 0 to 5000;
+    lengths__count_i[1000] range 0 to 5000;
+    spaces__count_i[1000] range 0 to 1_000_000;
+    parens__flag[1000];
+    periods__flag[1000];
+    puncts__flag[1000];
+    finals__flag[1000];
+    count__count_i range 0 to 999;
+    last_line_length__count_i range 0 to 4_611_686_018_427_387_903;
+}
+
+// The best way found to break a paragraph's words into lines (GNU's
+// `fmt_paragraph`), for each word: the word after the line it starts,
+// that line's length, and the cost of the best lines from it to the
+// paragraph's end.
+record Fmt_Breaks {
+    next_breaks__count_i[1000] range 0 to 999;
+    line_lengths__count_i[1000] range 0 to 4_611_686_018_427_387_903;
+    best_costs__count_i[1000] range 0 to 4_611_686_018_427_387_903;
+}
+
+// What `fmt`'s options asked for: the widest line and the goal; `-c`,
+// `-t`, `-s`, `-u`; and the prefix of `-p`, as GNU's `set_prefix` keeps
+// it: the argument holding it (-1: none), where it starts there (after
+// the spaces before it), its length without the spaces after it, its
+// length with them, and the spaces before it.
+record Fmt_Options {
+    width__count_i range 0 to 2500;
+    goal__count_i range 0 to 2500;
+    crown__flag;
+    tagged__flag;
+    split__flag;
+    uniform__flag;
+    prefix_at__count_i range -1 to 2_147_483_647;
+    prefix_from__count_i range 0 to 65_536;
+    prefix_length__count_i range 0 to 65_536;
+    prefix_full_length__count_i range 0 to 65_536;
+    prefix_lead_space__count_i range 0 to 65_536;
+}
+
+// A width read from `fmt`'s options, as GNU's `xdectoumax` reads it: the
+// width; no number (or more after it); a number past the most allowed
+// ("Numerical result out of range"); or one past 1073741823, half of C's
+// largest `int` ("Value too large for defined data type").
+outcome Parsed_Width {
+    WIDTH__PARSED_WIDTH gives width__count_i range 0 to 2500,
+    INVALID__PARSED_WIDTH,
+    OUT_OF_RANGE__PARSED_WIDTH,
+    TOO_LARGE__PARSED_WIDTH,
+}
+
+// Where `fmt` is in its input (fmt.lane): at the point where GNU's fmt.c
+// would read its next byte. In the blanks before a line's prefix, in the
+// prefix, in the blanks after it; at the decision a line's start brings
+// (no byte is read there); in the rest of a line copied as it is; at a
+// word's first byte, in the rest of a word, in the blanks after a word.
+choice Fmt_State {
+    LEAD__FMT_STATE,
+    PREFIX__FMT_STATE,
+    AFTER_PREFIX__FMT_STATE,
+    DECIDE__FMT_STATE,
+    COPY__FMT_STATE,
+    WORD_START__FMT_STATE,
+    WORD__FMT_STATE,
+    SPACE__FMT_STATE,
+}
+
+// What a line's start decides in `fmt` (fmt.lane), as the place in GNU's
+// `get_paragraph` it goes back to: looking for a paragraph's first line;
+// after a paragraph's first line; after a later line.
+choice Fmt_Phase {
+    SEEK__FMT_PHASE,
+    SECOND__FMT_PHASE,
+    MORE__FMT_PHASE,
+}
