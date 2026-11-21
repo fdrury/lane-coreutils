@@ -25,7 +25,7 @@ verbose=0
 [ "${1:-}" = "-v" ] && { verbose=1; shift; }
 export LC_ALL=C
 
-tools="true false echo yes cat head wc basename dirname seq tee pwd tr uniq cut nl fold tail paste sum cksum tac comm join expand unexpand od base64 base32 md5sum sha1sum sha256sum factor split sort basenc"
+tools="true false echo yes cat head wc basename dirname seq tee pwd tr uniq cut nl fold tail paste sum cksum tac comm join expand unexpand od base64 base32 md5sum sha1sum sha256sum factor split sort basenc pr"
 [ $# -gt 0 ] && tools="$*"
 
 # Whether the cases of tool $1 run: it is chosen, and written.
@@ -1332,6 +1332,112 @@ run basenc_encoding_value $none basenc --base64=x a.txt
 run basenc_z85_value $none basenc --z85=1 a.txt
 run basenc_decode_value $none basenc --base16 --decode=x hex.txt
 # (end of basenc)
+
+# pr
+# A header needs a date: GNU writes the file's time (or the current time
+# for standard input), which Lane can't read yet, so the cases with
+# headers give `-D` a format of fixed text, which GNU writes as it is.
+printf 'one\ftwo\n\fthree\n\f\ffour\nfive\f\nsix\fseven' > feeds.txt
+printf 'a\nb\nc\n\f\nd\ne\nf\n\fg\nh\n' > full_feed.txt
+printf '\fa\nb\n\f' > feed_first.txt
+# Not a page range to GNU (the last page is before the first): a file.
+printf 'plus\n' > '+3:2'
+run pr_omit         $none pr -t a.txt
+run pr_omit_stdin   a.txt pr -t
+run pr_fixed_date   $none pr -D fixed a.txt
+run pr_stdin_header a.txt pr -D today
+run pr_files        partial.txt pr -D 'a date' a.txt - twelve.txt
+run pr_big          $none pr -D date big.txt
+run pr_big_omit     big.txt pr -t
+run pr_length       $none pr -D d -l 15 twelve.txt
+run pr_length_11    $none pr -D d -l 11 twelve.txt
+run pr_length_short $none pr -l 10 twelve.txt
+run pr_length_3     $none pr -l 3 twelve.txt feeds.txt
+run pr_length_omit  $none pr -t -l 5 twelve.txt
+run pr_spaced_length $none pr -t -l ' +5' twelve.txt
+run pr_width        $none pr -D date -w 40 -h 'A title' -l 12 a.txt
+run pr_narrow       $none pr -D date -w 10 -h 'longer than the page' -l 12 a.txt
+run pr_header_empty $none pr -D '' -h '' -l 12 a.txt
+run pr_date_escapes $none pr -D 'a%%b%nc%td%' -l 12 a.txt
+run pr_header_bytes $none pr -D $'\x01x' -h $'t\ti\xe9\x7f' -l 12 a.txt
+run pr_feeds        $none pr -D d -l 14 feeds.txt
+run pr_feeds_omit   $none pr -t feeds.txt
+run pr_feeds_T      $none pr -T feeds.txt
+run pr_feeds_short  $none pr -l 4 feeds.txt
+run pr_feeds_number $none pr -t -n feeds.txt
+run pr_feed_first   $none pr -D d -l 13 feed_first.txt
+run pr_feed_first_omit $none pr -t feed_first.txt
+run pr_full_feed    $none pr -D d -l 13 full_feed.txt
+run pr_full_feed_omit $none pr -t -l 3 full_feed.txt
+run pr_full_feed_T  $none pr -T -l 3 full_feed.txt
+run pr_spaces       $none pr -D d -l 20 spaces.txt
+run pr_empty        $none pr -D d empty.txt
+run pr_empty_no_date $none pr empty.txt
+run pr_partial      $none pr -D d -l 12 partial.txt
+run pr_partial_omit $none pr -t partial.txt
+run pr_number       $none pr -t -n twelve.txt
+run pr_number_sep   $none pr -t -n:3 big.txt
+run pr_number_width $none pr -D d -l 15 -n2 twelve.txt
+run pr_number_first $none pr -t -n -N -3 a.txt twelve.txt
+run pr_number_long  $none pr -t --number-lines=.4 --first-line-number=98 twelve.txt
+run pr_number_space $none pr -t '-n 1' a.txt
+run pr_double       $none pr -D d -d -l 16 twelve.txt
+run pr_double_odd   $none pr -D d -d -l 15 feeds.txt
+run pr_double_omit  $none pr -t -d partial.txt a.txt feeds.txt
+run pr_form_feed    $none pr -D d -f -l 15 twelve.txt feed_first.txt
+run pr_indent       $none pr -D d -o 3 -n -l 14 spaces.txt
+run pr_indent_omit  $none pr -t -o 2 feeds.txt
+run pr_show_v       $none pr -t -v bytes.bin spaces.txt
+run pr_show_c       $none pr -t -c bytes.bin spaces.txt
+run pr_show_both    $none pr -t -c -v bytes.bin
+run pr_long_opts    $none pr --omit-header --double-space --length=5 twelve.txt
+run pr_long_header  $none pr --date-format fixed --header=T --length 12 --indent=1 a.txt
+run pr_long_shown   $none pr --omit-pag --show-c --no-file-w --form-feed bytes.bin missing.txt
+run pr_options_after $none pr a.txt -t
+run pr_clustered    $none pr -tn3 -dl7 twelve.txt
+run pr_value_joined $none pr -Dfixed -hT -l12 -w30 a.txt
+run pr_long_line    $none pr -t long_line.txt
+run pr_bytes        $none pr -D d -l 12 bytes.bin
+run pr_missing      $none pr -t missing.txt a.txt
+run pr_missing_quiet $none pr -t -r missing.txt a.txt
+run pr_folder       $none pr -t a.txt folder twelve.txt
+run pr_locked       $none pr -t locked.txt a.txt
+run pr_space_name   $none pr -D d -l 12 'with space.txt' 'no such.txt'
+run pr_dashes       $none pr -t -- -t
+run pr_dash_twice   a.txt pr -t - a.txt -
+run pr_exact_pages  $none pr -D d -l 16 twelve.txt
+run pr_number_cut   $none pr -t -n3 -N -1005 twelve.txt
+run pr_plus_bad     a.txt pr -t +x
+run pr_plus_alone   a.txt pr -t +
+run pr_plus_zero    $none pr -t +0 a.txt
+run pr_plus_file    $none pr -t +5x
+run pr_plus_negative $none pr -t +-3
+run pr_plus_no_last $none pr -t +2:
+run pr_plus_bad_last $none pr -t +2:3x
+run pr_plus_backward $none pr -t +3:2 a.txt
+run pr_plus_after_dashes $none pr -t -- +2 a.txt
+run pr_bad_length   $none pr -l x a.txt
+run pr_zero_length  $none pr -l 0 a.txt
+run pr_huge_length  $none pr -l 99999999999 a.txt
+run pr_huger_length $none pr -l 99999999999999999999999 a.txt
+run pr_negative_length $none pr -l -5 a.txt
+run pr_far_length   $none pr -l -3000000000 a.txt
+run pr_bad_width    $none pr -w 0 a.txt
+run pr_bad_first    $none pr -N x a.txt
+run pr_bad_indent   $none pr -o -1 a.txt
+run pr_bad_digits   $none pr -n:x a.txt
+run pr_zero_digits  $none pr -n0 a.txt
+run pr_huge_digits  $none pr -n99999999999 a.txt
+run pr_empty_number $none pr --number-lines= a.txt
+run pr_no_argument  $none pr a.txt -l
+run pr_long_no_argument $none pr a.txt --length
+run pr_long_value   $none pr --omit-header=x a.txt
+run pr_bad_option   $none pr -x a.txt
+run pr_bad_long     $none pr --bogus a.txt
+run pr_ambiguous    $none pr --omit a.txt
+limit pr_clock      'no clock' a.txt pr a.txt
+limit pr_clock_format 'no clock' a.txt pr -D '%Y' -l 12 a.txt
+# (end of pr)
 
 echo "coreutils compared with GNU: $pass same, $fail different"
 [ $fail = 0 ] || { echo "different:$failed"; exit 1; }

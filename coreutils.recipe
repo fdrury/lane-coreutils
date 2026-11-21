@@ -460,3 +460,69 @@ outcome Parsed_Size {
     SIZE__PARSED_SIZE gives (size__count_i range -4_611_686_018_427_387_903 to 4_611_686_018_427_387_903, overflowed__flag),
     INVALID__PARSED_SIZE gives digits_overflowed__flag,
 }
+
+// pr
+
+// What `pr`'s options asked for (pr.lane), with the page layout they
+// give, as GNU's `init_parameters` sets it: the page length (`-l`) and
+// width (`-w`, which places the header's title); the lines of a page's
+// body; whether headers and trailers are left out (`-t`, `-T`, or a page
+// of 10 lines or fewer) and whether the input's form feeds are then
+// written (`-t`); double spacing (`-d`); a form feed for each trailer
+// (`-f`, `-F`); line numbers (`-n`, `-N`): their separator, digits, and
+// first number; the margin (`-o`); `-v`, `-c`, and `-r`. The date
+// format (`-D`) and the header (`-h`) are argument `..._at__count_i`
+// (-1: none) from byte `..._skip__count_i`; `fixed_date__flag`: the date
+// format writes the same text at any time, so no clock is needed.
+record Pr_Options {
+    page_length__count_i range 1 to 2_147_483_647;
+    page_width__count_i range 1 to 2_147_483_647;
+    body_lines__count_i range 1 to 2_147_483_647;
+    omit_header__flag;
+    keep_form_feeds__flag;
+    double_space__flag;
+    form_feed__flag;
+    numbered__flag;
+    number_separator__byte;
+    number_width__count_i range 1 to 2_147_483_647;
+    first_number__count_i range -2_147_483_648 to 2_147_483_647;
+    margin__count_i range 0 to 2_147_483_647;
+    escapes__flag;
+    controls__flag;
+    quiet__flag;
+    date_at__count_i range -1 to 2_147_483_647;
+    date_skip__count_i range 0 to 65_536;
+    fixed_date__flag;
+    header_at__count_i range -1 to 2_147_483_647;
+    header_skip__count_i range 0 to 65_536;
+}
+
+// What `pr` does next with a file (pr.lane), as GNU's `print_page` and
+// `read_line` do it: start a page; start a row (a line of the body);
+// drop a form feed that comes right after a full page; drop a newline
+// after a form feed, before a row's first byte or at the end of a row;
+// read a row's first byte; copy the rest of its line; end the row; end
+// the page.
+choice Pr_Step {
+    PAGE_START__PR_STEP,
+    ROW_START__PR_STEP,
+    DROP_FORM_FEED__PR_STEP,
+    DROP_NEWLINE__PR_STEP,
+    FIRST_BYTE__PR_STEP,
+    IN_LINE__PR_STEP,
+    FORM_FEED_NEWLINE__PR_STEP,
+    ROW_END__PR_STEP,
+    PAGE_END__PR_STEP,
+}
+
+// What an operand starting with `+` is to `pr`, as GNU's
+// `first_last_page` reads it (pr.lane): a file (`+0`, `+5x`, `+3:2`); a
+// page range (`+2`, `+2:5`), refused here; or GNU's error for no number
+// after the `+` or the `:`, or for a stray character after the last
+// page.
+choice Pr_Plus {
+    FILE__PR_PLUS,
+    RANGE__PR_PLUS,
+    INVALID__PR_PLUS,
+    SUFFIX__PR_PLUS,
+}

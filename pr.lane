@@ -1,0 +1,1238 @@
+// pr: write each file named (`-`, or no file, is standard input) in
+// pages for printing, as GNU's `pr` does with one column: pages of 66
+// lines, each a 5-line header (two empty lines; the date, the file's
+// name, and `Page N` on one line; two empty lines), a body of 56 lines,
+// and a 5-line trailer of empty lines. The last page is padded to its
+// full length; a form feed in the input ends a page early (its body
+// padded), and is dropped, with a newline after it, when it comes right
+// after a full page. A last line without a newline gets one. Each file
+// starts again at page 1, and at line 1 for `-n`.
+// Options: `-t` (`--omit-header`: no header or trailer, the input's form
+// feeds kept), `-T` (`--omit-pagination`: and dropped); `-l N`
+// (`--length`, page length; 10 or fewer means `-t`); `-w N` (`--width`,
+// the page width, which places the header's title); `-h HEADER`
+// (`--header`, the title instead of the file's name); `-D FORMAT`
+// (`--date-format`); `-n[SEP[DIGITS]]` (`--number-lines`, numbers of 5
+// digits and a tab by default); `-N N` (`--first-line-number`); `-o N`
+// (`--indent`, a margin); `-d` (`--double-space`); `-f`, `-F`
+// (`--form-feed`, a form feed instead of each trailer); `-r`
+// (`--no-file-warnings`); `-v` (`--show-nonprinting`, `\ooo`) and `-c`
+// (`--show-control-chars`, `^G`). Options may come anywhere before `--`.
+// A missing file is reported (not with `-r`), the others are still
+// written, and the exit status is 1; a file that can't be read (a
+// folder) stops pr, as in GNU.
+// Not supported yet: the header's date. GNU writes the file's time, or
+// the current time for standard input, and Lane has neither a clock nor
+// file times (LN-175, LN-172); so a header is written only with a `-D`
+// format that gives the same text at any time (no `%` conversion but
+// `%%`, `%n`, `%t`), and otherwise pr stops with an error when it comes
+// to the first header. Columns (`-COLUMN`, `--columns`, `-a`, `-b`,
+// `-m`, `-s`, `-S`, `-J`), `-e`, `-i`, `-W`, page ranges (`+FIRST`,
+// `--pages`), `--help` and `--version` are refused.
+// Run: lane run pr.lane --start pr__pr_status -- [OPTION...] [FILE...]
+
+use local common.bytes { DECIMAL_BASE__COUNT_I, DELETE_CODE__COUNT_I, same_text__flag,
+        starts_with_text__flag };
+use local common.options { has_value__flag, long_option__option_match,
+        value_at__count_i, write_ambiguous, write_long_failure, write_unsupported };
+use local common.report { write_file_failure, write_invalid_option,
+        write_missing_argument, write_name, write_reason, write_try_help,
+        write_unrecognized_option };
+
+// GNU's long options, in its order (`common.options`), and the option
+// letter each stands for (`?`: none, all refused here).
+constant LONG_NAMES__TEXT := "pages columns across show-control-chars double-space "
+        "date-format expand-tabs form-feed header output-tabs join-lines length merge "
+        "number-lines first-line-number indent no-file-warnings separator sep-string "
+        "omit-header omit-pagination show-nonprinting width page-width help version ";
+constant LONG_LETTERS__TEXT := "??acdDefhiJlmnNorsStTvwW??";
+// The letters of GNU's options that take a value, those that may have
+// one in the same word (refused but `n`), and those refused.
+constant WITH_VALUE__TEXT := "DhlNow";
+constant UNSUPPORTED__TEXT := "abeiJmsSW";
+constant CHUNK__COUNT_I := 65_536;
+constant FILE_LIMIT__COUNT_I := 1024;
+// The shortest option word, `-t`: a lone `-` is a file.
+constant SHORTEST_OPTION__COUNT_I := 2;
+// C's `int`, which holds GNU's numbers, and half its range either way:
+// GNU says a number beyond half is too large, a smaller one out of range.
+constant INT_LIMIT__COUNT_I := 2_147_483_647;
+constant INT_LOW__COUNT_I := -2_147_483_648;
+constant HALF_INT__COUNT_I := 1_073_741_823;
+constant HALF_INT_LOW__COUNT_I := -1_073_741_824;
+// A number with more digits than common.bytes reads is held as this,
+// past every limit here; a number this far is past it already.
+constant TOO_LARGE__COUNT_I := 1_000_000_000_000_000_000;
+constant LARGE_START__COUNT_I := 100_000_000_000_000_000;
+// The page: 66 lines, 72 columns; a 5-line header and trailer.
+constant DEFAULT_LENGTH__COUNT_I := 66;
+constant DEFAULT_WIDTH__COUNT_I := 72;
+constant HEADER_LINES__COUNT_I := 5;
+constant TRAILER_LINES__COUNT_I := 5;
+// `-d` writes each line twice as high, in half as many lines of body.
+constant DOUBLE__COUNT_I := 2;
+// Line numbers of `-n`: 5 digits, then a tab.
+constant DEFAULT_DIGITS__COUNT_I := 5;
+// The furthest a line number goes, and the most digits it has.
+constant LINE_LIMIT__COUNT_I := 4_611_686_018_427_387_903;
+constant DIGITS_LIMIT__COUNT_I := 19;
+constant PAGE_LIMIT__COUNT_I := 4_611_686_018_427_387_903;
+// The lines a page's body has left, double for `-d`.
+constant ROWS_LIMIT__COUNT_I := 4_294_967_294;
+// The width of "Page " before the page's number.
+constant PAGE_WORD__COUNT_I := 5;
+// `-v` writes a byte as `\` and 3 octal digits; `-c` writes a control
+// byte as `^` and the byte with this bit flipped (64: `^G` for 7).
+constant OCTAL_BASE__COUNT_I := 8;
+constant OCTAL_SQUARE__COUNT_I := 64;
+constant CONTROL_FLIP__COUNT_I := 64;
+constant HIGH_START__COUNT_I := 128;
+// The options before any are given.
+constant DEFAULT__PR_OPTIONS := Pr_Options {
+    page_length__count_i := DEFAULT_LENGTH__COUNT_I,
+    page_width__count_i := DEFAULT_WIDTH__COUNT_I,
+    body_lines__count_i := 56,
+    omit_header__flag := false,
+    keep_form_feeds__flag := false,
+    double_space__flag := false,
+    form_feed__flag := false,
+    numbered__flag := false,
+    number_separator__byte := 0x09,
+    number_width__count_i := DEFAULT_DIGITS__COUNT_I,
+    first_number__count_i := 1,
+    margin__count_i := 0,
+    escapes__flag := false,
+    controls__flag := false,
+    quiet__flag := false,
+    date_at__count_i := -1,
+    date_skip__count_i := 0,
+    fixed_date__flag := false,
+    header_at__count_i := -1,
+    header_skip__count_i := 0,
+};
+
+// Whether the byte is a decimal digit.
+function digit__flag(byte__byte) {
+    return (to_count(byte__byte) >= character_code("0"))
+            and (to_count(byte__byte) <= character_code("9"));
+}
+
+// Whether the byte is white space, as C's `isspace` in the C locale.
+function space__flag(byte__byte) {
+    return (byte__byte == to_byte(" ")) or (byte__byte == to_byte("\t"))
+            or (byte__byte == to_byte("\n")) or (byte__byte == to_byte("\v"))
+            or (byte__byte == to_byte("\f")) or (byte__byte == to_byte("\r"));
+}
+
+// Whether the letter is in the text.
+function listed__flag(letter__byte, letters__text[]) {
+    start context_letters for symbol__character in letters__text {
+        return true if letter__byte == to_byte(symbol__character);
+        restart context_letters;
+    } end context_letters
+    return false;
+}
+
+// Whether the byte is written as it is even with `-v` or `-c`: a tab, or
+// a printable byte of ASCII.
+function plain__flag(byte__byte) {
+    constant CODE__COUNT_I := to_count(byte__byte);
+    return (byte__byte == to_byte("\t"))
+            or ((CODE__COUNT_I >= character_code(" "))
+            and (CODE__COUNT_I < DELETE_CODE__COUNT_I));
+}
+
+// The whole number the bytes spell, as GNU's `xstrtol` reads it: white
+// space, an optional sign, then digits and nothing else. A number past
+// what common.bytes reads is held as TOO_LARGE__COUNT_I, signed. Null if
+// the bytes spell no number.
+function option_number__count_ni(word__byte[])
+        range -TOO_LARGE__COUNT_I to TOO_LARGE__COUNT_I {
+    variable at__count_i range 0 to 65_536 := 0;
+    variable negative__flag := false;
+    variable value__count_i range 0 to TOO_LARGE__COUNT_I := 0;
+    start context_space if (at__count_i < word__byte.length)
+            and space__flag(word__byte[first + at__count_i]) {
+        at__count_i := at__count_i + 1;
+        restart context_space;
+    } end context_space
+    start context_sign if (at__count_i < word__byte.length)
+            and ((word__byte[first + at__count_i] == to_byte("-"))
+            or (word__byte[first + at__count_i] == to_byte("+"))) {
+        negative__flag := word__byte[first + at__count_i] == to_byte("-");
+        at__count_i := at__count_i + 1;
+        leave context_sign;
+    } end context_sign
+    return null if at__count_i == word__byte.length;
+    start context_digits for byte__byte in word__byte[first + at__count_i for all] {
+        return null if not digit__flag(byte__byte);
+        start context_add if value__count_i >= LARGE_START__COUNT_I {
+            value__count_i := TOO_LARGE__COUNT_I;
+            leave context_add;
+        } else {
+            value__count_i := (value__count_i * DECIMAL_BASE__COUNT_I)
+                    + (to_count(byte__byte) - character_code("0"));
+            leave context_add;
+        }
+        end context_add
+        restart context_digits;
+    } end context_digits
+    return 0 - value__count_i if negative__flag;
+    return value__count_i;
+}
+
+// Where a page number's digits would start in the bytes, from
+// `from__count_i`, as GNU's `xstrtoumax` reads it: after white space and
+// a `+`.
+function page_digits_at__count_i(word__byte[], from__count_i range 0 to 65_536)
+        range 0 to 65_536 {
+    variable at__count_i range 0 to 65_536 := from__count_i;
+    start context_space if (at__count_i < word__byte.length)
+            and space__flag(word__byte[first + at__count_i]) {
+        at__count_i := at__count_i + 1;
+        restart context_space;
+    } end context_space
+    start context_plus if (at__count_i < word__byte.length)
+            and (word__byte[first + at__count_i] == to_byte("+")) {
+        at__count_i := at__count_i + 1;
+        leave context_plus;
+    } end context_plus
+    return at__count_i;
+}
+
+// Where the digits from `from__count_i` end in the bytes.
+function digits_end__count_i(word__byte[], from__count_i range 0 to 65_536)
+        range 0 to 65_536 {
+    variable at__count_i range 0 to 65_536 := from__count_i;
+    start context_digits if (at__count_i < word__byte.length)
+            and digit__flag(word__byte[first + at__count_i]) {
+        at__count_i := at__count_i + 1;
+        restart context_digits;
+    } end context_digits
+    return at__count_i;
+}
+
+// What an operand `+REST` is (`Pr_Plus`, coreutils.recipe), as GNU's
+// `first_last_page` reads REST: a first page, then perhaps `:` and a last
+// page.
+function plus_operand__pr_plus(rest__byte[]) {
+    constant FIRST_AT__COUNT_I := page_digits_at__count_i(rest__byte, 0);
+    constant FIRST_END__COUNT_I := digits_end__count_i(rest__byte, FIRST_AT__COUNT_I);
+    constant FIRST__COUNT_NI := option_number__count_ni(rest__byte[first
+            + FIRST_AT__COUNT_I for FIRST_END__COUNT_I - FIRST_AT__COUNT_I]);
+    constant LAST_AT__COUNT_I := page_digits_at__count_i(rest__byte,
+            minimum(FIRST_END__COUNT_I + 1, rest__byte.length));
+    constant LAST_END__COUNT_I := digits_end__count_i(rest__byte, LAST_AT__COUNT_I);
+    constant LAST__COUNT_NI := option_number__count_ni(rest__byte[first + LAST_AT__COUNT_I
+            for LAST_END__COUNT_I - LAST_AT__COUNT_I]);
+    start context_first on FIRST__COUNT_NI {
+        null {
+            return INVALID__PR_PLUS;
+        }
+        not null {
+            return FILE__PR_PLUS if FIRST__COUNT_NI == 0;
+            return RANGE__PR_PLUS if FIRST_END__COUNT_I == rest__byte.length;
+            return FILE__PR_PLUS
+                    if rest__byte[first + FIRST_END__COUNT_I] != to_byte(":");
+            return SUFFIX__PR_PLUS if (LAST_END__COUNT_I > LAST_AT__COUNT_I)
+                    and (LAST_END__COUNT_I < rest__byte.length);
+            start context_last on LAST__COUNT_NI {
+                null {
+                    return INVALID__PR_PLUS;
+                }
+                not null {
+                    return FILE__PR_PLUS if LAST__COUNT_NI < FIRST__COUNT_NI;
+                    return RANGE__PR_PLUS;
+                }
+            } end context_last
+        }
+    } end context_first
+}
+
+// The columns a byte takes in a header, as GNU's `mbswidth` counts them
+// in the C locale: none for a control byte, else one.
+function byte_columns__count_i(byte__byte) range 0 to 1 {
+    constant CODE__COUNT_I := to_count(byte__byte);
+    return 0 if (CODE__COUNT_I < character_code(" "))
+            or (CODE__COUNT_I == DELETE_CODE__COUNT_I);
+    return 1;
+}
+
+// The columns the bytes take in a header.
+function columns__count_i(bytes__byte[]) range 0 to 65_536 {
+    variable total__count_i range 0 to 65_536 := 0;
+    start context_bytes for byte__byte in bytes__byte {
+        total__count_i := total__count_i + byte_columns__count_i(byte__byte);
+        restart context_bytes;
+    } end context_bytes
+    return total__count_i;
+}
+
+// Whether a `-D` format gives the same text at any time, as GNU's
+// `strftime` writes it: no `%` but `%%`, `%n`, `%t`, or one at the end.
+function fixed_date__flag(format__byte[]) {
+    variable percent__flag := false;
+    start context_scan for byte__byte in format__byte {
+        start context_after if percent__flag {
+            return false if (byte__byte != to_byte("%")) and (byte__byte != to_byte("n"))
+                    and (byte__byte != to_byte("t"));
+            percent__flag := false;
+            restart context_scan;
+        } end context_after
+        percent__flag := byte__byte == to_byte("%");
+        restart context_scan;
+    } end context_scan
+    return true;
+}
+
+// The byte a fixed `-D` format writes for the byte after a `%`.
+function after_percent__byte(byte__byte) {
+    return to_byte("\n") if byte__byte == to_byte("n");
+    return to_byte("\t") if byte__byte == to_byte("t");
+    return byte__byte;
+}
+
+// The columns the date of a fixed `-D` format takes.
+function date_columns__count_i(format__byte[]) range 0 to 65_537 {
+    variable total__count_i range 0 to 65_537 := 0;
+    variable percent__flag := false;
+    start context_scan for byte__byte in format__byte {
+        start context_kind if percent__flag {
+            total__count_i := total__count_i
+                    + byte_columns__count_i(after_percent__byte(byte__byte));
+            percent__flag := false;
+            leave context_kind;
+        } else if byte__byte == to_byte("%") {
+            percent__flag := true;
+            leave context_kind;
+        } else {
+            total__count_i := total__count_i + byte_columns__count_i(byte__byte);
+            leave context_kind;
+        }
+        end context_kind
+        restart context_scan;
+    } end context_scan
+    start context_last if percent__flag {
+        total__count_i := total__count_i + 1;
+        leave context_last;
+    } end context_last
+    return total__count_i;
+}
+
+// The number of decimal digits of a whole number.
+function digits__count_i(value__count_i range 0 to PAGE_LIMIT__COUNT_I)
+        range 1 to DIGITS_LIMIT__COUNT_I {
+    variable written__count_i range 1 to DIGITS_LIMIT__COUNT_I := 1;
+    variable rest__count_i range 0 to PAGE_LIMIT__COUNT_I := value__count_i;
+    start context_digits if rest__count_i >= DECIMAL_BASE__COUNT_I {
+        rest__count_i := (rest__count_i / DECIMAL_BASE__COUNT_I).round_toward_zero();
+        written__count_i := written__count_i + 1;
+        restart context_digits;
+    } end context_digits
+    return written__count_i;
+}
+
+// Writes `count__count_i` copies of a byte.
+procedure write_run(byte__byte, count__count_i range 0 to ROWS_LIMIT__COUNT_I) {
+    start context_run if context_run.restarts() < count__count_i {
+        write_output(byte__byte);
+        restart context_run;
+    } end context_run
+    return;
+}
+
+// Writes the date of a fixed `-D` format.
+procedure write_date(format__byte[]) {
+    variable percent__flag := false;
+    start context_scan for byte__byte in format__byte {
+        start context_kind if percent__flag {
+            write_output(after_percent__byte(byte__byte));
+            percent__flag := false;
+            leave context_kind;
+        } else if byte__byte == to_byte("%") {
+            percent__flag := true;
+            leave context_kind;
+        } else {
+            write_output(byte__byte);
+            leave context_kind;
+        }
+        end context_kind
+        restart context_scan;
+    } end context_scan
+    start context_last if percent__flag {
+        write_output("%");
+        leave context_last;
+    } end context_last
+    return;
+}
+
+// Writes a page's header, as GNU's `print_header` does: the margin, two
+// empty lines, the margin again, the date, the title (argument
+// `title_at__count_i` from byte `title_skip__count_i`; -1: none) centred
+// in what the page's width leaves (with at least a space each side),
+// `Page N`, then two empty lines. The date format is a fixed one.
+procedure write_header(Options__Pr_Options, title_at__count_i range -1 to 2_147_483_647,
+        title_skip__count_i range 0 to 65_536,
+        page__count_i range 1 to PAGE_LIMIT__COUNT_I) {
+    constant DATE_AT__COUNT_I := Options__Pr_Options.date_at__count_i;
+    constant DATE_SKIP__COUNT_I := Options__Pr_Options.date_skip__count_i;
+    constant MARGIN__COUNT_I := Options__Pr_Options.margin__count_i;
+    variable date__count_i range 0 to 65_537 := 0;
+    variable title__count_i range 0 to 65_536 := 0;
+    variable left__count_i range 0 to 2_147_483_647 := 0;
+    variable right__count_i range 0 to 2_147_483_647 := 0;
+    start context_date if DATE_AT__COUNT_I >= 0 {
+        date__count_i := date_columns__count_i(argument(DATE_AT__COUNT_I)[first
+                + DATE_SKIP__COUNT_I
+                for argument(DATE_AT__COUNT_I).length - DATE_SKIP__COUNT_I]);
+        leave context_date;
+    } end context_date
+    start context_title if title_at__count_i >= 0 {
+        title__count_i := columns__count_i(argument(title_at__count_i)[first
+                + title_skip__count_i
+                for argument(title_at__count_i).length - title_skip__count_i]);
+        leave context_title;
+    } end context_title
+    start context_room {
+        constant USED__COUNT_I := date__count_i + title__count_i
+                + (PAGE_WORD__COUNT_I + digits__count_i(page__count_i));
+        constant AVAILABLE__COUNT_I :=
+                maximum(0, Options__Pr_Options.page_width__count_i - USED__COUNT_I);
+        left__count_i := (AVAILABLE__COUNT_I / DOUBLE__COUNT_I).round_toward_zero();
+        right__count_i := AVAILABLE__COUNT_I - left__count_i;
+        leave context_room;
+    } end context_room
+    write_run(to_byte(" "), MARGIN__COUNT_I);
+    write_output("\n\n");
+    write_run(to_byte(" "), MARGIN__COUNT_I);
+    start context_write_date if DATE_AT__COUNT_I >= 0 {
+        write_date(argument(DATE_AT__COUNT_I)[first + DATE_SKIP__COUNT_I
+                for argument(DATE_AT__COUNT_I).length - DATE_SKIP__COUNT_I]);
+        leave context_write_date;
+    } end context_write_date
+    write_run(to_byte(" "), maximum(left__count_i, 1));
+    start context_write_title if title_at__count_i >= 0 {
+        write_output(argument(title_at__count_i)[first + title_skip__count_i
+                for argument(title_at__count_i).length - title_skip__count_i]);
+        leave context_write_title;
+    } end context_write_title
+    write_run(to_byte(" "), maximum(right__count_i, 1));
+    write_output("Page {page__count_i}\n\n\n");
+    return;
+}
+
+// Writes a line's number as GNU's `add_line_number` does: right-aligned
+// in `width__count_i` columns (C's `%*d`), only its last digits when it
+// is wider, then the separator.
+procedure write_number(number__count_i range INT_LOW__COUNT_I to LINE_LIMIT__COUNT_I,
+        width__count_i range 1 to INT_LIMIT__COUNT_I, separator__byte) {
+    constant SIZE__COUNT_I := absolute_value(number__count_i);
+    // The digits, the last first.
+    variable digits__byte[DIGITS_LIMIT__COUNT_I] := { all 0x0 };
+    variable count__count_i range 0 to DIGITS_LIMIT__COUNT_I := 0;
+    variable rest__count_i range 0 to LINE_LIMIT__COUNT_I := SIZE__COUNT_I;
+    variable length__count_i range 1 to DIGITS_LIMIT__COUNT_I + 1 := 1;
+    start context_digits {
+        digits__byte[first + count__count_i] :=
+                to_byte(character_code("0") + (rest__count_i rem DECIMAL_BASE__COUNT_I));
+        count__count_i := count__count_i + 1;
+        rest__count_i := (rest__count_i / DECIMAL_BASE__COUNT_I).round_toward_zero();
+        restart context_digits if rest__count_i > 0;
+        leave context_digits;
+    } end context_digits
+    length__count_i := count__count_i;
+    start context_sign if number__count_i < 0 {
+        length__count_i := length__count_i + 1;
+        leave context_sign;
+    } end context_sign
+    start context_fits if length__count_i <= width__count_i {
+        write_run(to_byte(" "), width__count_i - length__count_i);
+        write_output(number__count_i);
+        leave context_fits;
+    } else {
+        // Wider: the last digits (the sign is first, so it goes).
+        start context_tail if context_tail.restarts() < width__count_i {
+            write_output(digits__byte[first
+                    + ((width__count_i - 1) - context_tail.restarts())]);
+            restart context_tail;
+        } end context_tail
+        leave context_fits;
+    }
+    end context_fits
+    write_output(separator__byte);
+    return;
+}
+
+// Writes a byte of a line as GNU's `char_to_clump` does: as it is, or,
+// with `-v`, a byte other than a tab or ASCII's printable ones as `\` and
+// 3 octal digits; with `-c` (and not `-v`), a control byte as `^` and the
+// byte with bit 6 flipped (`^G`, `^?`), and a byte beyond ASCII in octal.
+procedure write_shown(byte__byte, escapes__flag, controls__flag) {
+    constant CODE__COUNT_I := to_count(byte__byte);
+    start context_plain if plain__flag(byte__byte)
+            or ((not escapes__flag) and (not controls__flag)) {
+        write_output(byte__byte);
+        return;
+    } end context_plain
+    start context_hat if (not escapes__flag) and (CODE__COUNT_I < HIGH_START__COUNT_I) {
+        write_output("^");
+        start context_flip if CODE__COUNT_I == DELETE_CODE__COUNT_I {
+            write_output("?");
+            leave context_flip;
+        } else {
+            write_output(to_byte(CODE__COUNT_I + CONTROL_FLIP__COUNT_I));
+            leave context_flip;
+        }
+        end context_flip
+        return;
+    } end context_hat
+    write_output("\\");
+    write_output(to_byte(character_code("0")
+            + (CODE__COUNT_I / OCTAL_SQUARE__COUNT_I).round_toward_zero()));
+    write_output(to_byte(character_code("0")
+            + ((CODE__COUNT_I / OCTAL_BASE__COUNT_I).round_toward_zero()
+            rem OCTAL_BASE__COUNT_I)));
+    write_output(to_byte(character_code("0") + (CODE__COUNT_I rem OCTAL_BASE__COUNT_I)));
+    return;
+}
+
+// Writes pr's refusal of a header it can't date.
+procedure write_no_clock(void) {
+    write_error("pr: a page header needs the date, and this pr has no clock "
+            "or file times yet; use -t, or -D with a format of fixed text\n");
+    return;
+}
+
+// Writes the open file in pages, as GNU's `print_page` and `read_line`
+// do with one column (`Pr_Step`, coreutils.recipe), from page 1. The
+// header's title is argument `title_at__count_i` from byte
+// `title_skip__count_i` (-1: none). A read failure is reported by
+// argument `name_at__count_i` (-1: standard input), and stops pr, as a
+// header it can't date does: the status is then failed.
+procedure paginated__pr_status(file__count_i range 0 to 9_223_372_036_854_775_807,
+        name_at__count_i range -1 to 2_147_483_647,
+        title_at__count_i range -1 to 2_147_483_647,
+        title_skip__count_i range 0 to 65_536, Options__Pr_Options) {
+    constant OMIT__FLAG := Options__Pr_Options.omit_header__flag;
+    constant KEEP__FLAG := Options__Pr_Options.keep_form_feeds__flag;
+    constant ESCAPES__FLAG := Options__Pr_Options.escapes__flag;
+    constant CONTROLS__FLAG := Options__Pr_Options.controls__flag;
+    constant SHOWING__FLAG := ESCAPES__FLAG or CONTROLS__FLAG;
+    variable chunk__byte[CHUNK__COUNT_I] := { all 0x0 };
+    variable size__count_i range 0 to CHUNK__COUNT_I := 0;
+    variable at__count_i range 0 to CHUNK__COUNT_I := 0;
+    variable ended__flag := false;
+    variable step__pr_step := PAGE_START__PR_STEP;
+    // GNU's state of the file: on hold after a form feed, until the next
+    // page; closed at the end of the input.
+    variable held__flag := false;
+    variable closed__flag := false;
+    variable page__count_i range 1 to PAGE_LIMIT__COUNT_I := 1;
+    variable rows_left__count_i range 0 to ROWS_LIMIT__COUNT_I := 0;
+    // GNU's `print_a_header`, `pad_vertically` (the row wrote a line),
+    // `pv` (the page wrote something), `full_page_printed`, and
+    // `print_a_FF`.
+    variable header_due__flag := false;
+    variable row_written__flag := false;
+    variable page_written__flag := false;
+    variable full_page__flag := false;
+    variable form_feed_due__flag := false;
+    variable number__count_i range INT_LOW__COUNT_I to LINE_LIMIT__COUNT_I :=
+            Options__Pr_Options.first_number__count_i;
+    start context_step {
+        // The steps that look at the next byte, or at the end.
+        constant WANTS__FLAG := (step__pr_step == DROP_FORM_FEED__PR_STEP)
+                or (step__pr_step == DROP_NEWLINE__PR_STEP)
+                or (step__pr_step == FIRST_BYTE__PR_STEP)
+                or (step__pr_step == IN_LINE__PR_STEP)
+                or (step__pr_step == FORM_FEED_NEWLINE__PR_STEP);
+        start context_more if WANTS__FLAG and (at__count_i == size__count_i)
+                and (not ended__flag) {
+            variable read__read_result := read_chunk(file__count_i);
+            start context_read on read__read_result {
+                DATA__READ_RESULT {
+                    chunk__byte := read__read_result.data__byte;
+                    size__count_i := read__read_result.size__count_i;
+                    at__count_i := 0;
+                    leave context_read;
+                }
+                ENDED__READ_RESULT {
+                    ended__flag := true;
+                    leave context_read;
+                }
+                FAILED__READ_RESULT {
+                    start context_name if name_at__count_i < 0 {
+                        write_error("pr: 'standard input': ");
+                        write_reason(read__read_result.read_error__file_error);
+                        write_error("\n");
+                        leave context_name;
+                    } else {
+                        write_file_failure("pr", argument(name_at__count_i),
+                                read__read_result.read_error__file_error);
+                        leave context_name;
+                    }
+                    end context_name
+                    return FAILED__PR_STATUS;
+                }
+            } end context_read
+            restart context_step;
+        } end context_more
+        start context_act if step__pr_step == PAGE_START__PR_STEP {
+            return SUCCESS__PR_STATUS if closed__flag;
+            header_due__flag := not OMIT__FLAG;
+            page_written__flag := false;
+            rows_left__count_i := Options__Pr_Options.body_lines__count_i;
+            start context_double if Options__Pr_Options.double_space__flag {
+                rows_left__count_i :=
+                        Options__Pr_Options.body_lines__count_i * DOUBLE__COUNT_I;
+                leave context_double;
+            } end context_double
+            step__pr_step := ROW_START__PR_STEP;
+            leave context_act;
+        } else if step__pr_step == ROW_START__PR_STEP {
+            start context_row if (rows_left__count_i > 0) and (not held__flag)
+                    and (not closed__flag) {
+                row_written__flag := false;
+                step__pr_step := FIRST_BYTE__PR_STEP;
+                start context_full if full_page__flag {
+                    step__pr_step := DROP_FORM_FEED__PR_STEP;
+                    leave context_full;
+                } end context_full
+                full_page__flag := false;
+                leave context_row;
+            } else {
+                step__pr_step := PAGE_END__PR_STEP;
+                leave context_row;
+            }
+            end context_row
+            leave context_act;
+        } else if step__pr_step == DROP_FORM_FEED__PR_STEP {
+            // A form feed right after a full page, and a newline after it,
+            // are dropped.
+            step__pr_step := FIRST_BYTE__PR_STEP;
+            start context_drop if (at__count_i < size__count_i)
+                    and (chunk__byte[first + at__count_i] == to_byte("\f")) {
+                at__count_i := at__count_i + 1;
+                step__pr_step := DROP_NEWLINE__PR_STEP;
+                leave context_drop;
+            } end context_drop
+            leave context_act;
+        } else if (step__pr_step == DROP_NEWLINE__PR_STEP)
+                or (step__pr_step == FORM_FEED_NEWLINE__PR_STEP) {
+            start context_newline if (at__count_i < size__count_i)
+                    and (chunk__byte[first + at__count_i] == to_byte("\n")) {
+                at__count_i := at__count_i + 1;
+                leave context_newline;
+            } end context_newline
+            start context_next if step__pr_step == DROP_NEWLINE__PR_STEP {
+                step__pr_step := FIRST_BYTE__PR_STEP;
+                leave context_next;
+            } else {
+                step__pr_step := ROW_END__PR_STEP;
+                leave context_next;
+            }
+            end context_next
+            leave context_act;
+        } else if step__pr_step == FIRST_BYTE__PR_STEP {
+            start context_first if at__count_i == size__count_i {
+                closed__flag := true;
+                step__pr_step := ROW_END__PR_STEP;
+                leave context_first;
+            } else {
+                constant BYTE__BYTE := chunk__byte[first + at__count_i];
+                constant FORM_FEED__FLAG := BYTE__BYTE == to_byte("\f");
+                at__count_i := at__count_i + 1;
+                start context_bare_feed if FORM_FEED__FLAG and (not header_due__flag) {
+                    form_feed_due__flag := form_feed_due__flag or KEEP__FLAG;
+                    held__flag := true;
+                    step__pr_step := FORM_FEED_NEWLINE__PR_STEP;
+                    leave context_first;
+                } end context_bare_feed
+                row_written__flag := true;
+                start context_header if header_due__flag {
+                    start context_clock if not Options__Pr_Options.fixed_date__flag {
+                        write_no_clock();
+                        return FAILED__PR_STATUS;
+                    } end context_clock
+                    write_header(Options__Pr_Options, title_at__count_i,
+                            title_skip__count_i, page__count_i);
+                    header_due__flag := false;
+                    leave context_header;
+                } end context_header
+                start context_header_feed if FORM_FEED__FLAG {
+                    held__flag := true;
+                    step__pr_step := FORM_FEED_NEWLINE__PR_STEP;
+                    leave context_first;
+                } end context_header_feed
+                write_run(to_byte(" "), Options__Pr_Options.margin__count_i);
+                start context_number if Options__Pr_Options.numbered__flag {
+                    write_number(number__count_i,
+                            Options__Pr_Options.number_width__count_i,
+                            Options__Pr_Options.number_separator__byte);
+                    number__count_i := number__count_i + 1;
+                    leave context_number;
+                } end context_number
+                start context_line if BYTE__BYTE == to_byte("\n") {
+                    step__pr_step := ROW_END__PR_STEP;
+                    leave context_line;
+                } else {
+                    write_shown(BYTE__BYTE, ESCAPES__FLAG, CONTROLS__FLAG);
+                    step__pr_step := IN_LINE__PR_STEP;
+                    leave context_line;
+                }
+                end context_line
+                leave context_first;
+            }
+            end context_first
+            leave context_act;
+        } else if step__pr_step == IN_LINE__PR_STEP {
+            start context_byte if at__count_i == size__count_i {
+                closed__flag := true;
+                step__pr_step := ROW_END__PR_STEP;
+                leave context_byte;
+            } else if chunk__byte[first + at__count_i] == to_byte("\n") {
+                at__count_i := at__count_i + 1;
+                step__pr_step := ROW_END__PR_STEP;
+                leave context_byte;
+            } else if chunk__byte[first + at__count_i] == to_byte("\f") {
+                at__count_i := at__count_i + 1;
+                form_feed_due__flag := form_feed_due__flag or KEEP__FLAG;
+                held__flag := true;
+                step__pr_step := FORM_FEED_NEWLINE__PR_STEP;
+                leave context_byte;
+            } else {
+                // The bytes written as they are, up to the line's end or a
+                // byte that `-v` or `-c` shows.
+                variable end__count_i range 0 to CHUNK__COUNT_I := size__count_i;
+                start context_find for each__byte in chunk__byte[first + at__count_i
+                        for size__count_i - at__count_i] {
+                    start context_stop if (each__byte == to_byte("\n"))
+                            or (each__byte == to_byte("\f"))
+                            or (SHOWING__FLAG and (not plain__flag(each__byte))) {
+                        end__count_i := at__count_i + context_find.restarts();
+                        leave context_find;
+                    } end context_stop
+                    restart context_find;
+                } end context_find
+                start context_run if end__count_i > at__count_i {
+                    write_output(chunk__byte[first + at__count_i
+                            for end__count_i - at__count_i]);
+                    at__count_i := end__count_i;
+                    leave context_run;
+                } else {
+                    write_shown(chunk__byte[first + at__count_i], ESCAPES__FLAG,
+                            CONTROLS__FLAG);
+                    at__count_i := at__count_i + 1;
+                    leave context_run;
+                }
+                end context_run
+                leave context_byte;
+            }
+            end context_byte
+            leave context_act;
+        } else if step__pr_step == ROW_END__PR_STEP {
+            page_written__flag := page_written__flag or row_written__flag;
+            start context_newline if row_written__flag {
+                write_output("\n");
+                rows_left__count_i := rows_left__count_i - 1;
+                leave context_newline;
+            } end context_newline
+            step__pr_step := ROW_START__PR_STEP;
+            start context_stop if (held__flag or closed__flag) and OMIT__FLAG {
+                step__pr_step := PAGE_END__PR_STEP;
+                leave context_stop;
+            } else if Options__Pr_Options.double_space__flag and page_written__flag {
+                write_output("\n");
+                rows_left__count_i := rows_left__count_i - 1;
+                leave context_stop;
+            } else {
+                // A single-spaced row, or nothing written on the page yet.
+                leave context_stop;
+            }
+            end context_stop
+            leave context_act;
+        } else {
+            // The end of a page.
+            start context_full if (rows_left__count_i == 0) and (not held__flag)
+                    and (not closed__flag) {
+                full_page__flag := true;
+                leave context_full;
+            } end context_full
+            start context_pad if page_written__flag and (not OMIT__FLAG) {
+                start context_how if Options__Pr_Options.form_feed__flag {
+                    write_output("\f");
+                    leave context_how;
+                } else {
+                    write_run(to_byte("\n"), rows_left__count_i + TRAILER_LINES__COUNT_I);
+                    leave context_how;
+                }
+                end context_how
+                leave context_pad;
+            } else if KEEP__FLAG and form_feed_due__flag {
+                write_output("\f");
+                form_feed_due__flag := false;
+                leave context_pad;
+            } else {
+                // An empty page, or no trailer and no form feed to write.
+                leave context_pad;
+            }
+            end context_pad
+            page__count_i := page__count_i + 1;
+            held__flag := false;
+            step__pr_step := PAGE_START__PR_STEP;
+            leave context_act;
+        }
+        end context_act
+        restart context_step;
+    } end context_step
+}
+
+// The least value GNU takes for `-l`, `-w`, `-N`, or `-o`.
+function lowest__count_i(letter__byte) range INT_LOW__COUNT_I to 1 {
+    return INT_LOW__COUNT_I if letter__byte == to_byte("N");
+    return 0 if letter__byte == to_byte("o");
+    return 1;
+}
+
+// Writes the start of GNU's report of a bad value of `-l`, `-w`, `-N`,
+// or `-o`, and the value (argument `at__count_i` from byte
+// `skip__count_i`).
+procedure write_bad_value(letter__byte, at__count_i range 0 to 2_147_483_647,
+        skip__count_i range 0 to 65_536) {
+    start context_message if letter__byte == to_byte("l") {
+        write_error("pr: '-l PAGE_LENGTH' invalid number of lines: ");
+        leave context_message;
+    } else if letter__byte == to_byte("w") {
+        write_error("pr: '-w PAGE_WIDTH' invalid number of characters: ");
+        leave context_message;
+    } else if letter__byte == to_byte("N") {
+        write_error("pr: '-N NUMBER' invalid starting line number: ");
+        leave context_message;
+    } else {
+        write_error("pr: '-o MARGIN' invalid line offset: ");
+        leave context_message;
+    }
+    end context_message
+    write_name(argument(at__count_i)[first + skip__count_i
+            for argument(at__count_i).length - skip__count_i], true);
+    return;
+}
+
+// The value of `-l`, `-w`, `-N`, or `-o` (argument `at__count_i` from
+// byte `skip__count_i`), as GNU's `getoptnum` reads it: a whole number
+// from `lowest__count_i` to C's `int` limit. Else GNU's report, "pr:
+// MESSAGE: 'VALUE'" and why, and null.
+procedure option_value__count_ni(letter__byte, at__count_i range 0 to 2_147_483_647,
+        skip__count_i range 0 to 65_536) range INT_LOW__COUNT_I to INT_LIMIT__COUNT_I {
+    constant SIZE__COUNT_I := argument(at__count_i).length - skip__count_i;
+    constant VALUE__COUNT_NI := option_number__count_ni(argument(at__count_i)[first
+            + skip__count_i for SIZE__COUNT_I]);
+    start context_valid on VALUE__COUNT_NI {
+        null {
+            write_bad_value(letter__byte, at__count_i, skip__count_i);
+            write_error("\n");
+            return null;
+        }
+        not null {
+            start context_range if (VALUE__COUNT_NI >= lowest__count_i(letter__byte))
+                    and (VALUE__COUNT_NI <= INT_LIMIT__COUNT_I) {
+                return VALUE__COUNT_NI;
+            } end context_range
+            write_bad_value(letter__byte, at__count_i, skip__count_i);
+            start context_why if (VALUE__COUNT_NI > HALF_INT__COUNT_I)
+                    or (VALUE__COUNT_NI < HALF_INT_LOW__COUNT_I) {
+                write_error(": Value too large for defined data type\n");
+                leave context_why;
+            } else {
+                write_error(": Numerical result out of range\n");
+                leave context_why;
+            }
+            end context_why
+            return null;
+        }
+    } end context_valid
+}
+
+procedure pr__pr_status(void) {
+    variable Options__Pr_Options := DEFAULT__PR_OPTIONS;
+    variable status__pr_status := SUCCESS__PR_STATUS;
+    variable ended__flag := false;
+    variable k__count_i range 0 to 2_147_483_647 := 0;
+    // Where the next option letter is in argument `k__count_i` (0: at
+    // none, the argument is read afresh).
+    variable letter_at__count_i range 0 to 65_536 := 0;
+    variable operand__count_i[FILE_LIMIT__COUNT_I] range 0 to 2_147_483_647 := { all 0 };
+    variable operands__count_i range 0 to FILE_LIMIT__COUNT_I := 0;
+    // First the options, wherever they are, as GNU's getopt reads them;
+    // each pass finds one option, as a letter with its value, and applies
+    // it.
+    start context_options if k__count_i < argument_count() {
+        constant SIZE__COUNT_I := argument(k__count_i).length;
+        variable letter__byte := to_byte(" ");
+        // The option's value: argument `holder__count_i` (-1: none) from
+        // byte `holder_skip__count_i`.
+        variable holder__count_i range -1 to 2_147_483_647 := -1;
+        variable holder_skip__count_i range 0 to 65_536 := 0;
+        start context_kind if letter_at__count_i > 0 {
+            letter__byte := argument(k__count_i)[first + letter_at__count_i];
+            letter_at__count_i := letter_at__count_i + 1;
+            start context_takes if listed__flag(letter__byte, WITH_VALUE__TEXT) {
+                // The rest of the word, or else the next argument.
+                start context_where if letter_at__count_i < SIZE__COUNT_I {
+                    holder__count_i := k__count_i;
+                    holder_skip__count_i := letter_at__count_i;
+                    leave context_where;
+                } else if (k__count_i + 1) < argument_count() {
+                    k__count_i := k__count_i + 1;
+                    holder__count_i := k__count_i;
+                    leave context_where;
+                } else {
+                    write_missing_argument("pr", letter__byte);
+                    return FAILED__PR_STATUS;
+                }
+                end context_where
+                letter_at__count_i := 0;
+                k__count_i := k__count_i + 1;
+                leave context_takes;
+            } else if letter__byte == to_byte("n") {
+                // An optional value: the rest of the word, if any.
+                start context_rest if letter_at__count_i < SIZE__COUNT_I {
+                    holder__count_i := k__count_i;
+                    holder_skip__count_i := letter_at__count_i;
+                    leave context_rest;
+                } end context_rest
+                letter_at__count_i := 0;
+                k__count_i := k__count_i + 1;
+                leave context_takes;
+            } else if letter_at__count_i == SIZE__COUNT_I {
+                letter_at__count_i := 0;
+                k__count_i := k__count_i + 1;
+                leave context_takes;
+            } else {
+                // More letters follow in the same word.
+                leave context_takes;
+            }
+            end context_takes
+            leave context_kind;
+        } else if ended__flag or (SIZE__COUNT_I < SHORTEST_OPTION__COUNT_I)
+                or (not starts_with_text__flag(argument(k__count_i), "-")) {
+            // Before `--`, GNU reads `+FIRST_PAGE[:LAST_PAGE]`.
+            start context_pages if (not ended__flag)
+                    and starts_with_text__flag(argument(k__count_i), "+") {
+                constant PLUS__PR_PLUS := plus_operand__pr_plus(argument(k__count_i)[first
+                        + 1 for SIZE__COUNT_I - 1]);
+                start context_plus if PLUS__PR_PLUS == RANGE__PR_PLUS {
+                    write_error("pr: page ranges (+FIRST_PAGE[:LAST_PAGE]) "
+                            "are not supported yet\n");
+                    return FAILED__PR_STATUS;
+                } else if PLUS__PR_PLUS == INVALID__PR_PLUS {
+                    write_error("pr: invalid + argument ");
+                    write_name(argument(k__count_i)[first + 1 for SIZE__COUNT_I - 1],
+                            true);
+                    write_error("\n");
+                    return FAILED__PR_STATUS;
+                } else if PLUS__PR_PLUS == SUFFIX__PR_PLUS {
+                    write_error("pr: invalid suffix in + argument ");
+                    write_name(argument(k__count_i)[first + 1 for SIZE__COUNT_I - 1],
+                            true);
+                    write_error("\n");
+                    return FAILED__PR_STATUS;
+                } else {
+                    // A file whose name starts with `+`.
+                    leave context_plus;
+                }
+                end context_plus
+                leave context_pages;
+            } end context_pages
+            start context_room if operands__count_i == FILE_LIMIT__COUNT_I {
+                write_error("pr: too many files (the limit is 1024)\n");
+                return FAILED__PR_STATUS;
+            } end context_room
+            operand__count_i[first + operands__count_i] := k__count_i;
+            operands__count_i := operands__count_i + 1;
+            k__count_i := k__count_i + 1;
+            restart context_options;
+        } else if same_text__flag(argument(k__count_i), "--") {
+            ended__flag := true;
+            k__count_i := k__count_i + 1;
+            restart context_options;
+        } else if starts_with_text__flag(argument(k__count_i), "--") {
+            constant MATCH__OPTION_MATCH :=
+                    long_option__option_match(argument(k__count_i), LONG_NAMES__TEXT);
+            constant VALUE__FLAG := has_value__flag(argument(k__count_i));
+            variable option__count_i range 0 to 64;
+            start context_match on MATCH__OPTION_MATCH {
+                FOUND__OPTION_MATCH {
+                    option__count_i := MATCH__OPTION_MATCH.option__count_i;
+                    leave context_match;
+                }
+                UNKNOWN__OPTION_MATCH {
+                    write_unrecognized_option("pr", argument(k__count_i));
+                    return FAILED__PR_STATUS;
+                }
+                AMBIGUOUS__OPTION_MATCH {
+                    write_ambiguous("pr", argument(k__count_i), LONG_NAMES__TEXT);
+                    return FAILED__PR_STATUS;
+                }
+            } end context_match
+            letter__byte := to_byte(LONG_LETTERS__TEXT[first + option__count_i]);
+            start context_long if (letter__byte == to_byte("?"))
+                    or listed__flag(letter__byte, UNSUPPORTED__TEXT) {
+                write_unsupported("pr", LONG_NAMES__TEXT, option__count_i);
+                return FAILED__PR_STATUS;
+            } else if listed__flag(letter__byte, WITH_VALUE__TEXT) {
+                start context_where if VALUE__FLAG {
+                    holder__count_i := k__count_i;
+                    holder_skip__count_i := value_at__count_i(argument(k__count_i));
+                    leave context_where;
+                } else if (k__count_i + 1) < argument_count() {
+                    k__count_i := k__count_i + 1;
+                    holder__count_i := k__count_i;
+                    leave context_where;
+                } else {
+                    write_long_failure("pr", LONG_NAMES__TEXT, option__count_i,
+                            "requires an argument");
+                    return FAILED__PR_STATUS;
+                }
+                end context_where
+                leave context_long;
+            } else if letter__byte == to_byte("n") {
+                start context_where if VALUE__FLAG {
+                    holder__count_i := k__count_i;
+                    holder_skip__count_i := value_at__count_i(argument(k__count_i));
+                    leave context_where;
+                } end context_where
+                leave context_long;
+            } else if VALUE__FLAG {
+                write_long_failure("pr", LONG_NAMES__TEXT, option__count_i,
+                        "doesn't allow an argument");
+                return FAILED__PR_STATUS;
+            } else {
+                // An option with no value, as it should be.
+                leave context_long;
+            }
+            end context_long
+            k__count_i := k__count_i + 1;
+            leave context_kind;
+        } else {
+            letter_at__count_i := 1;
+            restart context_options;
+        }
+        end context_kind
+        start context_apply if letter__byte == to_byte("c") {
+            Options__Pr_Options.controls__flag := true;
+            leave context_apply;
+        } else if letter__byte == to_byte("d") {
+            Options__Pr_Options.double_space__flag := true;
+            leave context_apply;
+        } else if (letter__byte == to_byte("f")) or (letter__byte == to_byte("F")) {
+            Options__Pr_Options.form_feed__flag := true;
+            leave context_apply;
+        } else if letter__byte == to_byte("r") {
+            Options__Pr_Options.quiet__flag := true;
+            leave context_apply;
+        } else if letter__byte == to_byte("t") {
+            Options__Pr_Options.omit_header__flag := true;
+            Options__Pr_Options.keep_form_feeds__flag := true;
+            leave context_apply;
+        } else if letter__byte == to_byte("T") {
+            Options__Pr_Options.omit_header__flag := true;
+            Options__Pr_Options.keep_form_feeds__flag := false;
+            leave context_apply;
+        } else if letter__byte == to_byte("v") {
+            Options__Pr_Options.escapes__flag := true;
+            leave context_apply;
+        } else if (letter__byte == to_byte("D")) and (holder__count_i >= 0) {
+            Options__Pr_Options.date_at__count_i := holder__count_i;
+            Options__Pr_Options.date_skip__count_i := holder_skip__count_i;
+            leave context_apply;
+        } else if (letter__byte == to_byte("h")) and (holder__count_i >= 0) {
+            Options__Pr_Options.header_at__count_i := holder__count_i;
+            Options__Pr_Options.header_skip__count_i := holder_skip__count_i;
+            leave context_apply;
+        } else if listed__flag(letter__byte, "lwNo") and (holder__count_i >= 0) {
+            constant VALUE__COUNT_NI := option_value__count_ni(letter__byte,
+                    holder__count_i, holder_skip__count_i);
+            // Natively, a field can't take a nullable proven present, a
+            // variable can (LN-408).
+            variable value__count_i range INT_LOW__COUNT_I to INT_LIMIT__COUNT_I := 0;
+            start context_set on VALUE__COUNT_NI {
+                null {
+                    return FAILED__PR_STATUS;
+                }
+                not null {
+                    value__count_i := VALUE__COUNT_NI;
+                    leave context_set;
+                }
+            } end context_set
+            start context_field if letter__byte == to_byte("l") {
+                Options__Pr_Options.page_length__count_i := value__count_i;
+                leave context_field;
+            } else if letter__byte == to_byte("w") {
+                Options__Pr_Options.page_width__count_i := value__count_i;
+                leave context_field;
+            } else if letter__byte == to_byte("N") {
+                Options__Pr_Options.first_number__count_i := value__count_i;
+                leave context_field;
+            } else {
+                Options__Pr_Options.margin__count_i := value__count_i;
+                leave context_field;
+            }
+            end context_field
+            leave context_apply;
+        } else if letter__byte == to_byte("n") {
+            // `-n[SEP[DIGITS]]`, as GNU's `getoptarg` reads it: a first byte
+            // that isn't a digit is the separator, the rest the digits.
+            Options__Pr_Options.numbered__flag := true;
+            leave context_apply if holder__count_i < 0;
+            start context_value {
+                constant END__COUNT_I := argument(holder__count_i).length;
+                variable digits_at__count_i range 0 to 65_536 := holder_skip__count_i;
+                start context_empty if holder_skip__count_i == END__COUNT_I {
+                    write_error("pr: '-n': Invalid argument: ''\n");
+                    write_try_help("pr");
+                    return FAILED__PR_STATUS;
+                } end context_empty
+                start context_separator if not digit__flag(argument(holder__count_i)[first
+                        + holder_skip__count_i]) {
+                    Options__Pr_Options.number_separator__byte :=
+                            argument(holder__count_i)[first + holder_skip__count_i];
+                    digits_at__count_i := holder_skip__count_i + 1;
+                    leave context_separator;
+                } end context_separator
+                leave context_value if digits_at__count_i == END__COUNT_I;
+                start context_digits {
+                    constant DIGITS__COUNT_NI :=
+                            option_number__count_ni(argument(holder__count_i)[first
+                            + digits_at__count_i for END__COUNT_I - digits_at__count_i]);
+                    // The digits' value, 0 for none (natively, a field can't
+                    // take a nullable proven present, a variable can: LN-408).
+                    variable width__count_i
+                            range -TOO_LARGE__COUNT_I to TOO_LARGE__COUNT_I := 0;
+                    start context_valid on DIGITS__COUNT_NI {
+                        null {
+                            leave context_valid;
+                        }
+                        not null {
+                            width__count_i := DIGITS__COUNT_NI;
+                            leave context_valid;
+                        }
+                    } end context_valid
+                    start context_fits if (width__count_i > 0)
+                            and (width__count_i <= INT_LIMIT__COUNT_I) {
+                        Options__Pr_Options.number_width__count_i := width__count_i;
+                        leave context_value;
+                    } end context_fits
+                    write_error("pr: '-n' extra characters or invalid number "
+                            "in the argument: ");
+                    write_name(argument(holder__count_i)[first + digits_at__count_i
+                            for END__COUNT_I - digits_at__count_i], true);
+                    start context_large if width__count_i > INT_LIMIT__COUNT_I {
+                        write_error(": Value too large for defined data type");
+                        leave context_large;
+                    } end context_large
+                    write_error("\n");
+                    write_try_help("pr");
+                    return FAILED__PR_STATUS;
+                } end context_digits
+            } end context_value
+            leave context_apply;
+        } else if digit__flag(letter__byte) {
+            write_error("pr: columns (-COLUMN) are not supported yet\n");
+            return FAILED__PR_STATUS;
+        } else if listed__flag(letter__byte, UNSUPPORTED__TEXT) {
+            write_error("pr: option -");
+            write_error(letter__byte);
+            write_error(" is not supported yet\n");
+            return FAILED__PR_STATUS;
+        } else {
+            write_invalid_option("pr", letter__byte);
+            return FAILED__PR_STATUS;
+        }
+        end context_apply
+        restart context_options;
+    } end context_options
+    // The layout every file shares, as GNU's `init_parameters` sets it.
+    start context_layout {
+        constant BODY__COUNT_I := Options__Pr_Options.page_length__count_i
+                - (HEADER_LINES__COUNT_I + TRAILER_LINES__COUNT_I);
+        start context_short if BODY__COUNT_I <= 0 {
+            Options__Pr_Options.omit_header__flag := true;
+            Options__Pr_Options.keep_form_feeds__flag := true;
+            leave context_short;
+        } end context_short
+        start context_body if Options__Pr_Options.omit_header__flag {
+            Options__Pr_Options.body_lines__count_i :=
+                    Options__Pr_Options.page_length__count_i;
+            leave context_body;
+        } else {
+            Options__Pr_Options.body_lines__count_i := BODY__COUNT_I;
+            leave context_body;
+        }
+        end context_body
+        start context_double if Options__Pr_Options.double_space__flag {
+            Options__Pr_Options.body_lines__count_i := maximum(1,
+                    (Options__Pr_Options.body_lines__count_i
+                    / DOUBLE__COUNT_I).round_toward_zero());
+            leave context_double;
+        } end context_double
+        start context_date if Options__Pr_Options.date_at__count_i >= 0 {
+            constant AT__COUNT_I := Options__Pr_Options.date_at__count_i;
+            constant SKIP__COUNT_I := Options__Pr_Options.date_skip__count_i;
+            Options__Pr_Options.fixed_date__flag :=
+                    fixed_date__flag(argument(AT__COUNT_I)[first + SKIP__COUNT_I
+                    for argument(AT__COUNT_I).length - SKIP__COUNT_I]);
+            leave context_date;
+        } end context_date
+        leave context_layout;
+    } end context_layout
+    start context_none if operands__count_i == 0 {
+        return paginated__pr_status(standard_input(), -1,
+                Options__Pr_Options.header_at__count_i,
+                Options__Pr_Options.header_skip__count_i, Options__Pr_Options);
+    } end context_none
+    start context_files for at__count_i in operand__count_i[first for operands__count_i] {
+        variable printed__pr_status := SUCCESS__PR_STATUS;
+        // The title: `-h`'s, else the file's name (none for `-`).
+        variable title_at__count_i range -1 to 2_147_483_647 :=
+                Options__Pr_Options.header_at__count_i;
+        variable title_skip__count_i range 0 to 65_536 :=
+                Options__Pr_Options.header_skip__count_i;
+        start context_which if same_text__flag(argument(at__count_i), "-") {
+            printed__pr_status := paginated__pr_status(standard_input(), -1,
+                    title_at__count_i, title_skip__count_i, Options__Pr_Options);
+            leave context_which;
+        } else {
+            variable open__open_result := open_file(argument(at__count_i));
+            start context_titled if title_at__count_i < 0 {
+                title_at__count_i := at__count_i;
+                leave context_titled;
+            } end context_titled
+            start context_open on open__open_result {
+                OPENED__OPEN_RESULT {
+                    printed__pr_status :=
+                            paginated__pr_status(open__open_result.file__count_i,
+                            at__count_i, title_at__count_i, title_skip__count_i,
+                            Options__Pr_Options);
+                    close_file(open__open_result.file__count_i);
+                    leave context_open;
+                }
+                FAILED__OPEN_RESULT {
+                    start context_warn if not Options__Pr_Options.quiet__flag {
+                        write_file_failure("pr", argument(at__count_i),
+                                open__open_result.open_error__file_error);
+                        leave context_warn;
+                    } end context_warn
+                    status__pr_status := FAILED__PR_STATUS;
+                    restart context_files;
+                }
+            } end context_open
+            leave context_which;
+        }
+        end context_which
+        // A failure while printing stops pr.
+        return FAILED__PR_STATUS if printed__pr_status == FAILED__PR_STATUS;
+        restart context_files;
+    } end context_files
+    return status__pr_status;
+}

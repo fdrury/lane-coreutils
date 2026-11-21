@@ -363,3 +363,13 @@ encoding exit_code of Basenc_Status {
     SUCCESS__BASENC_STATUS is 0,
     FAILED__BASENC_STATUS is 1,
 }
+
+choice Pr_Status {
+    SUCCESS__PR_STATUS,
+    FAILED__PR_STATUS,
+}
+
+encoding exit_code of Pr_Status {
+    SUCCESS__PR_STATUS is 0,
+    FAILED__PR_STATUS is 1,
+}
