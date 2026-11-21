@@ -1,0 +1,276 @@
+// Tab stops: the bodies of the helpers that tabs.liner lists, with their
+// comments.
+
+use local common.bytes { DECIMAL_BASE__COUNT_I, NUMBER_LIMIT__COUNT_I };
+use local common.report { write_name };
+
+// The most stops a list holds (as in the `Tab_Stops` record).
+constant STOPS_LIMIT__COUNT_I := 1024;
+// The tab size with no `-t`.
+constant DEFAULT_SIZE__COUNT_I := 8;
+// The largest whole number GNU reads (2^64 - 1), as digits, and how many.
+constant UINTMAX_DIGITS__TEXT := "18446744073709551615";
+constant UINTMAX_LENGTH__COUNT_I := 20;
+
+// Whether the byte is a decimal digit.
+function digit__flag(byte__byte) {
+    return (to_count(byte__byte) >= character_code("0")) and (to_count(byte__byte) <= character_code("9"));
+}
+
+// How many digits start the bytes.
+function digits__count_i(bytes__byte[]) range 0 to 65_536 {
+    start context_scan for byte__byte in bytes__byte {
+        return context_scan.restarts() if not digit__flag(byte__byte);
+        restart context_scan;
+    } end context_scan
+    return bytes__byte.length;
+}
+
+// Whether the digits spell a number beyond 2^64 - 1, where GNU's
+// reading of a stop overflows.
+function beyond_uintmax__flag(digits__byte[]) {
+    variable zeros__count_i range 0 to 65_536 := 0;
+    start context_zeros if (zeros__count_i < digits__byte.length) and (digits__byte[first + zeros__count_i] == to_byte("0")) {
+        zeros__count_i := zeros__count_i + 1;
+        restart context_zeros;
+    } end context_zeros
+    return true if (digits__byte.length - zeros__count_i) > UINTMAX_LENGTH__COUNT_I;
+    return false if (digits__byte.length - zeros__count_i) < UINTMAX_LENGTH__COUNT_I;
+    start context_compare for symbol__character in UINTMAX_DIGITS__TEXT {
+        constant DIGIT__BYTE := digits__byte[first + zeros__count_i + context_compare.restarts()];
+        return true if to_count(DIGIT__BYTE) > character_code(symbol__character);
+        return false if to_count(DIGIT__BYTE) < character_code(symbol__character);
+        restart context_compare;
+    } end context_compare
+    return false;
+}
+
+function no_tabs__tab_stops(void) {
+    return Tab_Stops {
+        stops__count_i := { all 0 },
+        count__count_i := 0,
+        extend__count_i := 0,
+        increment__count_i := 0,
+        size__count_i := 0,
+    };
+}
+
+// Writes "TOOL: " before a report.
+procedure write_tool(tool__text[]) {
+    write_error(tool__text);
+    write_error(": ");
+    return;
+}
+
+procedure added__parsed_tabs(tool__text[], tabs__tab_stops, stop__count_i range 0 to 999_999_999_999_999_999) {
+    variable result__tab_stops := tabs__tab_stops;
+    start context_full if tabs__tab_stops.count__count_i == STOPS_LIMIT__COUNT_I {
+        write_tool(tool__text);
+        write_error("more than 1024 tab stops (a static memory limit)\n");
+        return FAILED__PARSED_TABS;
+    } end context_full
+    result__tab_stops.stops__count_i[first + tabs__tab_stops.count__count_i] := stop__count_i;
+    result__tab_stops.count__count_i := tabs__tab_stops.count__count_i + 1;
+    return PARSED__PARSED_TABS(result__tab_stops);
+}
+
+procedure read_tabs__parsed_tabs(tool__text[], tabs__tab_stops, stops__byte[]) {
+    variable result__tab_stops := tabs__tab_stops;
+    variable add__parsed_tabs;
+    // A number is being read, its value so far, and where it started.
+    variable have__flag := false;
+    variable value__count_i range 0 to NUMBER_LIMIT__COUNT_I := 0;
+    variable from__count_i range 0 to 65_536 := 0;
+    // The number is a `/N` or a `+N`.
+    variable extend__flag := false;
+    variable increment__flag := false;
+    variable ok__flag := true;
+    // After a number too large, its other digits are skipped.
+    variable skip_to__count_i range 0 to 65_536 := 0;
+    start context_scan for byte__byte in stops__byte {
+        constant AT__COUNT_I := context_scan.restarts();
+        restart context_scan if AT__COUNT_I < skip_to__count_i;
+        start context_kind if (byte__byte == to_byte(",")) or (byte__byte == to_byte(" ")) or (byte__byte == to_byte("\t")) {
+            start context_have if have__flag and extend__flag {
+                start context_twice if result__tab_stops.extend__count_i != 0 {
+                    write_tool(tool__text);
+                    write_error("'/' specifier only allowed with the last value\n");
+                    ok__flag := false;
+                    leave context_scan;
+                } end context_twice
+                result__tab_stops.extend__count_i := value__count_i;
+                leave context_have;
+            } else if have__flag and increment__flag {
+                start context_twice if result__tab_stops.increment__count_i != 0 {
+                    write_tool(tool__text);
+                    write_error("'+' specifier only allowed with the last value\n");
+                    ok__flag := false;
+                    leave context_scan;
+                } end context_twice
+                result__tab_stops.increment__count_i := value__count_i;
+                leave context_have;
+            } else if have__flag {
+                add__parsed_tabs := added__parsed_tabs(tool__text, result__tab_stops, value__count_i);
+                start context_added on add__parsed_tabs {
+                    PARSED__PARSED_TABS {
+                        result__tab_stops := add__parsed_tabs.tabs__tab_stops;
+                        leave context_added;
+                    }
+                    FAILED__PARSED_TABS {
+                        return FAILED__PARSED_TABS;
+                    }
+                } end context_added
+                leave context_have;
+            } else {
+                // A separator with no number before it adds nothing.
+                leave context_have;
+            }
+            end context_have
+            have__flag := false;
+            leave context_kind;
+        } else if (byte__byte == to_byte("/")) or (byte__byte == to_byte("+")) {
+            start context_late if have__flag {
+                write_tool(tool__text);
+                write_error("'");
+                write_error(byte__byte);
+                write_error("' specifier not at start of number: ");
+                write_name(stops__byte[first + AT__COUNT_I for all], true);
+                write_error("\n");
+                ok__flag := false;
+                leave context_late;
+            } end context_late
+            extend__flag := byte__byte == to_byte("/");
+            increment__flag := byte__byte == to_byte("+");
+            leave context_kind;
+        } else if digit__flag(byte__byte) {
+            constant DIGIT__COUNT_I := to_count(byte__byte) - character_code("0");
+            start context_new if not have__flag {
+                value__count_i := 0;
+                have__flag := true;
+                from__count_i := AT__COUNT_I;
+                leave context_new;
+            } end context_new
+            start context_large if value__count_i > ((NUMBER_LIMIT__COUNT_I - DIGIT__COUNT_I) / DECIMAL_BASE__COUNT_I).round_toward_zero() {
+                constant LENGTH__COUNT_I := digits__count_i(stops__byte[first + from__count_i for all]);
+                start context_ours if not beyond_uintmax__flag(stops__byte[first + from__count_i for LENGTH__COUNT_I]) {
+                    write_tool(tool__text);
+                    write_error("tab stop ");
+                    write_name(stops__byte[first + from__count_i for LENGTH__COUNT_I], true);
+                    write_error(" is over 18 digits, the most this ");
+                    write_error(tool__text);
+                    write_error(" takes\n");
+                    return FAILED__PARSED_TABS;
+                } end context_ours
+                write_tool(tool__text);
+                write_error("tab stop is too large ");
+                write_name(stops__byte[first + from__count_i for LENGTH__COUNT_I], true);
+                write_error("\n");
+                ok__flag := false;
+                skip_to__count_i := from__count_i + LENGTH__COUNT_I;
+                leave context_kind;
+            } end context_large
+            value__count_i := (value__count_i * DECIMAL_BASE__COUNT_I) + DIGIT__COUNT_I;
+            leave context_kind;
+        } else {
+            write_tool(tool__text);
+            write_error("tab size contains invalid character(s): ");
+            write_name(stops__byte[first + AT__COUNT_I for all], true);
+            write_error("\n");
+            ok__flag := false;
+            leave context_scan;
+        }
+        end context_kind
+        restart context_scan;
+    } end context_scan
+    start context_last if ok__flag and have__flag and extend__flag {
+        start context_twice if result__tab_stops.extend__count_i != 0 {
+            write_tool(tool__text);
+            write_error("'/' specifier only allowed with the last value\n");
+            return FAILED__PARSED_TABS;
+        } end context_twice
+        result__tab_stops.extend__count_i := value__count_i;
+        leave context_last;
+    } else if ok__flag and have__flag and increment__flag {
+        start context_twice if result__tab_stops.increment__count_i != 0 {
+            write_tool(tool__text);
+            write_error("'+' specifier only allowed with the last value\n");
+            return FAILED__PARSED_TABS;
+        } end context_twice
+        result__tab_stops.increment__count_i := value__count_i;
+        leave context_last;
+    } else if ok__flag and have__flag {
+        return added__parsed_tabs(tool__text, result__tab_stops, value__count_i);
+    } else {
+        // No number at the end, or a problem already reported.
+        leave context_last;
+    }
+    end context_last
+    return FAILED__PARSED_TABS if not ok__flag;
+    return PARSED__PARSED_TABS(result__tab_stops);
+}
+
+procedure finished__parsed_tabs(tool__text[], tabs__tab_stops) {
+    variable result__tab_stops := tabs__tab_stops;
+    variable before__count_i range 0 to NUMBER_LIMIT__COUNT_I := 0;
+    start context_check for stop__count_i in tabs__tab_stops.stops__count_i[first for tabs__tab_stops.count__count_i] {
+        start context_zero if stop__count_i == 0 {
+            write_tool(tool__text);
+            write_error("tab size cannot be 0\n");
+            return FAILED__PARSED_TABS;
+        } end context_zero
+        start context_order if stop__count_i <= before__count_i {
+            write_tool(tool__text);
+            write_error("tab sizes must be ascending\n");
+            return FAILED__PARSED_TABS;
+        } end context_order
+        before__count_i := stop__count_i;
+        restart context_check;
+    } end context_check
+    start context_both if (tabs__tab_stops.increment__count_i != 0) and (tabs__tab_stops.extend__count_i != 0) {
+        write_tool(tool__text);
+        write_error("'/' specifier is mutually exclusive with '+'\n");
+        return FAILED__PARSED_TABS;
+    } end context_both
+    start context_size if (tabs__tab_stops.count__count_i == 0) and (tabs__tab_stops.extend__count_i != 0) {
+        result__tab_stops.size__count_i := tabs__tab_stops.extend__count_i;
+        leave context_size;
+    } else if (tabs__tab_stops.count__count_i == 0) and (tabs__tab_stops.increment__count_i != 0) {
+        result__tab_stops.size__count_i := tabs__tab_stops.increment__count_i;
+        leave context_size;
+    } else if tabs__tab_stops.count__count_i == 0 {
+        result__tab_stops.size__count_i := DEFAULT_SIZE__COUNT_I;
+        leave context_size;
+    } else if (tabs__tab_stops.count__count_i == 1) and (tabs__tab_stops.extend__count_i == 0) and (tabs__tab_stops.increment__count_i == 0) {
+        result__tab_stops.size__count_i := tabs__tab_stops.stops__count_i[first];
+        leave context_size;
+    } else {
+        result__tab_stops.size__count_i := 0;
+        leave context_size;
+    }
+    end context_size
+    return PARSED__PARSED_TABS(result__tab_stops);
+}
+
+function next_tab__next_tab(tabs__tab_stops, column__count_i range 0 to COLUMN_LIMIT__COUNT_I, index__count_i range 0 to 1024) {
+    constant SIZE__COUNT_I := tabs__tab_stops.size__count_i;
+    constant EXTEND__COUNT_I := tabs__tab_stops.extend__count_i;
+    constant INCREMENT__COUNT_I := tabs__tab_stops.increment__count_i;
+    constant COUNT__COUNT_I := tabs__tab_stops.count__count_i;
+    variable at__count_i range 0 to 1024 := index__count_i;
+    start context_single if SIZE__COUNT_I > 0 {
+        return STOP__NEXT_TAB(column__count_i + (SIZE__COUNT_I - (column__count_i rem SIZE__COUNT_I)), index__count_i);
+    } end context_single
+    start context_list if at__count_i < COUNT__COUNT_I {
+        return STOP__NEXT_TAB(tabs__tab_stops.stops__count_i[first + at__count_i], at__count_i) if column__count_i < tabs__tab_stops.stops__count_i[first + at__count_i];
+        at__count_i := at__count_i + 1;
+        restart context_list;
+    } end context_list
+    start context_extend if EXTEND__COUNT_I > 0 {
+        return STOP__NEXT_TAB(column__count_i + (EXTEND__COUNT_I - (column__count_i rem EXTEND__COUNT_I)), COUNT__COUNT_I);
+    } end context_extend
+    start context_increment if INCREMENT__COUNT_I > 0 {
+        constant END__COUNT_I := tabs__tab_stops.stops__count_i[first + (COUNT__COUNT_I - 1)];
+        return STOP__NEXT_TAB(column__count_i + (INCREMENT__COUNT_I - ((column__count_i - END__COUNT_I) rem INCREMENT__COUNT_I)), COUNT__COUNT_I);
+    } end context_increment
+    return PAST_LAST__NEXT_TAB;
+}

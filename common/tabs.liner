@@ -1,0 +1,32 @@
+// Tab stops: what `expand` and `unexpand` share, as GNU's
+// expand-common.c gives it: reading a list of stops (`-t 4,8`, `/N`,
+// `+N`), checking it, and finding the next stop after a column. The stops
+// are a `Tab_Stops` record (coreutils.recipe). Imported by name, e.g.
+// `use local common.tabs { next_tab__next_tab };`.
+
+// The furthest column a line may reach: a longer line is "too long", as
+// GNU says when its column would wrap around.
+constant COLUMN_LIMIT__COUNT_I := 4_611_686_018_427_387_903;
+
+// No stops yet: the record the options start from.
+function no_tabs__tab_stops(void);
+
+// Reads the stops in `stops__byte` (an option's value, such as `4,8`,
+// `/4`, or `2 +3`) after those already in `tabs__tab_stops`, as GNU's
+// `parse_tab_stops` does. Reports each problem as "TOOL: ..." on
+// standard error, in GNU's words, and then gives `FAILED`.
+procedure read_tabs__parsed_tabs(tool__text[], tabs__tab_stops, stops__byte[]);
+
+// Adds one stop after the others, as GNU's `add_tab_stop` does (for
+// `unexpand -4,8`); `FAILED` (reported) if the list is full.
+procedure added__parsed_tabs(tool__text[], tabs__tab_stops, stop__count_i range 0 to 999_999_999_999_999_999);
+
+// Checks the stops once every option is read and sets the one tab size
+// (8 if there are no stops), as GNU's `finalize_tab_stops` does; a stop
+// of 0, stops not ascending, or both `/` and `+` are reported, and give
+// `FAILED`.
+procedure finished__parsed_tabs(tool__text[], tabs__tab_stops);
+
+// The next tab stop after `column__count_i`, looking in the list from
+// `index__count_i` on, as GNU's `get_next_tab_column` finds it.
+function next_tab__next_tab(tabs__tab_stops, column__count_i range 0 to COLUMN_LIMIT__COUNT_I, index__count_i range 0 to 1024);

@@ -1,0 +1,1177 @@
+// od: write the bytes of the files named (`-`, or no file, is standard
+// input), taken as one stream, a block of 16 bytes per line, each line
+// starting with the address of its first byte (7 octal digits). The
+// formats (each a line per block): by default 2-byte octal numbers
+// (`-t o2`); `-t TYPE` with `d`, `o`, `u`, `x` (signed and unsigned
+// decimal, octal, hex) and a size `1`, `2`, `4`, `8`, `C`, `S`, `I`, `L`,
+// or `c` (C's escapes, else octal) and `a` (ASCII names), each with an
+// optional `z` (the printable bytes at the end of the line); the older
+// letters `-a`, `-b`, `-c`, `-d`, `-i`, `-l`, `-o`, `-s`, `-x` (and GNU's
+// undocumented `-B`, `-D`, `-h`, `-H`, `-I`, `-L`, `-O`, `-X`). Several
+// formats line up as GNU lines them up. `-A d|o|x|n` writes addresses in
+// decimal, octal, hex, or not at all; a block the same as the one before
+// is written as `*` unless `-v`; `-w[N]` gives N bytes a line (32 with
+// no N). Values are little-endian. The last line holds the address after
+// the last byte. A file that can't be opened or read is reported and the
+// exit status is 1; as GNU's does, a read failure then ends the dump
+// after the block it was in. Options may come anywhere before `--`. Not
+// supported yet: `-j`, `-N`, `-S`, floating-point formats (`-f`, `-t f`),
+// `--endian`, `--traditional`, and offsets given as operands (`od FILE
+// +8`), all refused. Limit: a line of at most 65536 bytes (`-w`, static
+// memory); more is an error.
+// Run: lane run od.lane --start od__od_status -- [-A RADIX] [-t TYPE] [-cvx] [-w[N]] [FILE...]
+
+use local common.bytes { DECIMAL_BASE__COUNT_I, same_text__flag, starts_with_text__flag };
+use local common.options { has_value__flag, long_option__option_match, value_at__count_i, write_ambiguous, write_long_failure, write_unsupported };
+use local common.report { write_file_failure, write_invalid_option, write_missing_argument, write_name, write_unrecognized_option };
+
+// GNU's long options, in its order (`common.options`), and the positions
+// of those this od takes.
+constant LONG_NAMES__TEXT := "skip-bytes address-radix read-bytes format output-duplicates strings traditional width endian help version ";
+constant ADDRESS_OPTION__COUNT_I := 1;
+constant FORMAT_OPTION__COUNT_I := 3;
+constant DUPLICATES_OPTION__COUNT_I := 4;
+constant WIDTH_OPTION__COUNT_I := 7;
+// The shortest option word, `-c`: a lone `-` is a file.
+constant SHORTEST_OPTION__COUNT_I := 2;
+// The most files named, and formats given.
+constant FILE_LIMIT__COUNT_I := 1024;
+constant FORMAT_LIMIT__COUNT_I := 64;
+// The bytes a line holds: by default, with `-w` alone, and at most.
+constant DEFAULT_WIDTH__COUNT_I := 16;
+constant BARE_WIDTH__COUNT_I := 32;
+constant WIDTH_LIMIT__COUNT_I := 65_536;
+constant CHUNK__COUNT_I := 65_536;
+// The largest address, and the largest width GNU reads (2^63 - 1, as
+// `intmax_t`).
+constant ADDRESS_LIMIT__COUNT_I := 4_611_686_018_427_387_903;
+constant INTMAX_LIMIT__COUNT_I := 9_223_372_036_854_775_807;
+// The sizes of values: a short, an int (`-t d` with no size), the
+// largest, and the half of a 64-bit value held in one whole number.
+constant SHORT_SIZE__COUNT_I := 2;
+constant INT_SIZE__COUNT_I := 4;
+constant LONG_SIZE__COUNT_I := 8;
+constant BYTE_VALUES__COUNT_I := 256;
+constant HALF_MODULUS__COUNT_I := 4_294_967_296;
+constant SIGN_BIT__COUNT_I := 128;
+// The bases of numbers, and the digits of an address: 7 in octal and
+// decimal, 6 in hex.
+constant OCTAL_BASE__COUNT_I := 8;
+constant HEX_BASE__COUNT_I := 16;
+constant ADDRESS_DIGITS__COUNT_I := 7;
+constant HEX_ADDRESS_DIGITS__COUNT_I := 6;
+constant DIGITS__TEXT := "0123456789abcdef";
+// The most characters a value takes: 22 octal digits for 8 bytes.
+constant TEXT_LIMIT__COUNT_I := 24;
+// The width of a character field (`c` and `a`).
+constant CHARACTER_WIDTH__COUNT_I := 3;
+// ASCII: the codes C writes as escapes, the printable range, and the
+// names of the controls and space, three characters each (`a`).
+constant BELL__COUNT_I := 7;
+constant BACKSPACE__COUNT_I := 8;
+constant TAB__COUNT_I := 9;
+constant NEWLINE__COUNT_I := 10;
+constant VERTICAL_TAB__COUNT_I := 11;
+constant FORM_FEED__COUNT_I := 12;
+constant RETURN__COUNT_I := 13;
+constant SPACE__COUNT_I := 32;
+constant DELETE__COUNT_I := 127;
+constant ASCII_VALUES__COUNT_I := 128;
+constant NAMES__TEXT := "nulsohstxetxeotenqackbel bs ht nl vt ff cr so sidledc1dc2dc3dc4naksynetbcan emsubesc fs gs rs us spdel";
+// GNU's older format letters, and what each stands for.
+constant OLD_LETTERS__TEXT := "abBcDdhHiIlLoOsxX";
+constant OLD_KINDS__OD_KIND[17] := {
+    NAMED__OD_KIND,
+    OCTAL__OD_KIND,
+    OCTAL__OD_KIND,
+    CHARACTER__OD_KIND,
+    UNSIGNED__OD_KIND,
+    UNSIGNED__OD_KIND,
+    HEX__OD_KIND,
+    HEX__OD_KIND,
+    SIGNED__OD_KIND,
+    SIGNED__OD_KIND,
+    SIGNED__OD_KIND,
+    SIGNED__OD_KIND,
+    OCTAL__OD_KIND,
+    OCTAL__OD_KIND,
+    SIGNED__OD_KIND,
+    HEX__OD_KIND,
+    HEX__OD_KIND,
+};
+constant OLD_SIZES__COUNT_I[17] := {
+    1,
+    1,
+    2,
+    1,
+    4,
+    2,
+    2,
+    4,
+    4,
+    8,
+    8,
+    8,
+    2,
+    4,
+    2,
+    2,
+    4,
+};
+// The digits a value of each size takes at least, in octal, signed and
+// unsigned decimal, and hex (GNU's tables; sizes 3, 5, 6, and 7 are
+// never used).
+constant OCTAL_WIDTHS__COUNT_I[8] := {
+    3,
+    6,
+    8,
+    11,
+    14,
+    16,
+    19,
+    22,
+};
+constant SIGNED_WIDTHS__COUNT_I[8] := {
+    4,
+    6,
+    8,
+    11,
+    13,
+    16,
+    18,
+    20,
+};
+constant UNSIGNED_WIDTHS__COUNT_I[8] := {
+    3,
+    5,
+    8,
+    10,
+    13,
+    15,
+    17,
+    20,
+};
+constant HEX_WIDTHS__COUNT_I[8] := {
+    2,
+    4,
+    6,
+    8,
+    10,
+    12,
+    14,
+    16,
+};
+// Spaces, written a piece at a time.
+constant SPACES__BYTE[64] := { all 0x20 };
+// The largest size a `-t` digit string may give before GNU calls it bad
+// (an `int`), and the length of an escape (`\n`).
+constant INT_LIMIT__COUNT_I := 2_147_483_647;
+constant ESCAPE_LENGTH__COUNT_I := 2;
+// Where `del` is among the names.
+constant DELETE_NAME__COUNT_I := 33;
+
+// Whether the byte is a decimal digit.
+function digit__flag(byte__byte) {
+    return (to_count(byte__byte) >= character_code("0")) and (to_count(byte__byte) <= character_code("9"));
+}
+
+// Whether two runs of bytes are the same.
+function same_block__flag(left__byte[], right__byte[]) {
+    start context_compare for byte__byte in left__byte {
+        return false if byte__byte != right__byte[first + context_compare.restarts()];
+        restart context_compare;
+    } end context_compare
+    return true;
+}
+
+// The digits a value of a kind and size takes at least (GNU's tables).
+function field_width__count_i(kind__od_kind, size__count_i range 1 to 8) range 2 to 22 {
+    start context_kind on kind__od_kind {
+        OCTAL__OD_KIND {
+            return OCTAL_WIDTHS__COUNT_I[first + (size__count_i - 1)];
+        }
+        SIGNED__OD_KIND {
+            return SIGNED_WIDTHS__COUNT_I[first + (size__count_i - 1)];
+        }
+        UNSIGNED__OD_KIND {
+            return UNSIGNED_WIDTHS__COUNT_I[first + (size__count_i - 1)];
+        }
+        HEX__OD_KIND {
+            return HEX_WIDTHS__COUNT_I[first + (size__count_i - 1)];
+        }
+        CHARACTER__OD_KIND, NAMED__OD_KIND {
+            return CHARACTER_WIDTH__COUNT_I;
+        }
+    } end context_kind
+}
+
+// Writes `count__count_i` spaces.
+procedure write_spaces(count__count_i range 0 to INTMAX_LIMIT__COUNT_I) {
+    variable left__count_i range 0 to INTMAX_LIMIT__COUNT_I := count__count_i;
+    start context_pieces if left__count_i > 0 {
+        constant PIECE__COUNT_I := minimum(left__count_i, SPACES__BYTE.length);
+        write_output(SPACES__BYTE[first for PIECE__COUNT_I]);
+        left__count_i := left__count_i - PIECE__COUNT_I;
+        restart context_pieces;
+    } end context_pieces
+    return;
+}
+
+// Adds a format after the others; `FAILED` (reported) if there are too
+// many.
+procedure with_format__parsed_od_formats(formats__od_formats, kind__od_kind, size__count_i range 1 to 8, trailer__flag) {
+    variable result__od_formats := formats__od_formats;
+    constant AT__COUNT_I := formats__od_formats.count__count_i;
+    start context_full if AT__COUNT_I == FORMAT_LIMIT__COUNT_I {
+        write_error("od: more than 64 formats (a static memory limit)\n");
+        return FAILED__PARSED_OD_FORMATS;
+    } end context_full
+    result__od_formats.kinds__od_kind[first + AT__COUNT_I] := kind__od_kind;
+    result__od_formats.sizes__count_i[first + AT__COUNT_I] := size__count_i;
+    result__od_formats.trailers__flag[first + AT__COUNT_I] := trailer__flag;
+    result__od_formats.count__count_i := AT__COUNT_I + 1;
+    return PARSED__PARSED_OD_FORMATS(result__od_formats);
+}
+
+// Reads a `-t` type string (`x2`, `cz`, `o1u4`) after the formats
+// already given, as GNU's `decode_format_string` does, reporting a bad
+// one in GNU's words.
+procedure decoded__parsed_od_formats(formats__od_formats, types__byte[]) {
+    variable result__od_formats := formats__od_formats;
+    variable added__parsed_od_formats;
+    variable at__count_i range 0 to 65_536 := 0;
+    start context_specs if at__count_i < types__byte.length {
+        constant LETTER__BYTE := types__byte[first + at__count_i];
+        variable kind__od_kind := OCTAL__OD_KIND;
+        variable size__count_i range 1 to 8 := 1;
+        variable trailer__flag := false;
+        at__count_i := at__count_i + 1;
+        start context_letter if (LETTER__BYTE == to_byte("d")) or (LETTER__BYTE == to_byte("o")) or (LETTER__BYTE == to_byte("u")) or (LETTER__BYTE == to_byte("x")) {
+            // The size: a letter, digits, or none (an int's).
+            variable digits__count_i range 0 to 65_536 := 0;
+            variable value__count_i range 0 to INT_LIMIT__COUNT_I := 0;
+            kind__od_kind := HEX__OD_KIND;
+            start context_which if LETTER__BYTE == to_byte("d") {
+                kind__od_kind := SIGNED__OD_KIND;
+                leave context_which;
+            } else if LETTER__BYTE == to_byte("o") {
+                kind__od_kind := OCTAL__OD_KIND;
+                leave context_which;
+            } else if LETTER__BYTE == to_byte("u") {
+                kind__od_kind := UNSIGNED__OD_KIND;
+                leave context_which;
+            } else {
+                // Hex, as set above.
+                leave context_which;
+            }
+            end context_which
+            start context_named if at__count_i < types__byte.length {
+                constant SIZE_LETTER__BYTE := types__byte[first + at__count_i];
+                start context_size if SIZE_LETTER__BYTE == to_byte("C") {
+                    size__count_i := 1;
+                    at__count_i := at__count_i + 1;
+                    leave context_letter;
+                } else if SIZE_LETTER__BYTE == to_byte("S") {
+                    size__count_i := SHORT_SIZE__COUNT_I;
+                    at__count_i := at__count_i + 1;
+                    leave context_letter;
+                } else if SIZE_LETTER__BYTE == to_byte("I") {
+                    size__count_i := INT_SIZE__COUNT_I;
+                    at__count_i := at__count_i + 1;
+                    leave context_letter;
+                } else if SIZE_LETTER__BYTE == to_byte("L") {
+                    size__count_i := LONG_SIZE__COUNT_I;
+                    at__count_i := at__count_i + 1;
+                    leave context_letter;
+                } else {
+                    // Digits, or no size.
+                    leave context_size;
+                }
+                end context_size
+                leave context_named;
+            } end context_named
+            start context_digits if ((at__count_i + digits__count_i) < types__byte.length) and digit__flag(types__byte[first + at__count_i + digits__count_i]) {
+                constant DIGIT__COUNT_I := to_count(types__byte[first + at__count_i + digits__count_i]) - character_code("0");
+                start context_large if value__count_i > ((INT_LIMIT__COUNT_I - DIGIT__COUNT_I) / DECIMAL_BASE__COUNT_I).round_toward_zero() {
+                    write_error("od: invalid type string ");
+                    write_name(types__byte, true);
+                    write_error("\n");
+                    return FAILED__PARSED_OD_FORMATS;
+                } end context_large
+                value__count_i := (value__count_i * DECIMAL_BASE__COUNT_I) + DIGIT__COUNT_I;
+                digits__count_i := digits__count_i + 1;
+                restart context_digits;
+            } end context_digits
+            start context_none if digits__count_i == 0 {
+                size__count_i := INT_SIZE__COUNT_I;
+                leave context_letter;
+            } end context_none
+            start context_valid if (value__count_i != 1) and (value__count_i != SHORT_SIZE__COUNT_I) and (value__count_i != INT_SIZE__COUNT_I) and (value__count_i != LONG_SIZE__COUNT_I) {
+                write_error("od: invalid type string ");
+                write_name(types__byte, true);
+                write_error(";\nthis system doesn't provide a ");
+                write_error(value__count_i);
+                write_error("-byte integral type\n");
+                return FAILED__PARSED_OD_FORMATS;
+            } end context_valid
+            size__count_i := value__count_i;
+            at__count_i := at__count_i + digits__count_i;
+            leave context_letter;
+        } else if LETTER__BYTE == to_byte("a") {
+            kind__od_kind := NAMED__OD_KIND;
+            leave context_letter;
+        } else if LETTER__BYTE == to_byte("c") {
+            kind__od_kind := CHARACTER__OD_KIND;
+            leave context_letter;
+        } else if LETTER__BYTE == to_byte("f") {
+            write_error("od: floating-point formats are not supported yet\n");
+            return FAILED__PARSED_OD_FORMATS;
+        } else {
+            write_error("od: invalid character '");
+            write_error(LETTER__BYTE);
+            write_error("' in type string ");
+            write_name(types__byte, true);
+            write_error("\n");
+            return FAILED__PARSED_OD_FORMATS;
+        }
+        end context_letter
+        start context_trailer if (at__count_i < types__byte.length) and (types__byte[first + at__count_i] == to_byte("z")) {
+            trailer__flag := true;
+            at__count_i := at__count_i + 1;
+            leave context_trailer;
+        } end context_trailer
+        added__parsed_od_formats := with_format__parsed_od_formats(result__od_formats, kind__od_kind, size__count_i, trailer__flag);
+        start context_added on added__parsed_od_formats {
+            PARSED__PARSED_OD_FORMATS {
+                result__od_formats := added__parsed_od_formats.formats__od_formats;
+                leave context_added;
+            }
+            FAILED__PARSED_OD_FORMATS {
+                return FAILED__PARSED_OD_FORMATS;
+            }
+        } end context_added
+        restart context_specs;
+    } end context_specs
+    return PARSED__PARSED_OD_FORMATS(result__od_formats);
+}
+
+// Writes one value, its bytes in `value__byte` (low byte first), right
+// aligned in `width__count_i` columns, as GNU's printf formats do: octal
+// and hex with zeros up to `digits__count_i` digits, decimal without.
+procedure write_value(value__byte[], kind__od_kind, digits__count_i range 2 to 22, width__count_i range 0 to INTMAX_LIMIT__COUNT_I) {
+    constant SIZE__COUNT_I := value__byte.length;
+    // The characters, written from the end.
+    variable text__byte[TEXT_LIMIT__COUNT_I] := { all 0x0 };
+    variable length__count_i range 0 to TEXT_LIMIT__COUNT_I := 0;
+    start context_kind on kind__od_kind {
+        CHARACTER__OD_KIND {
+            constant CODE__COUNT_I := to_count(value__byte[first]);
+            variable escape__character := "0";
+            variable escaped__flag := true;
+            start context_escape if CODE__COUNT_I == 0 {
+                leave context_escape;
+            } else if CODE__COUNT_I == BELL__COUNT_I {
+                escape__character := "a";
+                leave context_escape;
+            } else if CODE__COUNT_I == BACKSPACE__COUNT_I {
+                escape__character := "b";
+                leave context_escape;
+            } else if CODE__COUNT_I == FORM_FEED__COUNT_I {
+                escape__character := "f";
+                leave context_escape;
+            } else if CODE__COUNT_I == NEWLINE__COUNT_I {
+                escape__character := "n";
+                leave context_escape;
+            } else if CODE__COUNT_I == RETURN__COUNT_I {
+                escape__character := "r";
+                leave context_escape;
+            } else if CODE__COUNT_I == TAB__COUNT_I {
+                escape__character := "t";
+                leave context_escape;
+            } else if CODE__COUNT_I == VERTICAL_TAB__COUNT_I {
+                escape__character := "v";
+                leave context_escape;
+            } else {
+                escaped__flag := false;
+                leave context_escape;
+            }
+            end context_escape
+            start context_form if escaped__flag {
+                text__byte[last - 1] := to_byte("\\");
+                text__byte[last] := to_byte(escape__character);
+                length__count_i := ESCAPE_LENGTH__COUNT_I;
+                leave context_form;
+            } else if (CODE__COUNT_I >= SPACE__COUNT_I) and (CODE__COUNT_I < DELETE__COUNT_I) {
+                text__byte[last] := value__byte[first];
+                length__count_i := 1;
+                leave context_form;
+            } else {
+                // Three octal digits.
+                variable rest__count_i range 0 to 255 := CODE__COUNT_I;
+                start context_octal if context_octal.restarts() < CHARACTER_WIDTH__COUNT_I {
+                    text__byte[last - context_octal.restarts()] := to_byte(DIGITS__TEXT[first + (rest__count_i rem OCTAL_BASE__COUNT_I)]);
+                    rest__count_i := (rest__count_i / OCTAL_BASE__COUNT_I).round_toward_zero();
+                    restart context_octal;
+                } end context_octal
+                length__count_i := CHARACTER_WIDTH__COUNT_I;
+                leave context_form;
+            }
+            end context_form
+            leave context_kind;
+        }
+        NAMED__OD_KIND {
+            constant CODE__COUNT_I := to_count(value__byte[first]) rem ASCII_VALUES__COUNT_I;
+            variable slot__count_i range 0 to DELETE_NAME__COUNT_I := DELETE_NAME__COUNT_I;
+            start context_name if (CODE__COUNT_I == DELETE__COUNT_I) or (CODE__COUNT_I <= SPACE__COUNT_I) {
+                // A name of three characters, or two after a space.
+                start context_slot if CODE__COUNT_I <= SPACE__COUNT_I {
+                    slot__count_i := CODE__COUNT_I;
+                    leave context_slot;
+                } end context_slot
+                start context_copy for symbol__character in NAMES__TEXT[first + (CHARACTER_WIDTH__COUNT_I * slot__count_i) for CHARACTER_WIDTH__COUNT_I] {
+                    text__byte[last - ((CHARACTER_WIDTH__COUNT_I - 1) - context_copy.restarts())] := to_byte(symbol__character);
+                    restart context_copy;
+                } end context_copy
+                length__count_i := CHARACTER_WIDTH__COUNT_I;
+                leave context_name;
+            } else {
+                text__byte[last] := to_byte(CODE__COUNT_I);
+                length__count_i := 1;
+                leave context_name;
+            }
+            end context_name
+            leave context_kind;
+        }
+        OCTAL__OD_KIND, SIGNED__OD_KIND, UNSIGNED__OD_KIND, HEX__OD_KIND {
+            // The value as two halves of 32 bits, low and high.
+            variable low__count_i range 0 to 4_294_967_295 := 0;
+            variable high__count_i range 0 to 4_294_967_295 := 0;
+            variable weight__count_i range 1 to 4_294_967_296 := 1;
+            variable negative__flag := false;
+            variable base__count_i range 8 to 16 := OCTAL_BASE__COUNT_I;
+            start context_bytes for byte__byte in value__byte {
+                start context_half if context_bytes.restarts() < INT_SIZE__COUNT_I {
+                    low__count_i := low__count_i + (to_count(byte__byte) * weight__count_i);
+                    leave context_half;
+                } else {
+                    high__count_i := high__count_i + (to_count(byte__byte) * weight__count_i);
+                    leave context_half;
+                }
+                end context_half
+                weight__count_i := weight__count_i * BYTE_VALUES__COUNT_I;
+                start context_wrap if weight__count_i == HALF_MODULUS__COUNT_I {
+                    weight__count_i := 1;
+                    leave context_wrap;
+                } end context_wrap
+                restart context_bytes;
+            } end context_bytes
+            start context_sign if (kind__od_kind == SIGNED__OD_KIND) and (to_count(value__byte[last]) >= SIGN_BIT__COUNT_I) {
+                negative__flag := true;
+                start context_negate if SIZE__COUNT_I < LONG_SIZE__COUNT_I {
+                    // The value is below 2^32: its distance from 2^(8 size).
+                    variable span__count_i range 1 to 4_294_967_296 := 1;
+                    start context_span if context_span.restarts() < SIZE__COUNT_I {
+                        span__count_i := span__count_i * BYTE_VALUES__COUNT_I;
+                        restart context_span;
+                    } end context_span
+                    low__count_i := span__count_i - low__count_i;
+                    leave context_negate;
+                } else {
+                    // 2^64 less the value: flip every bit, then add 1.
+                    low__count_i := (HALF_MODULUS__COUNT_I - 1) - low__count_i;
+                    high__count_i := (HALF_MODULUS__COUNT_I - 1) - high__count_i;
+                    start context_carry if low__count_i == (HALF_MODULUS__COUNT_I - 1) {
+                        low__count_i := 0;
+                        high__count_i := high__count_i + 1;
+                        leave context_carry;
+                    } else {
+                        low__count_i := low__count_i + 1;
+                        leave context_carry;
+                    }
+                    end context_carry
+                    leave context_negate;
+                }
+                end context_negate
+                leave context_sign;
+            } end context_sign
+            start context_base if (kind__od_kind == SIGNED__OD_KIND) or (kind__od_kind == UNSIGNED__OD_KIND) {
+                base__count_i := DECIMAL_BASE__COUNT_I;
+                leave context_base;
+            } else if kind__od_kind == HEX__OD_KIND {
+                base__count_i := HEX_BASE__COUNT_I;
+                leave context_base;
+            } else {
+                // Octal, as set above.
+                leave context_base;
+            }
+            end context_base
+            // Digits from the last, dividing both halves by the base.
+            start context_digits {
+                constant TOP__COUNT_I := (high__count_i rem base__count_i) * HALF_MODULUS__COUNT_I;
+                constant REST__COUNT_I := TOP__COUNT_I + low__count_i;
+                high__count_i := (high__count_i / base__count_i).round_toward_zero();
+                low__count_i := (REST__COUNT_I / base__count_i).round_toward_zero();
+                text__byte[last - length__count_i] := to_byte(DIGITS__TEXT[first + (REST__COUNT_I rem base__count_i)]);
+                length__count_i := length__count_i + 1;
+                restart context_digits if (high__count_i > 0) or (low__count_i > 0);
+                leave context_digits;
+            } end context_digits
+            start context_zeros if ((kind__od_kind == OCTAL__OD_KIND) or (kind__od_kind == HEX__OD_KIND)) and (length__count_i < digits__count_i) {
+                text__byte[last - length__count_i] := to_byte("0");
+                length__count_i := length__count_i + 1;
+                restart context_zeros;
+            } end context_zeros
+            start context_minus if negative__flag {
+                text__byte[last - length__count_i] := to_byte("-");
+                length__count_i := length__count_i + 1;
+                leave context_minus;
+            } end context_minus
+            leave context_kind;
+        }
+    } end context_kind
+    write_spaces(maximum(width__count_i - length__count_i, 0));
+    write_output(text__byte[last - (length__count_i - 1) for length__count_i]);
+    return;
+}
+
+// Writes an address, as GNU's `format_address_std` does: its digits in
+// the base, with zeros in front up to the address width.
+procedure write_address(address__count_i range 0 to ADDRESS_LIMIT__COUNT_I, radix__od_address) {
+    variable text__byte[TEXT_LIMIT__COUNT_I] := { all 0x0 };
+    variable length__count_i range 0 to TEXT_LIMIT__COUNT_I := 0;
+    variable rest__count_i range 0 to ADDRESS_LIMIT__COUNT_I := address__count_i;
+    variable base__count_i range 8 to 16 := OCTAL_BASE__COUNT_I;
+    variable width__count_i range 6 to 7 := ADDRESS_DIGITS__COUNT_I;
+    start context_radix on radix__od_address {
+        OCTAL__OD_ADDRESS {
+            leave context_radix;
+        }
+        DECIMAL__OD_ADDRESS {
+            base__count_i := DECIMAL_BASE__COUNT_I;
+            leave context_radix;
+        }
+        HEX__OD_ADDRESS {
+            base__count_i := HEX_BASE__COUNT_I;
+            width__count_i := HEX_ADDRESS_DIGITS__COUNT_I;
+            leave context_radix;
+        }
+        NONE__OD_ADDRESS {
+            return;
+        }
+    } end context_radix
+    start context_digits {
+        text__byte[last - length__count_i] := to_byte(DIGITS__TEXT[first + (rest__count_i rem base__count_i)]);
+        rest__count_i := (rest__count_i / base__count_i).round_toward_zero();
+        length__count_i := length__count_i + 1;
+        restart context_digits if rest__count_i > 0;
+        leave context_digits;
+    } end context_digits
+    start context_zeros if length__count_i < width__count_i {
+        text__byte[last - length__count_i] := to_byte("0");
+        length__count_i := length__count_i + 1;
+        restart context_zeros;
+    } end context_zeros
+    write_output(text__byte[last - (length__count_i - 1) for length__count_i]);
+    return;
+}
+
+// The columns an address takes: 7, 6 in hex, none with `-A n`.
+function address_width__count_i(radix__od_address) range 0 to 7 {
+    return 0 if radix__od_address == NONE__OD_ADDRESS;
+    return HEX_ADDRESS_DIGITS__COUNT_I if radix__od_address == HEX__OD_ADDRESS;
+    return ADDRESS_DIGITS__COUNT_I;
+}
+
+// Writes a block's lines, one per format, as GNU's `write_block` does:
+// the address before the first, spaces before the others; the values of
+// the first `bytes__count_i` bytes (the others are left out), spread
+// over the line by the format's padding; then the printable bytes, with
+// `z`.
+procedure write_lines(block__byte[], bytes__count_i range 1 to WIDTH_LIMIT__COUNT_I, address__count_i range 0 to ADDRESS_LIMIT__COUNT_I, radix__od_address, formats__od_formats, pads__count_i[] range 0 to INTMAX_LIMIT__COUNT_I) {
+    constant BLOCK__COUNT_I := block__byte.length;
+    start context_formats if context_formats.restarts() < formats__od_formats.count__count_i {
+        constant AT__COUNT_I := context_formats.restarts();
+        constant KIND__OD_KIND := formats__od_formats.kinds__od_kind[first + AT__COUNT_I];
+        constant SIZE__COUNT_I := formats__od_formats.sizes__count_i[first + AT__COUNT_I];
+        constant WIDTH__COUNT_I := field_width__count_i(KIND__OD_KIND, SIZE__COUNT_I);
+        constant PAD__COUNT_I := pads__count_i[first + AT__COUNT_I];
+        constant FIELDS__COUNT_I := (BLOCK__COUNT_I / SIZE__COUNT_I).round_toward_zero();
+        constant BLANK__COUNT_I := ((BLOCK__COUNT_I - bytes__count_i) / SIZE__COUNT_I).round_toward_zero();
+        variable remaining__count_i range 0 to INTMAX_LIMIT__COUNT_I := PAD__COUNT_I;
+        start context_where if AT__COUNT_I == 0 {
+            write_address(address__count_i, radix__od_address);
+            leave context_where;
+        } else {
+            write_spaces(address_width__count_i(radix__od_address));
+            leave context_where;
+        }
+        end context_where
+        start context_fields if context_fields.restarts() < (FIELDS__COUNT_I - BLANK__COUNT_I) {
+            constant FIELD__COUNT_I := context_fields.restarts();
+            constant NEXT_PAD__COUNT_I := ((PAD__COUNT_I * (FIELDS__COUNT_I - (FIELD__COUNT_I + 1))) / FIELDS__COUNT_I).round_toward_zero();
+            write_value(block__byte[first + (FIELD__COUNT_I * SIZE__COUNT_I) for SIZE__COUNT_I], KIND__OD_KIND, WIDTH__COUNT_I, (remaining__count_i - NEXT_PAD__COUNT_I) + WIDTH__COUNT_I);
+            remaining__count_i := NEXT_PAD__COUNT_I;
+            restart context_fields;
+        } end context_fields
+        start context_trailer if formats__od_formats.trailers__flag[first + AT__COUNT_I] {
+            write_spaces((BLANK__COUNT_I * WIDTH__COUNT_I) + ((PAD__COUNT_I * BLANK__COUNT_I) / FIELDS__COUNT_I).round_toward_zero());
+            write_output("  >");
+            start context_bytes for byte__byte in block__byte[first for bytes__count_i] {
+                start context_printable if (to_count(byte__byte) >= SPACE__COUNT_I) and (to_count(byte__byte) < DELETE__COUNT_I) {
+                    write_output(byte__byte);
+                    leave context_printable;
+                } else {
+                    write_output(".");
+                    leave context_printable;
+                }
+                end context_printable
+                restart context_bytes;
+            } end context_bytes
+            write_output("<");
+            leave context_trailer;
+        } end context_trailer
+        write_output("\n");
+        restart context_formats;
+    } end context_formats
+    return;
+}
+
+// Dumps the inputs, the arguments at `inputs__count_i` (none: standard
+// input), as GNU's `dump` does, `block__count_i` bytes a line. Opens the
+// first input that opens before anything is written (if none does,
+// nothing is), then warns of a width given that didn't fit the formats
+// (`warn_width__count_i`, 0 for none).
+procedure dumped__od_status(inputs__count_i[] range 0 to 2_147_483_647, files__count_i range 0 to FILE_LIMIT__COUNT_I, formats__od_formats, radix__od_address, abbreviate__flag, block__count_i range 1 to WIDTH_LIMIT__COUNT_I, lcm__count_i range 1 to 8, warn_width__count_i range 0 to INTMAX_LIMIT__COUNT_I) {
+    variable status__od_status := SUCCESS__OD_STATUS;
+    // The two blocks, the one before and the one being read, side by side.
+    variable blocks__byte[2 * WIDTH_LIMIT__COUNT_I] := { all 0x0 };
+    variable half__count_i range 0 to 1 := 0;
+    variable pads__count_i[FORMAT_LIMIT__COUNT_I] range 0 to INTMAX_LIMIT__COUNT_I := { all 0 };
+    variable line_width__count_i range 0 to INTMAX_LIMIT__COUNT_I := 0;
+    // The input: the chunk read, the next input to open, the open one.
+    variable chunk__byte[CHUNK__COUNT_I] := { all 0x0 };
+    variable size__count_i range 0 to CHUNK__COUNT_I := 0;
+    variable at__count_i range 0 to CHUNK__COUNT_I := 0;
+    constant SOURCES__COUNT_I := maximum(files__count_i, 1);
+    variable next__count_i range 0 to FILE_LIMIT__COUNT_I := 0;
+    variable file__count_i range 0 to 9_223_372_036_854_775_807 := standard_input();
+    variable named__flag := false;
+    variable name_at__count_i range 0 to 2_147_483_647 := 0;
+    variable open__flag := false;
+    variable ended__flag := false;
+    // No failure yet while dumping (a failure before the first input
+    // opened doesn't stop the dump).
+    variable dump_ok__flag := true;
+    variable got__count_i range 0 to WIDTH_LIMIT__COUNT_I := 0;
+    variable address__count_i range 0 to ADDRESS_LIMIT__COUNT_I := 0;
+    variable first_block__flag := true;
+    variable pair_equal__flag := false;
+    // The first input that opens.
+    start context_first if (not open__flag) and (next__count_i < SOURCES__COUNT_I) {
+        variable open__open_result;
+        start context_dash if files__count_i == 0 {
+            open__flag := true;
+            next__count_i := 1;
+            leave context_first;
+        } end context_dash
+        name_at__count_i := inputs__count_i[first + next__count_i];
+        next__count_i := next__count_i + 1;
+        start context_stdin if same_text__flag(argument(name_at__count_i), "-") {
+            file__count_i := standard_input();
+            named__flag := false;
+            open__flag := true;
+            leave context_first;
+        } end context_stdin
+        open__open_result := open_file(argument(name_at__count_i));
+        start context_opened on open__open_result {
+            OPENED__OPEN_RESULT {
+                file__count_i := open__open_result.file__count_i;
+                named__flag := true;
+                open__flag := true;
+                leave context_first;
+            }
+            FAILED__OPEN_RESULT {
+                write_file_failure("od", argument(name_at__count_i), open__open_result.open_error__file_error);
+                status__od_status := FAILED__OD_STATUS;
+                restart context_first;
+            }
+        } end context_opened
+    } end context_first
+    return FAILED__OD_STATUS if not open__flag;
+    start context_warn if warn_width__count_i > 0 {
+        write_error("od: warning: invalid width ");
+        write_error(warn_width__count_i);
+        write_error("; using ");
+        write_error(lcm__count_i);
+        write_error(" instead\n");
+        leave context_warn;
+    } end context_warn
+    // The padding that lines the formats up (GNU's `pad_width`).
+    start context_widths if context_widths.restarts() < formats__od_formats.count__count_i {
+        constant SPEC__COUNT_I := context_widths.restarts();
+        constant FIELDS__COUNT_I := (block__count_i / formats__od_formats.sizes__count_i[first + SPEC__COUNT_I]).round_toward_zero();
+        line_width__count_i := maximum(line_width__count_i, (field_width__count_i(formats__od_formats.kinds__od_kind[first + SPEC__COUNT_I], formats__od_formats.sizes__count_i[first + SPEC__COUNT_I]) + 1) * FIELDS__COUNT_I);
+        restart context_widths;
+    } end context_widths
+    start context_pads if context_pads.restarts() < formats__od_formats.count__count_i {
+        constant SPEC__COUNT_I := context_pads.restarts();
+        constant FIELDS__COUNT_I := (block__count_i / formats__od_formats.sizes__count_i[first + SPEC__COUNT_I]).round_toward_zero();
+        pads__count_i[first + SPEC__COUNT_I] := line_width__count_i - (field_width__count_i(formats__od_formats.kinds__od_kind[first + SPEC__COUNT_I], formats__od_formats.sizes__count_i[first + SPEC__COUNT_I]) * FIELDS__COUNT_I);
+        restart context_pads;
+    } end context_pads
+    // Each pass reads a whole block, or stops at the end of the input.
+    start context_dump if dump_ok__flag {
+        constant BASE__COUNT_I := half__count_i * WIDTH_LIMIT__COUNT_I;
+        constant BEFORE__COUNT_I := (1 - half__count_i) * WIDTH_LIMIT__COUNT_I;
+        got__count_i := 0;
+        start context_fill if (got__count_i < block__count_i) and (not ended__flag) {
+            start context_next if not open__flag {
+                variable reopen__open_result;
+                start context_last if next__count_i == SOURCES__COUNT_I {
+                    ended__flag := true;
+                    restart context_fill;
+                } end context_last
+                name_at__count_i := inputs__count_i[first + next__count_i];
+                next__count_i := next__count_i + 1;
+                start context_stdin if same_text__flag(argument(name_at__count_i), "-") {
+                    file__count_i := standard_input();
+                    named__flag := false;
+                    open__flag := true;
+                    restart context_fill;
+                } end context_stdin
+                reopen__open_result := open_file(argument(name_at__count_i));
+                start context_opened on reopen__open_result {
+                    OPENED__OPEN_RESULT {
+                        file__count_i := reopen__open_result.file__count_i;
+                        named__flag := true;
+                        open__flag := true;
+                        restart context_fill;
+                    }
+                    FAILED__OPEN_RESULT {
+                        write_file_failure("od", argument(name_at__count_i), reopen__open_result.open_error__file_error);
+                        status__od_status := FAILED__OD_STATUS;
+                        dump_ok__flag := false;
+                        restart context_fill;
+                    }
+                } end context_opened
+            } end context_next
+            start context_empty if at__count_i == size__count_i {
+                variable read__read_result := read_chunk(file__count_i);
+                start context_read on read__read_result {
+                    DATA__READ_RESULT {
+                        chunk__byte := read__read_result.data__byte;
+                        size__count_i := read__read_result.size__count_i;
+                        at__count_i := 0;
+                        restart context_fill;
+                    }
+                    ENDED__READ_RESULT {
+                        leave context_read;
+                    }
+                    FAILED__READ_RESULT {
+                        start context_name if named__flag {
+                            write_file_failure("od", argument(name_at__count_i), read__read_result.read_error__file_error);
+                            leave context_name;
+                        } else {
+                            write_error("od: 'standard input': ");
+                            write_file_failure("od", argument(name_at__count_i), read__read_result.read_error__file_error);
+                            leave context_name;
+                        }
+                        end context_name
+                        status__od_status := FAILED__OD_STATUS;
+                        dump_ok__flag := false;
+                        leave context_read;
+                    }
+                } end context_read
+                // The end of this input, or a failure: on to the next.
+                start context_close if named__flag {
+                    close_file(file__count_i);
+                    leave context_close;
+                } end context_close
+                open__flag := false;
+                restart context_fill;
+            } end context_empty
+            start context_copy {
+                constant PIECE__COUNT_I := minimum(block__count_i - got__count_i, size__count_i - at__count_i);
+                blocks__byte[first + BASE__COUNT_I + got__count_i for PIECE__COUNT_I] := chunk__byte[first + at__count_i for PIECE__COUNT_I];
+                got__count_i := got__count_i + PIECE__COUNT_I;
+                at__count_i := at__count_i + PIECE__COUNT_I;
+                leave context_copy;
+            } end context_copy
+            restart context_fill;
+        } end context_fill
+        leave context_dump if got__count_i < block__count_i;
+        start context_block if abbreviate__flag and (not first_block__flag) and same_block__flag(blocks__byte[first + BEFORE__COUNT_I for block__count_i], blocks__byte[first + BASE__COUNT_I for block__count_i]) {
+            start context_star if not pair_equal__flag {
+                write_output("*\n");
+                pair_equal__flag := true;
+                leave context_star;
+            } end context_star
+            leave context_block;
+        } else {
+            pair_equal__flag := false;
+            write_lines(blocks__byte[first + BASE__COUNT_I for block__count_i], got__count_i, address__count_i, radix__od_address, formats__od_formats, pads__count_i);
+            leave context_block;
+        }
+        end context_block
+        first_block__flag := false;
+        address__count_i := address__count_i + got__count_i;
+        half__count_i := 1 - half__count_i;
+        restart context_dump;
+    } end context_dump
+    // The last block, part of one (or, after a failure, as GNU does, the
+    // block the next read would fill): zeros up to a whole value.
+    start context_rest if got__count_i > 0 {
+        constant BASE__COUNT_I := half__count_i * WIDTH_LIMIT__COUNT_I;
+        constant BEFORE__COUNT_I := (1 - half__count_i) * WIDTH_LIMIT__COUNT_I;
+        constant PADDED__COUNT_I := lcm__count_i * ((got__count_i + (lcm__count_i - 1)) / lcm__count_i).round_toward_zero();
+        // Only a padding of some bytes: the VM stops on a fill of an
+        // empty view (LN-410).
+        start context_pad if PADDED__COUNT_I > got__count_i {
+            blocks__byte[first + BASE__COUNT_I + got__count_i for PADDED__COUNT_I - got__count_i] := { all 0x0 };
+            leave context_pad;
+        } end context_pad
+        start context_block if abbreviate__flag and (not first_block__flag) and (got__count_i == block__count_i) and same_block__flag(blocks__byte[first + BEFORE__COUNT_I for block__count_i], blocks__byte[first + BASE__COUNT_I for block__count_i]) {
+            start context_star if not pair_equal__flag {
+                write_output("*\n");
+                leave context_star;
+            } end context_star
+            leave context_block;
+        } else {
+            write_lines(blocks__byte[first + BASE__COUNT_I for block__count_i], got__count_i, address__count_i, radix__od_address, formats__od_formats, pads__count_i);
+            leave context_block;
+        }
+        end context_block
+        address__count_i := address__count_i + got__count_i;
+        leave context_rest;
+    } end context_rest
+    start context_end if radix__od_address != NONE__OD_ADDRESS {
+        write_address(address__count_i, radix__od_address);
+        write_output("\n");
+        leave context_end;
+    } end context_end
+    start context_close if open__flag and named__flag {
+        close_file(file__count_i);
+        leave context_close;
+    } end context_close
+    return status__od_status;
+}
+
+// The address radix an `-A` value names (its first byte), or null after
+// GNU's report of a bad one.
+procedure address_radix__od_address_n(value__byte[]) {
+    variable letter__byte := to_byte(0);
+    start context_some if value__byte.length > 0 {
+        letter__byte := value__byte[first];
+        leave context_some;
+    } end context_some
+    return DECIMAL__OD_ADDRESS if letter__byte == to_byte("d");
+    return OCTAL__OD_ADDRESS if letter__byte == to_byte("o");
+    return HEX__OD_ADDRESS if letter__byte == to_byte("x");
+    return NONE__OD_ADDRESS if letter__byte == to_byte("n");
+    write_error("od: invalid output address radix '");
+    write_error(letter__byte);
+    write_error("'; it must be one character from [doxn]\n");
+    return null;
+}
+
+// The width a `-w` value gives, or null after GNU's report of a bad one
+// (`option__text` names the option, `-w` or `--width`).
+procedure width__count_ni(value__byte[], option__text[]) range 0 to INTMAX_LIMIT__COUNT_I {
+    variable width__count_i range 0 to INTMAX_LIMIT__COUNT_I := 0;
+    variable digits__count_i range 0 to 65_536 := 0;
+    start context_digits if (digits__count_i < value__byte.length) and digit__flag(value__byte[first + digits__count_i]) {
+        constant DIGIT__COUNT_I := to_count(value__byte[first + digits__count_i]) - character_code("0");
+        start context_large if width__count_i > ((INTMAX_LIMIT__COUNT_I - DIGIT__COUNT_I) / DECIMAL_BASE__COUNT_I).round_toward_zero() {
+            write_error("od: ");
+            write_error(option__text);
+            write_error(" argument ");
+            write_name(value__byte, true);
+            write_error(" too large\n");
+            return null;
+        } end context_large
+        width__count_i := (width__count_i * DECIMAL_BASE__COUNT_I) + DIGIT__COUNT_I;
+        digits__count_i := digits__count_i + 1;
+        restart context_digits;
+    } end context_digits
+    start context_bad if (digits__count_i == 0) or (width__count_i == 0) {
+        write_error("od: invalid ");
+        write_error(option__text);
+        write_error(" argument ");
+        write_name(value__byte, true);
+        write_error("\n");
+        return null;
+    } end context_bad
+    start context_suffix if digits__count_i < value__byte.length {
+        write_error("od: invalid suffix in ");
+        write_error(option__text);
+        write_error(" argument ");
+        write_name(value__byte, true);
+        write_error("\n");
+        return null;
+    } end context_suffix
+    start context_limit if width__count_i > WIDTH_LIMIT__COUNT_I {
+        write_error("od: a line of more than 65536 bytes is beyond this od (a static memory limit)\n");
+        return null;
+    } end context_limit
+    return width__count_i;
+}
+
+// Whether the bytes start with a `+` or a digit, as an offset operand does.
+function offset_like__flag(word__byte[]) {
+    return false if word__byte.length == 0;
+    return (word__byte[first] == to_byte("+")) or digit__flag(word__byte[first]);
+}
+
+procedure od__od_status(void) {
+    variable formats__od_formats := Od_Formats {
+        kinds__od_kind := { all OCTAL__OD_KIND },
+        sizes__count_i := { all 1 },
+        trailers__flag := { all false },
+        count__count_i := 0,
+    };
+    variable got__parsed_od_formats;
+    // No bad type string yet; GNU reads every option before it stops.
+    variable ok__flag := true;
+    variable radix__od_address := OCTAL__OD_ADDRESS;
+    variable abbreviate__flag := true;
+    variable modern__flag := false;
+    variable width_given__flag := false;
+    variable width__count_i range 0 to INTMAX_LIMIT__COUNT_I := 0;
+    variable block__count_i range 1 to WIDTH_LIMIT__COUNT_I := DEFAULT_WIDTH__COUNT_I;
+    variable warn_width__count_i range 0 to INTMAX_LIMIT__COUNT_I := 0;
+    variable lcm__count_i range 1 to 8 := 1;
+    variable ended__flag := false;
+    variable k__count_i range 0 to 2_147_483_647 := 0;
+    variable inputs__count_i[FILE_LIMIT__COUNT_I] range 0 to 2_147_483_647 := { all 0 };
+    variable files__count_i range 0 to FILE_LIMIT__COUNT_I := 0;
+    start context_options if k__count_i < argument_count() {
+        constant SIZE__COUNT_I := argument(k__count_i).length;
+        // An option's value: which one (`A`, `t`, or `w`), its argument
+        // (-1: none), and where it starts there.
+        variable takes__byte := to_byte(" ");
+        variable value__count_i range -1 to 2_147_483_647 := -1;
+        variable skip__count_i range 0 to 65_536 := 0;
+        variable long__flag := false;
+        start context_kind if ended__flag or (SIZE__COUNT_I < SHORTEST_OPTION__COUNT_I) or (not starts_with_text__flag(argument(k__count_i), "-")) {
+            start context_room if files__count_i == FILE_LIMIT__COUNT_I {
+                write_error("od: too many files (the limit is 1024)\n");
+                return FAILED__OD_STATUS;
+            } end context_room
+            inputs__count_i[first + files__count_i] := k__count_i;
+            files__count_i := files__count_i + 1;
+            leave context_kind;
+        } else if same_text__flag(argument(k__count_i), "--") {
+            ended__flag := true;
+            leave context_kind;
+        } else if starts_with_text__flag(argument(k__count_i), "--") {
+            constant MATCH__OPTION_MATCH := long_option__option_match(argument(k__count_i), LONG_NAMES__TEXT);
+            constant VALUE__FLAG := has_value__flag(argument(k__count_i));
+            variable option__count_i range 0 to 64;
+            start context_match on MATCH__OPTION_MATCH {
+                FOUND__OPTION_MATCH {
+                    option__count_i := MATCH__OPTION_MATCH.option__count_i;
+                    leave context_match;
+                }
+                UNKNOWN__OPTION_MATCH {
+                    write_unrecognized_option("od", argument(k__count_i));
+                    return FAILED__OD_STATUS;
+                }
+                AMBIGUOUS__OPTION_MATCH {
+                    write_ambiguous("od", argument(k__count_i), LONG_NAMES__TEXT);
+                    return FAILED__OD_STATUS;
+                }
+            } end context_match
+            long__flag := true;
+            start context_long if (option__count_i == ADDRESS_OPTION__COUNT_I) or (option__count_i == FORMAT_OPTION__COUNT_I) {
+                takes__byte := to_byte("A");
+                start context_format if option__count_i == FORMAT_OPTION__COUNT_I {
+                    takes__byte := to_byte("t");
+                    leave context_format;
+                } end context_format
+                start context_where if VALUE__FLAG {
+                    value__count_i := k__count_i;
+                    skip__count_i := value_at__count_i(argument(k__count_i));
+                    leave context_where;
+                } else if (k__count_i + 1) < argument_count() {
+                    k__count_i := k__count_i + 1;
+                    value__count_i := k__count_i;
+                    leave context_where;
+                } else {
+                    write_long_failure("od", LONG_NAMES__TEXT, option__count_i, "requires an argument");
+                    return FAILED__OD_STATUS;
+                }
+                end context_where
+                leave context_long;
+            } else if option__count_i == DUPLICATES_OPTION__COUNT_I {
+                start context_value if VALUE__FLAG {
+                    write_long_failure("od", LONG_NAMES__TEXT, option__count_i, "doesn't allow an argument");
+                    return FAILED__OD_STATUS;
+                } end context_value
+                abbreviate__flag := false;
+                modern__flag := true;
+                leave context_long;
+            } else if option__count_i == WIDTH_OPTION__COUNT_I {
+                takes__byte := to_byte("w");
+                start context_where if VALUE__FLAG {
+                    value__count_i := k__count_i;
+                    skip__count_i := value_at__count_i(argument(k__count_i));
+                    leave context_where;
+                } end context_where
+                leave context_long;
+            } else {
+                write_unsupported("od", LONG_NAMES__TEXT, option__count_i);
+                return FAILED__OD_STATUS;
+            }
+            end context_long
+            leave context_kind;
+        } else {
+            start context_letters for letter__byte in argument(k__count_i)[first + 1 for SIZE__COUNT_I - 1] {
+                constant AT__COUNT_I := context_letters.restarts() + 1;
+                start context_letter if (letter__byte == to_byte("A")) or (letter__byte == to_byte("t")) {
+                    takes__byte := letter__byte;
+                    start context_where if (AT__COUNT_I + 1) < SIZE__COUNT_I {
+                        value__count_i := k__count_i;
+                        skip__count_i := AT__COUNT_I + 1;
+                        leave context_where;
+                    } else if (k__count_i + 1) < argument_count() {
+                        k__count_i := k__count_i + 1;
+                        value__count_i := k__count_i;
+                        leave context_where;
+                    } else {
+                        write_missing_argument("od", letter__byte);
+                        return FAILED__OD_STATUS;
+                    }
+                    end context_where
+                    leave context_letters;
+                } else if letter__byte == to_byte("w") {
+                    // An optional value: only the rest of the word.
+                    takes__byte := letter__byte;
+                    start context_where if (AT__COUNT_I + 1) < SIZE__COUNT_I {
+                        value__count_i := k__count_i;
+                        skip__count_i := AT__COUNT_I + 1;
+                        leave context_where;
+                    } end context_where
+                    leave context_letters;
+                } else if letter__byte == to_byte("v") {
+                    abbreviate__flag := false;
+                    modern__flag := true;
+                    leave context_letter;
+                } else if (letter__byte == to_byte("j")) or (letter__byte == to_byte("N")) or (letter__byte == to_byte("S")) {
+                    write_error("od: option -");
+                    write_error(letter__byte);
+                    write_error(" is not supported yet\n");
+                    return FAILED__OD_STATUS;
+                } else if (letter__byte == to_byte("e")) or (letter__byte == to_byte("f")) or (letter__byte == to_byte("F")) {
+                    write_error("od: floating-point formats are not supported yet\n");
+                    return FAILED__OD_STATUS;
+                } else {
+                    start context_old for symbol__character in OLD_LETTERS__TEXT {
+                        start context_this if letter__byte == to_byte(symbol__character) {
+                            got__parsed_od_formats := with_format__parsed_od_formats(formats__od_formats, OLD_KINDS__OD_KIND[first + context_old.restarts()], OLD_SIZES__COUNT_I[first + context_old.restarts()], false);
+                            start context_added on got__parsed_od_formats {
+                                PARSED__PARSED_OD_FORMATS {
+                                    formats__od_formats := got__parsed_od_formats.formats__od_formats;
+                                    restart context_letters;
+                                }
+                                FAILED__PARSED_OD_FORMATS {
+                                    return FAILED__OD_STATUS;
+                                }
+                            } end context_added
+                        } end context_this
+                        restart context_old;
+                    } end context_old
+                    write_invalid_option("od", letter__byte);
+                    return FAILED__OD_STATUS;
+                }
+                end context_letter
+                restart context_letters;
+            } end context_letters
+            leave context_kind;
+        }
+        end context_kind
+        start context_value if takes__byte == to_byte("A") {
+            constant CHOSEN__OD_ADDRESS_N := address_radix__od_address_n(argument(value__count_i)[first + skip__count_i for argument(value__count_i).length - skip__count_i]);
+            return FAILED__OD_STATUS if CHOSEN__OD_ADDRESS_N is null;
+            radix__od_address := CHOSEN__OD_ADDRESS_N;
+            modern__flag := true;
+            leave context_value;
+        } else if takes__byte == to_byte("t") {
+            modern__flag := true;
+            got__parsed_od_formats := decoded__parsed_od_formats(formats__od_formats, argument(value__count_i)[first + skip__count_i for argument(value__count_i).length - skip__count_i]);
+            start context_decoded on got__parsed_od_formats {
+                PARSED__PARSED_OD_FORMATS {
+                    formats__od_formats := got__parsed_od_formats.formats__od_formats;
+                    leave context_decoded;
+                }
+                FAILED__PARSED_OD_FORMATS {
+                    ok__flag := false;
+                    leave context_decoded;
+                }
+            } end context_decoded
+            leave context_value;
+        } else if takes__byte == to_byte("w") {
+            modern__flag := true;
+            width_given__flag := true;
+            width__count_i := BARE_WIDTH__COUNT_I;
+            start context_given if value__count_i >= 0 {
+                variable given__count_ni range 0 to INTMAX_LIMIT__COUNT_I;
+                start context_name if long__flag {
+                    given__count_ni := width__count_ni(argument(value__count_i)[first + skip__count_i for argument(value__count_i).length - skip__count_i], "--width");
+                    leave context_name;
+                } else {
+                    given__count_ni := width__count_ni(argument(value__count_i)[first + skip__count_i for argument(value__count_i).length - skip__count_i], "-w");
+                    leave context_name;
+                }
+                end context_name
+                return FAILED__OD_STATUS if given__count_ni is null;
+                width__count_i := given__count_ni;
+                leave context_given;
+            } end context_given
+            leave context_value;
+        } else {
+            // No value to read.
+            leave context_value;
+        }
+        end context_value
+        k__count_i := k__count_i + 1;
+        restart context_options;
+    } end context_options
+    return FAILED__OD_STATUS if not ok__flag;
+    // Offsets given as operands (POSIX's `od FILE +8`): not yet.
+    start context_offsets if (not modern__flag) and (((files__count_i == 1) and starts_with_text__flag(argument(inputs__count_i[first]), "+")) or ((files__count_i == SHORT_SIZE__COUNT_I) and offset_like__flag(argument(inputs__count_i[first + 1])))) {
+        write_error("od: offset operands are not supported yet\n");
+        return FAILED__OD_STATUS;
+    } end context_offsets
+    start context_default if formats__od_formats.count__count_i == 0 {
+        got__parsed_od_formats := with_format__parsed_od_formats(formats__od_formats, OCTAL__OD_KIND, SHORT_SIZE__COUNT_I, false);
+        start context_added on got__parsed_od_formats {
+            PARSED__PARSED_OD_FORMATS {
+                formats__od_formats := got__parsed_od_formats.formats__od_formats;
+                leave context_added;
+            }
+            FAILED__PARSED_OD_FORMATS {
+                return FAILED__OD_STATUS;
+            }
+        } end context_added
+        leave context_default;
+    } end context_default
+    // The sizes are 1, 2, 4, or 8, so their least common multiple is the
+    // largest.
+    start context_lcm for size__count_i in formats__od_formats.sizes__count_i[first for formats__od_formats.count__count_i] {
+        lcm__count_i := maximum(lcm__count_i, size__count_i);
+        restart context_lcm;
+    } end context_lcm
+    start context_width if width_given__flag and ((width__count_i rem lcm__count_i) == 0) {
+        block__count_i := width__count_i;
+        leave context_width;
+    } else if width_given__flag {
+        warn_width__count_i := width__count_i;
+        block__count_i := lcm__count_i;
+        leave context_width;
+    } else {
+        // 16, as set above: a multiple of every size.
+        leave context_width;
+    }
+    end context_width
+    return dumped__od_status(inputs__count_i, files__count_i, formats__od_formats, radix__od_address, abbreviate__flag, block__count_i, lcm__count_i, warn_width__count_i);
+}

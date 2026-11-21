@@ -226,3 +226,69 @@ choice Join_Step {
     REST_2__JOIN_STEP,
     DONE__JOIN_STEP,
 }
+
+// The tab stops of `expand` and `unexpand` (`common.tabs`), as GNU's
+// expand-common.c keeps them: the stops listed (`-t 4,8`), in order;
+// `extend__count_i`, a tab size after the last stop (`/N`, 0 for none);
+// `increment__count_i`, a stop every N columns after the last (`+N`, 0
+// for none); and `size__count_i`, the one tab size when every stop is a
+// multiple of it (0 when the list is used), set once the options are
+// read. A stop is at most 18 digits (`common.bytes`' NUMBER_LIMIT).
+record Tab_Stops {
+    stops__count_i[1024] range 0 to 999_999_999_999_999_999;
+    count__count_i range 0 to 1024;
+    extend__count_i range 0 to 999_999_999_999_999_999;
+    increment__count_i range 0 to 999_999_999_999_999_999;
+    size__count_i range 0 to 999_999_999_999_999_999;
+}
+
+// Tab stops read from an option, or a failure already reported.
+outcome Parsed_Tabs {
+    PARSED__PARSED_TABS gives tabs__tab_stops,
+    FAILED__PARSED_TABS,
+}
+
+// The column of the next tab stop after a column, and the position in
+// the list to look from next time (GNU's `get_next_tab_column`); or none,
+// past the last stop of a list with no `/N` or `+N`.
+outcome Next_Tab {
+    STOP__NEXT_TAB gives (column__count_i range 0 to 5_611_686_018_427_387_902, index__count_i range 0 to 1024),
+    PAST_LAST__NEXT_TAB,
+}
+
+// How `od` writes a value (`-t`): octal, signed or unsigned decimal, or
+// hex numbers; a character as C writes it (`\n`, or octal); or a
+// character's ASCII name (`nl`).
+choice Od_Kind {
+    OCTAL__OD_KIND,
+    SIGNED__OD_KIND,
+    UNSIGNED__OD_KIND,
+    HEX__OD_KIND,
+    CHARACTER__OD_KIND,
+    NAMED__OD_KIND,
+}
+
+// How `od` writes each line's address (`-A`): in octal, decimal, or hex,
+// or not at all.
+choice Od_Address {
+    OCTAL__OD_ADDRESS,
+    DECIMAL__OD_ADDRESS,
+    HEX__OD_ADDRESS,
+    NONE__OD_ADDRESS,
+}
+
+// The formats `od` writes each block in, in order: each one's kind, the
+// bytes of a value (1, 2, 4, or 8), and whether the line ends with the
+// block's printable characters (`z`).
+record Od_Formats {
+    kinds__od_kind[64];
+    sizes__count_i[64] range 1 to 8;
+    trailers__flag[64];
+    count__count_i range 0 to 64;
+}
+
+// Formats read from an option, or a failure already reported.
+outcome Parsed_Od_Formats {
+    PARSED__PARSED_OD_FORMATS gives formats__od_formats,
+    FAILED__PARSED_OD_FORMATS,
+}

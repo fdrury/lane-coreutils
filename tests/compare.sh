@@ -717,6 +717,147 @@ limit join_group    'static memory limit' $none join join_same_key.txt join_same
 # (end of tac, comm, join)
 
 # expand, unexpand, od
+printf 'a\tb\tc\n\tlead\n12345678\tx\n1234567\ty\nab\bc\td\n\b\b\tz\n  \t  mixed \t end\t\nno newline\tat end' > tabs.txt
+printf 'one\t' > tab_end.txt
+printf 'two\tthree\n' > tab_start.txt
+run expand_default  $none expand tabs.txt
+run expand_stdin    tabs.txt expand
+run expand_t        $none expand -t 4 tabs.txt
+run expand_t_joined $none expand -t3 tabs.txt
+run expand_old      $none expand -2 tabs.txt
+run expand_old_list $none expand -2,5,9 tabs.txt
+run expand_long     $none expand --tabs=5 tabs.txt
+run expand_long_next $none expand --tabs 6 tabs.txt
+run expand_list     $none expand -t 2,5,11 tabs.txt
+run expand_list_blanks $none expand -t '3 7' -t 9 tabs.txt
+run expand_extend   $none expand -t 2,5,/4 tabs.txt
+run expand_increment $none expand -t 2,5,+4 tabs.txt
+run expand_only_extend $none expand -t /3 tabs.txt
+run expand_initial  $none expand -i tabs.txt
+run expand_initial_long $none expand --initial -t 3 tabs.txt
+run expand_files    tab_start.txt expand tab_end.txt - tabs.txt
+run expand_bytes    $none expand bytes.bin
+run expand_big      $none expand -t 7 big.txt spaces.txt
+run expand_long_line $none expand long_line.txt
+run expand_empty    $none expand empty.txt
+run expand_option_after $none expand tabs.txt -t 3
+run expand_dashdash $none expand -t 3 -- tabs.txt
+run expand_missing  $none expand missing.txt tabs.txt
+run expand_folder   $none expand folder tabs.txt
+run expand_zero     $none expand -t 0 tabs.txt
+run expand_zero_list $none expand -t 3,0 tabs.txt
+run expand_descending $none expand -t 5,3 tabs.txt
+run expand_same     $none expand -t 4,4 tabs.txt
+run expand_bad_char $none expand -t 4x tabs.txt
+run expand_bad_list $none expand -t 2,a,4 tabs.txt
+run expand_late_slash $none expand -t 2,5/3 tabs.txt
+run expand_two_slashes $none expand -t /2,/3 tabs.txt
+run expand_slash_plus $none expand -t 2,/3 -t +4 tabs.txt
+run expand_too_large $none expand -t 99999999999999999999 tabs.txt
+run expand_empty_list $none expand -t '' tabs.txt
+run expand_no_list  $none expand tabs.txt -t
+run expand_bad_option $none expand -x tabs.txt
+run expand_bad_long $none expand --bogus tabs.txt
+run expand_long_needs $none expand --tabs
+run expand_long_value $none expand --initial=1 tabs.txt
+printf '        eight\n    four  two\n         nine\n\t  tab then spaces\n  \t two then tab\na       b        c\nx y  z   w    v\n       \t seven tab\nab\b      bs\n    \n               \nend  no newline   ' > runs_of_blanks.txt
+expand big.txt > big_spaces.txt
+run unexpand_default $none unexpand runs_of_blanks.txt
+run unexpand_stdin  runs_of_blanks.txt unexpand
+run unexpand_all    $none unexpand -a runs_of_blanks.txt
+run unexpand_all_long $none unexpand --all runs_of_blanks.txt
+run unexpand_t      $none unexpand -t 4 runs_of_blanks.txt
+run unexpand_t_joined $none unexpand -t2 runs_of_blanks.txt
+run unexpand_list   $none unexpand -t 2,6,9 runs_of_blanks.txt
+run unexpand_extend $none unexpand -t 3,/5 runs_of_blanks.txt
+run unexpand_increment $none unexpand --tabs=3,+2 runs_of_blanks.txt
+run unexpand_first_only $none unexpand -t 4 --first-only runs_of_blanks.txt
+run unexpand_old    $none unexpand -3 runs_of_blanks.txt
+run unexpand_old_list $none unexpand -2,5 -a runs_of_blanks.txt
+run unexpand_old_digits $none unexpand -1 -2 runs_of_blanks.txt
+run unexpand_files  tab_start.txt unexpand -a runs_of_blanks.txt - tabs.txt
+run unexpand_tabs   $none unexpand -a tabs.txt
+run unexpand_bytes  $none unexpand -a bytes.bin
+run unexpand_big    $none unexpand -a big_spaces.txt spaces.txt
+run unexpand_long_line $none unexpand long_line.txt
+run unexpand_empty  $none unexpand empty.txt
+run unexpand_dashdash $none unexpand -a -- runs_of_blanks.txt
+run unexpand_option_after $none unexpand runs_of_blanks.txt -a
+run unexpand_missing $none unexpand missing.txt runs_of_blanks.txt
+run unexpand_folder $none unexpand folder runs_of_blanks.txt
+run unexpand_zero   $none unexpand -t 0 runs_of_blanks.txt
+run unexpand_descending $none unexpand -t 6,2 runs_of_blanks.txt
+run unexpand_bad_char $none unexpand -t 3y runs_of_blanks.txt
+run unexpand_digits_then_t $none unexpand -4 -t 2 runs_of_blanks.txt
+run unexpand_no_list $none unexpand -t
+run unexpand_bad_option $none unexpand -x runs_of_blanks.txt
+run unexpand_bad_long $none unexpand --bogus runs_of_blanks.txt
+run unexpand_long_value $none unexpand --all=yes runs_of_blanks.txt
+run unexpand_shortened $none unexpand --f runs_of_blanks.txt
+head -c 100 /dev/zero > zeros.bin
+awk 'BEGIN { for (i = 0; i < 256; i++) printf "%c", i }' > all_bytes.bin
+printf 'abcdefghijklmnopabcdefghijklmnopabcdefghijklmnopXabcdefghijklmnop' > repeats.txt
+run od_default      $none od a.txt
+run od_stdin        a.txt od
+run od_empty        $none od empty.txt
+run od_odd          $none od partial.txt
+run od_c            $none od -c bytes.bin
+run od_c_all        $none od -c all_bytes.bin
+run od_x            $none od -x a.txt
+run od_cx           $none od -c -x a.txt
+run od_named        $none od -a all_bytes.bin
+run od_old_letters  $none od -bdios partial.txt
+run od_undocumented $none od -B -D -h -H -I -L -O -X all_bytes.bin
+run od_t_sizes      $none od -t o1 -t o2 -t o4 -t o8 all_bytes.bin
+run od_t_signed     $none od -t d1 -t d2 -t d4 -t d8 all_bytes.bin
+run od_t_unsigned   $none od -t u1 -t uS -t uI -t uL all_bytes.bin
+run od_t_hex        $none od -t x1xCxSxI -t xL all_bytes.bin
+run od_t_int        $none od -t d -t x -t o bytes.bin
+run od_t_trailer    $none od -t x1z -t cz bytes.bin
+run od_t_long       $none od --format=d2 --format c a.txt
+run od_odd_formats  $none od -t x8 -c partial.txt
+run od_address_d    $none od -A d big.txt
+run od_address_x    $none od -Ax -c big.txt
+run od_address_n    $none od -A n -t x1 a.txt
+run od_address_long $none od --address-radix=x a.txt
+run od_address_first $none od -A dx a.txt
+run od_repeats      $none od -c repeats.txt
+run od_zeros        $none od zeros.bin
+run od_zeros_v      $none od -v zeros.bin
+run od_zeros_long_v $none od --output-duplicates -t x1 zeros.bin
+run od_width        $none od -w4 -c a.txt
+run od_width_bare   $none od -w -t x1 big.txt
+run od_width_long   $none od --width=8 -x a.txt
+run od_width_odd    $none od -w3 a.txt
+run od_width_odd_missing $none od -w3 missing.txt a.txt
+run od_files        a.txt od partial.txt - bytes.bin
+run od_big          $none od -t x4 big.txt
+run od_big_stdin    big.txt od -c
+run od_long_line    $none od long_line.txt
+run od_missing      $none od missing.txt a.txt
+run od_only_missing $none od missing.txt
+run od_missing_later $none od a.txt missing.txt a.txt
+run od_missing_last $none od a.txt missing.txt
+run od_folder       $none od folder a.txt
+run od_folder_later $none od twelve.txt folder a.txt big.txt
+run od_dashdash     $none od -c -- a.txt
+run od_option_after $none od a.txt -c
+run od_bad_radix    $none od -A q a.txt
+run od_bad_type     $none od -t q a.txt
+run od_bad_type_rest $none od -t x2y a.txt
+run od_bad_size     $none od -t x3 a.txt
+run od_bad_sizes    $none od -t o9 -t u0 a.txt
+run od_huge_size    $none od -t x99999999999 a.txt
+run od_bad_width    $none od -wx a.txt
+run od_bad_suffix   $none od -w12x a.txt
+run od_bad_long_width $none od --width= a.txt
+run od_no_format    $none od -t
+run od_no_radix     $none od a.txt -A
+run od_bad_option   $none od -q a.txt
+run od_bad_long     $none od --bogus a.txt
+run od_ambiguous    $none od --s a.txt
+run od_long_value   $none od --output-duplicates=1 a.txt
+limit od_wide       'static memory limit' a.txt od -w100000
 # (end of expand, unexpand, od)
 
 # base64, base32, md5sum, sha1sum, sha256sum
