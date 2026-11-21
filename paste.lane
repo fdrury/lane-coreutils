@@ -13,7 +13,7 @@
 // Either way the exit status is 1. Up to 32 files side by side (each
 // keeps a chunk of its own in static memory); any number with `-s`.
 // GNU's `-z` is not supported yet.
-// Run: lane run paste.lane --start main__exit_status_i -- [-s] [-d LIST] [FILE...]
+// Run: lane run paste.lane --start paste__paste_status -- [-s] [-d LIST] [FILE...]
 
 use local common.bytes { same_text__flag, starts_with_text__flag };
 use local common.report { write_file_failure, write_invalid_option, write_missing_argument, write_unrecognized_option };
@@ -90,8 +90,8 @@ procedure report(position__count_i range -1 to 2_147_483_647, error__file_error)
 // Joins the lines of each file into one line (`-s`), the delimiters in
 // turn between them; the last newline of a file stays a newline. The
 // status is 1 if a file can't be opened or read.
-procedure paste_serial__exit_status_i(files__count_i[] range -1 to 2_147_483_647, delimiters__count_i[] range -1 to 255) range 0 to 1 {
-    variable status__exit_status_i range 0 to 1 := 0;
+procedure paste_serial__paste_status(files__count_i[] range -1 to 2_147_483_647, delimiters__count_i[] range -1 to 255) {
+    variable status__paste_status := SUCCESS__PASTE_STATUS;
     start context_files for at__count_i in files__count_i {
         variable file__count_i range 0 to 9_223_372_036_854_775_807 := standard_input();
         variable opened__flag := true;
@@ -107,7 +107,7 @@ procedure paste_serial__exit_status_i(files__count_i[] range -1 to 2_147_483_647
                 }
                 FAILED__OPEN_RESULT {
                     report(at__count_i, open__open_result.open_error__file_error);
-                    status__exit_status_i := 1;
+                    status__paste_status := FAILED__PASTE_STATUS;
                     opened__flag := false;
                     leave context_opened;
                 }
@@ -164,7 +164,7 @@ procedure paste_serial__exit_status_i(files__count_i[] range -1 to 2_147_483_647
                 FAILED__READ_RESULT {
                     write_output("\n");
                     report(at__count_i, read__read_result.read_error__file_error);
-                    status__exit_status_i := 1;
+                    status__paste_status := FAILED__PASTE_STATUS;
                     leave context_chunks;
                 }
             } end context_chunks
@@ -176,14 +176,14 @@ procedure paste_serial__exit_status_i(files__count_i[] range -1 to 2_147_483_647
         } end context_close
         restart context_files;
     } end context_files
-    return status__exit_status_i;
+    return status__paste_status;
 }
 
 // Joins line N of every file into output line N, as GNU's paste does:
 // a file that has ended adds only its delimiter, and those delimiters
 // are written only if a later file still has a line. The status is 1 if
 // a file can't be opened or read.
-procedure paste_parallel__exit_status_i(files__count_i[] range -1 to 2_147_483_647, delimiters__count_i[] range -1 to 255) range 0 to 1 {
+procedure paste_parallel__paste_status(files__count_i[] range -1 to 2_147_483_647, delimiters__count_i[] range -1 to 255) {
     constant COLUMNS__COUNT_I := files__count_i.length;
     // Each column: its stream (0 is standard input, which every `-`
     // shares; column K's file is stream K + 1) and whether it is open.
@@ -203,7 +203,7 @@ procedure paste_parallel__exit_status_i(files__count_i[] range -1 to 2_147_483_6
     variable saved__count_i[FILE_LIMIT__COUNT_I] range -1 to 255 := { all 0 };
     variable saved_count__count_i range 0 to FILE_LIMIT__COUNT_I;
     variable next__count_i range 0 to DELIMITER_LIMIT__COUNT_I;
-    variable status__exit_status_i range 0 to 1 := 0;
+    variable status__paste_status := SUCCESS__PASTE_STATUS;
     file__count_i[first] := standard_input();
     // Every file opens first: one that can't stops paste.
     start context_open for position__count_i in files__count_i {
@@ -220,7 +220,7 @@ procedure paste_parallel__exit_status_i(files__count_i[] range -1 to 2_147_483_6
                 }
                 FAILED__OPEN_RESULT {
                     report(position__count_i, OPEN__OPEN_RESULT.open_error__file_error);
-                    return 1;
+                    return FAILED__PASTE_STATUS;
                 }
             } end context_opened
             leave context_named;
@@ -297,7 +297,7 @@ procedure paste_parallel__exit_status_i(files__count_i[] range -1 to 2_147_483_6
                 start context_close if open__flag[first + column__count_i] {
                     start context_failed if failed__flag[first + SOURCE__COUNT_I] {
                         report(files__count_i[first + column__count_i], failure__file_error[first + SOURCE__COUNT_I]);
-                        status__exit_status_i := 1;
+                        status__paste_status := FAILED__PASTE_STATUS;
                         leave context_failed;
                     } end context_failed
                     start context_shut if SOURCE__COUNT_I > 0 {
@@ -344,7 +344,7 @@ procedure paste_parallel__exit_status_i(files__count_i[] range -1 to 2_147_483_6
         } end context_columns
         restart context_lines;
     } end context_lines
-    return status__exit_status_i;
+    return status__paste_status;
 }
 
 // What argument `position__count_i` is: 0 a file, 1 short options, 2
@@ -360,7 +360,7 @@ function argument_kind__count_i(position__count_i range 0 to 2_147_483_647) rang
     return 1;
 }
 
-procedure main__exit_status_i(void) range 0 to 1 {
+procedure paste__paste_status(void) {
     constant TAB__COUNT_I := 9;
     variable serial__flag := false;
     variable ended__flag := false;
@@ -380,7 +380,7 @@ procedure main__exit_status_i(void) range 0 to 1 {
         start context_kind if ended__flag or (KIND__COUNT_I == 0) {
             start context_room if file_count__count_i == STORE_LIMIT__COUNT_I {
                 write_error("paste: too many files (the limit is 4096)\n");
-                return 1;
+                return FAILED__PASTE_STATUS;
             } end context_room
             files__count_i[first + file_count__count_i] := k__count_i;
             file_count__count_i++;
@@ -397,7 +397,7 @@ procedure main__exit_status_i(void) range 0 to 1 {
             leave context_kind;
         } else if KIND__COUNT_I == OTHER_LONG_OPTION__COUNT_I {
             write_unrecognized_option("paste", argument(k__count_i)[first for SIZE__COUNT_I]);
-            return 1;
+            return FAILED__PASTE_STATUS;
         } else {
             start context_letters for letter__byte in argument(k__count_i)[first + 1 for SIZE__COUNT_I - 1] {
                 constant AT__COUNT_I := context_letters.restarts() + 1;
@@ -413,7 +413,7 @@ procedure main__exit_status_i(void) range 0 to 1 {
                     // `-d LIST`: the next argument.
                     start context_missing if (k__count_i + 1) == argument_count() {
                         write_missing_argument("paste", letter__byte);
-                        return 1;
+                        return FAILED__PASTE_STATUS;
                     } end context_missing
                     k__count_i++;
                     list_argument__count_i := k__count_i;
@@ -421,7 +421,7 @@ procedure main__exit_status_i(void) range 0 to 1 {
                     leave context_letters;
                 } else {
                     write_invalid_option("paste", letter__byte);
-                    return 1;
+                    return FAILED__PASTE_STATUS;
                 }
                 end context_letter
                 restart context_letters;
@@ -446,7 +446,7 @@ procedure main__exit_status_i(void) range 0 to 1 {
                 write_error("paste: delimiter list ends with an unescaped backslash: ");
                 write_error(argument(list_argument__count_i)[first + list_start__count_i for SIZE__COUNT_I - list_start__count_i]);
                 write_error("\n");
-                return 1;
+                return FAILED__PASTE_STATUS;
             } else if BYTE__BYTE == to_byte("\\") {
                 delimiters__count_i[first + delimiter_count__count_i] := escaped__count_i(argument(list_argument__count_i)[first + (at__count_i + 1)]);
                 at__count_i += ESCAPE_LENGTH__COUNT_I;
@@ -467,10 +467,10 @@ procedure main__exit_status_i(void) range 0 to 1 {
         file_count__count_i := 1;
         leave context_none;
     } end context_none
-    return paste_serial__exit_status_i(files__count_i[first for file_count__count_i], delimiters__count_i[first for delimiter_count__count_i]) if serial__flag;
+    return paste_serial__paste_status(files__count_i[first for file_count__count_i], delimiters__count_i[first for delimiter_count__count_i]) if serial__flag;
     start context_wide if file_count__count_i > FILE_LIMIT__COUNT_I {
         write_error("paste: too many files side by side (the limit is 32)\n");
-        return 1;
+        return FAILED__PASTE_STATUS;
     } end context_wide
-    return paste_parallel__exit_status_i(files__count_i[first for file_count__count_i], delimiters__count_i[first for delimiter_count__count_i]);
+    return paste_parallel__paste_status(files__count_i[first for file_count__count_i], delimiters__count_i[first for delimiter_count__count_i]);
 }

@@ -10,7 +10,7 @@
 // bytes (static memory): only a width over 65536, or many backspaces or
 // carriage returns, can make it longer, and then fold stops with an
 // error, where GNU's has no limit. GNU's `--width` is not supported yet.
-// Run: lane run fold.lane --start main__exit_status_i -- [-bs] [-w N] [FILE...]
+// Run: lane run fold.lane --start fold__fold_status -- [-bs] [-w N] [FILE...]
 
 use local common.bytes { NUMBER_LIMIT__COUNT_I, number__count_ni, same_text__flag, starts_with_text__flag };
 use local common.report { write_file_failure, write_invalid_option, write_missing_argument, write_name };
@@ -29,6 +29,12 @@ constant DEFAULT_WIDTH__COUNT_I := 80;
 // The shortest option word, `-s`: a lone `-` is a file.
 constant SHORTEST_OPTION__COUNT_I := 2;
 
+// The worse of two statuses: failed if either failed.
+function worse__fold_status(a__fold_status, b__fold_status) {
+    return FAILED__FOLD_STATUS if (a__fold_status == FAILED__FOLD_STATUS) or (b__fold_status == FAILED__FOLD_STATUS);
+    return SUCCESS__FOLD_STATUS;
+}
+
 // The column after a byte, from `column__count_i`, as GNU's
 // `adjust_column` counts it.
 function next_column__count_i(column__count_i range 0 to COLUMN_LIMIT__COUNT_I - TAB_WIDTH__COUNT_I, byte__byte, bytes__flag) range 0 to COLUMN_LIMIT__COUNT_I {
@@ -43,14 +49,14 @@ function next_column__count_i(column__count_i range 0 to COLUMN_LIMIT__COUNT_I -
 // bytes of a line are held until the next byte would go past the width,
 // then written with a newline. A read failure is reported by argument
 // `name_at__count_i` (-1: standard input), and the status is 1.
-procedure fold_file__exit_status_i(file__count_i range 0 to 9_223_372_036_854_775_807, name_at__count_i range -1 to 2_147_483_647, width__count_i range 1 to NUMBER_LIMIT__COUNT_I, bytes__flag, spaces__flag) range 0 to 1 {
+procedure fold_file__fold_status(file__count_i range 0 to 9_223_372_036_854_775_807, name_at__count_i range -1 to 2_147_483_647, width__count_i range 1 to NUMBER_LIMIT__COUNT_I, bytes__flag, spaces__flag) {
     constant DASH__BYTE[1] := {
         0x2d,
     };
     variable held__byte[HELD_LIMIT__COUNT_I] := { all 0x0 };
     variable held__count_i range 0 to HELD_LIMIT__COUNT_I := 0;
     variable column__count_i range 0 to COLUMN_LIMIT__COUNT_I := 0;
-    variable status__exit_status_i range 0 to 1 := 0;
+    variable status__fold_status := SUCCESS__FOLD_STATUS;
     variable read__read_result := read_chunk(file__count_i);
     start context_read on read__read_result {
         DATA__READ_RESULT {
@@ -105,7 +111,7 @@ procedure fold_file__exit_status_i(file__count_i range 0 to 9_223_372_036_854_77
                     } end context_decide
                     start context_full if held__count_i == HELD_LIMIT__COUNT_I {
                         write_error("fold: the part of a line held is longer than 65536 bytes, the most this fold holds\n");
-                        return 1;
+                        return FAILED__FOLD_STATUS;
                     } end context_full
                     held__byte[first + held__count_i] := byte__byte;
                     held__count_i++;
@@ -134,17 +140,17 @@ procedure fold_file__exit_status_i(file__count_i range 0 to 9_223_372_036_854_77
                 leave context_name;
             }
             end context_name
-            status__exit_status_i := 1;
+            status__fold_status := FAILED__FOLD_STATUS;
             leave context_read;
         }
     } end context_read
     // What is left of the last line, without a newline.
     write_output(held__byte[first for held__count_i]);
-    return status__exit_status_i;
+    return status__fold_status;
 }
 
-procedure main__exit_status_i(void) range 0 to 1 {
-    variable status__exit_status_i range 0 to 1 := 0;
+procedure fold__fold_status(void) {
+    variable status__fold_status := SUCCESS__FOLD_STATUS;
     variable width__count_i range 1 to NUMBER_LIMIT__COUNT_I := DEFAULT_WIDTH__COUNT_I;
     variable bytes__flag := false;
     variable spaces__flag := false;
@@ -157,7 +163,7 @@ procedure main__exit_status_i(void) range 0 to 1 {
         start context_kind if ended__flag or (SIZE__COUNT_I < SHORTEST_OPTION__COUNT_I) or (not starts_with_text__flag(argument(k__count_i)[first for SIZE__COUNT_I], "-")) {
             start context_room if operands__count_i == FILE_LIMIT__COUNT_I {
                 write_error("fold: too many files (the limit is 1024)\n");
-                return 1;
+                return FAILED__FOLD_STATUS;
             } end context_room
             operand__count_i[first + operands__count_i] := k__count_i;
             operands__count_i++;
@@ -173,7 +179,7 @@ procedure main__exit_status_i(void) range 0 to 1 {
             leave context_kind;
         } else if starts_with_text__flag(argument(k__count_i)[first for SIZE__COUNT_I], "--") {
             write_error("fold: long options other than --bytes and --spaces are not supported yet\n");
-            return 1;
+            return FAILED__FOLD_STATUS;
         } else {
             // Letters. `w` takes the rest of the word or the next argument;
             // a digit takes itself and the rest of the word (GNU's `-N`).
@@ -194,7 +200,7 @@ procedure main__exit_status_i(void) range 0 to 1 {
                     start context_next_word if skip__count_i == SIZE__COUNT_I {
                         start context_missing if (k__count_i + 1) == argument_count() {
                             write_missing_argument("fold", LETTER__BYTE);
-                            return 1;
+                            return FAILED__FOLD_STATUS;
                         } end context_missing
                         k__count_i++;
                         value_at__count_i := k__count_i;
@@ -207,7 +213,7 @@ procedure main__exit_status_i(void) range 0 to 1 {
                     leave context_letter;
                 } else {
                     write_invalid_option("fold", LETTER__BYTE);
-                    return 1;
+                    return FAILED__FOLD_STATUS;
                 }
                 end context_letter
                 start context_width {
@@ -218,14 +224,14 @@ procedure main__exit_status_i(void) range 0 to 1 {
                             write_error("fold: invalid number of columns: ");
                             write_name(argument(value_at__count_i)[first + skip__count_i for VALUE_SIZE__COUNT_I], true);
                             write_error("\n");
-                            return 1;
+                            return FAILED__FOLD_STATUS;
                         }
                         not null {
                             start context_range if VALUE__COUNT_NI < 1 {
                                 write_error("fold: invalid number of columns: ");
                                 write_name(argument(value_at__count_i)[first + skip__count_i for VALUE_SIZE__COUNT_I], true);
                                 write_error(": Numerical result out of range\n");
-                                return 1;
+                                return FAILED__FOLD_STATUS;
                             } end context_range
                             width__count_i := VALUE__COUNT_NI;
                             leave context_valid;
@@ -242,32 +248,32 @@ procedure main__exit_status_i(void) range 0 to 1 {
         restart context_options;
     } end context_options
     start context_none if operands__count_i == 0 {
-        return fold_file__exit_status_i(standard_input(), -1, width__count_i, bytes__flag, spaces__flag);
+        return fold_file__fold_status(standard_input(), -1, width__count_i, bytes__flag, spaces__flag);
     } end context_none
     start context_files for at__count_i in operand__count_i[first for operands__count_i] {
-        variable folded__exit_status_i range 0 to 1 := 0;
+        variable folded__fold_status := SUCCESS__FOLD_STATUS;
         start context_which if same_text__flag(argument(at__count_i), "-") {
-            folded__exit_status_i := fold_file__exit_status_i(standard_input(), at__count_i, width__count_i, bytes__flag, spaces__flag);
+            folded__fold_status := fold_file__fold_status(standard_input(), at__count_i, width__count_i, bytes__flag, spaces__flag);
             leave context_which;
         } else {
             variable open__open_result := open_file(argument(at__count_i));
             start context_open on open__open_result {
                 OPENED__OPEN_RESULT {
-                    folded__exit_status_i := fold_file__exit_status_i(open__open_result.file__count_i, at__count_i, width__count_i, bytes__flag, spaces__flag);
+                    folded__fold_status := fold_file__fold_status(open__open_result.file__count_i, at__count_i, width__count_i, bytes__flag, spaces__flag);
                     close_file(open__open_result.file__count_i);
                     leave context_open;
                 }
                 FAILED__OPEN_RESULT {
                     write_file_failure("fold", argument(at__count_i), open__open_result.open_error__file_error);
-                    folded__exit_status_i := 1;
+                    folded__fold_status := FAILED__FOLD_STATUS;
                     leave context_open;
                 }
             } end context_open
             leave context_which;
         }
         end context_which
-        status__exit_status_i := maximum(status__exit_status_i, folded__exit_status_i);
+        status__fold_status := worse__fold_status(status__fold_status, folded__fold_status);
         restart context_files;
     } end context_files
-    return status__exit_status_i;
+    return status__fold_status;
 }

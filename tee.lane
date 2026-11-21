@@ -5,7 +5,7 @@
 // on standard error ("tee: x: No such file or directory"), the copy goes on
 // to the others, and the exit status is 1. Up to 1024 files. GNU's other
 // options (-i, -p, --output-error) are not supported yet.
-// Run: lane run tee.lane --start main__exit_status_i -- [-a] [FILE...]
+// Run: lane run tee.lane --start tee__tee_status -- [-a] [FILE...]
 
 use local common.bytes { same_text__flag, starts_with_text__flag };
 use local common.report { write_file_failure, write_invalid_option, write_reason, write_unrecognized_option };
@@ -32,8 +32,8 @@ function argument_kind__count_i(position__count_i range 0 to 2_147_483_647) rang
     return 1;
 }
 
-procedure main__exit_status_i(void)range 0 to 1 {
-    variable status__exit_status_i range 0 to 1 := 0;
+procedure tee__tee_status(void) {
+    variable status__tee_status := SUCCESS__TEE_STATUS;
     variable append__flag := false;
     variable ended__flag := false;
     variable k__count_i range 0 to 2_147_483_647 := 0;
@@ -49,8 +49,8 @@ procedure main__exit_status_i(void)range 0 to 1 {
         start context_kind if ended__flag or (KIND__COUNT_I == 0) {
             start context_room if files__count_i == FILE_LIMIT__COUNT_I {
                 write_error("tee: too many files (the limit is 1024)\n");
-                status__exit_status_i := 1;
-                return status__exit_status_i;
+                status__tee_status := FAILED__TEE_STATUS;
+                return status__tee_status;
             } end context_room
             argument__count_i[first + files__count_i] := k__count_i;
             files__count_i++;
@@ -63,8 +63,8 @@ procedure main__exit_status_i(void)range 0 to 1 {
             leave context_kind;
         } else if KIND__COUNT_I == OTHER_LONG_OPTION__COUNT_I {
             write_unrecognized_option("tee", argument(k__count_i));
-            status__exit_status_i := 1;
-            return status__exit_status_i;
+            status__tee_status := FAILED__TEE_STATUS;
+            return status__tee_status;
         } else {
             start context_letters for letter__byte in argument(k__count_i)[first + 1 for argument(k__count_i).length - 1] {
                 start context_letter if letter__byte == to_byte("a") {
@@ -72,8 +72,8 @@ procedure main__exit_status_i(void)range 0 to 1 {
                     leave context_letter;
                 } else {
                     write_invalid_option("tee", letter__byte);
-                    status__exit_status_i := 1;
-                    return status__exit_status_i;
+                    status__tee_status := FAILED__TEE_STATUS;
+                    return status__tee_status;
                 }
                 end context_letter
                 restart context_letters;
@@ -104,7 +104,7 @@ procedure main__exit_status_i(void)range 0 to 1 {
             }
             FAILED__OPEN_RESULT {
                 write_file_failure("tee", argument(at__count_i), open__open_result.open_error__file_error);
-                status__exit_status_i := 1;
+                status__tee_status := FAILED__TEE_STATUS;
                 leave context_opened;
             }
         } end context_opened
@@ -128,7 +128,7 @@ procedure main__exit_status_i(void)range 0 to 1 {
                             }
                             FAILED__WRITE_RESULT {
                                 write_file_failure("tee", argument(argument__count_i[first + INDEX__COUNT_I]), WRITE__WRITE_RESULT.write_error__file_error);
-                                status__exit_status_i := 1;
+                                status__tee_status := FAILED__TEE_STATUS;
                                 open__flag[first + INDEX__COUNT_I] := false;
                                 close_file(each__count_i);
                                 leave context_written;
@@ -148,7 +148,7 @@ procedure main__exit_status_i(void)range 0 to 1 {
                 write_error("tee: read error: ");
                 write_reason(read__read_result.read_error__file_error);
                 write_error("\n");
-                status__exit_status_i := 1;
+                status__tee_status := FAILED__TEE_STATUS;
                 leave context_read;
             }
         } end context_read
@@ -161,5 +161,5 @@ procedure main__exit_status_i(void)range 0 to 1 {
         } end context_shut
         restart context_close;
     } end context_close
-    return status__exit_status_i;
+    return status__tee_status;
 }

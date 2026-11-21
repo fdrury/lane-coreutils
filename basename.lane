@@ -3,7 +3,7 @@
 // `basename a/b.txt .txt` is `b`; `basename /` is `/`. As GNU `basename`
 // with one or two operands; its options (-a, -s, -z) are not supported
 // yet.
-// Run: lane run basename.lane --start main__exit_status_i -- NAME [SUFFIX]
+// Run: lane run basename.lane --start basename__basename_status -- NAME [SUFFIX]
 
 use local common.bytes { last_part__count_i, without_slashes__count_i };
 use local common.report { write_name, write_try_help };
@@ -18,21 +18,21 @@ function strips__flag(name__byte[], suffix__byte[]) {
     return name__byte[first + AT__COUNT_I for suffix__byte.length] == suffix__byte;
 }
 
-procedure main__exit_status_i(void) range 0 to 1 {
+procedure basename__basename_status(void) {
     start context_operands if argument_count() == 0 {
         write_error("basename: missing operand\n");
         write_try_help("basename");
-        return 1;
+        return FAILED__BASENAME_STATUS;
     } end context_operands
     start context_extra if argument_count() > OPERANDS_LIMIT__COUNT_I {
         write_error("basename: extra operand ");
         write_name(argument(OPERANDS_LIMIT__COUNT_I), true);
         write_error("\n");
         write_try_help("basename");
-        return 1;
+        return FAILED__BASENAME_STATUS;
     } end context_extra
     write_base();
-    return 0;
+    return SUCCESS__BASENAME_STATUS;
 }
 
 // Writes the base of the first operand, without the second, if any.

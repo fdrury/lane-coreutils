@@ -8,7 +8,8 @@ real tools. The aim is to pass GNU's own test suite eventually.
 Two chunks so far: the simplest tools, then the text filters and the
 tools that write files, on the process built-ins (design notes 13.10).
 Raw data is an array of `byte` (LN-246), and the exit status is the start
-procedure's result (R37, LN-197); arguments, files, and the current
+procedure's result, a status choice each tool declares with its exit
+codes (R37, R122); arguments, files, and the current
 folder are still provisional, for the language owner to redesign
 (LN-163, LN-166 to LN-169).
 
@@ -68,18 +69,23 @@ them as escapes (`$'\302\240'`).
   `--name value`, shortened names) and their errors.
 - `common/checksums`: POSIX's CRC (`cksum`) and BSD's and System V's
   sums (`sum`).
-- One `.lane` file per tool, each starting at `procedure
-  main__exit_status_i(void) range 0 to 1`, whose result is the exit
-  status, or at `procedure main(void)` for a tool that can't fail (`true`,
-  `echo`). A helper that can fail gives its status back
-  (`procedure copied__exit_status_i(...) range 0 to 1`).
+- `status.recipe`: each tool's status, a choice (`Head_Status`, with
+  `SUCCESS__HEAD_STATUS` and `FAILED__HEAD_STATUS`), and its encoding to
+  GNU's exit codes (`encoding exit_code of Head_Status {
+  SUCCESS__HEAD_STATUS is 0, FAILED__HEAD_STATUS is 1, }`, R122). `true`
+  and `echo` can't fail, and `false` always does.
+- One `.lane` file per tool, each starting at a procedure named after the
+  tool that gives its status: `procedure head__head_status(void)` (LN-260),
+  so `compare.sh` builds each tool with `--start TOOL__TOOL_status`. A
+  helper that can fail gives its status back (`procedure
+  copied__cat_status(...)`), and `worse__cat_status` combines two.
 - `tests/compare.sh`: the comparison with GNU.
 
 ## Build and test
 
 ```
-lane build cat.lane --start main__exit_status_i --target linux-x86-64 -o build/linux/cat
-lane run cat.lane --start main__exit_status_i -- a.txt -   # the VM, on any system
+lane build cat.lane --start cat__cat_status --target linux-x86-64 -o build/linux/cat
+lane run cat.lane --start cat__cat_status -- a.txt -   # the VM, on any system
 bash tests/compare.sh                          # on Linux, or in WSL
 bash tests/compare.sh -v tr cut                # only some tools, each case
 ```
@@ -158,8 +164,8 @@ around silently.
 2. **Procedures couldn't give results (R37), so reading state couldn't be
    factored out.** (LN-015) Fixed: a procedure may give one result, read
    as the whole value of a declaration, an assignment, or a `return`
-   (LN-252), so a helper gives back its exit status
-   (`copied__exit_status_i`) or what it read. `paste`, `uniq`, and `nl`
+   (LN-252), so a helper gives back its status (`copied__cat_status`,
+   R122) or what it read. `paste`, `uniq`, and `nl`
    still keep their reading inline, as written before.
 3. **Every use of a `Byte_Chunk` repeated its size.** (LN-165) Fixed:
    `argument(k)` is a view of the argument's exact bytes, and a read gives

@@ -5,7 +5,7 @@
 // are still summed, and the exit status is 1. Options may come anywhere
 // before `--`. GNU's options (-a for other digests, --tag, -l, -c) are
 // not supported yet.
-// Run: lane run cksum.lane --start main__exit_status_i -- [FILE...]
+// Run: lane run cksum.lane --start cksum__cksum_status -- [FILE...]
 
 use local common.bytes { same_text__flag, starts_with_text__flag };
 use local common.checksums { crc_after__bits32, crc_finished__bits32 };
@@ -13,10 +13,16 @@ use local common.report { write_file_failure, write_invalid_option, write_unreco
 
 constant SIZE_LIMIT__COUNT_I := 4_611_686_018_427_387_903;
 
+// The worse of two statuses: failed if either failed.
+function worse__cksum_status(a__cksum_status, b__cksum_status) {
+    return FAILED__CKSUM_STATUS if (a__cksum_status == FAILED__CKSUM_STATUS) or (b__cksum_status == FAILED__CKSUM_STATUS);
+    return SUCCESS__CKSUM_STATUS;
+}
+
 // Sums the open file and writes its line: the CRC, the size, and the name
 // if `named__flag`. A failure to read is reported by `name__byte`,
 // and gives the exit status 1.
-procedure sum_file__exit_status_i(file__count_i range 0 to 9_223_372_036_854_775_807, name__byte[], named__flag) range 0 to 1 {
+procedure sum_file__cksum_status(file__count_i range 0 to 9_223_372_036_854_775_807, name__byte[], named__flag) {
     variable crc__bits32 := 0x0000_0000;
     variable size__count_i range 0 to SIZE_LIMIT__COUNT_I := 0;
     variable read__read_result := read_chunk(file__count_i);
@@ -42,10 +48,10 @@ procedure sum_file__exit_status_i(file__count_i range 0 to 9_223_372_036_854_775
         }
         FAILED__READ_RESULT {
             write_file_failure("cksum", name__byte, read__read_result.read_error__file_error);
-            return 1;
+            return FAILED__CKSUM_STATUS;
         }
     } end context_read
-    return 0;
+    return SUCCESS__CKSUM_STATUS;
 }
 
 // Whether argument `position__count_i` is an option, before `--`.
@@ -53,7 +59,7 @@ function option__flag(position__count_i range 0 to 2_147_483_647) {
     return (argument(position__count_i).length > 1) and starts_with_text__flag(argument(position__count_i), "-");
 }
 
-procedure main__exit_status_i(void) range 0 to 1 {
+procedure cksum__cksum_status(void) {
     // Standard input's name in a report.
     constant DASH__BYTE[1] := {
         0x2d,
@@ -61,7 +67,7 @@ procedure main__exit_status_i(void) range 0 to 1 {
     variable ended__flag := false;
     variable files__count_i range 0 to 2_147_483_647 := 0;
     variable k__count_i range 0 to 2_147_483_647 := 0;
-    variable status__exit_status_i range 0 to 1 := 0;
+    variable status__cksum_status := SUCCESS__CKSUM_STATUS;
     // First the options: `--` only, so far.
     start context_options if k__count_i < argument_count() {
         start context_kind if ended__flag or (not option__flag(k__count_i)) {
@@ -72,43 +78,43 @@ procedure main__exit_status_i(void) range 0 to 1 {
             leave context_kind;
         } else if starts_with_text__flag(argument(k__count_i), "--") {
             write_unrecognized_option("cksum", argument(k__count_i));
-            return 1;
+            return FAILED__CKSUM_STATUS;
         } else {
             write_invalid_option("cksum", argument(k__count_i)[first + 1]);
-            return 1;
+            return FAILED__CKSUM_STATUS;
         }
         end context_kind
         k__count_i++;
         restart context_options;
     } end context_options
     start context_none if files__count_i == 0 {
-        status__exit_status_i := sum_file__exit_status_i(standard_input(), DASH__BYTE, false);
-        return status__exit_status_i;
+        status__cksum_status := sum_file__cksum_status(standard_input(), DASH__BYTE, false);
+        return status__cksum_status;
     } end context_none
     // Then the files, in order.
     k__count_i := 0;
     ended__flag := false;
     start context_files if k__count_i < argument_count() {
-        variable summed__exit_status_i range 0 to 1 := 0;
+        variable summed__cksum_status := SUCCESS__CKSUM_STATUS;
         start context_which if (not ended__flag) and same_text__flag(argument(k__count_i), "--") {
             ended__flag := true;
             leave context_which;
         } else if same_text__flag(argument(k__count_i), "-") {
-            summed__exit_status_i := sum_file__exit_status_i(standard_input(), argument(k__count_i), true);
-            status__exit_status_i := maximum(status__exit_status_i, summed__exit_status_i);
+            summed__cksum_status := sum_file__cksum_status(standard_input(), argument(k__count_i), true);
+            status__cksum_status := worse__cksum_status(status__cksum_status, summed__cksum_status);
             leave context_which;
         } else {
             variable open__open_result := open_file(argument(k__count_i));
             start context_open on open__open_result {
                 OPENED__OPEN_RESULT {
-                    summed__exit_status_i := sum_file__exit_status_i(open__open_result.file__count_i, argument(k__count_i), true);
-                    status__exit_status_i := maximum(status__exit_status_i, summed__exit_status_i);
+                    summed__cksum_status := sum_file__cksum_status(open__open_result.file__count_i, argument(k__count_i), true);
+                    status__cksum_status := worse__cksum_status(status__cksum_status, summed__cksum_status);
                     close_file(open__open_result.file__count_i);
                     leave context_open;
                 }
                 FAILED__OPEN_RESULT {
                     write_file_failure("cksum", argument(k__count_i), open__open_result.open_error__file_error);
-                    status__exit_status_i := 1;
+                    status__cksum_status := FAILED__CKSUM_STATUS;
                     leave context_open;
                 }
             } end context_open
@@ -118,5 +124,5 @@ procedure main__exit_status_i(void) range 0 to 1 {
         k__count_i++;
         restart context_files;
     } end context_files
-    return status__exit_status_i;
+    return status__cksum_status;
 }

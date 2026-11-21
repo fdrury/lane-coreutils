@@ -7,7 +7,7 @@
 // to three digits), `\xHH` (hex, one or two digits); `\c` ends the output
 // there, newline too. Any other backslash stays as it is.
 // GNU's `--help` and `--version` are not supported yet.
-// Run: lane run echo.lane --start main -- [-neE] WORD...
+// Run: lane run echo.lane --start echo__echo_status -- [-neE] WORD...
 
 // The value of the hex digit `a` (or `A`), and the bases of hex and octal.
 constant HEX_A_VALUE__COUNT_I := 10;
@@ -183,7 +183,7 @@ function escape_code__count_i(letter__byte) range 0 to 256 {
     return NO_ESCAPE__COUNT_I;
 }
 
-procedure main(void) {
+procedure echo__echo_status(void) {
     variable k__count_i range ? := 0;
     variable newline__flag := true;
     variable escapes__flag := false;
@@ -211,7 +211,7 @@ procedure main(void) {
                 not null {
                     // `\c`: the output ends here, with no newline.
                     write_escaped(argument(k__count_i)[first for STOP__COUNT_NI]);
-                    return;
+                    return SUCCESS__ECHO_STATUS;
                 }
             } end context_escapes
             leave context_write;
@@ -228,5 +228,5 @@ procedure main(void) {
         write_output("\n");
         leave context_newline;
     } end context_newline
-    return;
+    return SUCCESS__ECHO_STATUS;
 }

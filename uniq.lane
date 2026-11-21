@@ -10,7 +10,7 @@
 // The line held for comparing is at most 65536 bytes (static memory): a
 // longer line stops uniq with an error, where GNU's has no limit. GNU's
 // other options (-D, -f, -s, -w, -i, -z, --group) are not supported yet.
-// Run: lane run uniq.lane --start main__exit_status_i -- [-cdu] [INPUT [OUTPUT]]
+// Run: lane run uniq.lane --start uniq__uniq_status -- [-cdu] [INPUT [OUTPUT]]
 
 use local common.bytes { DECIMAL_BASE__COUNT_I, same_text__flag, starts_with_text__flag };
 use local common.report { write_extra_operand, write_file_failure, write_invalid_option, write_read_failure, write_reason, write_unrecognized_option };
@@ -32,6 +32,12 @@ constant SHORTEST_OPTION__COUNT_I := 2;
 // The kinds of argument other than an operand (0) and short options (1).
 constant END_OF_OPTIONS__COUNT_I := 2;
 constant LONG_OPTION__COUNT_I := 3;
+
+// The worse of two statuses: failed if either failed.
+function worse__uniq_status(a__uniq_status, b__uniq_status) {
+    return FAILED__UNIQ_STATUS if (a__uniq_status == FAILED__UNIQ_STATUS) or (b__uniq_status == FAILED__UNIQ_STATUS);
+    return SUCCESS__UNIQ_STATUS;
+}
 
 // Whether two runs of bytes are the same.
 function same_bytes__flag(left__byte[], right__byte[]) {
@@ -59,8 +65,8 @@ function digits__count_i(value__count_i range 0 to COUNT_LIMIT__COUNT_I) range 1
 // standard output (`output__count_i` is -1) or to the open output file.
 // A read failure is reported by the input's argument (`input_at__count_i`,
 // -1 for standard input).
-procedure filter__exit_status_i(input__count_i range 0 to 9_223_372_036_854_775_807, input_at__count_i range -1 to 2_147_483_647, output__count_i range -1 to 9_223_372_036_854_775_807, count__flag, repeated__flag, unique__flag)range 0 to 1 {
-    variable status__exit_status_i range 0 to 1 := 0;
+procedure filter__uniq_status(input__count_i range 0 to 9_223_372_036_854_775_807, input_at__count_i range -1 to 2_147_483_647, output__count_i range -1 to 9_223_372_036_854_775_807, count__flag, repeated__flag, unique__flag) {
+    variable status__uniq_status := SUCCESS__UNIQ_STATUS;
     constant DASH__BYTE[1] := {
         0x2d,
     };
@@ -105,8 +111,8 @@ procedure filter__exit_status_i(input__count_i range 0 to 9_223_372_036_854_775_
                         leave context_name;
                     }
                     end context_name
-                    status__exit_status_i := 1;
-                    return status__exit_status_i;
+                    status__uniq_status := FAILED__UNIQ_STATUS;
+                    return status__uniq_status;
                 }
             } end context_read
             restart context_step;
@@ -121,8 +127,8 @@ procedure filter__exit_status_i(input__count_i range 0 to 9_223_372_036_854_775_
         piece__count_i := newline_at__count_i - at__count_i;
         start context_long if (coming_length__count_i + piece__count_i) > LINE_LIMIT__COUNT_I {
             write_error("uniq: a line is longer than 65536 bytes, the most this uniq holds\n");
-            status__exit_status_i := 1;
-            return status__exit_status_i;
+            status__uniq_status := FAILED__UNIQ_STATUS;
+            return status__uniq_status;
         } end context_long
         start context_copy for byte__byte in chunk__byte[first + at__count_i for piece__count_i] {
             lines__byte[first + ((1 - held_half__count_i) * LINE_LIMIT__COUNT_I) + coming_length__count_i] := byte__byte;
@@ -191,8 +197,8 @@ procedure filter__exit_status_i(input__count_i range 0 to 9_223_372_036_854_775_
                             write_error("uniq: write error: ");
                             write_reason(WRITE__WRITE_RESULT.write_error__file_error);
                             write_error("\n");
-                            status__exit_status_i := 1;
-                            return status__exit_status_i;
+                            status__uniq_status := FAILED__UNIQ_STATUS;
+                            return status__uniq_status;
                         }
                     } end context_written
                     leave context_out;
@@ -214,7 +220,7 @@ procedure filter__exit_status_i(input__count_i range 0 to 9_223_372_036_854_775_
         restart context_step if line__flag;
         leave context_step;
     } end context_step
-    return status__exit_status_i;
+    return status__uniq_status;
 }
 
 // What argument `position__count_i` is: 0 an operand, 1 short options
@@ -227,9 +233,9 @@ function argument_kind__count_i(position__count_i range 0 to 2_147_483_647) rang
     return 1;
 }
 
-procedure main__exit_status_i(void)range 0 to 1 {
-    variable status__exit_status_i range 0 to 1 := 0;
-    variable filtered__exit_status_i range 0 to 1;
+procedure uniq__uniq_status(void) {
+    variable status__uniq_status := SUCCESS__UNIQ_STATUS;
+    variable filtered__uniq_status;
     // GNU's option letters that this uniq doesn't support yet.
     constant UNSUPPORTED__TEXT[6] := "Dfswiz";
     variable count__flag := false;
@@ -269,8 +275,8 @@ procedure main__exit_status_i(void)range 0 to 1 {
                 leave context_long;
             } else {
                 write_unrecognized_option("uniq", argument(k__count_i)[first for SIZE__COUNT_I]);
-                status__exit_status_i := 1;
-                return status__exit_status_i;
+                status__uniq_status := FAILED__UNIQ_STATUS;
+                return status__uniq_status;
             }
             end context_long
             leave context_kind;
@@ -291,14 +297,14 @@ procedure main__exit_status_i(void)range 0 to 1 {
                             write_error("uniq: option -");
                             write_error(letter__byte);
                             write_error(" is not supported yet\n");
-                            status__exit_status_i := 1;
-                            return status__exit_status_i;
+                            status__uniq_status := FAILED__UNIQ_STATUS;
+                            return status__uniq_status;
                         } end context_known
                         restart context_unsupported;
                     } end context_unsupported
                     write_invalid_option("uniq", letter__byte);
-                    status__exit_status_i := 1;
-                    return status__exit_status_i;
+                    status__uniq_status := FAILED__UNIQ_STATUS;
+                    return status__uniq_status;
                 }
                 end context_letter
                 restart context_letters;
@@ -311,8 +317,8 @@ procedure main__exit_status_i(void)range 0 to 1 {
     } end context_options
     start context_extra if operands__count_i > OPERANDS_LIMIT__COUNT_I {
         write_extra_operand("uniq", argument(operand__count_i[first + OPERANDS_LIMIT__COUNT_I]));
-        status__exit_status_i := 1;
-        return status__exit_status_i;
+        status__uniq_status := FAILED__UNIQ_STATUS;
+        return status__uniq_status;
     } end context_extra
     // The input first, then the output, as GNU opens them.
     start context_input if operands__count_i > 0 {
@@ -326,8 +332,8 @@ procedure main__exit_status_i(void)range 0 to 1 {
                 }
                 FAILED__OPEN_RESULT {
                     write_file_failure("uniq", argument(operand__count_i[first]), open__open_result.open_error__file_error);
-                    status__exit_status_i := 1;
-                    return status__exit_status_i;
+                    status__uniq_status := FAILED__UNIQ_STATUS;
+                    return status__uniq_status;
                 }
             } end context_open
             leave context_named;
@@ -344,16 +350,16 @@ procedure main__exit_status_i(void)range 0 to 1 {
                 }
                 FAILED__OPEN_RESULT {
                     write_file_failure("uniq", argument(operand__count_i[first + 1]), create__open_result.open_error__file_error);
-                    status__exit_status_i := 1;
-                    return status__exit_status_i;
+                    status__uniq_status := FAILED__UNIQ_STATUS;
+                    return status__uniq_status;
                 }
             } end context_create
             leave context_named;
         } end context_named
         leave context_output;
     } end context_output
-    filtered__exit_status_i := filter__exit_status_i(input__count_i, input_at__count_i, output__count_i, count__flag, repeated__flag, unique__flag);
-    status__exit_status_i := maximum(status__exit_status_i, filtered__exit_status_i);
+    filtered__uniq_status := filter__uniq_status(input__count_i, input_at__count_i, output__count_i, count__flag, repeated__flag, unique__flag);
+    status__uniq_status := worse__uniq_status(status__uniq_status, filtered__uniq_status);
     start context_close_input if input_at__count_i >= 0 {
         close_file(input__count_i);
         leave context_close_input;
@@ -362,5 +368,5 @@ procedure main__exit_status_i(void)range 0 to 1 {
         close_file(output__count_i);
         leave context_close_output;
     } end context_close_output
-    return status__exit_status_i;
+    return status__uniq_status;
 }

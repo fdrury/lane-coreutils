@@ -40,10 +40,9 @@ if [ "${LANE_SKIP_BUILD:-0}" != 1 ]; then
     # Relative paths: a Windows `lane.exe` sees this folder as its own.
     (cd "$here" && for t in $tools; do
         [ -f "$t.lane" ] || continue
-        # The start: `main__exit_status_i` gives the exit status; `main`
-        # (a tool that can't fail) gives nothing.
-        start=main
-        grep -q '^procedure main__exit_status_i(' "$t.lane" && start=main__exit_status_i
+        # The start is named after the tool and gives its status (R122,
+        # LN-260): `head__head_status`.
+        start=${t}__${t}_status
         "$lane" build "$t.lane" --start $start --target linux-x86-64 -o "build/linux/$t" 2>/dev/null ||
             { echo "build failed: $t"; "$lane" build "$t.lane" --start $start --target linux-x86-64 -o "build/linux/$t"; exit 1; }
     done) || exit 1

@@ -4,13 +4,13 @@
 // program (natively on Linux, by the default `SIGPIPE` action; in `lane
 // run`, with L1022). The line may be at most 65536 bytes long. GNU's
 // `--help` and `--version` are not supported yet.
-// Run: lane run yes.lane --start main__exit_status_i -- [WORD...]
+// Run: lane run yes.lane --start yes__yes_status -- [WORD...]
 
 // The output is written in blocks of whole lines, as GNU's is.
 constant BLOCK__COUNT_I := 8192;
 constant LINE_LIMIT__COUNT_I := 65_536;
 
-procedure main__exit_status_i(void) range 0 to 1 {
+procedure yes__yes_status(void) {
     variable line__byte[LINE_LIMIT__COUNT_I] := { all 0x0 };
     variable length__count_i range 0 to LINE_LIMIT__COUNT_I := 0;
     variable block__byte[BLOCK__COUNT_I] := { all 0x0 };
@@ -19,7 +19,7 @@ procedure main__exit_status_i(void) range 0 to 1 {
     start context_words if k__count_i < argument_count() {
         start context_long if (length__count_i + argument(k__count_i).length) >= LINE_LIMIT__COUNT_I {
             write_error("yes: the line is longer than 65536 bytes\n");
-            return 1;
+            return FAILED__YES_STATUS;
         } end context_long
         start context_space if k__count_i > 0 {
             line__byte[first + length__count_i] := to_byte(" ");
@@ -58,5 +58,5 @@ procedure main__exit_status_i(void) range 0 to 1 {
         write_output(block__byte[first for used__count_i]);
         restart context_blocks;
     } end context_blocks
-    return 0;
+    return SUCCESS__YES_STATUS;
 }

@@ -12,7 +12,7 @@
 // memory: one longer than 65536 bytes (with its repeats) is refused.
 // Bytes beyond ASCII are bytes, as in the C locale; GNU's hidden `-A` is
 // not supported.
-// Run: lane run tr.lane --start main__exit_status_i -- [-cdst] SET1 [SET2]
+// Run: lane run tr.lane --start tr__tr_status -- [-cdst] SET1 [SET2]
 
 use local common.bytes { DECIMAL_BASE__COUNT_I, DELETE_CODE__COUNT_I, same_text__flag, starts_with_text__flag };
 use local common.report { write_invalid_option, write_name, write_reason, write_try_help, write_unrecognized_option };
@@ -527,7 +527,7 @@ function misaligned__flag(first__set_bytes, second__set_bytes) {
 // Translates, deletes, and squeezes standard input onto standard output,
 // with SET1 (and SET2 if `second__flag`) at arguments `at__count_i` on.
 // Gives the exit status: 1 if a set is refused or reading fails.
-procedure run__exit_status_i(at__count_i range 0 to 2_147_483_647, second__flag, complement__flag, delete__flag, squeeze__flag, truncate__flag) range 0 to 1 {
+procedure run__tr_status(at__count_i range 0 to 2_147_483_647, second__flag, complement__flag, delete__flag, squeeze__flag, truncate__flag) {
     constant TRANSLATING__FLAG := second__flag and (not delete__flag);
     constant FIRST__UNESCAPED := unescaped__unescaped(argument(at__count_i));
     variable first__set_bytes := parsed__set_bytes(FIRST__UNESCAPED, 0);
@@ -542,11 +542,11 @@ procedure run__exit_status_i(at__count_i range 0 to 2_147_483_647, second__flag,
     variable squeezed__flag[256] := { all false };
     variable k__count_i range 0 to 65_537 := 0;
     variable last__count_i range -1 to 255 := -1;
-    variable status__exit_status_i range 0 to 1 := 0;
+    variable status__tr_status := SUCCESS__TR_STATUS;
     warn(FIRST__UNESCAPED);
     start context_first if first__set_bytes.problem__count_i > 0 {
         refuse(FIRST__UNESCAPED, first__set_bytes);
-        return 1;
+        return FAILED__TR_STATUS;
     } end context_first
     start context_second if second__flag {
         second__unescaped := unescaped__unescaped(argument(at__count_i + 1));
@@ -554,12 +554,12 @@ procedure run__exit_status_i(at__count_i range 0 to 2_147_483_647, second__flag,
         second__set_bytes := parsed__set_bytes(second__unescaped, 0);
         leave context_second if second__set_bytes.problem__count_i == 0;
         refuse(second__unescaped, second__set_bytes);
-        return 1;
+        return FAILED__TR_STATUS;
     } end context_second
     // The checks of GNU's `validate`, in its order.
     start context_fill_first if first__set_bytes.fills__count_i > 0 {
         write_error("tr: the [c*] repeat construct may not appear in string1\n");
-        return 1;
+        return FAILED__TR_STATUS;
     } end context_fill_first
     start context_members for byte__byte in first__set_bytes.bytes__byte[first for first__set_bytes.length__count_i] {
         in_first__flag[first + to_count(byte__byte)] := true;
@@ -578,11 +578,11 @@ procedure run__exit_status_i(at__count_i range 0 to 2_147_483_647, second__flag,
     start context_check if second__flag {
         start context_fills if second__set_bytes.fills__count_i > 1 {
             write_error("tr: only one [c*] repeat construct may appear in string2\n");
-            return 1;
+            return FAILED__TR_STATUS;
         } end context_fills
         start context_not_translating if (not TRANSLATING__FLAG) and (second__set_bytes.fills__count_i > 0) {
             write_error("tr: the [c*] construct may appear in string2 only when translating\n");
-            return 1;
+            return FAILED__TR_STATUS;
         } end context_not_translating
         leave context_check if not TRANSLATING__FLAG;
         // The fill: as many bytes as SET1 has beyond the rest of SET2.
@@ -590,34 +590,34 @@ procedure run__exit_status_i(at__count_i range 0 to 2_147_483_647, second__flag,
             second__set_bytes := parsed__set_bytes(second__unescaped, maximum(length__count_i - second__set_bytes.length__count_i, 0));
             leave context_fill if second__set_bytes.problem__count_i == 0;
             refuse(second__unescaped, second__set_bytes);
-            return 1;
+            return FAILED__TR_STATUS;
         } end context_fill
         start context_equivalence if second__set_bytes.equivalence__flag {
             write_error("tr: [=c=] expressions may not appear in string2 when translating\n");
-            return 1;
+            return FAILED__TR_STATUS;
         } end context_equivalence
         start context_classes if second__set_bytes.other_class__flag {
             write_error("tr: when translating, the only character classes that may appear in\nstring2 are 'upper' and 'lower'\n");
-            return 1;
+            return FAILED__TR_STATUS;
         } end context_classes
         start context_aligned if (not complement__flag) and misaligned__flag(first__set_bytes, second__set_bytes) {
             write_error("tr: misaligned [:upper:] and/or [:lower:] construct\n");
-            return 1;
+            return FAILED__TR_STATUS;
         } end context_aligned
         start context_longer if (length__count_i > second__set_bytes.length__count_i) and (not truncate__flag) {
             start context_empty if second__set_bytes.length__count_i == 0 {
                 write_error("tr: when not truncating set1, string2 must be non-empty\n");
-                return 1;
+                return FAILED__TR_STATUS;
             } end context_empty
             start context_ends if second__set_bytes.ends_in_class__flag {
                 write_error("tr: when translating with string1 longer than string2,\nthe latter must not end with a character class\n");
-                return 1;
+                return FAILED__TR_STATUS;
             } end context_ends
             leave context_longer;
         } end context_longer
         start context_domain if complement__flag and first__set_bytes.class__flag and ((maximum(second__set_bytes.length__count_i, length__count_i) != length__count_i) or (not same_bytes__flag(second__set_bytes))) {
             write_error("tr: when translating with complemented character classes,\nstring2 must map all characters in the domain to one\n");
-            return 1;
+            return FAILED__TR_STATUS;
         } end context_domain
         leave context_check;
     } end context_check
@@ -710,13 +710,13 @@ procedure run__exit_status_i(at__count_i range 0 to 2_147_483_647, second__flag,
                 write_error("tr: read error: ");
                 write_reason(read__read_result.read_error__file_error);
                 write_error("\n");
-                status__exit_status_i := 1;
+                status__tr_status := FAILED__TR_STATUS;
                 leave context_read;
             }
         } end context_read
         leave context_copy;
     } end context_copy
-    return status__exit_status_i;
+    return status__tr_status;
 }
 
 // Reports a usage error's first line, then GNU's hint (the caller exits
@@ -731,7 +731,7 @@ procedure misuse(message__text[], word__count_i range 0 to 2_147_483_647, note__
     return;
 }
 
-procedure main__exit_status_i(void) range 0 to 1 {
+procedure tr__tr_status(void) {
     variable complement__flag := false;
     variable delete__flag := false;
     variable squeeze__flag := false;
@@ -740,7 +740,7 @@ procedure main__exit_status_i(void) range 0 to 1 {
     variable operands__count_i range 0 to 2_147_483_647;
     variable least__count_i range 1 to 2 := 1;
     variable most__count_i range 1 to 2 := BOTH_SETS__COUNT_I;
-    variable status__exit_status_i range 0 to 1;
+    variable status__tr_status;
     // The options, up to the first set (or `--`).
     start context_options if k__count_i < argument_count() {
         constant SIZE__COUNT_I := argument(k__count_i).length;
@@ -763,7 +763,7 @@ procedure main__exit_status_i(void) range 0 to 1 {
             leave context_kind;
         } else if starts_with_text__flag(argument(k__count_i), "--") {
             write_unrecognized_option("tr", argument(k__count_i));
-            return 1;
+            return FAILED__TR_STATUS;
         } else {
             start context_letters for letter__byte in argument(k__count_i)[first + 1 for SIZE__COUNT_I - 1] {
                 start context_letter if (letter__byte == to_byte("c")) or (letter__byte == to_byte("C")) {
@@ -780,7 +780,7 @@ procedure main__exit_status_i(void) range 0 to 1 {
                     leave context_letter;
                 } else {
                     write_invalid_option("tr", letter__byte);
-                    return 1;
+                    return FAILED__TR_STATUS;
                 }
                 end context_letter
                 restart context_letters;
@@ -805,24 +805,24 @@ procedure main__exit_status_i(void) range 0 to 1 {
     start context_missing if operands__count_i == 0 {
         write_error("tr: missing operand\n");
         write_try_help("tr");
-        return 1;
+        return FAILED__TR_STATUS;
     } else if (operands__count_i < least__count_i) and squeeze__flag {
         misuse("missing operand after ", argument_count() - 1, "Two strings must be given when both deleting and squeezing repeats.\n");
-        return 1;
+        return FAILED__TR_STATUS;
     } else if operands__count_i < least__count_i {
         misuse("missing operand after ", argument_count() - 1, "Two strings must be given when translating.\n");
-        return 1;
+        return FAILED__TR_STATUS;
     } else if (operands__count_i > most__count_i) and (operands__count_i == BOTH_SETS__COUNT_I) {
         misuse("extra operand ", k__count_i + most__count_i, "Only one string may be given when deleting without squeezing repeats.\n");
-        return 1;
+        return FAILED__TR_STATUS;
     } else if operands__count_i > most__count_i {
         misuse("extra operand ", k__count_i + most__count_i, "");
-        return 1;
+        return FAILED__TR_STATUS;
     } else {
         // One or two sets, as the options need.
         leave context_missing;
     }
     end context_missing
-    status__exit_status_i := run__exit_status_i(k__count_i, operands__count_i == BOTH_SETS__COUNT_I, complement__flag, delete__flag, squeeze__flag, truncate__flag);
-    return status__exit_status_i;
+    status__tr_status := run__tr_status(k__count_i, operands__count_i == BOTH_SETS__COUNT_I, complement__flag, delete__flag, squeeze__flag, truncate__flag);
+    return status__tr_status;
 }

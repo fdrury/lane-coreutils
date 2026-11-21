@@ -1,0 +1,211 @@
+// What each tool's run ends with (R122): the start of `head.lane` is
+// `procedure head__head_status(void)`, and so on for every tool, so a
+// build names it from the tool's name (LN-260). Each status is a choice,
+// and its encoding gives each member the exit code GNU's tool exits
+// with: 0 for success and 1 for every failure (a missing file, a bad
+// option, a write error). `true` and `echo` can't fail, and `false`
+// always does. The encoding syntax is provisional.
+
+choice Basename_Status {
+    SUCCESS__BASENAME_STATUS,
+    FAILED__BASENAME_STATUS,
+}
+
+encoding exit_code of Basename_Status {
+    SUCCESS__BASENAME_STATUS is 0,
+    FAILED__BASENAME_STATUS is 1,
+}
+
+choice Cat_Status {
+    SUCCESS__CAT_STATUS,
+    FAILED__CAT_STATUS,
+}
+
+encoding exit_code of Cat_Status {
+    SUCCESS__CAT_STATUS is 0,
+    FAILED__CAT_STATUS is 1,
+}
+
+choice Cksum_Status {
+    SUCCESS__CKSUM_STATUS,
+    FAILED__CKSUM_STATUS,
+}
+
+encoding exit_code of Cksum_Status {
+    SUCCESS__CKSUM_STATUS is 0,
+    FAILED__CKSUM_STATUS is 1,
+}
+
+choice Cut_Status {
+    SUCCESS__CUT_STATUS,
+    FAILED__CUT_STATUS,
+}
+
+encoding exit_code of Cut_Status {
+    SUCCESS__CUT_STATUS is 0,
+    FAILED__CUT_STATUS is 1,
+}
+
+choice Dirname_Status {
+    SUCCESS__DIRNAME_STATUS,
+    FAILED__DIRNAME_STATUS,
+}
+
+encoding exit_code of Dirname_Status {
+    SUCCESS__DIRNAME_STATUS is 0,
+    FAILED__DIRNAME_STATUS is 1,
+}
+
+choice Echo_Status {
+    SUCCESS__ECHO_STATUS,
+}
+
+encoding exit_code of Echo_Status {
+    SUCCESS__ECHO_STATUS is 0,
+}
+
+choice False_Status {
+    FAILED__FALSE_STATUS,
+}
+
+encoding exit_code of False_Status {
+    FAILED__FALSE_STATUS is 1,
+}
+
+choice Fold_Status {
+    SUCCESS__FOLD_STATUS,
+    FAILED__FOLD_STATUS,
+}
+
+encoding exit_code of Fold_Status {
+    SUCCESS__FOLD_STATUS is 0,
+    FAILED__FOLD_STATUS is 1,
+}
+
+choice Head_Status {
+    SUCCESS__HEAD_STATUS,
+    FAILED__HEAD_STATUS,
+}
+
+encoding exit_code of Head_Status {
+    SUCCESS__HEAD_STATUS is 0,
+    FAILED__HEAD_STATUS is 1,
+}
+
+choice Nl_Status {
+    SUCCESS__NL_STATUS,
+    FAILED__NL_STATUS,
+}
+
+encoding exit_code of Nl_Status {
+    SUCCESS__NL_STATUS is 0,
+    FAILED__NL_STATUS is 1,
+}
+
+choice Paste_Status {
+    SUCCESS__PASTE_STATUS,
+    FAILED__PASTE_STATUS,
+}
+
+encoding exit_code of Paste_Status {
+    SUCCESS__PASTE_STATUS is 0,
+    FAILED__PASTE_STATUS is 1,
+}
+
+choice Pwd_Status {
+    SUCCESS__PWD_STATUS,
+    FAILED__PWD_STATUS,
+}
+
+encoding exit_code of Pwd_Status {
+    SUCCESS__PWD_STATUS is 0,
+    FAILED__PWD_STATUS is 1,
+}
+
+choice Seq_Status {
+    SUCCESS__SEQ_STATUS,
+    FAILED__SEQ_STATUS,
+}
+
+encoding exit_code of Seq_Status {
+    SUCCESS__SEQ_STATUS is 0,
+    FAILED__SEQ_STATUS is 1,
+}
+
+choice Sum_Status {
+    SUCCESS__SUM_STATUS,
+    FAILED__SUM_STATUS,
+}
+
+encoding exit_code of Sum_Status {
+    SUCCESS__SUM_STATUS is 0,
+    FAILED__SUM_STATUS is 1,
+}
+
+choice Tail_Status {
+    SUCCESS__TAIL_STATUS,
+    FAILED__TAIL_STATUS,
+}
+
+encoding exit_code of Tail_Status {
+    SUCCESS__TAIL_STATUS is 0,
+    FAILED__TAIL_STATUS is 1,
+}
+
+choice Tee_Status {
+    SUCCESS__TEE_STATUS,
+    FAILED__TEE_STATUS,
+}
+
+encoding exit_code of Tee_Status {
+    SUCCESS__TEE_STATUS is 0,
+    FAILED__TEE_STATUS is 1,
+}
+
+choice Tr_Status {
+    SUCCESS__TR_STATUS,
+    FAILED__TR_STATUS,
+}
+
+encoding exit_code of Tr_Status {
+    SUCCESS__TR_STATUS is 0,
+    FAILED__TR_STATUS is 1,
+}
+
+choice True_Status {
+    SUCCESS__TRUE_STATUS,
+}
+
+encoding exit_code of True_Status {
+    SUCCESS__TRUE_STATUS is 0,
+}
+
+choice Uniq_Status {
+    SUCCESS__UNIQ_STATUS,
+    FAILED__UNIQ_STATUS,
+}
+
+encoding exit_code of Uniq_Status {
+    SUCCESS__UNIQ_STATUS is 0,
+    FAILED__UNIQ_STATUS is 1,
+}
+
+choice Wc_Status {
+    SUCCESS__WC_STATUS,
+    FAILED__WC_STATUS,
+}
+
+encoding exit_code of Wc_Status {
+    SUCCESS__WC_STATUS is 0,
+    FAILED__WC_STATUS is 1,
+}
+
+choice Yes_Status {
+    SUCCESS__YES_STATUS,
+    FAILED__YES_STATUS,
+}
+
+encoding exit_code of Yes_Status {
+    SUCCESS__YES_STATUS is 0,
+    FAILED__YES_STATUS is 1,
+}

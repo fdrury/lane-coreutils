@@ -17,7 +17,7 @@
 // file from its end; this reads every file from its start. Not supported
 // yet: following (`-f`, `-F`, `--follow`, `--retry`, `--pid`, `-s`), `-z`,
 // size suffixes (`-n 2K`), and a ring longer than static memory allows.
-// Run: lane run tail.lane --start main__exit_status_i -- [-n [+]N | -c [+]N] [-q | -v] [FILE...]
+// Run: lane run tail.lane --start tail__tail_status -- [-n [+]N | -c [+]N] [-q | -v] [FILE...]
 
 use local common.bytes { DECIMAL_BASE__COUNT_I, NUMBER_LIMIT__COUNT_I, same_text__flag, starts_with_text__flag };
 use local common.options { AMBIGUOUS_OPTION__COUNT_I, has_value__flag, long_option__count_i, value_at__count_i, write_ambiguous, write_long_failure, write_unsupported };
@@ -47,6 +47,12 @@ constant LETTER_OPTION_LENGTH__COUNT_I := 2;
 constant WORD_AND_FILE__COUNT_I := 2;
 constant WORD_DASHES_FILE__COUNT_I := 3;
 constant FILE_AFTER_DASHES__COUNT_I := 2;
+
+// The worse of two statuses: failed if either failed.
+function worse__tail_status(a__tail_status, b__tail_status) {
+    return FAILED__TAIL_STATUS if (a__tail_status == FAILED__TAIL_STATUS) or (b__tail_status == FAILED__TAIL_STATUS);
+    return SUCCESS__TAIL_STATUS;
+}
 
 // Whether the byte is white space, as C's `isspace` sees it in the C
 // locale.
@@ -157,7 +163,7 @@ procedure report_read(name__byte[], standard__flag, error__file_error) {
 
 // Writes the input from line (or byte) `count__count_i` on, as it is read.
 // The status is 1 if it can't be read.
-procedure write_from__exit_status_i(file__count_i range 0 to 9_223_372_036_854_775_807, name__byte[], standard__flag, lines__flag, count__count_i range 0 to NUMBER_LIMIT__COUNT_I) range 0 to 1 {
+procedure write_from__tail_status(file__count_i range 0 to 9_223_372_036_854_775_807, name__byte[], standard__flag, lines__flag, count__count_i range 0 to NUMBER_LIMIT__COUNT_I) {
     // Line or byte 0 is line or byte 1, as in GNU's tail.
     variable skip__count_i range 0 to NUMBER_LIMIT__COUNT_I := maximum(count__count_i - 1, 0);
     variable read__read_result := read_chunk(file__count_i);
@@ -190,17 +196,17 @@ procedure write_from__exit_status_i(file__count_i range 0 to 9_223_372_036_854_7
         }
         FAILED__READ_RESULT {
             report_read(name__byte, standard__flag, read__read_result.read_error__file_error);
-            return 1;
+            return FAILED__TAIL_STATUS;
         }
     } end context_read
-    return 0;
+    return SUCCESS__TAIL_STATUS;
 }
 
 // Writes the last `count__count_i` lines (or bytes) of the input, kept in
 // a ring as it is read: the bytes kept start at `start__count_i`, and the
 // oldest line (or byte) goes once the end no longer needs it. The status
 // is 1 if the input can't be read, or its end doesn't fit the ring.
-procedure write_last__exit_status_i(file__count_i range 0 to 9_223_372_036_854_775_807, name__byte[], standard__flag, lines__flag, count__count_i range 1 to NUMBER_LIMIT__COUNT_I) range 0 to 1 {
+procedure write_last__tail_status(file__count_i range 0 to 9_223_372_036_854_775_807, name__byte[], standard__flag, lines__flag, count__count_i range 1 to NUMBER_LIMIT__COUNT_I) {
     variable ring__byte[RING_LIMIT__COUNT_I] := { all 0x0 };
     variable start__count_i range 0 to RING_LIMIT__COUNT_I := 0;
     variable kept__count_i range 0 to RING_LIMIT__COUNT_I := 0;
@@ -230,7 +236,7 @@ procedure write_last__exit_status_i(file__count_i range 0 to 9_223_372_036_854_7
                         write_error("tail: ");
                         write_input_name(name__byte, standard__flag);
                         write_error(": the end to write is longer than 1048576 bytes (a static memory limit)\n");
-                        return 1;
+                        return FAILED__TAIL_STATUS;
                     }
                     end context_which
                     restart context_room;
@@ -258,7 +264,7 @@ procedure write_last__exit_status_i(file__count_i range 0 to 9_223_372_036_854_7
         }
         FAILED__READ_RESULT {
             report_read(name__byte, standard__flag, read__read_result.read_error__file_error);
-            return 1;
+            return FAILED__TAIL_STATUS;
         }
     } end context_read
     // A last line without a newline is one of the N too.
@@ -277,14 +283,14 @@ procedure write_last__exit_status_i(file__count_i range 0 to 9_223_372_036_854_7
         leave context_write;
     }
     end context_write
-    return 0;
+    return SUCCESS__TAIL_STATUS;
 }
 
 // Writes what tail writes of one input, already open (a count of 0
 // from the end never gets here), and gives its status.
-procedure write_input__exit_status_i(file__count_i range 0 to 9_223_372_036_854_775_807, name__byte[], standard__flag, lines__flag, from_start__flag, count__count_i range 0 to NUMBER_LIMIT__COUNT_I) range 0 to 1 {
-    return write_from__exit_status_i(file__count_i, name__byte, standard__flag, lines__flag, count__count_i) if from_start__flag;
-    return write_last__exit_status_i(file__count_i, name__byte, standard__flag, lines__flag, count__count_i);
+procedure write_input__tail_status(file__count_i range 0 to 9_223_372_036_854_775_807, name__byte[], standard__flag, lines__flag, from_start__flag, count__count_i range 0 to NUMBER_LIMIT__COUNT_I) {
+    return write_from__tail_status(file__count_i, name__byte, standard__flag, lines__flag, count__count_i) if from_start__flag;
+    return write_last__tail_status(file__count_i, name__byte, standard__flag, lines__flag, count__count_i);
 }
 
 // Writes an input's header, after a blank line unless it is the first.
@@ -371,33 +377,33 @@ function older_form__flag(void) {
 
 // Runs tail on the inputs: the arguments at `inputs__count_i` (none:
 // standard input), and gives the exit status.
-procedure run__exit_status_i(inputs__count_i[] range 0 to 2_147_483_647, files__count_i range 0 to FILE_LIMIT__COUNT_I, headers__count_i range 0 to 2, lines__flag, from_start__flag, count__count_i range 0 to NUMBER_LIMIT__COUNT_I) range 0 to 1 {
+procedure run__tail_status(inputs__count_i[] range 0 to 2_147_483_647, files__count_i range 0 to FILE_LIMIT__COUNT_I, headers__count_i range 0 to 2, lines__flag, from_start__flag, count__count_i range 0 to NUMBER_LIMIT__COUNT_I) {
     constant DASH__BYTE[1] := {
         0x2d,
     };
     // Headers: by default for more than one file; 1 never; 2 always.
     constant HEADERS__FLAG := (headers__count_i == ALWAYS_HEADERS__COUNT_I) or ((headers__count_i == 0) and (files__count_i > 1));
     variable shown__count_i range 0 to FILE_LIMIT__COUNT_I := 0;
-    variable status__exit_status_i range 0 to 1 := 0;
+    variable status__tail_status := SUCCESS__TAIL_STATUS;
     // The last 0 lines: nothing is opened or written, as in GNU's tail.
-    return 0 if (not from_start__flag) and (count__count_i == 0);
+    return SUCCESS__TAIL_STATUS if (not from_start__flag) and (count__count_i == 0);
     start context_none if files__count_i == 0 {
         start context_header if HEADERS__FLAG {
             write_header(DASH__BYTE, true, true);
             leave context_header;
         } end context_header
-        return write_input__exit_status_i(standard_input(), DASH__BYTE, true, lines__flag, from_start__flag, count__count_i);
+        return write_input__tail_status(standard_input(), DASH__BYTE, true, lines__flag, from_start__flag, count__count_i);
     } end context_none
     start context_files for at__count_i in inputs__count_i[first for files__count_i] {
         constant STANDARD__FLAG := same_text__flag(argument(at__count_i), "-");
-        variable written__exit_status_i range 0 to 1 := 0;
+        variable written__tail_status := SUCCESS__TAIL_STATUS;
         start context_which if STANDARD__FLAG {
             start context_header if HEADERS__FLAG {
                 write_header(argument(at__count_i), true, shown__count_i == 0);
                 shown__count_i++;
                 leave context_header;
             } end context_header
-            written__exit_status_i := write_input__exit_status_i(standard_input(), argument(at__count_i), true, lines__flag, from_start__flag, count__count_i);
+            written__tail_status := write_input__tail_status(standard_input(), argument(at__count_i), true, lines__flag, from_start__flag, count__count_i);
             leave context_which;
         } else {
             variable open__open_result := open_file(argument(at__count_i));
@@ -408,28 +414,28 @@ procedure run__exit_status_i(inputs__count_i[] range 0 to 2_147_483_647, files__
                         shown__count_i++;
                         leave context_header;
                     } end context_header
-                    written__exit_status_i := write_input__exit_status_i(open__open_result.file__count_i, argument(at__count_i), false, lines__flag, from_start__flag, count__count_i);
+                    written__tail_status := write_input__tail_status(open__open_result.file__count_i, argument(at__count_i), false, lines__flag, from_start__flag, count__count_i);
                     close_file(open__open_result.file__count_i);
                     leave context_open;
                 }
                 FAILED__OPEN_RESULT {
                     write_open_failure("tail", argument(at__count_i), open__open_result.open_error__file_error);
-                    written__exit_status_i := 1;
+                    written__tail_status := FAILED__TAIL_STATUS;
                     leave context_open;
                 }
             } end context_open
             leave context_which;
         }
         end context_which
-        status__exit_status_i := maximum(status__exit_status_i, written__exit_status_i);
+        status__tail_status := worse__tail_status(status__tail_status, written__tail_status);
         restart context_files;
     } end context_files
-    return status__exit_status_i;
+    return status__tail_status;
 }
 
 // GNU's older form: `tail -3 FILE`, `tail +3c`, and so on; gives the exit
 // status.
-procedure run_older__exit_status_i(void) range 0 to 1 {
+procedure run_older__tail_status(void) {
     constant SIZE__COUNT_I := argument(0).length;
     constant LAST__BYTE := argument(0)[first + (SIZE__COUNT_I - 1)];
     variable inputs__count_i[1] range 0 to 2_147_483_647 := { all 0 };
@@ -440,7 +446,7 @@ procedure run_older__exit_status_i(void) range 0 to 1 {
     variable unit__byte := to_byte("l");
     start context_follow if LAST__BYTE == to_byte("f") {
         write_error("tail: following (-f) is not supported yet\n");
-        return 1;
+        return FAILED__TAIL_STATUS;
     } end context_follow
     start context_digits if (1 + digits__count_i) < SIZE__COUNT_I {
         constant CODE__COUNT_I := to_count(argument(0)[first + (1 + digits__count_i)]);
@@ -458,7 +464,7 @@ procedure run_older__exit_status_i(void) range 0 to 1 {
             write_error("tail: invalid number: ");
             write_name(argument(0)[first for SIZE__COUNT_I], true);
             write_error(": Numerical result out of range\n");
-            return 1;
+            return FAILED__TAIL_STATUS;
         } end context_large
         leave context_count if COUNT__COUNT_NI is null;
         count__count_i := COUNT__COUNT_NI;
@@ -485,10 +491,10 @@ procedure run_older__exit_status_i(void) range 0 to 1 {
         end context_dashes
         leave context_file;
     } end context_file
-    return run__exit_status_i(inputs__count_i, files__count_i, 0, (unit__byte != to_byte("b")) and (unit__byte != to_byte("c")), argument(0)[first] == to_byte("+"), count__count_i);
+    return run__tail_status(inputs__count_i, files__count_i, 0, (unit__byte != to_byte("b")) and (unit__byte != to_byte("c")), argument(0)[first] == to_byte("+"), count__count_i);
 }
 
-procedure main__exit_status_i(void) range 0 to 1 {
+procedure tail__tail_status(void) {
     variable lines__flag := true;
     variable from_start__flag := false;
     variable count__count_i range 0 to NUMBER_LIMIT__COUNT_I := DEFAULT_COUNT__COUNT_I;
@@ -498,7 +504,7 @@ procedure main__exit_status_i(void) range 0 to 1 {
     variable inputs__count_i[FILE_LIMIT__COUNT_I] range 0 to 2_147_483_647 := { all 0 };
     variable files__count_i range 0 to FILE_LIMIT__COUNT_I := 0;
     start context_older if older_form__flag() {
-        return run_older__exit_status_i();
+        return run_older__tail_status();
     } end context_older
     start context_options if k__count_i < argument_count() {
         constant SIZE__COUNT_I := argument(k__count_i).length;
@@ -509,7 +515,7 @@ procedure main__exit_status_i(void) range 0 to 1 {
         start context_kind if ended__flag or (SIZE__COUNT_I < LETTER_OPTION_LENGTH__COUNT_I) or (not starts_with_text__flag(argument(k__count_i)[first for SIZE__COUNT_I], "-")) {
             start context_room if files__count_i == FILE_LIMIT__COUNT_I {
                 write_error("tail: too many files (the limit is 1024)\n");
-                return 1;
+                return FAILED__TAIL_STATUS;
             } end context_room
             inputs__count_i[first + files__count_i] := k__count_i;
             files__count_i++;
@@ -522,10 +528,10 @@ procedure main__exit_status_i(void) range 0 to 1 {
             constant VALUE__FLAG := has_value__flag(argument(k__count_i)[first for SIZE__COUNT_I]);
             start context_long if OPTION__COUNT_I == -1 {
                 write_unrecognized_option("tail", argument(k__count_i)[first for SIZE__COUNT_I]);
-                return 1;
+                return FAILED__TAIL_STATUS;
             } else if OPTION__COUNT_I == AMBIGUOUS_OPTION__COUNT_I {
                 write_ambiguous("tail", argument(k__count_i)[first for SIZE__COUNT_I], LONG_NAMES__TEXT);
-                return 1;
+                return FAILED__TAIL_STATUS;
             } else if (OPTION__COUNT_I == 0) or (OPTION__COUNT_I == LINES_OPTION__COUNT_I) {
                 lines__flag := OPTION__COUNT_I == LINES_OPTION__COUNT_I;
                 start context_where if VALUE__FLAG {
@@ -538,14 +544,14 @@ procedure main__exit_status_i(void) range 0 to 1 {
                     leave context_where;
                 } else {
                     write_long_failure("tail", LONG_NAMES__TEXT, OPTION__COUNT_I, "requires an argument");
-                    return 1;
+                    return FAILED__TAIL_STATUS;
                 }
                 end context_where
                 leave context_long;
             } else if (OPTION__COUNT_I == QUIET_OPTION__COUNT_I) or (OPTION__COUNT_I == SILENT_OPTION__COUNT_I) or (OPTION__COUNT_I == VERBOSE_OPTION__COUNT_I) {
                 start context_value if VALUE__FLAG {
                     write_long_failure("tail", LONG_NAMES__TEXT, OPTION__COUNT_I, "doesn't allow an argument");
-                    return 1;
+                    return FAILED__TAIL_STATUS;
                 } end context_value
                 headers__count_i := 1;
                 start context_verbose if OPTION__COUNT_I == VERBOSE_OPTION__COUNT_I {
@@ -555,7 +561,7 @@ procedure main__exit_status_i(void) range 0 to 1 {
                 leave context_long;
             } else {
                 write_unsupported("tail", LONG_NAMES__TEXT, OPTION__COUNT_I);
-                return 1;
+                return FAILED__TAIL_STATUS;
             }
             end context_long
             leave context_kind;
@@ -576,7 +582,7 @@ procedure main__exit_status_i(void) range 0 to 1 {
                         leave context_where;
                     } else {
                         write_missing_argument("tail", letter__byte);
-                        return 1;
+                        return FAILED__TAIL_STATUS;
                     }
                     end context_where
                     leave context_letters;
@@ -590,15 +596,15 @@ procedure main__exit_status_i(void) range 0 to 1 {
                     write_error("tail: option used in invalid context -- ");
                     write_error(letter__byte);
                     write_error("\n");
-                    return 1;
+                    return FAILED__TAIL_STATUS;
                 } else if (letter__byte == to_byte("f")) or (letter__byte == to_byte("F")) or (letter__byte == to_byte("s")) or (letter__byte == to_byte("z")) {
                     write_error("tail: option '-");
                     write_error(letter__byte);
                     write_error("' is not supported yet\n");
-                    return 1;
+                    return FAILED__TAIL_STATUS;
                 } else {
                     write_invalid_option("tail", letter__byte);
-                    return 1;
+                    return FAILED__TAIL_STATUS;
                 }
                 end context_letter
                 restart context_letters;
@@ -628,12 +634,12 @@ procedure main__exit_status_i(void) range 0 to 1 {
                 start context_number on COUNT__COUNT_NI {
                     null {
                         refuse(value__count_i, skip__count_i, lines__flag, false);
-                        return 1;
+                        return FAILED__TAIL_STATUS;
                     }
                     not null {
                         start context_large if too_large__flag(argument(value__count_i), DIGITS__COUNT_I) {
                             refuse(value__count_i, skip__count_i, lines__flag, true);
-                            return 1;
+                            return FAILED__TAIL_STATUS;
                         } end context_large
                         count__count_i := COUNT__COUNT_NI;
                         leave context_number;
@@ -646,5 +652,5 @@ procedure main__exit_status_i(void) range 0 to 1 {
         k__count_i++;
         restart context_options;
     } end context_options
-    return run__exit_status_i(inputs__count_i, files__count_i, headers__count_i, lines__flag, from_start__flag, count__count_i);
+    return run__tail_status(inputs__count_i, files__count_i, headers__count_i, lines__flag, from_start__flag, count__count_i);
 }

@@ -1,7 +1,7 @@
 // dirname: write each NAME without its last part and the slashes before
 // it, as GNU `dirname` does: `a/b/` is `a`, `a` is `.`, `/` and `//x/` are
 // `/`. Its option -z is not supported yet.
-// Run: lane run dirname.lane --start main__exit_status_i -- NAME...
+// Run: lane run dirname.lane --start dirname__dirname_status -- NAME...
 
 use local common.bytes { last_part__count_i };
 use local common.report { write_try_help };
@@ -25,12 +25,12 @@ function folder_length__count_i(path__byte[]) range 0 to 65_536 {
     return length__count_i;
 }
 
-procedure main__exit_status_i(void) range 0 to 1 {
+procedure dirname__dirname_status(void) {
     variable k__count_i range ? := 0;
     start context_operands if argument_count() == 0 {
         write_error("dirname: missing operand\n");
         write_try_help("dirname");
-        return 1;
+        return FAILED__DIRNAME_STATUS;
     } end context_operands
     start context_names if k__count_i < argument_count() {
         constant LENGTH__COUNT_I := folder_length__count_i(argument(k__count_i));
@@ -47,5 +47,5 @@ procedure main__exit_status_i(void) range 0 to 1 {
         k__count_i++;
         restart context_names;
     } end context_names
-    return 0;
+    return SUCCESS__DIRNAME_STATUS;
 }

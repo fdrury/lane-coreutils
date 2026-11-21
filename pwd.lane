@@ -5,7 +5,7 @@
 // built-ins have no environment yet. Other arguments are ignored, with
 // GNU's warning. A folder that can't be named is reported, and the exit
 // status is 1.
-// Run: lane run pwd.lane --start main__exit_status_i -- [-L | -P]
+// Run: lane run pwd.lane --start pwd__pwd_status -- [-L | -P]
 
 use local common.bytes { same_text__flag, starts_with_text__flag };
 use local common.report { write_invalid_option, write_reason, write_unrecognized_option };
@@ -24,7 +24,7 @@ procedure letters_known__flag(word__byte[]) {
     return true;
 }
 
-procedure main__exit_status_i(void) range 0 to 1 {
+procedure pwd__pwd_status(void) {
     variable ended__flag := false;
     variable ignored__flag := false;
     variable k__count_i range 0 to 2_147_483_647 := 0;
@@ -41,10 +41,10 @@ procedure main__exit_status_i(void) range 0 to 1 {
             leave context_kind;
         } else if starts_with_text__flag(argument(k__count_i), "--") {
             write_unrecognized_option("pwd", argument(k__count_i));
-            return 1;
+            return FAILED__PWD_STATUS;
         } else {
             known__flag := letters_known__flag(argument(k__count_i));
-            return 1 if not known__flag;
+            return FAILED__PWD_STATUS if not known__flag;
             leave context_kind;
         }
         end context_kind
@@ -65,8 +65,8 @@ procedure main__exit_status_i(void) range 0 to 1 {
             write_error("pwd: cannot find the current folder: ");
             write_reason(here__folder_result.folder_error__file_error);
             write_error("\n");
-            return 1;
+            return FAILED__PWD_STATUS;
         }
     } end context_here
-    return 0;
+    return SUCCESS__PWD_STATUS;
 }
