@@ -568,6 +568,79 @@ run cksum_bad_long  $none cksum --bogus a.txt
 # (end of factor, split)
 
 # sort
+printf 'banana 3\napple 10\ncherry 2\napple 2\nBanana 1\n\n  date 5\nelder\t7\napple 10\n' > fruits.txt
+printf '10\n9\n-1\n-0\n0\n+5\n.5\n0.50\n1e3\n abc\n\t3\n-\n-2.5\n-10\n007\n1.25\n1.3\n-.5\n.\n' > sort_numbers.txt
+printf 'b:2:x\na:10:y\nc:1:z\na:2:w\nb:10:v\n:3:u\nb:2:a\n' > colons.txt
+yes | head -n 1100000 > many_lines.txt
+run sort_default    $none sort fruits.txt
+run sort_stdin      fruits.txt sort
+run sort_files      $none sort fruits.txt a.txt partial.txt twelve.txt partial.txt
+run sort_big        $none sort big.txt
+run sort_big_stdin  big.txt sort -r
+run sort_bytes      $none sort bytes.bin spaces.txt
+run sort_empty      $none sort empty.txt
+run sort_long_line  $none sort long_line.txt a.txt
+run sort_reverse    $none sort -r fruits.txt
+run sort_numeric    $none sort -n sort_numbers.txt
+run sort_numeric_r  $none sort -nr sort_numbers.txt
+run sort_numeric_big $none sort -n -k 2 big.txt
+run sort_unique     $none sort -u dups.txt fruits.txt
+run sort_unique_n   $none sort -un sort_numbers.txt
+run sort_key        $none sort -k2 fruits.txt
+run sort_key_n      $none sort -k2n fruits.txt
+run sort_key_range  $none sort -k 2,2n fruits.txt
+run sort_key_chars  $none sort -k1.2,1.3 fruits.txt
+run sort_key_blanks $none sort -k2b fruits.txt
+run sort_key_end_b  $none sort -k1,1.2b fruits.txt
+run sort_blanks     $none sort -b fruits.txt
+run sort_tab        $none sort -t: -k2,2n colons.txt
+run sort_tab_apart  $none sort -t : -k3 colons.txt
+run sort_tab_keys   $none sort -t: -k1,1 -k2,2nr colons.txt
+run sort_tab_empty_field $none sort -t: -k1,1 -s colons.txt
+run sort_unique_key $none sort -u -k1,1 fruits.txt
+run sort_stable     $none sort -s -k1,1 fruits.txt
+run sort_inherit    $none sort -n -k2 fruits.txt
+run sort_key_own    $none sort -r -k2,2n -k1 fruits.txt
+run sort_reverse_key $none sort -k1,1r -k2n fruits.txt
+run sort_long_opts  $none sort --numeric-sort --reverse --key=2 fruits.txt
+run sort_long_tab   $none sort --field-separator=: --key 2,2 --unique colons.txt
+run sort_long_short $none sort --rev --stable -k1,1 fruits.txt
+run sort_dash       fruits.txt sort a.txt - twelve.txt
+run sort_dashdash   $none sort -- fruits.txt
+run sort_option_after $none sort fruits.txt -r
+run sort_letters    $none sort -nrk2 fruits.txt
+run sort_key_spaces $none sort -k ' +2' fruits.txt
+run sort_huge_field $none sort -k 99999999999999999999 fruits.txt
+scripted sort_nul_tab sort 'printf "a\0b\nb\0a\nc\0\n" | $t -t "\0" -k2 | od -c'
+scripted sort_output sort '$t -o out.txt ../fruits.txt; echo "status $?"; cat out.txt; cp ../fruits.txt f.txt; $t -n -k2 -o f.txt f.txt; cat f.txt; $t -o same.txt -o same.txt ../a.txt; cat same.txt'
+run sort_full       $none sort -o /dev/full a.txt
+run sort_full_big   $none sort -o /dev/full big.txt
+run sort_bad_output $none sort -o missing/x.txt a.txt
+run sort_missing    $none sort a.txt missing.txt
+run sort_folder     $none sort folder
+run sort_locked     $none sort a.txt locked.txt
+run sort_space_name $none sort 'no such.txt'
+run sort_bad_option $none sort -x a.txt
+run sort_bad_long   $none sort --bogus a.txt
+run sort_ambiguous  $none sort --s a.txt
+run sort_long_value $none sort --reverse=x a.txt
+run sort_long_needs $none sort a.txt --key
+run sort_no_key     $none sort -k
+run sort_key_zero   $none sort -k0 a.txt
+run sort_key_offset $none sort -k1.0 a.txt
+run sort_key_end_zero $none sort -k1,0 a.txt
+run sort_key_bad    $none sort -kx a.txt
+run sort_key_bad_dot $none sort -k1.x a.txt
+run sort_key_bad_end $none sort -k1,x a.txt
+run sort_key_no_end_byte $none sort -k1,2. a.txt
+run sort_key_negative $none sort -k -1 a.txt
+run sort_key_stray  $none sort -k1y a.txt
+run sort_empty_tab  $none sort -t '' a.txt
+run sort_long_tab_value $none sort -t ab a.txt
+run sort_tabs_clash $none sort -t: -t, a.txt
+run sort_two_outputs $none sort -o x.txt -o y.txt a.txt
+limit_status=2 limit sort_text_limit 'static memory limit' /dev/zero sort
+limit_status=2 limit sort_line_limit 'static memory limit' many_lines.txt sort
 # (end of sort)
 
 echo "coreutils compared with GNU: $pass same, $fail different"

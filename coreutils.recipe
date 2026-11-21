@@ -101,3 +101,81 @@ choice Argument_Kind {
     END_OF_OPTIONS__ARGUMENT_KIND,
     LONG_OPTION__ARGUMENT_KIND,
 }
+
+// One key of `sort` (`-k 2.3,4n`), as GNU keeps it: where it starts, a
+// field and a byte in it, counting from 0 (`whole_start__flag`: at the
+// start of the line); where it ends, a field and a byte in it
+// (`to_end__flag`: at the end of the line; `end_byte__count_i` 0: at the
+// end of the field); whether blanks are skipped before its start and
+// before its end (`b`); and whether it compares as numbers (`n`), and
+// reversed (`r`). A count too large to hold is held as the largest.
+record Sort_Key {
+    start_field__count_i range 0 to 4_611_686_018_427_387_903;
+    start_byte__count_i range 0 to 4_611_686_018_427_387_903;
+    whole_start__flag;
+    end_field__count_i range 0 to 4_611_686_018_427_387_903;
+    end_byte__count_i range 0 to 4_611_686_018_427_387_903;
+    to_end__flag;
+    skip_start_blanks__flag;
+    skip_end_blanks__flag;
+    numeric__flag;
+    reverse__flag;
+}
+
+// What `sort`'s options asked for: its keys in order (up to 64, as
+// sort.lane's KEY_LIMIT__COUNT_I); the options given for every key
+// (`-b`, `-n`, `-r`), kept as a key over the whole line; `-u` and `-s`;
+// the field separator of `-t`, if any; and the output file of `-o`, if
+// any: argument `output_at__count_i`, from byte `output_skip__count_i`.
+record Sort_Options {
+    keys__sort_key[64];
+    key_count__count_i range 0 to 64;
+    global__sort_key;
+    unique__flag;
+    stable__flag;
+    tab__flag;
+    tab__byte;
+    output__flag;
+    output_at__count_i range 0 to 2_147_483_647;
+    output_skip__count_i range 0 to 65_536;
+}
+
+// Why `sort` refuses a key (`-k`), in GNU's words: no count at its start,
+// after a `.`, or after the `,`; a field or a byte numbered zero; a stray
+// character after it; or an ordering letter of GNU's (`M`, `g`, ...)
+// that this sort doesn't support yet.
+choice Key_Problem {
+    START_COUNT__KEY_PROBLEM,
+    BYTE_COUNT__KEY_PROBLEM,
+    END_COUNT__KEY_PROBLEM,
+    FIELD_ZERO__KEY_PROBLEM,
+    OFFSET_ZERO__KEY_PROBLEM,
+    STRAY__KEY_PROBLEM,
+    ORDERING__KEY_PROBLEM,
+}
+
+// A key read from `-k`, or why it is refused, and where in the key's
+// text the trouble starts.
+outcome Parsed_Key {
+    KEY__PARSED_KEY gives key__sort_key,
+    FAILED__PARSED_KEY gives (problem__key_problem, at__count_i range 0 to 65_536),
+}
+
+// `sort`'s options with one more option applied, or a refusal that has
+// been reported already.
+outcome Sort_Setup {
+    SET__SORT_SETUP gives options__sort_options,
+    REFUSED__SORT_SETUP,
+}
+
+// A number as `sort -n` reads it from a key: whether it is negative, and
+// where its whole digits lie (leading zeros left out) and its fraction's
+// (trailing zeros left out), as positions in the text sorted (up to
+// sort.lane's TEXT_LIMIT__COUNT_I). No digits at all is zero.
+record Sort_Number {
+    negative__flag;
+    whole_from__count_i range 0 to 16_777_216;
+    whole_to__count_i range 0 to 16_777_216;
+    fraction_from__count_i range 0 to 16_777_216;
+    fraction_to__count_i range 0 to 16_777_216;
+}

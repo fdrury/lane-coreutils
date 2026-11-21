@@ -3,8 +3,9 @@
 // build names it from the tool's name (LN-260). Each status is a choice,
 // and its encoding gives each member the exit code GNU's tool exits
 // with: 0 for success and 1 for every failure (a missing file, a bad
-// option, a write error). `true` and `echo` can't fail, and `false`
-// always does. The encoding syntax is provisional.
+// option, a write error), but 2 for every failure of `sort`, as GNU's.
+// `true` and `echo` can't fail, and `false` always does. The encoding
+// syntax is provisional.
 
 choice Basename_Status {
     SUCCESS__BASENAME_STATUS,
