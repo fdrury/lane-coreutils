@@ -12,7 +12,7 @@
 // error, where GNU's has no limit. GNU's `--width` is not supported yet.
 // Run: lane run fold.lane --start fold__fold_status -- [-bs] [-w N] [FILE...]
 
-use local common.bytes { NUMBER_LIMIT__COUNT_I, number__count_ni, same_text__flag, starts_with_text__flag };
+use local common.bytes { DASH__BYTE, NUMBER_LIMIT__COUNT_I, number__count_ni, same_text__flag, starts_with_text__flag };
 use local common.report { write_file_failure, write_invalid_option, write_missing_argument, write_name };
 
 constant HELD_LIMIT__COUNT_I := 65_536;
@@ -50,9 +50,6 @@ function next_column__count_i(column__count_i range 0 to COLUMN_LIMIT__COUNT_I -
 // then written with a newline. A read failure is reported by argument
 // `name_at__count_i` (-1: standard input), and the status is 1.
 procedure fold_file__fold_status(file__count_i range 0 to 9_223_372_036_854_775_807, name_at__count_i range -1 to 2_147_483_647, width__count_i range 1 to NUMBER_LIMIT__COUNT_I, bytes__flag, spaces__flag) {
-    constant DASH__BYTE[1] := {
-        0x2d,
-    };
     variable held__byte[HELD_LIMIT__COUNT_I] := { all 0x0 };
     variable held__count_i range 0 to HELD_LIMIT__COUNT_I := 0;
     variable column__count_i range 0 to COLUMN_LIMIT__COUNT_I := 0;

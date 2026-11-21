@@ -5,7 +5,7 @@
 // GNU's options (-n, -A, ...) are not supported yet.
 // Run: lane run cat.lane --start cat__cat_status -- FILE...
 
-use local common.bytes { same_text__flag };
+use local common.bytes { DASH__BYTE, same_text__flag };
 use local common.report { write_file_failure };
 
 // The worse of two statuses: failed if either failed.
@@ -62,10 +62,6 @@ procedure copied_named__cat_status(name__byte[]) {
 }
 
 procedure cat__cat_status(void) {
-    // Standard input's name in a report.
-    constant DASH__BYTE[1] := {
-        0x2d,
-    };
     variable status__cat_status := SUCCESS__CAT_STATUS;
     variable k__count_i range ? := 0;
     start context_none if argument_count() == 0 {

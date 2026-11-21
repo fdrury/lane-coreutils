@@ -7,7 +7,7 @@
 // not supported yet.
 // Run: lane run cksum.lane --start cksum__cksum_status -- [FILE...]
 
-use local common.bytes { same_text__flag, starts_with_text__flag };
+use local common.bytes { DASH__BYTE, same_text__flag, starts_with_text__flag };
 use local common.checksums { crc_after__bits32, crc_finished__bits32 };
 use local common.report { write_file_failure, write_invalid_option, write_unrecognized_option };
 
@@ -60,10 +60,6 @@ function option__flag(position__count_i range 0 to 2_147_483_647) {
 }
 
 procedure cksum__cksum_status(void) {
-    // Standard input's name in a report.
-    constant DASH__BYTE[1] := {
-        0x2d,
-    };
     variable ended__flag := false;
     variable files__count_i range 0 to 2_147_483_647 := 0;
     variable k__count_i range 0 to 2_147_483_647 := 0;

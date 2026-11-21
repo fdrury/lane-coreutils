@@ -15,7 +15,7 @@
 // supported yet.
 // Run: lane run nl.lane --start nl__nl_status -- [OPTION...] [FILE...]
 
-use local common.bytes { DECIMAL_BASE__COUNT_I, NUMBER_LIMIT__COUNT_I, number__count_ni, same_text__flag, starts_with_text__flag };
+use local common.bytes { DASH__BYTE, DECIMAL_BASE__COUNT_I, NUMBER_LIMIT__COUNT_I, number__count_ni, same_text__flag, starts_with_text__flag };
 use local common.report { write_file_failure, write_invalid_option, write_missing_argument, write_name, write_try_help };
 
 constant CHUNK__COUNT_I := 65_536;
@@ -133,9 +133,6 @@ procedure write_prefix(numbered__flag, number__count_i range -LINE_LIMIT__COUNT_
 // delimiter (6 bytes at most).
 procedure number_all__nl_status(operand__count_i[] range 0 to 2_147_483_647, operands__count_i range 0 to FILE_LIMIT__COUNT_I, style__count_i[] range 0 to 2, width__count_i range 1 to WIDTH_LIMIT__COUNT_I, format__count_i range 0 to 2, separator_at__count_i range -1 to 2_147_483_647, separator_skip__count_i range 0 to 2, start__count_i range -NUMBER_LIMIT__COUNT_I to NUMBER_LIMIT__COUNT_I, increment__count_i range -NUMBER_LIMIT__COUNT_I to NUMBER_LIMIT__COUNT_I, restart__flag) {
     variable status__nl_status := SUCCESS__NL_STATUS;
-    constant DASH__BYTE[1] := {
-        0x2d,
-    };
     variable separator_size__count_i range 0 to 65_536 := 1;
     variable number__count_i range -LINE_LIMIT__COUNT_I to LINE_LIMIT__COUNT_I := start__count_i;
     // 0 header, 1 body, 2 footer.

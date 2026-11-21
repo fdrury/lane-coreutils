@@ -7,7 +7,7 @@
 // may come anywhere before `--`.
 // Run: lane run sum.lane --start sum__sum_status -- [-r | -s] [FILE...]
 
-use local common.bytes { DECIMAL_BASE__COUNT_I, same_text__flag, starts_with_text__flag };
+use local common.bytes { DASH__BYTE, DECIMAL_BASE__COUNT_I, same_text__flag, starts_with_text__flag };
 use local common.checksums { bsd_sum_after__count_i, sysv_folded__count_i, sysv_sum_after__count_i };
 use local common.report { write_file_failure, write_invalid_option, write_unrecognized_option };
 
@@ -122,10 +122,6 @@ function argument_kind__count_i(position__count_i range 0 to 2_147_483_647) rang
 }
 
 procedure sum__sum_status(void) {
-    // Standard input's name in a report.
-    constant DASH__BYTE[1] := {
-        0x2d,
-    };
     variable sysv__flag := false;
     variable ended__flag := false;
     variable files__count_i range 0 to 2_147_483_647 := 0;

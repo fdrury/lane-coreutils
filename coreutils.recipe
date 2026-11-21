@@ -67,3 +67,27 @@ record Cut_List {
     at__count_i range 0 to 65_536;
     length__count_i range 0 to 65_536;
 }
+
+// Which long option a word names (`common.options`): `FOUND` with the
+// option's position in the tool's list of names, counting from 0;
+// `UNKNOWN` if no option starts with the word's name; `AMBIGUOUS` if more
+// than one does (a shortened name, such as `--c` for `cut`).
+outcome Option_Match {
+    FOUND__OPTION_MATCH gives option__count_i range 0 to 64,
+    UNKNOWN__OPTION_MATCH,
+    AMBIGUOUS__OPTION_MATCH,
+}
+
+// What an argument of `head` is: a file (or `-`); `-N`, the older form
+// of `-n N`; `-n` with its number in the next argument; `--`, after which
+// every argument is a file; `-nN`; a long option (`--lines`); or other
+// option letters (`-x`), all of which head refuses.
+choice Head_Argument {
+    FILE__HEAD_ARGUMENT,
+    OLD_NUMBER__HEAD_ARGUMENT,
+    SEPARATE_NUMBER__HEAD_ARGUMENT,
+    END_OF_OPTIONS__HEAD_ARGUMENT,
+    ATTACHED_NUMBER__HEAD_ARGUMENT,
+    LONG_OPTION__HEAD_ARGUMENT,
+    OTHER_OPTION__HEAD_ARGUMENT,
+}

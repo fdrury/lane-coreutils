@@ -209,3 +209,146 @@ encoding exit_code of Yes_Status {
     SUCCESS__YES_STATUS is 0,
     FAILED__YES_STATUS is 1,
 }
+
+choice Tac_Status {
+    SUCCESS__TAC_STATUS,
+    FAILED__TAC_STATUS,
+}
+
+encoding exit_code of Tac_Status {
+    SUCCESS__TAC_STATUS is 0,
+    FAILED__TAC_STATUS is 1,
+}
+
+choice Comm_Status {
+    SUCCESS__COMM_STATUS,
+    FAILED__COMM_STATUS,
+}
+
+encoding exit_code of Comm_Status {
+    SUCCESS__COMM_STATUS is 0,
+    FAILED__COMM_STATUS is 1,
+}
+
+choice Join_Status {
+    SUCCESS__JOIN_STATUS,
+    FAILED__JOIN_STATUS,
+}
+
+encoding exit_code of Join_Status {
+    SUCCESS__JOIN_STATUS is 0,
+    FAILED__JOIN_STATUS is 1,
+}
+
+choice Expand_Status {
+    SUCCESS__EXPAND_STATUS,
+    FAILED__EXPAND_STATUS,
+}
+
+encoding exit_code of Expand_Status {
+    SUCCESS__EXPAND_STATUS is 0,
+    FAILED__EXPAND_STATUS is 1,
+}
+
+choice Unexpand_Status {
+    SUCCESS__UNEXPAND_STATUS,
+    FAILED__UNEXPAND_STATUS,
+}
+
+encoding exit_code of Unexpand_Status {
+    SUCCESS__UNEXPAND_STATUS is 0,
+    FAILED__UNEXPAND_STATUS is 1,
+}
+
+choice Od_Status {
+    SUCCESS__OD_STATUS,
+    FAILED__OD_STATUS,
+}
+
+encoding exit_code of Od_Status {
+    SUCCESS__OD_STATUS is 0,
+    FAILED__OD_STATUS is 1,
+}
+
+choice Base64_Status {
+    SUCCESS__BASE64_STATUS,
+    FAILED__BASE64_STATUS,
+}
+
+encoding exit_code of Base64_Status {
+    SUCCESS__BASE64_STATUS is 0,
+    FAILED__BASE64_STATUS is 1,
+}
+
+choice Base32_Status {
+    SUCCESS__BASE32_STATUS,
+    FAILED__BASE32_STATUS,
+}
+
+encoding exit_code of Base32_Status {
+    SUCCESS__BASE32_STATUS is 0,
+    FAILED__BASE32_STATUS is 1,
+}
+
+choice Md5sum_Status {
+    SUCCESS__MD5SUM_STATUS,
+    FAILED__MD5SUM_STATUS,
+}
+
+encoding exit_code of Md5sum_Status {
+    SUCCESS__MD5SUM_STATUS is 0,
+    FAILED__MD5SUM_STATUS is 1,
+}
+
+choice Sha1sum_Status {
+    SUCCESS__SHA1SUM_STATUS,
+    FAILED__SHA1SUM_STATUS,
+}
+
+encoding exit_code of Sha1sum_Status {
+    SUCCESS__SHA1SUM_STATUS is 0,
+    FAILED__SHA1SUM_STATUS is 1,
+}
+
+choice Sha256sum_Status {
+    SUCCESS__SHA256SUM_STATUS,
+    FAILED__SHA256SUM_STATUS,
+}
+
+encoding exit_code of Sha256sum_Status {
+    SUCCESS__SHA256SUM_STATUS is 0,
+    FAILED__SHA256SUM_STATUS is 1,
+}
+
+choice Factor_Status {
+    SUCCESS__FACTOR_STATUS,
+    FAILED__FACTOR_STATUS,
+}
+
+encoding exit_code of Factor_Status {
+    SUCCESS__FACTOR_STATUS is 0,
+    FAILED__FACTOR_STATUS is 1,
+}
+
+choice Split_Status {
+    SUCCESS__SPLIT_STATUS,
+    FAILED__SPLIT_STATUS,
+}
+
+encoding exit_code of Split_Status {
+    SUCCESS__SPLIT_STATUS is 0,
+    FAILED__SPLIT_STATUS is 1,
+}
+
+// GNU's sort exits 2 for every failure (1 is kept for `-c`, finding the
+// input out of order, not supported yet).
+
+choice Sort_Status {
+    SUCCESS__SORT_STATUS,
+    FAILED__SORT_STATUS,
+}
+
+encoding exit_code of Sort_Status {
+    SUCCESS__SORT_STATUS is 0,
+    FAILED__SORT_STATUS is 2,
+}

@@ -12,7 +12,7 @@
 // redirected regular file by its size).
 // Run: lane run wc.lane --start wc__wc_status -- [-lwc] [FILE...]
 
-use local common.bytes { DECIMAL_BASE__COUNT_I, DELETE_CODE__COUNT_I, same_text__flag, starts_with_text__flag };
+use local common.bytes { DASH__BYTE, DECIMAL_BASE__COUNT_I, DELETE_CODE__COUNT_I, same_text__flag, starts_with_text__flag };
 use local common.report { write_file_failure, write_name, write_try_help };
 
 constant INPUT_LIMIT__COUNT_I := 1024;
@@ -206,9 +206,6 @@ function dash__flag(position__count_i range -1 to 2_147_483_647) {
 // Reports that the input at argument `position__count_i` (-1: standard
 // input) can't be read.
 procedure report(position__count_i range -1 to 2_147_483_647, error__file_error) {
-    constant DASH__BYTE[1] := {
-        0x2d,
-    };
     start context_name if position__count_i < 0 {
         write_file_failure("wc", DASH__BYTE, error__file_error);
         leave context_name;

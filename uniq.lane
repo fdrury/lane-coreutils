@@ -12,7 +12,7 @@
 // other options (-D, -f, -s, -w, -i, -z, --group) are not supported yet.
 // Run: lane run uniq.lane --start uniq__uniq_status -- [-cdu] [INPUT [OUTPUT]]
 
-use local common.bytes { DECIMAL_BASE__COUNT_I, same_text__flag, starts_with_text__flag };
+use local common.bytes { DASH__BYTE, DECIMAL_BASE__COUNT_I, same_text__flag, starts_with_text__flag };
 use local common.report { write_extra_operand, write_file_failure, write_invalid_option, write_read_failure, write_reason, write_unrecognized_option };
 
 // The longest line held, in bytes (without its newline).
@@ -67,9 +67,6 @@ function digits__count_i(value__count_i range 0 to COUNT_LIMIT__COUNT_I) range 1
 // -1 for standard input).
 procedure filter__uniq_status(input__count_i range 0 to 9_223_372_036_854_775_807, input_at__count_i range -1 to 2_147_483_647, output__count_i range -1 to 9_223_372_036_854_775_807, count__flag, repeated__flag, unique__flag) {
     variable status__uniq_status := SUCCESS__UNIQ_STATUS;
-    constant DASH__BYTE[1] := {
-        0x2d,
-    };
     variable chunk__byte[CHUNK__COUNT_I] := { all 0x0 };
     variable size__count_i range 0 to CHUNK__COUNT_I := 0;
     variable at__count_i range 0 to CHUNK__COUNT_I := 0;

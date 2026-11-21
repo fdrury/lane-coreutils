@@ -3,16 +3,13 @@
 // any prefix that only one option starts with (`--compl` for
 // `--complement`). A tool lists its long options in one text, in GNU's
 // order, each name followed by a space: "bytes characters fields ".
-// Imported by name, e.g. `use local common.options { long_option__count_i };`.
+// Imported by name, e.g. `use local common.options { long_option__option_match };`.
 
-// What `long_option__count_i` gives for a name that more than one option
-// starts with (an ambiguous name).
-constant AMBIGUOUS_OPTION__COUNT_I := -2;
-
-// Which option the word (`--name` or `--name=value`) names: its position
-// in `names__text`, counting from 0; -1 if no option starts with the
-// name; AMBIGUOUS_OPTION__COUNT_I (-2) if more than one does.
-function long_option__count_i(word__byte[], names__text[]) range -2 to 64;
+// Which option the word (`--name` or `--name=value`) names, as an
+// `Option_Match` (coreutils.recipe): `FOUND` with its position in
+// `names__text`, counting from 0; `UNKNOWN` if no option starts with the
+// name; `AMBIGUOUS` if more than one does.
+function long_option__option_match(word__byte[], names__text[]);
 
 // Whether the word carries a value, after `=`.
 function has_value__flag(word__byte[]);

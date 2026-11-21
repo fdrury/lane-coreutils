@@ -25,7 +25,7 @@ verbose=0
 [ "${1:-}" = "-v" ] && { verbose=1; shift; }
 export LC_ALL=C
 
-tools="true false echo yes cat head wc basename dirname seq tee pwd tr uniq cut nl fold tail paste sum cksum"
+tools="true false echo yes cat head wc basename dirname seq tee pwd tr uniq cut nl fold tail paste sum cksum tac comm join expand unexpand od base64 base32 md5sum sha1sum sha256sum factor split sort"
 [ $# -gt 0 ] && tools="$*"
 
 # Whether the cases of tool $1 run: it is chosen, and written.
@@ -143,8 +143,8 @@ scripted() {
 }
 
 # limit NAME TEXT INPUT TOOL ARGS...: a documented limit of ours, where
-# GNU has none: our tool must fail (exit status 1) and say TEXT on
-# standard error.
+# GNU has none: our tool must fail (exit status 1, or `limit_status`, as
+# in `limit_status=2 limit ...` for sort) and say TEXT on standard error.
 limit() {
     local name=$1 text=$2 input=$3 tool=$4
     shift 4
@@ -152,7 +152,7 @@ limit() {
     local o_err o_code
     o_err=$(cat "$input" | "$bin/$tool" "$@" 2>&1 >/dev/null)
     o_code=$?
-    if [ "$o_code" = 1 ] && [[ "$o_err" == *"$text"* ]]; then
+    if [ "$o_code" = "${limit_status:-1}" ] && [[ "$o_err" == *"$text"* ]]; then
         pass=$((pass + 1))
         [ $verbose = 1 ] && echo "same    $name (a documented limit)"
     else
@@ -217,6 +217,10 @@ run head_bad_number $none head -n abc a.txt
 run head_no_number  $none head a.txt -n
 run head_dashdash   $none head -n 1 -- a.txt
 run head_option_after $none head a.txt -n 1 twelve.txt
+run head_bad_option $none head -x a.txt
+run head_bad_letters $none head -yz a.txt
+run head_bad_long   $none head --bogus a.txt
+run head_ambiguous  $none head --v a.txt
 
 run wc_file         $none wc a.txt
 run wc_lines        $none wc -l a.txt
@@ -547,6 +551,21 @@ run cksum_missing   $none cksum missing.txt a.txt
 run cksum_folder    $none cksum folder
 run cksum_bad_option $none cksum -x
 run cksum_bad_long  $none cksum --bogus a.txt
+
+# tac, comm, join
+# (end of tac, comm, join)
+
+# expand, unexpand, od
+# (end of expand, unexpand, od)
+
+# base64, base32, md5sum, sha1sum, sha256sum
+# (end of base64, base32, md5sum, sha1sum, sha256sum)
+
+# factor, split
+# (end of factor, split)
+
+# sort
+# (end of sort)
 
 echo "coreutils compared with GNU: $pass same, $fail different"
 [ $fail = 0 ] || { echo "different:$failed"; exit 1; }

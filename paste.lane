@@ -15,7 +15,7 @@
 // GNU's `-z` is not supported yet.
 // Run: lane run paste.lane --start paste__paste_status -- [-s] [-d LIST] [FILE...]
 
-use local common.bytes { same_text__flag, starts_with_text__flag };
+use local common.bytes { DASH__BYTE, same_text__flag, starts_with_text__flag };
 use local common.report { write_file_failure, write_invalid_option, write_missing_argument, write_unrecognized_option };
 
 // Files side by side; one more is refused.
@@ -73,9 +73,6 @@ function dash__flag(position__count_i range -1 to 2_147_483_647) {
 // Reports that the file at argument `position__count_i` (-1: standard
 // input) can't be opened or read; the exit status is then 1.
 procedure report(position__count_i range -1 to 2_147_483_647, error__file_error) {
-    constant DASH__BYTE[1] := {
-        0x2d,
-    };
     start context_name if position__count_i < 0 {
         write_file_failure("paste", DASH__BYTE, error__file_error);
         leave context_name;

@@ -14,6 +14,12 @@ constant DECIMAL_BASE__COUNT_I := 10;
 // between space and it.
 constant DELETE_CODE__COUNT_I := 127;
 
+// Standard input's name in a report, `-`, as bytes: a report takes a
+// file's name as bytes, and standard input has none of its own.
+constant DASH__BYTE[1] := {
+    0x2d,
+};
+
 // Whether the bytes are exactly the text: `-n` given as an argument is
 // `same_text__flag(word, "-n")`.
 function same_text__flag(bytes__byte[], text__text[]);

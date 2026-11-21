@@ -30,9 +30,11 @@ function starts_name__flag(word__byte[], end__count_i range 0 to 65_536, name__t
     return true;
 }
 
-function long_option__count_i(word__byte[], names__text[]) range -2 to 64 {
+function long_option__option_match(word__byte[], names__text[]) {
     constant END__COUNT_I := name_end__count_i(word__byte);
-    variable found__count_i range -2 to 64 := -1;
+    variable found__count_i range 0 to 64 := 0;
+    variable found__flag := false;
+    variable ambiguous__flag := false;
     // Where the current name starts in the list, and its position.
     variable start__count_i range 0 to NAMES_LIMIT__COUNT_I := 0;
     variable k__count_i range 0 to 64 := 0;
@@ -40,21 +42,18 @@ function long_option__count_i(word__byte[], names__text[]) range -2 to 64 {
         constant AT__COUNT_I := context_names.restarts();
         restart context_names if symbol__character != " ";
         start context_match if starts_name__flag(word__byte, END__COUNT_I, names__text[first + start__count_i for AT__COUNT_I - start__count_i]) {
-            start context_count if found__count_i == -1 {
-                found__count_i := k__count_i;
-                leave context_count;
-            } else {
-                found__count_i := AMBIGUOUS_OPTION__COUNT_I;
-                leave context_count;
-            }
-            end context_count
+            ambiguous__flag := found__flag;
+            found__flag := true;
+            found__count_i := k__count_i;
             leave context_match;
         } end context_match
         start__count_i := AT__COUNT_I + 1;
         k__count_i := k__count_i + 1;
         restart context_names;
     } end context_names
-    return found__count_i;
+    return UNKNOWN__OPTION_MATCH if not found__flag;
+    return AMBIGUOUS__OPTION_MATCH if ambiguous__flag;
+    return FOUND__OPTION_MATCH(found__count_i);
 }
 
 function has_value__flag(word__byte[]) {

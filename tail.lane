@@ -19,8 +19,8 @@
 // size suffixes (`-n 2K`), and a ring longer than static memory allows.
 // Run: lane run tail.lane --start tail__tail_status -- [-n [+]N | -c [+]N] [-q | -v] [FILE...]
 
-use local common.bytes { DECIMAL_BASE__COUNT_I, NUMBER_LIMIT__COUNT_I, same_text__flag, starts_with_text__flag };
-use local common.options { AMBIGUOUS_OPTION__COUNT_I, has_value__flag, long_option__count_i, value_at__count_i, write_ambiguous, write_long_failure, write_unsupported };
+use local common.bytes { DASH__BYTE, DECIMAL_BASE__COUNT_I, NUMBER_LIMIT__COUNT_I, same_text__flag, starts_with_text__flag };
+use local common.options { has_value__flag, long_option__option_match, value_at__count_i, write_ambiguous, write_long_failure, write_unsupported };
 use local common.report { write_invalid_option, write_missing_argument, write_name, write_open_failure, write_reason, write_unrecognized_option };
 
 // The bytes the ring keeps: the most the last N lines (or bytes) may take.
@@ -378,9 +378,6 @@ function older_form__flag(void) {
 // Runs tail on the inputs: the arguments at `inputs__count_i` (none:
 // standard input), and gives the exit status.
 procedure run__tail_status(inputs__count_i[] range 0 to 2_147_483_647, files__count_i range 0 to FILE_LIMIT__COUNT_I, headers__count_i range 0 to 2, lines__flag, from_start__flag, count__count_i range 0 to NUMBER_LIMIT__COUNT_I) {
-    constant DASH__BYTE[1] := {
-        0x2d,
-    };
     // Headers: by default for more than one file; 1 never; 2 always.
     constant HEADERS__FLAG := (headers__count_i == ALWAYS_HEADERS__COUNT_I) or ((headers__count_i == 0) and (files__count_i > 1));
     variable shown__count_i range 0 to FILE_LIMIT__COUNT_I := 0;
@@ -524,16 +521,25 @@ procedure tail__tail_status(void) {
             ended__flag := true;
             leave context_kind;
         } else if starts_with_text__flag(argument(k__count_i)[first for SIZE__COUNT_I], "--") {
-            constant OPTION__COUNT_I := long_option__count_i(argument(k__count_i)[first for SIZE__COUNT_I], LONG_NAMES__TEXT);
+            constant MATCH__OPTION_MATCH := long_option__option_match(argument(k__count_i)[first for SIZE__COUNT_I], LONG_NAMES__TEXT);
             constant VALUE__FLAG := has_value__flag(argument(k__count_i)[first for SIZE__COUNT_I]);
-            start context_long if OPTION__COUNT_I == -1 {
-                write_unrecognized_option("tail", argument(k__count_i)[first for SIZE__COUNT_I]);
-                return FAILED__TAIL_STATUS;
-            } else if OPTION__COUNT_I == AMBIGUOUS_OPTION__COUNT_I {
-                write_ambiguous("tail", argument(k__count_i)[first for SIZE__COUNT_I], LONG_NAMES__TEXT);
-                return FAILED__TAIL_STATUS;
-            } else if (OPTION__COUNT_I == 0) or (OPTION__COUNT_I == LINES_OPTION__COUNT_I) {
-                lines__flag := OPTION__COUNT_I == LINES_OPTION__COUNT_I;
+            variable option__count_i range 0 to 64;
+            start context_match on MATCH__OPTION_MATCH {
+                FOUND__OPTION_MATCH {
+                    option__count_i := MATCH__OPTION_MATCH.option__count_i;
+                    leave context_match;
+                }
+                UNKNOWN__OPTION_MATCH {
+                    write_unrecognized_option("tail", argument(k__count_i)[first for SIZE__COUNT_I]);
+                    return FAILED__TAIL_STATUS;
+                }
+                AMBIGUOUS__OPTION_MATCH {
+                    write_ambiguous("tail", argument(k__count_i)[first for SIZE__COUNT_I], LONG_NAMES__TEXT);
+                    return FAILED__TAIL_STATUS;
+                }
+            } end context_match
+            start context_long if (option__count_i == 0) or (option__count_i == LINES_OPTION__COUNT_I) {
+                lines__flag := option__count_i == LINES_OPTION__COUNT_I;
                 start context_where if VALUE__FLAG {
                     value__count_i := k__count_i;
                     skip__count_i := value_at__count_i(argument(k__count_i)[first for SIZE__COUNT_I]);
@@ -543,24 +549,24 @@ procedure tail__tail_status(void) {
                     value__count_i := k__count_i;
                     leave context_where;
                 } else {
-                    write_long_failure("tail", LONG_NAMES__TEXT, OPTION__COUNT_I, "requires an argument");
+                    write_long_failure("tail", LONG_NAMES__TEXT, option__count_i, "requires an argument");
                     return FAILED__TAIL_STATUS;
                 }
                 end context_where
                 leave context_long;
-            } else if (OPTION__COUNT_I == QUIET_OPTION__COUNT_I) or (OPTION__COUNT_I == SILENT_OPTION__COUNT_I) or (OPTION__COUNT_I == VERBOSE_OPTION__COUNT_I) {
+            } else if (option__count_i == QUIET_OPTION__COUNT_I) or (option__count_i == SILENT_OPTION__COUNT_I) or (option__count_i == VERBOSE_OPTION__COUNT_I) {
                 start context_value if VALUE__FLAG {
-                    write_long_failure("tail", LONG_NAMES__TEXT, OPTION__COUNT_I, "doesn't allow an argument");
+                    write_long_failure("tail", LONG_NAMES__TEXT, option__count_i, "doesn't allow an argument");
                     return FAILED__TAIL_STATUS;
                 } end context_value
                 headers__count_i := 1;
-                start context_verbose if OPTION__COUNT_I == VERBOSE_OPTION__COUNT_I {
+                start context_verbose if option__count_i == VERBOSE_OPTION__COUNT_I {
                     headers__count_i := ALWAYS_HEADERS__COUNT_I;
                     leave context_verbose;
                 } end context_verbose
                 leave context_long;
             } else {
-                write_unsupported("tail", LONG_NAMES__TEXT, OPTION__COUNT_I);
+                write_unsupported("tail", LONG_NAMES__TEXT, option__count_i);
                 return FAILED__TAIL_STATUS;
             }
             end context_long
