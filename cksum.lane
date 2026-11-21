@@ -30,7 +30,7 @@ procedure sum_file__cksum_status(file__count_i range 0 to 9_223_372_036_854_775_
         DATA__READ_RESULT {
             constant CHUNK_SIZE__COUNT_I := read__read_result.size__count_i;
             crc__bits32 := crc_after__bits32(crc__bits32, read__read_result.data__byte[first for CHUNK_SIZE__COUNT_I]);
-            size__count_i += CHUNK_SIZE__COUNT_I;
+            size__count_i := size__count_i + CHUNK_SIZE__COUNT_I;
             read__read_result := read_chunk(file__count_i);
             restart context_read;
         }
@@ -71,7 +71,7 @@ procedure cksum__cksum_status(void) {
     // First the options: `--` only, so far.
     start context_options if k__count_i < argument_count() {
         start context_kind if ended__flag or (not option__flag(k__count_i)) {
-            files__count_i++;
+            files__count_i := files__count_i + 1;
             leave context_kind;
         } else if same_text__flag(argument(k__count_i), "--") {
             ended__flag := true;
@@ -84,7 +84,7 @@ procedure cksum__cksum_status(void) {
             return FAILED__CKSUM_STATUS;
         }
         end context_kind
-        k__count_i++;
+        k__count_i := k__count_i + 1;
         restart context_options;
     } end context_options
     start context_none if files__count_i == 0 {
@@ -121,7 +121,7 @@ procedure cksum__cksum_status(void) {
             leave context_which;
         }
         end context_which
-        k__count_i++;
+        k__count_i := k__count_i + 1;
         restart context_files;
     } end context_files
     return status__cksum_status;

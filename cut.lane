@@ -134,7 +134,7 @@ function parsed__cut_list(list__byte[], complement__flag) {
                 leave context_low;
             } end context_low
             value__count_i := 0;
-            at__count_i++;
+            at__count_i := at__count_i + 1;
             restart context_scan;
         } else if (at__count_i == list__byte.length) or (byte__byte == to_byte(",")) or (byte__byte == to_byte(" ")) or (byte__byte == to_byte("\t")) {
             // The end of an item: a range, or a single position.
@@ -161,9 +161,9 @@ function parsed__cut_list(list__byte[], complement__flag) {
             return refused__cut_list(TOO_MANY_RANGES__COUNT_I, 0, 0) if count__count_i == LIST_LIMIT__COUNT_I;
             lows__count_i[first + count__count_i] := low__count_i;
             highs__count_i[first + count__count_i] := high__count_i;
-            count__count_i++;
+            count__count_i := count__count_i + 1;
             leave context_scan if at__count_i == list__byte.length;
-            at__count_i++;
+            at__count_i := at__count_i + 1;
             low_given__flag := false;
             high_given__flag := false;
             restart context_scan;
@@ -184,7 +184,7 @@ function parsed__cut_list(list__byte[], complement__flag) {
             end context_side
             return refused__cut_list(TOO_LARGE__COUNT_I, digits_at__count_i, digit_run__count_i(list__byte, digits_at__count_i)) if value__count_i > ((NUMBER_LIMIT__COUNT_I - DIGIT__COUNT_I) / DECIMAL_BASE__COUNT_I).round_toward_zero();
             value__count_i := (value__count_i * DECIMAL_BASE__COUNT_I) + DIGIT__COUNT_I;
-            at__count_i++;
+            at__count_i := at__count_i + 1;
             restart context_scan;
         } else {
             return refused__cut_list(INVALID_POSITION__COUNT_I, at__count_i, list__byte.length - at__count_i);
@@ -199,7 +199,7 @@ function parsed__cut_list(list__byte[], complement__flag) {
         start context_shift if (to__count_i > 0) and (lows__count_i[first + (to__count_i - 1)] > LOW__COUNT_I) {
             lows__count_i[first + to__count_i] := lows__count_i[first + (to__count_i - 1)];
             highs__count_i[first + to__count_i] := highs__count_i[first + (to__count_i - 1)];
-            to__count_i--;
+            to__count_i := to__count_i - 1;
             restart context_shift;
         } end context_shift
         lows__count_i[first + to__count_i] := LOW__COUNT_I;
@@ -216,7 +216,7 @@ function parsed__cut_list(list__byte[], complement__flag) {
         } else {
             lows__count_i[first + merged__count_i] := LOW__COUNT_I;
             highs__count_i[first + merged__count_i] := HIGH__COUNT_I;
-            merged__count_i++;
+            merged__count_i := merged__count_i + 1;
             leave context_join;
         }
         end context_join
@@ -237,7 +237,7 @@ function parsed__cut_list(list__byte[], complement__flag) {
     // `--complement`: the gaps between the ranges, and around them.
     start context_before if lows__count_i[first] > 1 {
         outside_highs__count_i[first] := lows__count_i[first] - 1;
-        outside__count_i++;
+        outside__count_i := outside__count_i + 1;
         leave context_before;
     } end context_before
     start context_gaps if (context_gaps.restarts() + 1) < merged__count_i {
@@ -246,7 +246,7 @@ function parsed__cut_list(list__byte[], complement__flag) {
         start context_gap if AFTER__COUNT_I <= BEFORE__COUNT_I {
             outside_lows__count_i[first + outside__count_i] := AFTER__COUNT_I;
             outside_highs__count_i[first + outside__count_i] := BEFORE__COUNT_I;
-            outside__count_i++;
+            outside__count_i := outside__count_i + 1;
             leave context_gap;
         } end context_gap
         restart context_gaps;
@@ -254,7 +254,7 @@ function parsed__cut_list(list__byte[], complement__flag) {
     start context_after if highs__count_i[first + (merged__count_i - 1)] < ENDLESS__COUNT_I {
         outside_lows__count_i[first + outside__count_i] := highs__count_i[first + (merged__count_i - 1)] + 1;
         outside_highs__count_i[first + outside__count_i] := ENDLESS__COUNT_I;
-        outside__count_i++;
+        outside__count_i := outside__count_i + 1;
         leave context_after;
     } end context_after
     outside_lows__count_i[first + outside__count_i] := ENDLESS__COUNT_I;
@@ -352,9 +352,9 @@ procedure cut_bytes__cut_status(file__count_i range 0 to 9_223_372_036_854_775_8
                     started__flag := false;
                     restart context_bytes;
                 } end context_end
-                position__count_i++;
+                position__count_i := position__count_i + 1;
                 start context_next if list__cut_list.highs__count_i[first + range__count_i] < position__count_i {
-                    range__count_i++;
+                    range__count_i := range__count_i + 1;
                     leave context_next;
                 } end context_next
                 start context_chosen if list__cut_list.lows__count_i[first + range__count_i] <= position__count_i {
@@ -439,7 +439,7 @@ procedure cut_fields__cut_status(file__count_i range 0 to 9_223_372_036_854_775_
                         return FAILED__CUT_STATUS;
                     } end context_room
                     held__byte[first + held__count_i] := byte__byte;
-                    held__count_i++;
+                    held__count_i := held__count_i + 1;
                     started__flag := true;
                     restart context_bytes;
                 } else if byte__byte == delimiter__byte {
@@ -468,9 +468,9 @@ procedure cut_fields__cut_status(file__count_i range 0 to 9_223_372_036_854_775_
                 end context_kind
                 // A delimiter: the next field starts, after the output
                 // delimiter if it is chosen and one was written before.
-                field__count_i++;
+                field__count_i := field__count_i + 1;
                 start context_next if list__cut_list.highs__count_i[first + range__count_i] < field__count_i {
-                    range__count_i++;
+                    range__count_i := range__count_i + 1;
                     leave context_next;
                 } end context_next
                 chosen__flag := list__cut_list.lows__count_i[first + range__count_i] <= field__count_i;
@@ -612,7 +612,7 @@ procedure cut__cut_status(void) {
                 return FAILED__CUT_STATUS;
             } end context_room
             inputs__count_i[first + files__count_i] := k__count_i;
-            files__count_i++;
+            files__count_i := files__count_i + 1;
             leave context_kind;
         } else if same_text__flag(argument(k__count_i), "--") {
             ended__flag := true;
@@ -645,7 +645,7 @@ procedure cut__cut_status(void) {
                     skip__count_i := value_at__count_i(argument(k__count_i));
                     leave context_where;
                 } else if (k__count_i + 1) < argument_count() {
-                    k__count_i++;
+                    k__count_i := k__count_i + 1;
                     holder__count_i := k__count_i;
                     leave context_where;
                 } else {
@@ -699,7 +699,7 @@ procedure cut__cut_status(void) {
                         skip__count_i := AT__COUNT_I + 1;
                         leave context_where;
                     } else if (k__count_i + 1) < argument_count() {
-                        k__count_i++;
+                        k__count_i := k__count_i + 1;
                         holder__count_i := k__count_i;
                         leave context_where;
                     } else {
@@ -760,7 +760,7 @@ procedure cut__cut_status(void) {
             end context_which
             leave context_value;
         } end context_value
-        k__count_i++;
+        k__count_i := k__count_i + 1;
         restart context_options;
     } end context_options
     start context_none if list_at__count_i < 0 {

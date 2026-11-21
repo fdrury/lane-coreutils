@@ -53,7 +53,7 @@ procedure tee__tee_status(void) {
                 return status__tee_status;
             } end context_room
             argument__count_i[first + files__count_i] := k__count_i;
-            files__count_i++;
+            files__count_i := files__count_i + 1;
             leave context_kind;
         } else if KIND__COUNT_I == END_OF_OPTIONS__COUNT_I {
             ended__flag := true;
@@ -81,7 +81,7 @@ procedure tee__tee_status(void) {
             leave context_kind;
         }
         end context_kind
-        k__count_i++;
+        k__count_i := k__count_i + 1;
         restart context_options;
     } end context_options
     // Then the files, in order: emptied, or added to.

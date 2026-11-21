@@ -67,10 +67,10 @@ function stop_position__count_ni(word__byte[]) range 0 to 65_536 {
     start context_scan if (at__count_i + 1) < word__byte.length {
         start context_escape if word__byte[first + at__count_i] == to_byte("\\") {
             return at__count_i if word__byte[first + (at__count_i + 1)] == to_byte("c");
-            at__count_i += LETTER_ESCAPE_LENGTH__COUNT_I;
+            at__count_i := at__count_i + LETTER_ESCAPE_LENGTH__COUNT_I;
             restart context_scan;
         } end context_escape
-        at__count_i++;
+        at__count_i := at__count_i + 1;
         restart context_scan;
     } end context_scan
     return null;
@@ -122,8 +122,8 @@ function escape_at__escape(word__byte[], at__count_i range 0 to 65_534) {
                 constant DIGIT__COUNT_NI := octal_digit__count_ni(word__byte[first + (at__count_i + length__count_i)]);
                 leave context_more if DIGIT__COUNT_NI is null;
                 code__count_i := (code__count_i * OCTAL_BASE__COUNT_I) + DIGIT__COUNT_NI;
-                length__count_i++;
-                digits__count_i--;
+                length__count_i := length__count_i + 1;
+                digits__count_i := digits__count_i - 1;
                 restart context_more;
             } end context_more
             // A byte keeps the low 8 bits, as in C.
@@ -147,7 +147,7 @@ procedure write_escaped(word__byte[]) {
         constant BYTE__BYTE := word__byte[first + at__count_i];
         start context_kind if (BYTE__BYTE != to_byte("\\")) or ((at__count_i + 1) == word__byte.length) {
             write_output(BYTE__BYTE);
-            at__count_i++;
+            at__count_i := at__count_i + 1;
             leave context_kind;
         } else {
             constant ESCAPE__ESCAPE := escape_at__escape(word__byte, at__count_i);
@@ -159,7 +159,7 @@ procedure write_escaped(word__byte[]) {
                 leave context_kept;
             }
             end context_kept
-            at__count_i += ESCAPE__ESCAPE.length__count_i;
+            at__count_i := at__count_i + ESCAPE__ESCAPE.length__count_i;
             leave context_kind;
         }
         end context_kind
@@ -194,7 +194,7 @@ procedure echo__echo_status(void) {
             escapes__flag := (escapes__flag or (byte__byte == to_byte("e"))) and (byte__byte != to_byte("E"));
             restart context_letters;
         } end context_letters
-        k__count_i++;
+        k__count_i := k__count_i + 1;
         restart context_options;
     } end context_options
     start context_words if k__count_i < argument_count() {
@@ -217,7 +217,7 @@ procedure echo__echo_status(void) {
             leave context_write;
         }
         end context_write
-        k__count_i++;
+        k__count_i := k__count_i + 1;
         start context_space if k__count_i < argument_count() {
             write_output(" ");
             leave context_space;

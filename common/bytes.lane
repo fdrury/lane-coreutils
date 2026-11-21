@@ -67,7 +67,7 @@ function last_part__count_i(path__byte[]) range 0 to 65_536 {
 function without_slashes__count_i(path__byte[]) range 0 to 65_536 {
     variable length__count_i range 0 to 65_536 := path__byte.length;
     start context_trim if (length__count_i > 1) and (path__byte[first + (length__count_i - 1)] == to_byte("/")) {
-        length__count_i--;
+        length__count_i := length__count_i - 1;
         restart context_trim;
     } end context_trim
     return length__count_i;

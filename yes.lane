@@ -23,15 +23,15 @@ procedure yes__yes_status(void) {
         } end context_long
         start context_space if k__count_i > 0 {
             line__byte[first + length__count_i] := to_byte(" ");
-            length__count_i++;
+            length__count_i := length__count_i + 1;
             leave context_space;
         } end context_space
         start context_copy for byte__byte in argument(k__count_i) {
             line__byte[first + length__count_i] := byte__byte;
-            length__count_i++;
+            length__count_i := length__count_i + 1;
             restart context_copy;
         } end context_copy
-        k__count_i++;
+        k__count_i := k__count_i + 1;
         restart context_words;
     } end context_words
     start context_default if argument_count() == 0 {
@@ -40,12 +40,12 @@ procedure yes__yes_status(void) {
         leave context_default;
     } end context_default
     line__byte[first + length__count_i] := to_byte("\n");
-    length__count_i++;
+    length__count_i := length__count_i + 1;
     // As many whole lines as fit in a block; a longer line is written alone.
     start context_fill if (used__count_i + length__count_i) <= BLOCK__COUNT_I {
         start context_line for byte__byte in line__byte[first for length__count_i] {
             block__byte[first + used__count_i] := byte__byte;
-            used__count_i++;
+            used__count_i := used__count_i + 1;
             restart context_line;
         } end context_line
         restart context_fill;

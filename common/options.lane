@@ -51,7 +51,7 @@ function long_option__count_i(word__byte[], names__text[]) range -2 to 64 {
             leave context_match;
         } end context_match
         start__count_i := AT__COUNT_I + 1;
-        k__count_i++;
+        k__count_i := k__count_i + 1;
         restart context_names;
     } end context_names
     return found__count_i;
@@ -103,7 +103,7 @@ procedure write_option_name(names__text[], option__count_i range 0 to 64) {
             return;
         } end context_this
         start__count_i := AT__COUNT_I + 1;
-        k__count_i++;
+        k__count_i := k__count_i + 1;
         restart context_names;
     } end context_names
     return;

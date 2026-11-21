@@ -48,7 +48,7 @@ procedure pwd__pwd_status(void) {
             leave context_kind;
         }
         end context_kind
-        k__count_i++;
+        k__count_i := k__count_i + 1;
         restart context_options;
     } end context_options
     start context_ignored if ignored__flag {

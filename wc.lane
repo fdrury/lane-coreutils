@@ -40,14 +40,14 @@ function counted__counts(before__counts, bytes__byte[]) {
         // White space: space, and tab to carriage return.
         constant SPACE__FLAG := (CODE__COUNT_I == character_code(" ")) or ((CODE__COUNT_I >= character_code("\t")) and (CODE__COUNT_I <= character_code("\r")));
         start context_line if CODE__COUNT_I == character_code("\n") {
-            lines__count_i++;
+            lines__count_i := lines__count_i + 1;
             leave context_line;
         } end context_line
         start context_word if SPACE__FLAG {
             in_word__flag := false;
             leave context_word;
         } else if (not in_word__flag) and (CODE__COUNT_I > character_code(" ")) and (CODE__COUNT_I < DELETE_CODE__COUNT_I) {
-            words__count_i++;
+            words__count_i := words__count_i + 1;
             in_word__flag := true;
             leave context_word;
         } else {
@@ -72,7 +72,7 @@ function digits__count_i(value__count_i range 0 to COUNT_LIMIT__COUNT_I) range 1
     variable rest__count_i range 0 to COUNT_LIMIT__COUNT_I := value__count_i;
     start context_digits if rest__count_i >= DECIMAL_BASE__COUNT_I {
         rest__count_i := (rest__count_i / DECIMAL_BASE__COUNT_I).round_toward_zero();
-        written__count_i++;
+        written__count_i := written__count_i + 1;
         restart context_digits;
     } end context_digits
     return written__count_i;
@@ -88,7 +88,7 @@ procedure write_count(value__count_i range 0 to COUNT_LIMIT__COUNT_I, width__cou
     } end context_space
     start context_pad if pad__count_i > 0 {
         write_output(" ");
-        pad__count_i--;
+        pad__count_i := pad__count_i - 1;
         restart context_pad;
     } end context_pad
     write_output(value__count_i);
@@ -120,7 +120,7 @@ procedure write_lines(counts__counts[], argument__count_i[] range -1 to 2_147_48
             in_word__flag := false,
         };
         start context_kind if regular__flag[first + INDEX__COUNT_I] {
-            regular_size__count_i += input__counts.bytes__count_i;
+            regular_size__count_i := regular_size__count_i + input__counts.bytes__count_i;
             leave context_kind;
         } else {
             minimum__count_i := UNSIZED_WIDTH__COUNT_I;
@@ -131,7 +131,7 @@ procedure write_lines(counts__counts[], argument__count_i[] range -1 to 2_147_48
     } end context_sum
     start context_kinds for kind__flag in chosen__flag {
         start context_chosen if kind__flag {
-            kinds__count_i++;
+            kinds__count_i := kinds__count_i + 1;
             leave context_chosen;
         } end context_chosen
         restart context_kinds;
@@ -241,15 +241,15 @@ procedure wc__wc_status(void) {
         start context_file if ended__flag or (SIZE__COUNT_I < SHORTEST_OPTION__COUNT_I) or (not starts_with_text__flag(argument(k__count_i)[first for SIZE__COUNT_I], "-")) {
             start context_room if inputs__count_i < INPUT_LIMIT__COUNT_I {
                 argument__count_i[first + inputs__count_i] := k__count_i;
-                inputs__count_i++;
+                inputs__count_i := inputs__count_i + 1;
                 leave context_room;
             } end context_room
-            k__count_i++;
+            k__count_i := k__count_i + 1;
             restart context_options;
         } end context_file
         start context_end if same_text__flag(argument(k__count_i)[first for SIZE__COUNT_I], "--") {
             ended__flag := true;
-            k__count_i++;
+            k__count_i := k__count_i + 1;
             restart context_options;
         } end context_end
         start context_letters for letter__byte in argument(k__count_i)[first + 1 for SIZE__COUNT_I - 1] {
@@ -273,7 +273,7 @@ procedure wc__wc_status(void) {
             end context_letter
             restart context_letters;
         } end context_letters
-        k__count_i++;
+        k__count_i := k__count_i + 1;
         restart context_options;
     } end context_options
     start context_all if not (chosen__flag[first] or chosen__flag[first + 1] or chosen__flag[first + BYTES_CHOICE__COUNT_I]) {

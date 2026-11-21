@@ -19,7 +19,7 @@ function folder_length__count_i(path__byte[]) range 0 to 65_536 {
         leave context_absolute;
     } end context_absolute
     start context_trim if (length__count_i > root__count_i) and (path__byte[first + (length__count_i - 1)] == to_byte("/")) {
-        length__count_i--;
+        length__count_i := length__count_i - 1;
         restart context_trim;
     } end context_trim
     return length__count_i;
@@ -44,7 +44,7 @@ procedure dirname__dirname_status(void) {
         }
         end context_write
         write_output("\n");
-        k__count_i++;
+        k__count_i := k__count_i + 1;
         restart context_names;
     } end context_names
     return SUCCESS__DIRNAME_STATUS;

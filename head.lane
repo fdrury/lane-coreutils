@@ -43,7 +43,7 @@ procedure write_lines__head_status(file__count_i range 0 to 9_223_372_036_854_77
                 variable end__count_i range 0 to 65_536 := SIZE__COUNT_I;
                 start context_scan for byte__byte in read__read_result.data__byte[first for SIZE__COUNT_I] {
                     start context_newline if byte__byte == to_byte("\n") {
-                        left__count_i--;
+                        left__count_i := left__count_i - 1;
                         leave context_newline;
                     } end context_newline
                     start context_last if left__count_i == 0 {
@@ -141,12 +141,12 @@ procedure head__head_status(void) {
         variable at__count_i range 0 to 2_147_483_647 := k__count_i;
         variable skip__count_i range 0 to 2 := 1;
         start context_kind if ended__flag or (KIND__COUNT_I == 0) {
-            files__count_i++;
-            k__count_i++;
+            files__count_i := files__count_i + 1;
+            k__count_i := k__count_i + 1;
             restart context_options;
         } else if KIND__COUNT_I == END_OF_OPTIONS__COUNT_I {
             ended__flag := true;
-            k__count_i++;
+            k__count_i := k__count_i + 1;
             restart context_options;
         } else if KIND__COUNT_I == SEPARATE_NUMBER__COUNT_I {
             start context_missing if (k__count_i + 1) == argument_count() {
@@ -156,15 +156,15 @@ procedure head__head_status(void) {
             } end context_missing
             at__count_i := k__count_i + 1;
             skip__count_i := 0;
-            k__count_i += OPTION_WORDS__COUNT_I;
+            k__count_i := k__count_i + OPTION_WORDS__COUNT_I;
             leave context_kind;
         } else if KIND__COUNT_I == ATTACHED_NUMBER__COUNT_I {
             skip__count_i := OPTION_LENGTH__COUNT_I;
-            k__count_i++;
+            k__count_i := k__count_i + 1;
             leave context_kind;
         } else {
             // `-N`, the older form.
-            k__count_i++;
+            k__count_i := k__count_i + 1;
             leave context_kind;
         }
         end context_kind
@@ -200,9 +200,9 @@ procedure head__head_status(void) {
         variable written__head_status := SUCCESS__HEAD_STATUS;
         start context_skip if (not ended__flag) and (KIND__COUNT_I != 0) {
             ended__flag := KIND__COUNT_I == END_OF_OPTIONS__COUNT_I;
-            k__count_i++;
+            k__count_i := k__count_i + 1;
             start context_number if KIND__COUNT_I == SEPARATE_NUMBER__COUNT_I {
-                k__count_i++;
+                k__count_i := k__count_i + 1;
                 leave context_number;
             } end context_number
             restart context_files;
@@ -210,7 +210,7 @@ procedure head__head_status(void) {
         start context_which if same_text__flag(argument(k__count_i), "-") {
             start context_header if files__count_i > 1 {
                 write_header(argument(k__count_i), shown__count_i == 0);
-                shown__count_i++;
+                shown__count_i := shown__count_i + 1;
                 leave context_header;
             } end context_header
             written__head_status := write_lines__head_status(standard_input(), lines__count_i, argument(k__count_i));
@@ -222,7 +222,7 @@ procedure head__head_status(void) {
                 OPENED__OPEN_RESULT {
                     start context_header if files__count_i > 1 {
                         write_header(argument(k__count_i), shown__count_i == 0);
-                        shown__count_i++;
+                        shown__count_i := shown__count_i + 1;
                         leave context_header;
                     } end context_header
                     written__head_status := write_lines__head_status(open__open_result.file__count_i, lines__count_i, argument(k__count_i));
@@ -243,7 +243,7 @@ procedure head__head_status(void) {
             leave context_which;
         }
         end context_which
-        k__count_i++;
+        k__count_i := k__count_i + 1;
         restart context_files;
     } end context_files
     return status__head_status;

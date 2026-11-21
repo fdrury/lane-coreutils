@@ -108,12 +108,12 @@ function unescaped__unescaped(word__byte[]) {
         constant BYTE__BYTE := word__byte[first + at__count_i];
         start context_kind if BYTE__BYTE != to_byte("\\") {
             bytes__byte[first + length__count_i] := BYTE__BYTE;
-            at__count_i++;
+            at__count_i := at__count_i + 1;
             leave context_kind;
         } else if (at__count_i + 1) == word__byte.length {
             bytes__byte[first + length__count_i] := BYTE__BYTE;
             trailing__flag := true;
-            at__count_i++;
+            at__count_i := at__count_i + 1;
             leave context_kind;
         } else {
             constant NEXT__BYTE := word__byte[first + (at__count_i + 1)];
@@ -151,11 +151,11 @@ function unescaped__unescaped(word__byte[]) {
             } end context_octal
             bytes__byte[first + length__count_i] := to_byte(code__count_i);
             escaped__flag[first + length__count_i] := true;
-            at__count_i += used__count_i;
+            at__count_i := at__count_i + used__count_i;
             leave context_kind;
         }
         end context_kind
-        length__count_i++;
+        length__count_i := length__count_i + 1;
         restart context_scan;
     } end context_scan
     return Unescaped {
@@ -218,7 +218,7 @@ function star_digits__flag(word__unescaped, at__count_i range 0 to 65_537) {
     start context_digits if k__count_i < word__unescaped.length__count_i {
         constant CODE__COUNT_I := to_count(word__unescaped.bytes__byte[first + k__count_i]);
         start context_digit if (CODE__COUNT_I >= character_code("0")) and (CODE__COUNT_I <= character_code("9")) and (not word__unescaped.escaped__flag[first + k__count_i]) {
-            k__count_i++;
+            k__count_i := k__count_i + 1;
             restart context_digits;
         } end context_digit
         return plain__flag(word__unescaped, k__count_i, "]");
@@ -297,7 +297,7 @@ function parsed__set_bytes(word__unescaped, fill__count_i range 0 to 65_536) {
                     found__flag := true;
                     leave context_find;
                 } end context_match
-                close__count_i++;
+                close__count_i := close__count_i + 1;
                 restart context_find;
             } end context_find
             leave context_bracket if not found__flag;
@@ -338,7 +338,7 @@ function parsed__set_bytes(word__unescaped, fill__count_i range 0 to 65_536) {
                 start context_match if word__unescaped.bytes__byte[first + close__count_i] == to_byte("]") {
                     leave context_find;
                 } end context_match
-                close__count_i++;
+                close__count_i := close__count_i + 1;
                 restart context_find;
             } end context_find
             leave context_repeat if not plain__flag(word__unescaped, close__count_i, "]");
@@ -350,7 +350,7 @@ function parsed__set_bytes(word__unescaped, fill__count_i range 0 to 65_536) {
                 times__count_i := COUNT__COUNT_NI;
                 start context_fill if COUNT__COUNT_NI == 0 {
                     times__count_i := fill__count_i;
-                    fills__count_i++;
+                    fills__count_i := fills__count_i + 1;
                     leave context_fill;
                 } end context_fill
                 leave context_count;
@@ -387,13 +387,13 @@ function parsed__set_bytes(word__unescaped, fill__count_i range 0 to 65_536) {
                 start context_copies if copies__count_i < times__count_i {
                     return refused__set_bytes(TOO_LONG__COUNT_I, 0, 0) if length__count_i == SET_LIMIT__COUNT_I;
                     set__byte[first + length__count_i] := to_byte(code__count_i);
-                    length__count_i++;
-                    copies__count_i++;
+                    length__count_i := length__count_i + 1;
+                    copies__count_i := copies__count_i + 1;
                     restart context_copies;
                 } end context_copies
                 leave context_member;
             } end context_member
-            code__count_i++;
+            code__count_i := code__count_i + 1;
             restart context_codes;
         } end context_codes
         at__count_i := next__count_i;
@@ -570,7 +570,7 @@ procedure run__tr_status(at__count_i range 0 to 2_147_483_647, second__flag, com
         length__count_i := 0;
         start context_count for in__flag in in_first__flag {
             restart context_count if in__flag;
-            length__count_i++;
+            length__count_i := length__count_i + 1;
             restart context_count;
         } end context_count
         leave context_complement;
@@ -641,7 +641,7 @@ procedure run__tr_status(at__count_i range 0 to 2_147_483_647, second__flag, com
                 restart context_codes if in__flag;
                 leave context_codes if (k__count_i >= second__set_bytes.length__count_i) and truncate__flag;
                 map__count_i[first + context_codes.restarts()] := to_count(second__set_bytes.bytes__byte[first + minimum(k__count_i, second__set_bytes.length__count_i - 1)]);
-                k__count_i++;
+                k__count_i := k__count_i + 1;
                 restart context_codes;
             } end context_codes
             leave context_complemented;
@@ -649,7 +649,7 @@ procedure run__tr_status(at__count_i range 0 to 2_147_483_647, second__flag, com
             start context_pairs for byte__byte in first__set_bytes.bytes__byte[first for first__set_bytes.length__count_i] {
                 leave context_pairs if (k__count_i >= second__set_bytes.length__count_i) and truncate__flag;
                 map__count_i[first + to_count(byte__byte)] := to_count(second__set_bytes.bytes__byte[first + minimum(k__count_i, second__set_bytes.length__count_i - 1)]);
-                k__count_i++;
+                k__count_i := k__count_i + 1;
                 restart context_pairs;
             } end context_pairs
             leave context_complemented;
@@ -693,7 +693,7 @@ procedure run__tr_status(at__count_i range 0 to 2_147_483_647, second__flag, com
                         constant MAPPED__COUNT_I := map__count_i[first + CODE__COUNT_I];
                         restart context_bytes if squeezed__flag[first + MAPPED__COUNT_I] and (MAPPED__COUNT_I == last__count_i);
                         out__byte[first + size__count_i] := to_byte(MAPPED__COUNT_I);
-                        size__count_i++;
+                        size__count_i := size__count_i + 1;
                         last__count_i := MAPPED__COUNT_I;
                         leave context_out;
                     } end context_out
@@ -746,7 +746,7 @@ procedure tr__tr_status(void) {
         constant SIZE__COUNT_I := argument(k__count_i).length;
         leave context_options if (SIZE__COUNT_I < SHORTEST_OPTION__COUNT_I) or (not starts_with_text__flag(argument(k__count_i), "-"));
         start context_end if same_text__flag(argument(k__count_i), "--") {
-            k__count_i++;
+            k__count_i := k__count_i + 1;
             leave context_options;
         } end context_end
         start context_kind if same_text__flag(argument(k__count_i), "--complement") {
@@ -788,7 +788,7 @@ procedure tr__tr_status(void) {
             leave context_kind;
         }
         end context_kind
-        k__count_i++;
+        k__count_i := k__count_i + 1;
         restart context_options;
     } end context_options
     // How many sets: two to translate, or to delete and squeeze; one to

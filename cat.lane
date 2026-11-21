@@ -74,7 +74,7 @@ procedure cat__cat_status(void) {
     start context_files if k__count_i < argument_count() {
         variable file__cat_status := copied_named__cat_status(argument(k__count_i));
         status__cat_status := worse__cat_status(status__cat_status, file__cat_status);
-        k__count_i++;
+        k__count_i := k__count_i + 1;
         restart context_files;
     } end context_files
     return status__cat_status;

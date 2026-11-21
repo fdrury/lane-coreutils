@@ -37,7 +37,7 @@ procedure write_padded(value__count_i range 0 to SIZE_LIMIT__COUNT_I, width__cou
     variable rest__count_i range 0 to SIZE_LIMIT__COUNT_I := value__count_i;
     start context_digits if rest__count_i >= DECIMAL_BASE__COUNT_I {
         rest__count_i := (rest__count_i / DECIMAL_BASE__COUNT_I).round_toward_zero();
-        digits__count_i++;
+        digits__count_i := digits__count_i + 1;
         restart context_digits;
     } end context_digits
     start context_pad if digits__count_i < width__count_i {
@@ -49,7 +49,7 @@ procedure write_padded(value__count_i range 0 to SIZE_LIMIT__COUNT_I, width__cou
             leave context_fill;
         }
         end context_fill
-        digits__count_i++;
+        digits__count_i := digits__count_i + 1;
         restart context_pad;
     } end context_pad
     write_output(value__count_i);
@@ -76,7 +76,7 @@ procedure sum_file__sum_status(file__count_i range 0 to 9_223_372_036_854_775_80
                 leave context_kind;
             }
             end context_kind
-            size__count_i += CHUNK_SIZE__COUNT_I;
+            size__count_i := size__count_i + CHUNK_SIZE__COUNT_I;
             read__read_result := read_chunk(file__count_i);
             restart context_read;
         }
@@ -135,7 +135,7 @@ procedure sum__sum_status(void) {
     start context_options if k__count_i < argument_count() {
         constant KIND__COUNT_I := argument_kind__count_i(k__count_i);
         start context_kind if ended__flag or (KIND__COUNT_I == 0) {
-            files__count_i++;
+            files__count_i := files__count_i + 1;
             leave context_kind;
         } else if KIND__COUNT_I == END_OF_OPTIONS__COUNT_I {
             ended__flag := true;
@@ -164,7 +164,7 @@ procedure sum__sum_status(void) {
             leave context_kind;
         }
         end context_kind
-        k__count_i++;
+        k__count_i := k__count_i + 1;
         restart context_options;
     } end context_options
     start context_none if files__count_i == 0 {
@@ -202,7 +202,7 @@ procedure sum__sum_status(void) {
             leave context_which;
         }
         end context_which
-        k__count_i++;
+        k__count_i := k__count_i + 1;
         restart context_files;
     } end context_files
     return status__sum_status;

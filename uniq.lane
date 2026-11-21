@@ -55,7 +55,7 @@ function digits__count_i(value__count_i range 0 to COUNT_LIMIT__COUNT_I) range 1
     variable rest__count_i range 0 to COUNT_LIMIT__COUNT_I := value__count_i;
     start context_digits if rest__count_i >= DECIMAL_BASE__COUNT_I {
         rest__count_i := (rest__count_i / DECIMAL_BASE__COUNT_I).round_toward_zero();
-        written__count_i++;
+        written__count_i := written__count_i + 1;
         restart context_digits;
     } end context_digits
     return written__count_i;
@@ -132,7 +132,7 @@ procedure filter__uniq_status(input__count_i range 0 to 9_223_372_036_854_775_80
         } end context_long
         start context_copy for byte__byte in chunk__byte[first + at__count_i for piece__count_i] {
             lines__byte[first + ((1 - held_half__count_i) * LINE_LIMIT__COUNT_I) + coming_length__count_i] := byte__byte;
-            coming_length__count_i++;
+            coming_length__count_i := coming_length__count_i + 1;
             restart context_copy;
         } end context_copy
         start context_end if newline_at__count_i < size__count_i {
@@ -153,7 +153,7 @@ procedure filter__uniq_status(input__count_i range 0 to 9_223_372_036_854_775_80
             leave context_same;
         } end context_same
         start context_kind if same__flag {
-            repeats__count_i++;
+            repeats__count_i := repeats__count_i + 1;
             leave context_kind;
         } else {
             // A new line, or the end: the line held is written if chosen.
@@ -172,18 +172,18 @@ procedure filter__uniq_status(input__count_i range 0 to 9_223_372_036_854_775_80
                         value__count_i := (value__count_i / DECIMAL_BASE__COUNT_I).round_toward_zero();
                         restart context_digit;
                     } end context_digit
-                    used__count_i += WIDTH__COUNT_I;
+                    used__count_i := used__count_i + WIDTH__COUNT_I;
                     record__byte[first + used__count_i] := to_byte(" ");
-                    used__count_i++;
+                    used__count_i := used__count_i + 1;
                     leave context_count;
                 } end context_count
                 start context_line for byte__byte in lines__byte[first + (held_half__count_i * LINE_LIMIT__COUNT_I) for held_length__count_i] {
                     record__byte[first + used__count_i] := byte__byte;
-                    used__count_i++;
+                    used__count_i := used__count_i + 1;
                     restart context_line;
                 } end context_line
                 record__byte[first + used__count_i] := to_byte("\n");
-                used__count_i++;
+                used__count_i := used__count_i + 1;
                 start context_out if output__count_i < 0 {
                     write_output(record__byte[first for used__count_i]);
                     leave context_out;
@@ -256,7 +256,7 @@ procedure uniq__uniq_status(void) {
         start context_kind if ended__flag or (KIND__COUNT_I == 0) {
             start context_room if operands__count_i < OPERANDS_HELD__COUNT_I {
                 operand__count_i[first + operands__count_i] := k__count_i;
-                operands__count_i++;
+                operands__count_i := operands__count_i + 1;
                 leave context_room;
             } end context_room
             leave context_kind;
@@ -312,7 +312,7 @@ procedure uniq__uniq_status(void) {
             leave context_kind;
         }
         end context_kind
-        k__count_i++;
+        k__count_i := k__count_i + 1;
         restart context_options;
     } end context_options
     start context_extra if operands__count_i > OPERANDS_LIMIT__COUNT_I {

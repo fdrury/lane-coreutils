@@ -57,7 +57,7 @@ function digits__count_i(value__count_i range 0 to LINE_LIMIT__COUNT_I) range 1 
     variable rest__count_i range 0 to LINE_LIMIT__COUNT_I := value__count_i;
     start context_digits if rest__count_i >= DECIMAL_BASE__COUNT_I {
         rest__count_i := (rest__count_i / DECIMAL_BASE__COUNT_I).round_toward_zero();
-        written__count_i++;
+        written__count_i := written__count_i + 1;
         restart context_digits;
     } end context_digits
     return written__count_i;
@@ -99,7 +99,7 @@ procedure write_prefix(numbered__flag, number__count_i range -LINE_LIMIT__COUNT_
         return;
     } end context_unnumbered
     start context_sign if NEGATIVE__FLAG {
-        length__count_i++;
+        length__count_i := length__count_i + 1;
         leave context_sign;
     } end context_sign
     pad__count_i := maximum(width__count_i - length__count_i, 0);
@@ -254,13 +254,13 @@ procedure number_all__nl_status(operand__count_i[] range 0 to 2_147_483_647, ope
                 end context_kind
                 pending__count_i := 0;
                 leave context_step if end_of_input__flag;
-                at__count_i++;
+                at__count_i := at__count_i + 1;
                 restart context_step;
             } else if deciding__flag and (pending__count_i < DELIMITER_LIMIT__COUNT_I) and (((pending__count_i rem DELIMITER_PAIR__COUNT_I) == 0) == (byte__byte == to_byte("\\"))) and (((pending__count_i rem DELIMITER_PAIR__COUNT_I) == 1) == (byte__byte == to_byte(":"))) {
                 // Still like a delimiter: held.
                 pending__byte[first + pending__count_i] := byte__byte;
-                pending__count_i++;
-                at__count_i++;
+                pending__count_i := pending__count_i + 1;
+                at__count_i := at__count_i + 1;
                 restart context_step;
             } else if deciding__flag {
                 // A line of text, not empty: its prefix, then what was held.
@@ -363,7 +363,7 @@ procedure nl__nl_status(void) {
                 return status__nl_status;
             } end context_room
             operand__count_i[first + operands__count_i] := k__count_i;
-            operands__count_i++;
+            operands__count_i := operands__count_i + 1;
             leave context_kind;
         } else if same_text__flag(argument(k__count_i)[first for SIZE__COUNT_I], "--") {
             ended__flag := true;
@@ -400,7 +400,7 @@ procedure nl__nl_status(void) {
                         status__nl_status := FAILED__NL_STATUS;
                         return status__nl_status;
                     } end context_missing
-                    k__count_i++;
+                    k__count_i := k__count_i + 1;
                     value_at__count_i := k__count_i;
                     skip__count_i := 0;
                     leave context_next_word;
@@ -534,7 +534,7 @@ procedure nl__nl_status(void) {
             leave context_kind;
         }
         end context_kind
-        k__count_i++;
+        k__count_i := k__count_i + 1;
         restart context_options;
     } end context_options
     numbered__nl_status := number_all__nl_status(operand__count_i, operands__count_i, style__count_i, width__count_i, format__count_i, separator_at__count_i, separator_skip__count_i, start__count_i, increment__count_i, restart__flag);
