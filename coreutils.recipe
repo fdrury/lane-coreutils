@@ -888,3 +888,136 @@ outcome Seq_Format {
     PARSED__SEQ_FORMAT gives (spec__format_directive, directive_at__count_i range 0 to 65_536),
     FAILED__SEQ_FORMAT,
 }
+
+// numfmt
+
+// A whole number of up to 192 bits, for numfmt's arithmetic: twelve
+// limbs of 16 bits, the lowest first.
+record Wide_Number {
+    limbs__count_i[12] range 0 to 65_535;
+}
+
+// A wide number divided by another: the quotient and the remainder.
+record Wide_Division {
+    quotient__wide_number;
+    remainder__wide_number;
+}
+
+// A value of C's `long double` as GNU's numfmt computes with it (x87's
+// extended format, rounded to the nearest, ties to even): a mantissa of
+// 64 bits with its top bit set (0 for zero), times 2 to the exponent,
+// and a sign (never on zero: numfmt never writes a negative zero).
+record Long_Double {
+    negative__flag;
+    mantissa__wide_number;
+    exponent__count_i range -65_536 to 65_536;
+}
+
+// A value divided by a base until it is below it, as GNU's `expld`
+// divides it: what is left, and how many times it was divided.
+record Scaled_Number {
+    value__long_double;
+    power__count_i range 0 to 65_536;
+}
+
+// The text numfmt writes for one number, in GNU's buffer of 128 bytes
+// (127 and the end of the string).
+record Number_Text {
+    bytes__byte[128];
+    length__count_i range 0 to 128;
+}
+
+// The scales of `--from` and `--to`, in GNU's order (`auto` is for
+// `--from` only).
+choice Numfmt_Scale {
+    NONE__NUMFMT_SCALE,
+    AUTO__NUMFMT_SCALE,
+    SI__NUMFMT_SCALE,
+    IEC__NUMFMT_SCALE,
+    IEC_I__NUMFMT_SCALE,
+}
+
+// The ways of rounding of `--round`, in GNU's order.
+choice Numfmt_Round {
+    UP__NUMFMT_ROUND,
+    DOWN__NUMFMT_ROUND,
+    FROM_ZERO__NUMFMT_ROUND,
+    TOWARDS_ZERO__NUMFMT_ROUND,
+    NEAREST__NUMFMT_ROUND,
+}
+
+// What `--invalid` does with a number that can't be converted: stop
+// (exit status 2), report it and go on (2), report it (0), or nothing
+// (0).
+choice Numfmt_Invalid {
+    ABORT__NUMFMT_INVALID,
+    FAIL__NUMFMT_INVALID,
+    WARN__NUMFMT_INVALID,
+    IGNORE__NUMFMT_INVALID,
+}
+
+// Why numfmt can't convert a number, as GNU says it: more than 33
+// digits ("value too large to be converted"); no number; a suffix
+// letter with `--from=none`; a byte that is no suffix; no `i` with
+// `--from=iec-i`; bytes after the suffix; too large to write without
+// `--to`; beyond 999Q. And one of ours: a decimal fraction.
+choice Numfmt_Problem {
+    TOO_MANY_DIGITS__NUMFMT_PROBLEM,
+    INVALID_NUMBER__NUMFMT_PROBLEM,
+    FORBIDDEN_SUFFIX__NUMFMT_PROBLEM,
+    INVALID_SUFFIX__NUMFMT_PROBLEM,
+    MISSING_I__NUMFMT_PROBLEM,
+    TRAILING__NUMFMT_PROBLEM,
+    TOO_LARGE__NUMFMT_PROBLEM,
+    BEYOND_QUETTA__NUMFMT_PROBLEM,
+    DECIMAL__NUMFMT_PROBLEM,
+}
+
+// A number numfmt read (GNU's `simple_strtod_human`): its value; or why
+// it is refused, and where the bytes after its suffix start.
+outcome Parsed_Value {
+    VALUE__PARSED_VALUE gives value__long_double,
+    REFUSED__PARSED_VALUE gives (problem__numfmt_problem, at__count_i range 0 to 2_097_152),
+}
+
+// A number numfmt converted: the text to write; or why it can't be,
+// where the bytes after its suffix start, and its value as GNU's `%Lg`
+// writes it (for a value too large).
+outcome Numfmt_Conversion {
+    CONVERTED__NUMFMT_CONVERSION gives converted__number_text,
+    FAILED__NUMFMT_CONVERSION gives (failure__numfmt_problem, failed_at__count_i range 0 to 2_097_152, shown__number_text),
+}
+
+// A whole number in an option of numfmt, as GNU's `xstrtol` and
+// `xstrtoumax` read it: its size (held at 2^63 - 1), its sign, and
+// whether it is 2^63 or more, or 2^64 or more; or no number.
+outcome Parsed_Whole {
+    WHOLE__PARSED_WHOLE gives (magnitude__count_i range 0 to 9_223_372_036_854_775_807, negative__flag, beyond__flag, overflowed__flag),
+    INVALID__PARSED_WHOLE,
+}
+
+// The options of numfmt that shape each number: the scales; the
+// rounding; what to do with a number that can't be converted; the
+// suffix (its argument, -1 for none, and where it starts there); the
+// unit sizes, and whether either is not 1; the padding (0: GNU's
+// automatic padding, with a blank delimiter) and whether it is on the
+// right; `--grouping`; the delimiter, if one is given; `-z`; the
+// header lines.
+record Numfmt_Options {
+    from__numfmt_scale;
+    to__numfmt_scale;
+    round__numfmt_round;
+    invalid__numfmt_invalid;
+    suffix_at__count_i range -1 to 2_147_483_647;
+    suffix_skip__count_i range 0 to 65_536;
+    from_unit__long_double;
+    to_unit__long_double;
+    units__flag;
+    padding__count_i range 0 to 9_223_372_036_854_775_807;
+    left__flag;
+    grouping__flag;
+    delimiter__flag;
+    delimiter__byte;
+    zero__flag;
+    header__count_i range 0 to 9_223_372_036_854_775_807;
+}

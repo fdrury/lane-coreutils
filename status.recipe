@@ -478,3 +478,18 @@ encoding exit_code of Printf_Status {
     SUCCESS__PRINTF_STATUS is 0,
     FAILED__PRINTF_STATUS is 1,
 }
+
+// GNU's numfmt exits 2 when a number can't be converted (at once, or at
+// the end with `--invalid=fail`), and 1 for a usage error.
+
+choice Numfmt_Status {
+    SUCCESS__NUMFMT_STATUS,
+    FAILED__NUMFMT_STATUS,
+    INVALID__NUMFMT_STATUS,
+}
+
+encoding exit_code of Numfmt_Status {
+    SUCCESS__NUMFMT_STATUS is 0,
+    FAILED__NUMFMT_STATUS is 1,
+    INVALID__NUMFMT_STATUS is 2,
+}

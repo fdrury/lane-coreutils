@@ -25,7 +25,7 @@ verbose=0
 [ "${1:-}" = "-v" ] && { verbose=1; shift; }
 export LC_ALL=C
 
-tools="true false echo yes cat head wc basename dirname seq tee pwd tr uniq cut nl fold tail paste sum cksum tac comm join expand unexpand od base64 base32 md5sum sha1sum sha256sum factor split sort basenc pr sha224sum sha384sum sha512sum b2sum tsort fmt expr test [ printf"
+tools="true false echo yes cat head wc basename dirname seq tee pwd tr uniq cut nl fold tail paste sum cksum tac comm join expand unexpand od base64 base32 md5sum sha1sum sha256sum factor split sort basenc pr sha224sum sha384sum sha512sum b2sum tsort fmt expr test [ printf numfmt"
 [ $# -gt 0 ] && tools="$*"
 
 # The file each tool is written in: its own name, but `[` (no file name
@@ -2285,6 +2285,188 @@ run printf_invalid_dot $none printf '%.2%'
 run printf_invalid_star $none printf '%*y' 5
 run printf_big_fields $none printf '%70000d|%-70001s|%.70002d|' 1 x 5
 run printf_long_argument $none printf "%s|%d|$(head -c 60000 /dev/zero | tr '\0' f)\n" "$(head -c 65536 /dev/zero | tr '\0' a)" 7
+
+# numfmt
+printf '1000\n  2000\n3000 4000 5000\n\t1048576 x\n\n-1500\n' > numfmt_lines.txt
+printf 'size name\n----\n1000 a\n1024 b\n2000000 c' > numfmt_header.txt
+printf '1000\n2000\nx\n3000\n1K\n4000\n' > numfmt_bad.txt
+printf '1000\0002000 3000\0004000' > numfmt_zero.txt
+printf '1000\0002000\n3000\n' > numfmt_nul.txt
+printf 'a:1000:2000\n:5000::\n1000' > numfmt_colons.txt
+printf '1000\n0.5\n' > numfmt_decimal.txt
+awk 'BEGIN { v = 1; for (i = 0; i < 6000; i++) { printf "%d %d\n", v, i * 977; v = (v * 7 + i) % 4000000000000000000 } }' > numfmt_big.txt
+head -c 1100000 /dev/zero | tr '\0' 1 > numfmt_long_line.txt
+boundaries='0 1 9 10 99 100 999 1000 1001 1023 1024 1025 1049 1050 1051 1099 1100 1500 1949 1950 1951 9899 9900 9901 9949 9950 9951 9999 10000 10001 10239 10240 10241 99999 100000 999000 999001 999499 999500 999501 999999 1000000 1048575 1048576 1048577 10485759 10485760'
+large='999999999 1000000000 1073741823 1073741824 999999999999999999 1000000000000000000 1152921504606846975 1152921504606846976 9223372036854775807 9223372036854775808 18446744073709551615 18446744073709551616 99999999999999999999 123456789012345678901234567890 999999999999999999999999999999999'
+run numfmt_none     $none numfmt 0 1 999 1000 1024 123456789 0012 -- -5 -0
+run numfmt_to_si    $none numfmt --to=si $boundaries
+run numfmt_to_iec   $none numfmt --to=iec $boundaries
+run numfmt_to_iec_i $none numfmt --to=iec-i $boundaries
+run numfmt_to_none  $none numfmt --to=none $boundaries
+run numfmt_to_si_large $none numfmt --to=si $large
+run numfmt_to_iec_large $none numfmt --to=iec $large
+run numfmt_to_iec_i_large $none numfmt --to=iec-i $large
+run numfmt_long_double $none numfmt --to=iec 3804640965202595020 3804640965202595021 3804640965202595022
+run numfmt_negative $none numfmt --to=si -- -1 -9 -999 -1000 -1001 -1050 -1051 -1500 -9949 -9950 -9999 -10000 -999500 -1048576 -9223372036854775807
+run numfmt_negative_iec $none numfmt --to=iec-i -- -1023 -1024 -1025 -1048576 -10240 -1152921504606846976
+run numfmt_round_up $none numfmt --to=si --round=up 1001 1049 1050 1051 1949 1950 9950 9951 999499 999500 999501 -- -1001 -1050 -1951 -999500
+run numfmt_round_down $none numfmt --to=si --round=down 1001 1049 1050 1051 1949 1950 9950 9951 999499 999500 999501 -- -1001 -1050 -1951 -999500
+run numfmt_round_from_zero $none numfmt --to=si --round=from-zero 1001 1050 1951 999500 -- -1001 -1050 -1951
+run numfmt_round_towards_zero $none numfmt --to=si --round=towards-zero 1001 1049 1050 1051 1949 1950 9950 9951 999499 999500 999501 -- -1001 -1050 -1951 -999500
+run numfmt_round_nearest $none numfmt --to=si --round=nearest 1001 1049 1050 1051 1949 1950 1951 9949 9950 9951 999499 999500 999501 -- -1001 -1050 -1051 -1951 -999500
+run numfmt_round_iec $none numfmt --to=iec --round=nearest 1075 1076 1126 10291 1048051 1048576
+run numfmt_round_short $none numfmt --to=si --round n 1050 --round=t 1950 --round=d 1001
+run numfmt_round_unscaled $none numfmt --to-unit=1000 --round=nearest 1499 1500 1501 2500 -- -1500 -2500
+run numfmt_from_si  $none numfmt --from=si 0K 1K 1M 1G 1T 1P 1E 9E 1Z 5 1023K
+run numfmt_from_iec $none numfmt --from=iec 1K 1M 1G 1T 1P 1E 7E 5 1023K
+run numfmt_from_iec_i $none numfmt --from=iec-i 1Ki 1Mi 5Ki 3Gi
+run numfmt_from_auto $none numfmt --from=auto 1K 1Ki 1M 1Mi 5 10Gi 2Ei
+run numfmt_from_to  $none numfmt --from=si --to=iec 1K 1M 1G 999Q
+run numfmt_from_to_iec $none numfmt --from=iec --to=si 1K 1M 1G 1E 512Q
+run numfmt_from_auto_to $none numfmt --from=auto --to=iec-i 1K 1Ki 1023Ki 1024Ki 1Qi
+run numfmt_from_iec_i_to $none numfmt --from=iec-i --to=iec-i 1Ki 1023Mi 1048575Ki 0Ki
+run numfmt_from_blank $none numfmt -d , --from=si '1 K' '2	M'
+printf '50 ,7\n60 \n7 \n' > numfmt_trailing.txt
+run numfmt_trailing_blank numfmt_trailing.txt numfmt -d , --from=si --invalid=warn
+run numfmt_trailing_blank_none numfmt_trailing.txt numfmt -d , --invalid=warn
+run numfmt_trailing_suffix $none numfmt -d , --from=si --suffix=iB '1 iB'
+run numfmt_trailing_suffix_i $none numfmt -d , --from=iec-i --suffix=xi --invalid=warn '1 xi' '2 iB'
+run numfmt_trailing_auto $none numfmt -d , --from=auto --suffix=Bi '5 Bi'
+run numfmt_quetta   $none numfmt --from=si --to=si 999Q 1000Q
+run numfmt_quetta_iec $none numfmt --from=iec --to=iec 1023Q 1024Q
+run numfmt_quetta_error $none numfmt --to=si 999600000000000000000000000000000 999400000000000000000000000000000
+run numfmt_quetta_down $none numfmt --to=si --round=down 999600000000000000000000000000000
+run numfmt_too_large $none numfmt 99999999999999999999
+run numfmt_too_large_from $none numfmt --from=si 1Z
+run numfmt_too_large_negative $none numfmt -- -123456789012345678901
+run numfmt_too_large_huge $none numfmt --from=iec --from-unit=18446744073709551615 --invalid=warn 999999999999999999999999999999999Q 1Q -- -7Q
+run numfmt_beyond_huge $none numfmt --from=iec --from-unit=18446744073709551615 --to=si --invalid=fail 999999999999999999999999999999999Q 1Q
+run numfmt_unscaled_edge $none numfmt 9999999999999999999 10000000000000000000
+run numfmt_digits   $none numfmt --to=si 000000000000000000000000000000000000000001 999999999999999999999999999999999
+run numfmt_digits_over $none numfmt --to=si 1000000000000000000000000000000000
+run numfmt_digits_fraction $none numfmt 1.0000000000000000000000000000000001111111111111111111111111111111111
+run numfmt_suffix   $none numfmt --suffix=B --to=si 1000 2000B 'B' 3000BB
+run numfmt_suffix_from $none numfmt --suffix=B --from=iec 1KB 2K 3MB
+run numfmt_suffix_long $none numfmt --suffix="$(head -c 140 /dev/zero | tr '\0' x)" --to=si 1000 123
+run numfmt_suffix_bad $none numfmt --suffix=B 1xB
+run numfmt_padding  $none numfmt --padding=10 --to=si 1000 1048576 12345678901
+run numfmt_padding_left $none numfmt --padding=-10 --to=iec 1000 1048576
+run numfmt_padding_narrow $none numfmt --padding=3 123456 --to=si
+run numfmt_padding_suffix $none numfmt --padding=8 --suffix=B 1000
+run numfmt_padding_space $none numfmt --padding ' +7' 42
+run numfmt_auto_padding $none numfmt --to=si '  1000' '1000' $'\t1000000' '1000  2000'
+run numfmt_stdin    numfmt_lines.txt numfmt --to=si
+run numfmt_stdin_fields numfmt_lines.txt numfmt --to=si --field=2-
+run numfmt_stdin_padding numfmt_lines.txt numfmt --to=iec --padding=-8 --field=1,3
+run numfmt_stdin_empty $none numfmt
+run numfmt_stdin_partial partial.txt numfmt
+run numfmt_stdin_big numfmt_big.txt numfmt --to=si --field=-
+run numfmt_stdin_big_iec numfmt_big.txt numfmt --to=iec-i --round=nearest --field 2
+run numfmt_header   numfmt_header.txt numfmt --header=2 --to=si
+run numfmt_header_one numfmt_header.txt numfmt --header --to=iec
+run numfmt_header_many numfmt_header.txt numfmt --header=99
+run numfmt_header_operands numfmt_header.txt numfmt --header=1 1000 --to=si
+run numfmt_header_big numfmt_header.txt numfmt --header=18446744073709551615
+run numfmt_header_bad $none numfmt --header=0
+run numfmt_header_word $none numfmt --header=x
+run numfmt_header_negative $none numfmt --header=-1
+run numfmt_header_empty $none numfmt --header=
+run numfmt_header_huge $none numfmt --header=18446744073709551616
+run numfmt_field    $none numfmt --to=si --field=2 '1000 2000 3000'
+run numfmt_field_list $none numfmt --to=si --field 1,3 '1000 2000 3000 4000'
+run numfmt_field_open $none numfmt --to=si --field=-2 '1000 2000 3000'
+run numfmt_field_all $none numfmt --to=si --field=- '1000 2000 3000'
+run numfmt_field_blanks $none numfmt --to=si --field='1 3' '1000 2000 3000'
+run numfmt_field_dash_end $none numfmt --to=si --field=3,- '1000 2000 3000'
+run numfmt_field_zero $none numfmt --field=0 1
+run numfmt_field_zero_range $none numfmt --field=0-2 1
+run numfmt_field_range_twice $none numfmt --field=1-2-3 1
+run numfmt_field_decreasing $none numfmt --field=3-1 1
+run numfmt_field_bad $none numfmt --field=1,x2 1
+run numfmt_field_empty $none numfmt --field= 1
+run numfmt_field_large $none numfmt --field=1,18446744073709551615,2 1
+run numfmt_field_largest $none numfmt --field=18446744073709551614 1
+run numfmt_field_twice $none numfmt --field=1 --field=2 1
+run numfmt_delimiter numfmt_colons.txt numfmt -d: --field=2,3 --to=si
+run numfmt_delimiter_long $none numfmt --delimiter=: --to=si --padding=6 '1000:2000'
+run numfmt_delimiter_nul $none numfmt -d '' --to=si 1000 '1000 2000'
+run numfmt_delimiter_bad $none numfmt -d ab 1
+run numfmt_delimiter_missing $none numfmt 1 -d
+run numfmt_zero     numfmt_zero.txt numfmt -z --to=si --field=-
+run numfmt_zero_header numfmt_zero.txt numfmt -z --header=2
+run numfmt_nul_line numfmt_nul.txt numfmt --to=si
+run numfmt_tab      $none numfmt --to=si $'1000\t2000' --field=2
+run numfmt_abort    numfmt_bad.txt numfmt --to=si
+run numfmt_fail     numfmt_bad.txt numfmt --to=si --invalid=fail
+run numfmt_warn     numfmt_bad.txt numfmt --to=si --invalid=warn
+run numfmt_ignore   numfmt_bad.txt numfmt --to=si --invalid=ignore
+run numfmt_invalid_fields $none numfmt --invalid=fail --field=- 'x 1000 y'
+run numfmt_bad_number $none numfmt x
+run numfmt_empty_number $none numfmt ''
+run numfmt_dash_number $none numfmt -- - --5
+run numfmt_plus     $none numfmt +5
+run numfmt_bad_suffix $none numfmt 1x
+run numfmt_rejected_suffix $none numfmt 1K
+run numfmt_trailing $none numfmt --from=si 1Kx
+run numfmt_trailing_b $none numfmt --from=si 1KB
+run numfmt_trailing_i $none numfmt --from=iec 1Ki
+run numfmt_auto_i   $none numfmt --from=auto 1i
+run numfmt_missing_i $none numfmt --from=iec-i 1K
+run numfmt_missing_i_plain $none numfmt --from=iec-i 5
+run numfmt_iec_i_bad $none numfmt --from=iec-i 1i
+run numfmt_quote    $none numfmt "a'b\\c"
+run numfmt_quote_bytes $none numfmt $'x\001\200y\x7f'
+run numfmt_quote_controls $none numfmt -d , $'\a\b\f\n\r\v'
+run numfmt_points   $none numfmt --invalid=warn . .. 1. 1..5 1.5.3 1.-5 1.K -- -.x -1.x
+run numfmt_unit_from $none numfmt --from-unit=1K 1 5 --to=si
+run numfmt_unit_to  $none numfmt --to-unit=1Ki 1023 1024 2049 --round=up
+run numfmt_unit_both $none numfmt --from-unit=3 --to-unit=7 10 100 1000000
+run numfmt_unit_ki   $none numfmt --from-unit=Ki 1
+run numfmt_unit_k    $none numfmt --from-unit=K 1
+run numfmt_unit_plus $none numfmt --from-unit=' +2M' 1
+run numfmt_unit_largest $none numfmt --from-unit=18446744073709551615 --to=si 1 1000
+run numfmt_unit_tiny $none numfmt --to-unit=18446744073709551615 --to=si 1 -- -1
+run numfmt_unit_negative_zero $none numfmt --to=si --to-unit=100 -- -5 5
+run numfmt_unit_bad $none numfmt --from-unit=0 1
+run numfmt_unit_bad_word $none numfmt --to-unit=x 1
+run numfmt_unit_kb  $none numfmt --from-unit=1KB 1
+run numfmt_unit_kib $none numfmt --from-unit=1KiB 1
+run numfmt_unit_i   $none numfmt --from-unit=5i 1
+run numfmt_unit_over $none numfmt --from-unit=16Ei 1
+run numfmt_unit_negative $none numfmt --to-unit=-5 1
+run numfmt_unit_space $none numfmt --to-unit='5 ' 1
+run numfmt_unit_lone_i $none numfmt --from-unit=i 1
+run numfmt_grouping $none numfmt --grouping 1000000 1234
+run numfmt_grouping_to $none numfmt --grouping --to=si 1
+run numfmt_grouping_value $none numfmt --grouping=x 1
+run numfmt_format_missing $none numfmt --format
+run numfmt_bad_option $none numfmt -x 1
+run numfmt_negative_option $none numfmt -5
+run numfmt_bad_long $none numfmt --bogus 1
+run numfmt_ambiguous $none numfmt --f=si 1
+run numfmt_ambiguous_to $none numfmt --t=si 1
+run numfmt_prefix   $none numfmt --fr=si --to-u=1 --pad=5 1K
+run numfmt_missing_to $none numfmt 1 --to
+run numfmt_bad_to   $none numfmt --to=x 1
+run numfmt_ambiguous_value $none numfmt --to=i 1
+run numfmt_empty_value $none numfmt --to= 1
+run numfmt_bad_from $none numfmt --from=bogus 1
+run numfmt_bad_round $none numfmt --round=x 1
+run numfmt_bad_invalid $none numfmt --invalid=x 1
+run numfmt_value_quote $none numfmt --to="it's" 1
+run numfmt_padding_zero $none numfmt --padding=0 1
+run numfmt_padding_word $none numfmt --padding=x 1
+run numfmt_padding_over $none numfmt --padding=9223372036854775808 1
+run numfmt_padding_min $none numfmt --padding=-9223372036854775808 1
+run numfmt_order    $none numfmt --to=x --bogus 1
+run numfmt_dashdash $none numfmt --to=si -- -1500 --to=iec
+run numfmt_option_after $none numfmt 1000 --to=si 2000
+limit numfmt_decimal 'decimal numbers are not supported yet' $none numfmt 1.5
+limit numfmt_decimal_suffix 'decimal numbers are not supported yet' $none numfmt --from=si 1.5K
+limit numfmt_decimal_stdin 'decimal numbers are not supported yet' numfmt_decimal.txt numfmt --invalid=ignore
+limit numfmt_line_limit 'longer than 1048576 bytes' numfmt_long_line.txt numfmt
+limit numfmt_field_ranges 'field ranges are not supported' $none numfmt --field="$(seq -s, 1 1025)" 1
+# (end of numfmt)
 
 echo "coreutils compared with GNU: $pass same, $fail different"
 [ $fail = 0 ] || { echo "different:$failed"; exit 1; }
