@@ -5,9 +5,9 @@
 // on standard error ("tee: x: No such file or directory"), the copy goes on
 // to the others, and the exit status is 1. Up to 1024 files. GNU's other
 // options (-i, -p, --output-error) are not supported yet.
-// Run: lane run tee.lane --start main -- [-a] [FILE...]
+// Run: lane run tee.lane --start main__exit_status_i -- [-a] [FILE...]
 
-use local common.bytes { byte_of__bits8, same_text__flag, starts_with_text__flag };
+use local common.bytes { same_text__flag, starts_with_text__flag };
 use local common.report { write_file_failure, write_invalid_option, write_reason, write_unrecognized_option };
 
 constant FILE_LIMIT__COUNT_I := 1024;
@@ -24,16 +24,16 @@ constant OTHER_LONG_OPTION__COUNT_I := 4;
 // `--`, which makes every argument after it a file, 3 `--append`, 4
 // another long option.
 function argument_kind__count_i(position__count_i range 0 to 2_147_483_647) range 0 to 4 {
-    constant WORD__BYTE_CHUNK := argument(position__count_i);
-    constant SIZE__COUNT_I := WORD__BYTE_CHUNK.size__count_i;
-    return 0 if (SIZE__COUNT_I < SHORTEST_OPTION__COUNT_I) or (not starts_with_text__flag(WORD__BYTE_CHUNK.bytes__bits8[first for SIZE__COUNT_I], "-"));
-    return END_OF_OPTIONS__COUNT_I if same_text__flag(WORD__BYTE_CHUNK.bytes__bits8[first for SIZE__COUNT_I], "--");
-    return APPEND_OPTION__COUNT_I if same_text__flag(WORD__BYTE_CHUNK.bytes__bits8[first for SIZE__COUNT_I], "--append");
-    return OTHER_LONG_OPTION__COUNT_I if starts_with_text__flag(WORD__BYTE_CHUNK.bytes__bits8[first for SIZE__COUNT_I], "--");
+    constant SIZE__COUNT_I := argument(position__count_i).length;
+    return 0 if (SIZE__COUNT_I < SHORTEST_OPTION__COUNT_I) or (not starts_with_text__flag(argument(position__count_i)[first for SIZE__COUNT_I], "-"));
+    return END_OF_OPTIONS__COUNT_I if same_text__flag(argument(position__count_i)[first for SIZE__COUNT_I], "--");
+    return APPEND_OPTION__COUNT_I if same_text__flag(argument(position__count_i)[first for SIZE__COUNT_I], "--append");
+    return OTHER_LONG_OPTION__COUNT_I if starts_with_text__flag(argument(position__count_i)[first for SIZE__COUNT_I], "--");
     return 1;
 }
 
-procedure main(void) {
+procedure main__exit_status_i(void)range 0 to 1 {
+    variable status__exit_status_i range 0 to 1 := 0;
     variable append__flag := false;
     variable ended__flag := false;
     variable k__count_i range 0 to 2_147_483_647 := 0;
@@ -45,13 +45,12 @@ procedure main(void) {
     variable files__count_i range 0 to FILE_LIMIT__COUNT_I := 0;
     // First the options, wherever they are.
     start context_options if k__count_i < argument_count() {
-        constant WORD__BYTE_CHUNK := argument(k__count_i);
         constant KIND__COUNT_I := argument_kind__count_i(k__count_i);
         start context_kind if ended__flag or (KIND__COUNT_I == 0) {
             start context_room if files__count_i == FILE_LIMIT__COUNT_I {
                 write_error("tee: too many files (the limit is 1024)\n");
-                set_exit_status(1);
-                return;
+                status__exit_status_i := 1;
+                return status__exit_status_i;
             } end context_room
             argument__count_i[first + files__count_i] := k__count_i;
             files__count_i++;
@@ -63,18 +62,18 @@ procedure main(void) {
             append__flag := true;
             leave context_kind;
         } else if KIND__COUNT_I == OTHER_LONG_OPTION__COUNT_I {
-            write_unrecognized_option("tee", WORD__BYTE_CHUNK.bytes__bits8[first for WORD__BYTE_CHUNK.size__count_i]);
-            set_exit_status(1);
-            return;
+            write_unrecognized_option("tee", argument(k__count_i));
+            status__exit_status_i := 1;
+            return status__exit_status_i;
         } else {
-            start context_letters for letter__bits8 in WORD__BYTE_CHUNK.bytes__bits8[first + 1 for WORD__BYTE_CHUNK.size__count_i - 1] {
-                start context_letter if letter__bits8 == byte_of__bits8("a") {
+            start context_letters for letter__byte in argument(k__count_i)[first + 1 for argument(k__count_i).length - 1] {
+                start context_letter if letter__byte == to_byte("a") {
                     append__flag := true;
                     leave context_letter;
                 } else {
-                    write_invalid_option("tee", letter__bits8);
-                    set_exit_status(1);
-                    return;
+                    write_invalid_option("tee", letter__byte);
+                    status__exit_status_i := 1;
+                    return status__exit_status_i;
                 }
                 end context_letter
                 restart context_letters;
@@ -87,14 +86,13 @@ procedure main(void) {
     } end context_options
     // Then the files, in order: emptied, or added to.
     start context_open for at__count_i in argument__count_i[first for files__count_i] {
-        constant NAME__BYTE_CHUNK := argument(at__count_i);
         // Assigned by one of the two arms below (R112).
         variable open__open_result;
         start context_how if append__flag {
-            open__open_result := append_file(NAME__BYTE_CHUNK.bytes__bits8[first for NAME__BYTE_CHUNK.size__count_i]);
+            open__open_result := append_file(argument(at__count_i));
             leave context_how;
         } else {
-            open__open_result := create_file(NAME__BYTE_CHUNK.bytes__bits8[first for NAME__BYTE_CHUNK.size__count_i]);
+            open__open_result := create_file(argument(at__count_i));
             leave context_how;
         }
         end context_how
@@ -105,8 +103,8 @@ procedure main(void) {
                 leave context_opened;
             }
             FAILED__OPEN_RESULT {
-                write_file_failure("tee", NAME__BYTE_CHUNK.bytes__bits8[first for NAME__BYTE_CHUNK.size__count_i], open__open_result.open_error__file_error);
-                set_exit_status(1);
+                write_file_failure("tee", argument(at__count_i), open__open_result.open_error__file_error);
+                status__exit_status_i := 1;
                 leave context_opened;
             }
         } end context_opened
@@ -117,21 +115,20 @@ procedure main(void) {
         variable read__read_result := read_chunk(standard_input());
         start context_read on read__read_result {
             DATA__READ_RESULT {
-                constant SIZE__COUNT_I := read__read_result.chunk__byte_chunk.size__count_i;
-                write_output(read__read_result.chunk__byte_chunk.bytes__bits8[first for SIZE__COUNT_I]);
+                constant SIZE__COUNT_I := read__read_result.size__count_i;
+                write_output(read__read_result.data__byte[first for SIZE__COUNT_I]);
                 start context_files for each__count_i in number__count_i[first for files__count_i] {
                     constant INDEX__COUNT_I := context_files.restarts();
                     restart context_files if not open__flag[first + INDEX__COUNT_I];
                     start context_write {
-                        constant WRITE__WRITE_RESULT := write_file(each__count_i, read__read_result.chunk__byte_chunk.bytes__bits8[first for SIZE__COUNT_I]);
+                        constant WRITE__WRITE_RESULT := write_file(each__count_i, read__read_result.data__byte[first for SIZE__COUNT_I]);
                         start context_written on WRITE__WRITE_RESULT {
                             WRITTEN__WRITE_RESULT {
                                 leave context_written;
                             }
                             FAILED__WRITE_RESULT {
-                                constant NAME__BYTE_CHUNK := argument(argument__count_i[first + INDEX__COUNT_I]);
-                                write_file_failure("tee", NAME__BYTE_CHUNK.bytes__bits8[first for NAME__BYTE_CHUNK.size__count_i], WRITE__WRITE_RESULT.write_error__file_error);
-                                set_exit_status(1);
+                                write_file_failure("tee", argument(argument__count_i[first + INDEX__COUNT_I]), WRITE__WRITE_RESULT.write_error__file_error);
+                                status__exit_status_i := 1;
                                 open__flag[first + INDEX__COUNT_I] := false;
                                 close_file(each__count_i);
                                 leave context_written;
@@ -151,7 +148,7 @@ procedure main(void) {
                 write_error("tee: read error: ");
                 write_reason(read__read_result.read_error__file_error);
                 write_error("\n");
-                set_exit_status(1);
+                status__exit_status_i := 1;
                 leave context_read;
             }
         } end context_read
@@ -164,5 +161,5 @@ procedure main(void) {
         } end context_shut
         restart context_close;
     } end context_close
-    return;
+    return status__exit_status_i;
 }

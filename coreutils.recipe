@@ -25,7 +25,7 @@ record Counts {
 // is `\040`, then `0`, with a warning). `trailing__flag`: the operand ends
 // in a lone backslash, kept as a byte, with a warning.
 record Unescaped {
-    bytes__bits8[65_536];
+    bytes__byte[65_536];
     escaped__flag[65_536];
     ambiguous__flag[65_536];
     length__count_i range 0 to 65_536;
@@ -40,7 +40,7 @@ record Unescaped {
 // reasons); `detail_from__count_i` and `detail_length__count_i` locate
 // the bytes the report shows.
 record Set_Bytes {
-    bytes__bits8[65_536];
+    bytes__byte[65_536];
     case_start__flag[65_536];
     length__count_i range 0 to 65_536;
     class__flag;

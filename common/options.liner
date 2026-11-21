@@ -12,18 +12,18 @@ constant AMBIGUOUS_OPTION__COUNT_I := -2;
 // Which option the word (`--name` or `--name=value`) names: its position
 // in `names__text`, counting from 0; -1 if no option starts with the
 // name; AMBIGUOUS_OPTION__COUNT_I (-2) if more than one does.
-function long_option__count_i(word__bits8[], names__text[]) range -2 to 64;
+function long_option__count_i(word__byte[], names__text[]) range -2 to 64;
 
 // Whether the word carries a value, after `=`.
-function has_value__flag(word__bits8[]);
+function has_value__flag(word__byte[]);
 
 // Where the value starts in the word: after the `=`, or at the end.
-function value_at__count_i(word__bits8[]) range 0 to 65_536;
+function value_at__count_i(word__byte[]) range 0 to 65_536;
 
 // Writes GNU's report of an ambiguous name: "TOOL: option '--c' is
 // ambiguous; possibilities: '--characters' '--complement'", then the line
 // `write_try_help` writes.
-procedure write_ambiguous(tool__text[], word__bits8[], names__text[]);
+procedure write_ambiguous(tool__text[], word__byte[], names__text[]);
 
 // Writes "TOOL: option '--NAME' PROBLEM" for option `option__count_i` of
 // `names__text`, then the line `write_try_help` writes. GNU's problems

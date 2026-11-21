@@ -282,10 +282,10 @@ function crc_step__bits32(crc__bits32, code__count_i range 0 to 255) {
     return (crc__bits32 << BYTE_BITS__COUNT_I) xor CRC_TABLE__BITS32[first + INDEX__COUNT_I];
 }
 
-function crc_after__bits32(crc__bits32, bytes__bits8[]) {
+function crc_after__bits32(crc__bits32, bytes__byte[]) {
     variable value__bits32 := crc__bits32;
-    start context_bytes for byte__bits8 in bytes__bits8 {
-        value__bits32 := crc_step__bits32(value__bits32, to_count(byte__bits8));
+    start context_bytes for byte__byte in bytes__byte {
+        value__bits32 := crc_step__bits32(value__bits32, to_count(byte__byte));
         restart context_bytes;
     } end context_bytes
     return value__bits32;
@@ -302,20 +302,20 @@ function crc_finished__bits32(crc__bits32, length__count_i range 0 to 4_611_686_
     return not value__bits32;
 }
 
-function bsd_sum_after__count_i(sum__count_i range 0 to 65_535, bytes__bits8[]) range 0 to 65_535 {
+function bsd_sum_after__count_i(sum__count_i range 0 to 65_535, bytes__byte[]) range 0 to 65_535 {
     variable value__count_i range 0 to 65_535 := sum__count_i;
-    start context_bytes for byte__bits8 in bytes__bits8 {
+    start context_bytes for byte__byte in bytes__byte {
         constant ROTATED__COUNT_I := (value__count_i / BINARY_BASE__COUNT_I).round_toward_zero() + ((value__count_i rem BINARY_BASE__COUNT_I) * SUM16_TOP_BIT__COUNT_I);
-        value__count_i := (ROTATED__COUNT_I + to_count(byte__bits8)) rem SUM16_MODULUS__COUNT_I;
+        value__count_i := (ROTATED__COUNT_I + to_count(byte__byte)) rem SUM16_MODULUS__COUNT_I;
         restart context_bytes;
     } end context_bytes
     return value__count_i;
 }
 
-function sysv_sum_after__count_i(sum__count_i range 0 to 4_294_967_295, bytes__bits8[]) range 0 to 4_294_967_295 {
+function sysv_sum_after__count_i(sum__count_i range 0 to 4_294_967_295, bytes__byte[]) range 0 to 4_294_967_295 {
     variable value__count_i range 0 to 4_294_967_295 := sum__count_i;
-    start context_bytes for byte__bits8 in bytes__bits8 {
-        value__count_i := (value__count_i + to_count(byte__bits8)) rem SUM32_MODULUS__COUNT_I;
+    start context_bytes for byte__byte in bytes__byte {
+        value__count_i := (value__count_i + to_count(byte__byte)) rem SUM32_MODULUS__COUNT_I;
         restart context_bytes;
     } end context_bytes
     return value__count_i;

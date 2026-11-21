@@ -9,8 +9,6 @@
 // GNU's `--help` and `--version` are not supported yet.
 // Run: lane run echo.lane --start main -- [-neE] WORD...
 
-use local common.bytes { byte_of__bits8 };
-
 // The value of the hex digit `a` (or `A`), and the bases of hex and octal.
 constant HEX_A_VALUE__COUNT_I := 10;
 constant HEX_BASE__COUNT_I := 16;
@@ -36,8 +34,8 @@ constant AFTER_DIGIT_DIGITS__COUNT_I := 2;
 constant NO_ESCAPE__COUNT_I := 256;
 
 // The value of a hex digit, or null.
-function hex_digit__count_ni(byte__bits8) range 0 to 15 {
-    constant CODE__COUNT_I := to_count(byte__bits8);
+function hex_digit__count_ni(byte__byte) range 0 to 15 {
+    constant CODE__COUNT_I := to_count(byte__byte);
     return CODE__COUNT_I - character_code("0") if (CODE__COUNT_I >= character_code("0")) and (CODE__COUNT_I <= character_code("9"));
     return (CODE__COUNT_I - character_code("a")) + HEX_A_VALUE__COUNT_I if (CODE__COUNT_I >= character_code("a")) and (CODE__COUNT_I <= character_code("f"));
     return (CODE__COUNT_I - character_code("A")) + HEX_A_VALUE__COUNT_I if (CODE__COUNT_I >= character_code("A")) and (CODE__COUNT_I <= character_code("F"));
@@ -45,18 +43,18 @@ function hex_digit__count_ni(byte__bits8) range 0 to 15 {
 }
 
 // The value of an octal digit, or null.
-function octal_digit__count_ni(byte__bits8) range 0 to 7 {
-    constant CODE__COUNT_I := to_count(byte__bits8);
+function octal_digit__count_ni(byte__byte) range 0 to 7 {
+    constant CODE__COUNT_I := to_count(byte__byte);
     return CODE__COUNT_I - character_code("0") if (CODE__COUNT_I >= character_code("0")) and (CODE__COUNT_I <= character_code("7"));
     return null;
 }
 
 // Whether the word is an option: `-` and one or more of `n`, `e`, `E`.
-function option__flag(word__bits8[]) {
-    return false if word__bits8.length < SHORTEST_OPTION__COUNT_I;
-    return false if word__bits8[first] != byte_of__bits8("-");
-    start context_letters for byte__bits8 in word__bits8[first + 1 for all] {
-        return false if (byte__bits8 != byte_of__bits8("n")) and (byte__bits8 != byte_of__bits8("e")) and (byte__bits8 != byte_of__bits8("E"));
+function option__flag(word__byte[]) {
+    return false if word__byte.length < SHORTEST_OPTION__COUNT_I;
+    return false if word__byte[first] != to_byte("-");
+    start context_letters for byte__byte in word__byte[first + 1 for all] {
+        return false if (byte__byte != to_byte("n")) and (byte__byte != to_byte("e")) and (byte__byte != to_byte("E"));
         restart context_letters;
     } end context_letters
     return true;
@@ -64,11 +62,11 @@ function option__flag(word__bits8[]) {
 
 // Where `\c` stops the output in the word, or null if it doesn't. A
 // backslash always takes the byte after it, so `\\c` is no stop.
-function stop_position__count_ni(word__bits8[]) range 0 to 65_536 {
+function stop_position__count_ni(word__byte[]) range 0 to 65_536 {
     variable at__count_i range 0 to 65_537 := 0;
-    start context_scan if (at__count_i + 1) < word__bits8.length {
-        start context_escape if word__bits8[first + at__count_i] == byte_of__bits8("\\") {
-            return at__count_i if word__bits8[first + (at__count_i + 1)] == byte_of__bits8("c");
+    start context_scan if (at__count_i + 1) < word__byte.length {
+        start context_escape if word__byte[first + at__count_i] == to_byte("\\") {
+            return at__count_i if word__byte[first + (at__count_i + 1)] == to_byte("c");
             at__count_i += LETTER_ESCAPE_LENGTH__COUNT_I;
             restart context_scan;
         } end context_escape
@@ -80,10 +78,10 @@ function stop_position__count_ni(word__bits8[]) range 0 to 65_536 {
 
 // The escape whose backslash is at `at__count_i` (a byte follows it), as
 // GNU's echo reads it.
-function escape_at__escape(word__bits8[], at__count_i range 0 to 65_534) {
-    constant LETTER__BITS8 := word__bits8[first + (at__count_i + 1)];
-    constant OCTAL__COUNT_NI := octal_digit__count_ni(LETTER__BITS8);
-    constant SIMPLE__COUNT_I := escape_code__count_i(LETTER__BITS8);
+function escape_at__escape(word__byte[], at__count_i range 0 to 65_534) {
+    constant LETTER__BYTE := word__byte[first + (at__count_i + 1)];
+    constant OCTAL__COUNT_NI := octal_digit__count_ni(LETTER__BYTE);
+    constant SIMPLE__COUNT_I := escape_code__count_i(LETTER__BYTE);
     variable code__count_i range 0 to 511;
     variable length__count_i range 2 to 5 := LETTER_ESCAPE_LENGTH__COUNT_I;
     variable digits__count_i range 0 to 3 := AFTER_ZERO_DIGITS__COUNT_I;
@@ -91,14 +89,14 @@ function escape_at__escape(word__bits8[], at__count_i range 0 to 65_534) {
         code__count_i := SIMPLE__COUNT_I,
         length__count_i := LETTER_ESCAPE_LENGTH__COUNT_I,
     } if SIMPLE__COUNT_I < NO_ESCAPE__COUNT_I;
-    start context_hex if (LETTER__BITS8 == byte_of__bits8("x")) and ((at__count_i + HIGH_HEX_AT__COUNT_I) < word__bits8.length) {
-        constant HIGH__COUNT_NI := hex_digit__count_ni(word__bits8[first + (at__count_i + HIGH_HEX_AT__COUNT_I)]);
+    start context_hex if (LETTER__BYTE == to_byte("x")) and ((at__count_i + HIGH_HEX_AT__COUNT_I) < word__byte.length) {
+        constant HIGH__COUNT_NI := hex_digit__count_ni(word__byte[first + (at__count_i + HIGH_HEX_AT__COUNT_I)]);
         // `\x` with no hex digit after it is no escape.
         leave context_hex if HIGH__COUNT_NI is null;
         code__count_i := HIGH__COUNT_NI;
         length__count_i := ONE_HEX_LENGTH__COUNT_I;
-        start context_low if (at__count_i + LOW_HEX_AT__COUNT_I) < word__bits8.length {
-            constant LOW__COUNT_NI := hex_digit__count_ni(word__bits8[first + (at__count_i + LOW_HEX_AT__COUNT_I)]);
+        start context_low if (at__count_i + LOW_HEX_AT__COUNT_I) < word__byte.length {
+            constant LOW__COUNT_NI := hex_digit__count_ni(word__byte[first + (at__count_i + LOW_HEX_AT__COUNT_I)]);
             leave context_low if LOW__COUNT_NI is null;
             code__count_i := (code__count_i * HEX_BASE__COUNT_I) + LOW__COUNT_NI;
             length__count_i := TWO_HEX_LENGTH__COUNT_I;
@@ -120,8 +118,8 @@ function escape_at__escape(word__bits8[], at__count_i range 0 to 65_534) {
                 digits__count_i := AFTER_DIGIT_DIGITS__COUNT_I;
                 leave context_one;
             } end context_one
-            start context_more if (digits__count_i > 0) and ((at__count_i + length__count_i) < word__bits8.length) {
-                constant DIGIT__COUNT_NI := octal_digit__count_ni(word__bits8[first + (at__count_i + length__count_i)]);
+            start context_more if (digits__count_i > 0) and ((at__count_i + length__count_i) < word__byte.length) {
+                constant DIGIT__COUNT_NI := octal_digit__count_ni(word__byte[first + (at__count_i + length__count_i)]);
                 leave context_more if DIGIT__COUNT_NI is null;
                 code__count_i := (code__count_i * OCTAL_BASE__COUNT_I) + DIGIT__COUNT_NI;
                 length__count_i++;
@@ -141,29 +139,23 @@ function escape_at__escape(word__bits8[], at__count_i range 0 to 65_534) {
     };
 }
 
-// The word with its escapes turned into the bytes they stand for (the word
-// holds no `\c`).
-function escaped__byte_chunk(word__bits8[]) {
-    variable out__bits8[65_536] := { all 0x0 };
-    variable size__count_i range 0 to 65_536 := 0;
+// Writes the word with its escapes turned into the bytes they stand for
+// (the word holds no `\c`).
+procedure write_escaped(word__byte[]) {
     variable at__count_i range 0 to 65_536 := 0;
-    start context_bytes if at__count_i < word__bits8.length {
-        constant BYTE__BITS8 := word__bits8[first + at__count_i];
-        start context_kind if (BYTE__BITS8 != byte_of__bits8("\\")) or ((at__count_i + 1) == word__bits8.length) {
-            out__bits8[first + size__count_i] := BYTE__BITS8;
-            size__count_i++;
+    start context_bytes if at__count_i < word__byte.length {
+        constant BYTE__BYTE := word__byte[first + at__count_i];
+        start context_kind if (BYTE__BYTE != to_byte("\\")) or ((at__count_i + 1) == word__byte.length) {
+            write_output(BYTE__BYTE);
             at__count_i++;
             leave context_kind;
         } else {
-            constant ESCAPE__ESCAPE := escape_at__escape(word__bits8, at__count_i);
+            constant ESCAPE__ESCAPE := escape_at__escape(word__byte, at__count_i);
             start context_kept if ESCAPE__ESCAPE.code__count_i == NO_ESCAPE__COUNT_I {
-                out__bits8[first + size__count_i] := BYTE__BITS8;
-                out__bits8[first + (size__count_i + 1)] := word__bits8[first + (at__count_i + 1)];
-                size__count_i += LETTER_ESCAPE_LENGTH__COUNT_I;
+                write_output(word__byte[first + at__count_i for LETTER_ESCAPE_LENGTH__COUNT_I]);
                 leave context_kept;
             } else {
-                out__bits8[first + size__count_i] := to_bits8(ESCAPE__ESCAPE.code__count_i);
-                size__count_i++;
+                write_output(to_byte(ESCAPE__ESCAPE.code__count_i));
                 leave context_kept;
             }
             end context_kept
@@ -173,24 +165,21 @@ function escaped__byte_chunk(word__bits8[]) {
         end context_kind
         restart context_bytes;
     } end context_bytes
-    return Byte_Chunk {
-        bytes__bits8 := out__bits8,
-        size__count_i := size__count_i,
-    };
+    return;
 }
 
 // The byte a one-letter escape (`\n`, `\\`, ...) stands for, or
 // NO_ESCAPE__COUNT_I if the letter makes no escape.
-function escape_code__count_i(letter__bits8) range 0 to 256 {
-    return character_code("\\") if letter__bits8 == byte_of__bits8("\\");
-    return character_code("\a") if letter__bits8 == byte_of__bits8("a");
-    return character_code("\b") if letter__bits8 == byte_of__bits8("b");
-    return character_code("\e") if letter__bits8 == byte_of__bits8("e");
-    return character_code("\f") if letter__bits8 == byte_of__bits8("f");
-    return character_code("\n") if letter__bits8 == byte_of__bits8("n");
-    return character_code("\r") if letter__bits8 == byte_of__bits8("r");
-    return character_code("\t") if letter__bits8 == byte_of__bits8("t");
-    return character_code("\v") if letter__bits8 == byte_of__bits8("v");
+function escape_code__count_i(letter__byte) range 0 to 256 {
+    return character_code("\\") if letter__byte == to_byte("\\");
+    return character_code("\a") if letter__byte == to_byte("a");
+    return character_code("\b") if letter__byte == to_byte("b");
+    return character_code("\e") if letter__byte == to_byte("e");
+    return character_code("\f") if letter__byte == to_byte("f");
+    return character_code("\n") if letter__byte == to_byte("n");
+    return character_code("\r") if letter__byte == to_byte("r");
+    return character_code("\t") if letter__byte == to_byte("t");
+    return character_code("\v") if letter__byte == to_byte("v");
     return NO_ESCAPE__COUNT_I;
 }
 
@@ -199,31 +188,29 @@ procedure main(void) {
     variable newline__flag := true;
     variable escapes__flag := false;
     start context_options if k__count_i < argument_count() {
-        constant WORD__BYTE_CHUNK := argument(k__count_i);
-        leave context_options if not option__flag(WORD__BYTE_CHUNK.bytes__bits8[first for WORD__BYTE_CHUNK.size__count_i]);
-        start context_letters for byte__bits8 in WORD__BYTE_CHUNK.bytes__bits8[first + 1 for WORD__BYTE_CHUNK.size__count_i - 1] {
-            newline__flag := newline__flag and (byte__bits8 != byte_of__bits8("n"));
-            escapes__flag := (escapes__flag or (byte__bits8 == byte_of__bits8("e"))) and (byte__bits8 != byte_of__bits8("E"));
+        leave context_options if not option__flag(argument(k__count_i));
+        start context_letters for byte__byte in argument(k__count_i)[first + 1 for argument(k__count_i).length - 1] {
+            newline__flag := newline__flag and (byte__byte != to_byte("n"));
+            escapes__flag := (escapes__flag or (byte__byte == to_byte("e"))) and (byte__byte != to_byte("E"));
             restart context_letters;
         } end context_letters
         k__count_i++;
         restart context_options;
     } end context_options
     start context_words if k__count_i < argument_count() {
-        constant WORD__BYTE_CHUNK := argument(k__count_i);
-        constant STOP__COUNT_NI := stop_position__count_ni(WORD__BYTE_CHUNK.bytes__bits8[first for WORD__BYTE_CHUNK.size__count_i]);
+        constant STOP__COUNT_NI := stop_position__count_ni(argument(k__count_i));
         start context_write if not escapes__flag {
-            write_output(WORD__BYTE_CHUNK.bytes__bits8[first for WORD__BYTE_CHUNK.size__count_i]);
+            write_output(argument(k__count_i));
             leave context_write;
         } else {
             start context_escapes on STOP__COUNT_NI {
                 null {
-                    write_escaped(WORD__BYTE_CHUNK.bytes__bits8[first for WORD__BYTE_CHUNK.size__count_i]);
+                    write_escaped(argument(k__count_i));
                     leave context_escapes;
                 }
                 not null {
                     // `\c`: the output ends here, with no newline.
-                    write_escaped(WORD__BYTE_CHUNK.bytes__bits8[first for STOP__COUNT_NI]);
+                    write_escaped(argument(k__count_i)[first for STOP__COUNT_NI]);
                     return;
                 }
             } end context_escapes
@@ -241,12 +228,5 @@ procedure main(void) {
         write_output("\n");
         leave context_newline;
     } end context_newline
-    return;
-}
-
-// Writes the word with its escapes turned into bytes.
-procedure write_escaped(word__bits8[]) {
-    constant OUT__BYTE_CHUNK := escaped__byte_chunk(word__bits8);
-    write_output(OUT__BYTE_CHUNK.bytes__bits8[first for OUT__BYTE_CHUNK.size__count_i]);
     return;
 }

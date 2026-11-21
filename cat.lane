@@ -3,18 +3,18 @@
 // opened or read is reported on standard error ("cat: x: No such file or
 // directory"), the others are still copied, and the exit status is 1.
 // GNU's options (-n, -A, ...) are not supported yet.
-// Run: lane run cat.lane --start main -- FILE...
+// Run: lane run cat.lane --start main__exit_status_i -- FILE...
 
 use local common.bytes { same_text__flag };
 use local common.report { write_file_failure };
 
 // Copies the open file to standard output, a chunk at a time, and
-// reports it (by `name__bits8`) if reading fails.
-procedure copy(file__count_i range 0 to 9_223_372_036_854_775_807, name__bits8[]) {
+// reports it (by `name__byte`) if reading fails: the exit status is 1.
+procedure copied__exit_status_i(file__count_i range 0 to 9_223_372_036_854_775_807, name__byte[]) range 0 to 1 {
     variable read__read_result := read_chunk(file__count_i);
     start context_copy on read__read_result {
         DATA__READ_RESULT {
-            write_output(read__read_result.chunk__byte_chunk.bytes__bits8[first for read__read_result.chunk__byte_chunk.size__count_i]);
+            write_output(read__read_result.data__byte[first for read__read_result.size__count_i]);
             read__read_result := read_chunk(file__count_i);
             restart context_copy;
         }
@@ -22,54 +22,54 @@ procedure copy(file__count_i range 0 to 9_223_372_036_854_775_807, name__bits8[]
             leave context_copy;
         }
         FAILED__READ_RESULT {
-            write_file_failure("cat", name__bits8, read__read_result.read_error__file_error);
-            set_exit_status(1);
-            leave context_copy;
+            write_file_failure("cat", name__byte, read__read_result.read_error__file_error);
+            return 1;
         }
     } end context_copy
-    return;
+    return 0;
 }
 
-// Copies the file named `name__bits8` (`-` is standard input).
-procedure copy_named(name__bits8[]) {
-    start context_which if same_text__flag(name__bits8, "-") {
-        copy(standard_input(), name__bits8);
+// Copies the file named `name__byte` (`-` is standard input).
+procedure copied_named__exit_status_i(name__byte[]) range 0 to 1 {
+    variable status__exit_status_i range 0 to 1 := 0;
+    start context_which if same_text__flag(name__byte, "-") {
+        status__exit_status_i := copied__exit_status_i(standard_input(), name__byte);
         leave context_which;
     } else {
-        variable open__open_result := open_file(name__bits8);
+        variable open__open_result := open_file(name__byte);
         start context_open on open__open_result {
             OPENED__OPEN_RESULT {
-                copy(open__open_result.file__count_i, name__bits8);
+                status__exit_status_i := copied__exit_status_i(open__open_result.file__count_i, name__byte);
                 close_file(open__open_result.file__count_i);
                 leave context_open;
             }
             FAILED__OPEN_RESULT {
-                write_file_failure("cat", name__bits8, open__open_result.open_error__file_error);
-                set_exit_status(1);
+                write_file_failure("cat", name__byte, open__open_result.open_error__file_error);
+                status__exit_status_i := 1;
                 leave context_open;
             }
         } end context_open
         leave context_which;
     }
     end context_which
-    return;
+    return status__exit_status_i;
 }
 
-procedure main(void) {
+procedure main__exit_status_i(void) range 0 to 1 {
     // Standard input's name in a report.
-    constant DASH__BITS8[1] := {
+    constant DASH__BYTE[1] := {
         0x2d,
     };
+    variable status__exit_status_i range 0 to 1 := 0;
     variable k__count_i range ? := 0;
     start context_none if argument_count() == 0 {
-        copy(standard_input(), DASH__BITS8);
-        return;
+        return copied__exit_status_i(standard_input(), DASH__BYTE);
     } end context_none
     start context_files if k__count_i < argument_count() {
-        constant NAME__BYTE_CHUNK := argument(k__count_i);
-        copy_named(NAME__BYTE_CHUNK.bytes__bits8[first for NAME__BYTE_CHUNK.size__count_i]);
+        variable file__exit_status_i range 0 to 1 := copied_named__exit_status_i(argument(k__count_i));
+        status__exit_status_i := maximum(status__exit_status_i, file__exit_status_i);
         k__count_i++;
         restart context_files;
     } end context_files
-    return;
+    return status__exit_status_i;
 }

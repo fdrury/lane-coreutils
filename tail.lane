@@ -17,9 +17,9 @@
 // file from its end; this reads every file from its start. Not supported
 // yet: following (`-f`, `-F`, `--follow`, `--retry`, `--pid`, `-s`), `-z`,
 // size suffixes (`-n 2K`), and a ring longer than static memory allows.
-// Run: lane run tail.lane --start main -- [-n [+]N | -c [+]N] [-q | -v] [FILE...]
+// Run: lane run tail.lane --start main__exit_status_i -- [-n [+]N | -c [+]N] [-q | -v] [FILE...]
 
-use local common.bytes { DECIMAL_BASE__COUNT_I, NUMBER_LIMIT__COUNT_I, byte_of__bits8, same_text__flag, starts_with_text__flag };
+use local common.bytes { DECIMAL_BASE__COUNT_I, NUMBER_LIMIT__COUNT_I, same_text__flag, starts_with_text__flag };
 use local common.options { AMBIGUOUS_OPTION__COUNT_I, has_value__flag, long_option__count_i, value_at__count_i, write_ambiguous, write_long_failure, write_unsupported };
 use local common.report { write_invalid_option, write_missing_argument, write_name, write_open_failure, write_reason, write_unrecognized_option };
 
@@ -50,22 +50,22 @@ constant FILE_AFTER_DASHES__COUNT_I := 2;
 
 // Whether the byte is white space, as C's `isspace` sees it in the C
 // locale.
-function space__flag(byte__bits8) {
-    constant CODE__COUNT_I := to_count(byte__bits8);
+function space__flag(byte__byte) {
+    constant CODE__COUNT_I := to_count(byte__byte);
     return (CODE__COUNT_I == character_code(" ")) or ((CODE__COUNT_I >= character_code("\t")) and (CODE__COUNT_I <= character_code("\r")));
 }
 
 // Where the digits of a count start: after white space and a `+`, as C's
 // `strtoumax` reads them.
-function digits_at__count_i(value__bits8[]) range 0 to 65_536 {
+function digits_at__count_i(value__byte[]) range 0 to 65_536 {
     variable at__count_i range 0 to 65_536 := 0;
-    start context_space for byte__bits8 in value__bits8 {
-        leave context_space if not space__flag(byte__bits8);
+    start context_space for byte__byte in value__byte {
+        leave context_space if not space__flag(byte__byte);
         at__count_i++;
         restart context_space;
     } end context_space
-    start context_sign if at__count_i < value__bits8.length {
-        start context_plus if value__bits8[first + at__count_i] == byte_of__bits8("+") {
+    start context_sign if at__count_i < value__byte.length {
+        start context_plus if value__byte[first + at__count_i] == to_byte("+") {
             at__count_i++;
             leave context_plus;
         } end context_plus
@@ -77,11 +77,11 @@ function digits_at__count_i(value__bits8[]) range 0 to 65_536 {
 // The count the digits from `at__count_i` on spell, capped at the limit
 // (a count that large is as good as all of them); null if they are not
 // all digits, or there are none.
-function count_of__count_ni(value__bits8[], at__count_i range 0 to 65_536) range 0 to NUMBER_LIMIT__COUNT_I {
+function count_of__count_ni(value__byte[], at__count_i range 0 to 65_536) range 0 to NUMBER_LIMIT__COUNT_I {
     variable count__count_i range 0 to NUMBER_LIMIT__COUNT_I := 0;
-    return null if at__count_i >= value__bits8.length;
-    start context_digits for byte__bits8 in value__bits8[first + at__count_i for all] {
-        constant DIGIT__COUNT_I := to_count(byte__bits8) - character_code("0");
+    return null if at__count_i >= value__byte.length;
+    start context_digits for byte__byte in value__byte[first + at__count_i for all] {
+        constant DIGIT__COUNT_I := to_count(byte__byte) - character_code("0");
         return null if (DIGIT__COUNT_I < 0) or (DIGIT__COUNT_I >= DECIMAL_BASE__COUNT_I);
         start context_add if count__count_i > ((NUMBER_LIMIT__COUNT_I - DIGIT__COUNT_I) / DECIMAL_BASE__COUNT_I).round_toward_zero() {
             count__count_i := NUMBER_LIMIT__COUNT_I;
@@ -98,21 +98,21 @@ function count_of__count_ni(value__bits8[], at__count_i range 0 to 65_536) range
 
 // Whether the digits from `at__count_i` on spell a number beyond the
 // largest GNU's tail takes, 2^64 - 1 (18446744073709551615).
-function too_large__flag(value__bits8[], at__count_i range 0 to 65_536) {
+function too_large__flag(value__byte[], at__count_i range 0 to 65_536) {
     constant MOST__TEXT[20] := "18446744073709551615";
     variable start__count_i range 0 to 65_536 := at__count_i;
-    start context_zeros if (start__count_i < value__bits8.length) {
-        leave context_zeros if value__bits8[first + start__count_i] != byte_of__bits8("0");
+    start context_zeros if (start__count_i < value__byte.length) {
+        leave context_zeros if value__byte[first + start__count_i] != to_byte("0");
         start__count_i++;
         restart context_zeros;
     } end context_zeros
-    return false if (value__bits8.length - start__count_i) < MOST__TEXT.length;
-    return true if (value__bits8.length - start__count_i) > MOST__TEXT.length;
+    return false if (value__byte.length - start__count_i) < MOST__TEXT.length;
+    return true if (value__byte.length - start__count_i) > MOST__TEXT.length;
     // Twenty digits: the first that differs decides.
     start context_compare for symbol__character in MOST__TEXT {
-        constant BYTE__BITS8 := value__bits8[first + (start__count_i + context_compare.restarts())];
-        return false if to_count(BYTE__BITS8) < character_code(symbol__character);
-        return true if to_count(BYTE__BITS8) > character_code(symbol__character);
+        constant BYTE__BYTE := value__byte[first + (start__count_i + context_compare.restarts())];
+        return false if to_count(BYTE__BYTE) < character_code(symbol__character);
+        return true if to_count(BYTE__BYTE) > character_code(symbol__character);
         restart context_compare;
     } end context_compare
     return false;
@@ -120,12 +120,12 @@ function too_large__flag(value__bits8[], at__count_i range 0 to 65_536) {
 
 // How many bytes the oldest line kept in the ring takes, its newline
 // included: all the bytes kept if none ends.
-function oldest_line__count_i(ring__bits8[], start__count_i range 0 to RING_LIMIT__COUNT_I, kept__count_i range 0 to RING_LIMIT__COUNT_I) range 0 to RING_LIMIT__COUNT_I {
+function oldest_line__count_i(ring__byte[], start__count_i range 0 to RING_LIMIT__COUNT_I, kept__count_i range 0 to RING_LIMIT__COUNT_I) range 0 to RING_LIMIT__COUNT_I {
     variable at__count_i range 0 to RING_LIMIT__COUNT_I := 0;
     start context_scan if at__count_i < kept__count_i {
-        constant BYTE__BITS8 := ring__bits8[first + ((start__count_i + at__count_i) mod RING_LIMIT__COUNT_I)];
+        constant BYTE__BYTE := ring__byte[first + ((start__count_i + at__count_i) mod RING_LIMIT__COUNT_I)];
         at__count_i++;
-        return at__count_i if BYTE__BITS8 == byte_of__bits8("\n");
+        return at__count_i if BYTE__BYTE == to_byte("\n");
         restart context_scan;
     } end context_scan
     return kept__count_i;
@@ -133,12 +133,12 @@ function oldest_line__count_i(ring__bits8[], start__count_i range 0 to RING_LIMI
 
 // Writes the input's name as GNU's tail does in a message: quoted, or
 // "standard input".
-procedure write_input_name(name__bits8[], standard__flag) {
+procedure write_input_name(name__byte[], standard__flag) {
     start context_which if standard__flag {
         write_error("'standard input'");
         leave context_which;
     } else {
-        write_name(name__bits8, true);
+        write_name(name__byte, true);
         leave context_which;
     }
     end context_which
@@ -146,30 +146,30 @@ procedure write_input_name(name__bits8[], standard__flag) {
 }
 
 // Reports that the input can't be read.
-procedure report_read(name__bits8[], standard__flag, error__file_error) {
+procedure report_read(name__byte[], standard__flag, error__file_error) {
     write_error("tail: error reading ");
-    write_input_name(name__bits8, standard__flag);
+    write_input_name(name__byte, standard__flag);
     write_error(": ");
     write_reason(error__file_error);
     write_error("\n");
-    set_exit_status(1);
     return;
 }
 
 // Writes the input from line (or byte) `count__count_i` on, as it is read.
-procedure write_from(file__count_i range 0 to 9_223_372_036_854_775_807, name__bits8[], standard__flag, lines__flag, count__count_i range 0 to NUMBER_LIMIT__COUNT_I) {
+// The status is 1 if it can't be read.
+procedure write_from__exit_status_i(file__count_i range 0 to 9_223_372_036_854_775_807, name__byte[], standard__flag, lines__flag, count__count_i range 0 to NUMBER_LIMIT__COUNT_I) range 0 to 1 {
     // Line or byte 0 is line or byte 1, as in GNU's tail.
     variable skip__count_i range 0 to NUMBER_LIMIT__COUNT_I := maximum(count__count_i - 1, 0);
     variable read__read_result := read_chunk(file__count_i);
     start context_read on read__read_result {
         DATA__READ_RESULT {
-            constant SIZE__COUNT_I := read__read_result.chunk__byte_chunk.size__count_i;
+            constant SIZE__COUNT_I := read__read_result.size__count_i;
             // Where the bytes to write start in this chunk.
             variable from__count_i range 0 to 65_536 := 0;
             start context_skip if skip__count_i > 0 {
                 from__count_i := SIZE__COUNT_I;
-                start context_scan for byte__bits8 in read__read_result.chunk__byte_chunk.bytes__bits8[first for SIZE__COUNT_I] {
-                    start context_counted if (not lines__flag) or (byte__bits8 == byte_of__bits8("\n")) {
+                start context_scan for byte__byte in read__read_result.data__byte[first for SIZE__COUNT_I] {
+                    start context_counted if (not lines__flag) or (byte__byte == to_byte("\n")) {
                         skip__count_i--;
                         leave context_counted;
                     } end context_counted
@@ -181,7 +181,7 @@ procedure write_from(file__count_i range 0 to 9_223_372_036_854_775_807, name__b
                 } end context_scan
                 leave context_skip;
             } end context_skip
-            write_output(read__read_result.chunk__byte_chunk.bytes__bits8[first + from__count_i for SIZE__COUNT_I - from__count_i]);
+            write_output(read__read_result.data__byte[first + from__count_i for SIZE__COUNT_I - from__count_i]);
             read__read_result := read_chunk(file__count_i);
             restart context_read;
         }
@@ -189,18 +189,19 @@ procedure write_from(file__count_i range 0 to 9_223_372_036_854_775_807, name__b
             leave context_read;
         }
         FAILED__READ_RESULT {
-            report_read(name__bits8, standard__flag, read__read_result.read_error__file_error);
-            leave context_read;
+            report_read(name__byte, standard__flag, read__read_result.read_error__file_error);
+            return 1;
         }
     } end context_read
-    return;
+    return 0;
 }
 
 // Writes the last `count__count_i` lines (or bytes) of the input, kept in
 // a ring as it is read: the bytes kept start at `start__count_i`, and the
-// oldest line (or byte) goes once the end no longer needs it.
-procedure write_last(file__count_i range 0 to 9_223_372_036_854_775_807, name__bits8[], standard__flag, lines__flag, count__count_i range 1 to NUMBER_LIMIT__COUNT_I) {
-    variable ring__bits8[RING_LIMIT__COUNT_I] := { all 0x0 };
+// oldest line (or byte) goes once the end no longer needs it. The status
+// is 1 if the input can't be read, or its end doesn't fit the ring.
+procedure write_last__exit_status_i(file__count_i range 0 to 9_223_372_036_854_775_807, name__byte[], standard__flag, lines__flag, count__count_i range 1 to NUMBER_LIMIT__COUNT_I) range 0 to 1 {
+    variable ring__byte[RING_LIMIT__COUNT_I] := { all 0x0 };
     variable start__count_i range 0 to RING_LIMIT__COUNT_I := 0;
     variable kept__count_i range 0 to RING_LIMIT__COUNT_I := 0;
     // The newlines among the bytes kept.
@@ -208,8 +209,8 @@ procedure write_last(file__count_i range 0 to 9_223_372_036_854_775_807, name__b
     variable read__read_result := read_chunk(file__count_i);
     start context_read on read__read_result {
         DATA__READ_RESULT {
-            constant SIZE__COUNT_I := read__read_result.chunk__byte_chunk.size__count_i;
-            start context_bytes for byte__bits8 in read__read_result.chunk__byte_chunk.bytes__bits8[first for SIZE__COUNT_I] {
+            constant SIZE__COUNT_I := read__read_result.size__count_i;
+            start context_bytes for byte__byte in read__read_result.data__byte[first for SIZE__COUNT_I] {
                 // Room for the byte: the oldest byte goes once N are kept;
                 // the oldest line goes once N lines end, since the line
                 // being read is then one of the last N.
@@ -219,7 +220,7 @@ procedure write_last(file__count_i range 0 to 9_223_372_036_854_775_807, name__b
                         kept__count_i--;
                         leave context_which;
                     } else if lines__flag and (newlines__count_i == count__count_i) {
-                        constant DROP__COUNT_I := oldest_line__count_i(ring__bits8, start__count_i, kept__count_i);
+                        constant DROP__COUNT_I := oldest_line__count_i(ring__byte, start__count_i, kept__count_i);
                         start__count_i := (start__count_i + DROP__COUNT_I) mod RING_LIMIT__COUNT_I;
                         kept__count_i -= DROP__COUNT_I;
                         newlines__count_i--;
@@ -227,20 +228,19 @@ procedure write_last(file__count_i range 0 to 9_223_372_036_854_775_807, name__b
                     } else {
                         // The end needed is longer than the ring.
                         write_error("tail: ");
-                        write_input_name(name__bits8, standard__flag);
+                        write_input_name(name__byte, standard__flag);
                         write_error(": the end to write is longer than 1048576 bytes (a static memory limit)\n");
-                        set_exit_status(1);
-                        return;
+                        return 1;
                     }
                     end context_which
                     restart context_room;
                 } end context_room
-                ring__bits8[first + ((start__count_i + kept__count_i) mod RING_LIMIT__COUNT_I)] := byte__bits8;
+                ring__byte[first + ((start__count_i + kept__count_i) mod RING_LIMIT__COUNT_I)] := byte__byte;
                 kept__count_i++;
-                start context_newline if lines__flag and (byte__bits8 == byte_of__bits8("\n")) {
+                start context_newline if lines__flag and (byte__byte == to_byte("\n")) {
                     newlines__count_i++;
                     start context_over if newlines__count_i > count__count_i {
-                        constant DROP__COUNT_I := oldest_line__count_i(ring__bits8, start__count_i, kept__count_i);
+                        constant DROP__COUNT_I := oldest_line__count_i(ring__byte, start__count_i, kept__count_i);
                         start__count_i := (start__count_i + DROP__COUNT_I) mod RING_LIMIT__COUNT_I;
                         kept__count_i -= DROP__COUNT_I;
                         newlines__count_i--;
@@ -257,45 +257,38 @@ procedure write_last(file__count_i range 0 to 9_223_372_036_854_775_807, name__b
             leave context_read;
         }
         FAILED__READ_RESULT {
-            report_read(name__bits8, standard__flag, read__read_result.read_error__file_error);
-            return;
+            report_read(name__byte, standard__flag, read__read_result.read_error__file_error);
+            return 1;
         }
     } end context_read
     // A last line without a newline is one of the N too.
-    start context_partial if lines__flag and (kept__count_i > 0) and (newlines__count_i == count__count_i) and (ring__bits8[first + ((start__count_i + (kept__count_i - 1)) mod RING_LIMIT__COUNT_I)] != byte_of__bits8("\n")) {
-        constant DROP__COUNT_I := oldest_line__count_i(ring__bits8, start__count_i, kept__count_i);
+    start context_partial if lines__flag and (kept__count_i > 0) and (newlines__count_i == count__count_i) and (ring__byte[first + ((start__count_i + (kept__count_i - 1)) mod RING_LIMIT__COUNT_I)] != to_byte("\n")) {
+        constant DROP__COUNT_I := oldest_line__count_i(ring__byte, start__count_i, kept__count_i);
         start__count_i := (start__count_i + DROP__COUNT_I) mod RING_LIMIT__COUNT_I;
         kept__count_i -= DROP__COUNT_I;
         leave context_partial;
     } end context_partial
     start context_write if (start__count_i + kept__count_i) > RING_LIMIT__COUNT_I {
-        write_output(ring__bits8[first + start__count_i for RING_LIMIT__COUNT_I - start__count_i]);
-        write_output(ring__bits8[first for kept__count_i - (RING_LIMIT__COUNT_I - start__count_i)]);
+        write_output(ring__byte[first + start__count_i for RING_LIMIT__COUNT_I - start__count_i]);
+        write_output(ring__byte[first for kept__count_i - (RING_LIMIT__COUNT_I - start__count_i)]);
         leave context_write;
     } else {
-        write_output(ring__bits8[first + start__count_i for kept__count_i]);
+        write_output(ring__byte[first + start__count_i for kept__count_i]);
         leave context_write;
     }
     end context_write
-    return;
+    return 0;
 }
 
 // Writes what tail writes of one input, already open (a count of 0
-// from the end never gets here).
-procedure write_input(file__count_i range 0 to 9_223_372_036_854_775_807, name__bits8[], standard__flag, lines__flag, from_start__flag, count__count_i range 0 to NUMBER_LIMIT__COUNT_I) {
-    start context_how if from_start__flag {
-        write_from(file__count_i, name__bits8, standard__flag, lines__flag, count__count_i);
-        leave context_how;
-    } else {
-        write_last(file__count_i, name__bits8, standard__flag, lines__flag, count__count_i);
-        leave context_how;
-    }
-    end context_how
-    return;
+// from the end never gets here), and gives its status.
+procedure write_input__exit_status_i(file__count_i range 0 to 9_223_372_036_854_775_807, name__byte[], standard__flag, lines__flag, from_start__flag, count__count_i range 0 to NUMBER_LIMIT__COUNT_I) range 0 to 1 {
+    return write_from__exit_status_i(file__count_i, name__byte, standard__flag, lines__flag, count__count_i) if from_start__flag;
+    return write_last__exit_status_i(file__count_i, name__byte, standard__flag, lines__flag, count__count_i);
 }
 
 // Writes an input's header, after a blank line unless it is the first.
-procedure write_header(name__bits8[], standard__flag, first__flag) {
+procedure write_header(name__byte[], standard__flag, first__flag) {
     start context_blank if not first__flag {
         write_output("\n");
         leave context_blank;
@@ -305,7 +298,7 @@ procedure write_header(name__bits8[], standard__flag, first__flag) {
         write_output("standard input");
         leave context_name;
     } else {
-        write_output(name__bits8);
+        write_output(name__byte);
         leave context_name;
     }
     end context_name
@@ -313,10 +306,9 @@ procedure write_header(name__bits8[], standard__flag, first__flag) {
     return;
 }
 
-// Reports a count that is no number (or a number too large) and sets the
-// exit status: "tail: invalid number of lines: 'X'".
+// Reports a count that is no number (or a number too large): "tail:
+// invalid number of lines: 'X'". The exit status is then 1.
 procedure refuse(at__count_i range 0 to 2_147_483_647, skip__count_i range 0 to 65_536, lines__flag, large__flag) {
-    constant WORD__BYTE_CHUNK := argument(at__count_i);
     write_error("tail: invalid number of ");
     start context_what if lines__flag {
         write_error("lines: ");
@@ -326,13 +318,12 @@ procedure refuse(at__count_i range 0 to 2_147_483_647, skip__count_i range 0 to 
         leave context_what;
     }
     end context_what
-    write_name(WORD__BYTE_CHUNK.bytes__bits8[first + skip__count_i for WORD__BYTE_CHUNK.size__count_i - skip__count_i], true);
+    write_name(argument(at__count_i)[first + skip__count_i for argument(at__count_i).length - skip__count_i], true);
     start context_large if large__flag {
         write_error(": Value too large for defined data type");
         leave context_large;
     } end context_large
     write_error("\n");
-    set_exit_status(1);
     return;
 }
 
@@ -340,30 +331,28 @@ procedure refuse(at__count_i range 0 to 2_147_483_647, skip__count_i range 0 to 
 // `+3`, `-3c`, `-l`) and at most one file, which is not an option.
 function older_form__flag(void) {
     constant COUNT__COUNT_I := argument_count();
-    constant WORD__BYTE_CHUNK := argument(0);
-    constant SIZE__COUNT_I := WORD__BYTE_CHUNK.size__count_i;
+    constant SIZE__COUNT_I := argument(0).length;
     variable at__count_i range 1 to 65_536 := 1;
     return false if COUNT__COUNT_I == 0;
     start context_rest if COUNT__COUNT_I >= WORD_AND_FILE__COUNT_I {
-        constant NEXT__BYTE_CHUNK := argument(1);
-        constant DASHES__FLAG := same_text__flag(NEXT__BYTE_CHUNK.bytes__bits8[first for NEXT__BYTE_CHUNK.size__count_i], "--");
+        constant DASHES__FLAG := same_text__flag(argument(1), "--");
         return false if (COUNT__COUNT_I > WORD_DASHES_FILE__COUNT_I) or ((COUNT__COUNT_I == WORD_DASHES_FILE__COUNT_I) and (not DASHES__FLAG));
-        return false if (not DASHES__FLAG) and (NEXT__BYTE_CHUNK.size__count_i > 1) and starts_with_text__flag(NEXT__BYTE_CHUNK.bytes__bits8[first for NEXT__BYTE_CHUNK.size__count_i], "-");
+        return false if (not DASHES__FLAG) and (argument(1).length > 1) and starts_with_text__flag(argument(1), "-");
         leave context_rest;
     } end context_rest
     return false if SIZE__COUNT_I < LETTER_OPTION_LENGTH__COUNT_I;
-    return false if (WORD__BYTE_CHUNK.bytes__bits8[first] != byte_of__bits8("-")) and (WORD__BYTE_CHUNK.bytes__bits8[first] != byte_of__bits8("+"));
+    return false if (argument(0)[first] != to_byte("-")) and (argument(0)[first] != to_byte("+"));
     // `-c` alone is the option that takes a count.
-    return false if (SIZE__COUNT_I == LETTER_OPTION_LENGTH__COUNT_I) and (WORD__BYTE_CHUNK.bytes__bits8[first] == byte_of__bits8("-")) and (WORD__BYTE_CHUNK.bytes__bits8[first + 1] == byte_of__bits8("c"));
+    return false if (SIZE__COUNT_I == LETTER_OPTION_LENGTH__COUNT_I) and (argument(0)[first] == to_byte("-")) and (argument(0)[first + 1] == to_byte("c"));
     start context_digits if (at__count_i < SIZE__COUNT_I) {
-        constant CODE__COUNT_I := to_count(WORD__BYTE_CHUNK.bytes__bits8[first + at__count_i]);
+        constant CODE__COUNT_I := to_count(argument(0)[first + at__count_i]);
         leave context_digits if (CODE__COUNT_I < character_code("0")) or (CODE__COUNT_I > character_code("9"));
         at__count_i++;
         restart context_digits;
     } end context_digits
     start context_unit if at__count_i < SIZE__COUNT_I {
-        constant UNIT__BITS8 := WORD__BYTE_CHUNK.bytes__bits8[first + at__count_i];
-        start context_known if (UNIT__BITS8 == byte_of__bits8("b")) or (UNIT__BITS8 == byte_of__bits8("c")) or (UNIT__BITS8 == byte_of__bits8("l")) {
+        constant UNIT__BYTE := argument(0)[first + at__count_i];
+        start context_known if (UNIT__BYTE == to_byte("b")) or (UNIT__BYTE == to_byte("c")) or (UNIT__BYTE == to_byte("l")) {
             at__count_i++;
             leave context_known;
         } end context_known
@@ -371,7 +360,7 @@ function older_form__flag(void) {
     } end context_unit
     // `f` (follow) may end it too; it is refused later.
     start context_follow if at__count_i < SIZE__COUNT_I {
-        start context_f if WORD__BYTE_CHUNK.bytes__bits8[first + at__count_i] == byte_of__bits8("f") {
+        start context_f if argument(0)[first + at__count_i] == to_byte("f") {
             at__count_i++;
             leave context_f;
         } end context_f
@@ -381,109 +370,107 @@ function older_form__flag(void) {
 }
 
 // Runs tail on the inputs: the arguments at `inputs__count_i` (none:
-// standard input).
-procedure run(inputs__count_i[] range 0 to 2_147_483_647, files__count_i range 0 to FILE_LIMIT__COUNT_I, headers__count_i range 0 to 2, lines__flag, from_start__flag, count__count_i range 0 to NUMBER_LIMIT__COUNT_I) {
-    constant DASH__BITS8[1] := {
+// standard input), and gives the exit status.
+procedure run__exit_status_i(inputs__count_i[] range 0 to 2_147_483_647, files__count_i range 0 to FILE_LIMIT__COUNT_I, headers__count_i range 0 to 2, lines__flag, from_start__flag, count__count_i range 0 to NUMBER_LIMIT__COUNT_I) range 0 to 1 {
+    constant DASH__BYTE[1] := {
         0x2d,
     };
     // Headers: by default for more than one file; 1 never; 2 always.
     constant HEADERS__FLAG := (headers__count_i == ALWAYS_HEADERS__COUNT_I) or ((headers__count_i == 0) and (files__count_i > 1));
     variable shown__count_i range 0 to FILE_LIMIT__COUNT_I := 0;
+    variable status__exit_status_i range 0 to 1 := 0;
     // The last 0 lines: nothing is opened or written, as in GNU's tail.
-    return if (not from_start__flag) and (count__count_i == 0);
+    return 0 if (not from_start__flag) and (count__count_i == 0);
     start context_none if files__count_i == 0 {
         start context_header if HEADERS__FLAG {
-            write_header(DASH__BITS8, true, true);
+            write_header(DASH__BYTE, true, true);
             leave context_header;
         } end context_header
-        write_input(standard_input(), DASH__BITS8, true, lines__flag, from_start__flag, count__count_i);
-        return;
+        return write_input__exit_status_i(standard_input(), DASH__BYTE, true, lines__flag, from_start__flag, count__count_i);
     } end context_none
     start context_files for at__count_i in inputs__count_i[first for files__count_i] {
-        constant NAME__BYTE_CHUNK := argument(at__count_i);
-        constant STANDARD__FLAG := same_text__flag(NAME__BYTE_CHUNK.bytes__bits8[first for NAME__BYTE_CHUNK.size__count_i], "-");
+        constant STANDARD__FLAG := same_text__flag(argument(at__count_i), "-");
+        variable written__exit_status_i range 0 to 1 := 0;
         start context_which if STANDARD__FLAG {
             start context_header if HEADERS__FLAG {
-                write_header(NAME__BYTE_CHUNK.bytes__bits8[first for NAME__BYTE_CHUNK.size__count_i], true, shown__count_i == 0);
+                write_header(argument(at__count_i), true, shown__count_i == 0);
                 shown__count_i++;
                 leave context_header;
             } end context_header
-            write_input(standard_input(), NAME__BYTE_CHUNK.bytes__bits8[first for NAME__BYTE_CHUNK.size__count_i], true, lines__flag, from_start__flag, count__count_i);
+            written__exit_status_i := write_input__exit_status_i(standard_input(), argument(at__count_i), true, lines__flag, from_start__flag, count__count_i);
             leave context_which;
         } else {
-            variable open__open_result := open_file(NAME__BYTE_CHUNK.bytes__bits8[first for NAME__BYTE_CHUNK.size__count_i]);
+            variable open__open_result := open_file(argument(at__count_i));
             start context_open on open__open_result {
                 OPENED__OPEN_RESULT {
                     start context_header if HEADERS__FLAG {
-                        write_header(NAME__BYTE_CHUNK.bytes__bits8[first for NAME__BYTE_CHUNK.size__count_i], false, shown__count_i == 0);
+                        write_header(argument(at__count_i), false, shown__count_i == 0);
                         shown__count_i++;
                         leave context_header;
                     } end context_header
-                    write_input(open__open_result.file__count_i, NAME__BYTE_CHUNK.bytes__bits8[first for NAME__BYTE_CHUNK.size__count_i], false, lines__flag, from_start__flag, count__count_i);
+                    written__exit_status_i := write_input__exit_status_i(open__open_result.file__count_i, argument(at__count_i), false, lines__flag, from_start__flag, count__count_i);
                     close_file(open__open_result.file__count_i);
                     leave context_open;
                 }
                 FAILED__OPEN_RESULT {
-                    write_open_failure("tail", NAME__BYTE_CHUNK.bytes__bits8[first for NAME__BYTE_CHUNK.size__count_i], open__open_result.open_error__file_error);
-                    set_exit_status(1);
+                    write_open_failure("tail", argument(at__count_i), open__open_result.open_error__file_error);
+                    written__exit_status_i := 1;
                     leave context_open;
                 }
             } end context_open
             leave context_which;
         }
         end context_which
+        status__exit_status_i := maximum(status__exit_status_i, written__exit_status_i);
         restart context_files;
     } end context_files
-    return;
+    return status__exit_status_i;
 }
 
-// GNU's older form: `tail -3 FILE`, `tail +3c`, and so on.
-procedure run_older(void) {
-    constant WORD__BYTE_CHUNK := argument(0);
-    constant SIZE__COUNT_I := WORD__BYTE_CHUNK.size__count_i;
-    constant LAST__BITS8 := WORD__BYTE_CHUNK.bytes__bits8[first + (SIZE__COUNT_I - 1)];
+// GNU's older form: `tail -3 FILE`, `tail +3c`, and so on; gives the exit
+// status.
+procedure run_older__exit_status_i(void) range 0 to 1 {
+    constant SIZE__COUNT_I := argument(0).length;
+    constant LAST__BYTE := argument(0)[first + (SIZE__COUNT_I - 1)];
     variable inputs__count_i[1] range 0 to 2_147_483_647 := { all 0 };
     variable files__count_i range 0 to 1 := 0;
     variable count__count_i range 0 to NUMBER_LIMIT__COUNT_I := DEFAULT_COUNT__COUNT_I;
     // The unit is the byte after the digits, if any.
     variable digits__count_i range 0 to 65_536 := 0;
-    variable unit__bits8 := byte_of__bits8("l");
-    start context_follow if LAST__BITS8 == byte_of__bits8("f") {
+    variable unit__byte := to_byte("l");
+    start context_follow if LAST__BYTE == to_byte("f") {
         write_error("tail: following (-f) is not supported yet\n");
-        set_exit_status(1);
-        return;
+        return 1;
     } end context_follow
     start context_digits if (1 + digits__count_i) < SIZE__COUNT_I {
-        constant CODE__COUNT_I := to_count(WORD__BYTE_CHUNK.bytes__bits8[first + (1 + digits__count_i)]);
+        constant CODE__COUNT_I := to_count(argument(0)[first + (1 + digits__count_i)]);
         leave context_digits if (CODE__COUNT_I < character_code("0")) or (CODE__COUNT_I > character_code("9"));
         digits__count_i++;
         restart context_digits;
     } end context_digits
     start context_unit if (1 + digits__count_i) < SIZE__COUNT_I {
-        unit__bits8 := WORD__BYTE_CHUNK.bytes__bits8[first + (1 + digits__count_i)];
+        unit__byte := argument(0)[first + (1 + digits__count_i)];
         leave context_unit;
     } end context_unit
     start context_count if digits__count_i > 0 {
-        constant COUNT__COUNT_NI := count_of__count_ni(WORD__BYTE_CHUNK.bytes__bits8[first for 1 + digits__count_i], 1);
-        start context_large if too_large__flag(WORD__BYTE_CHUNK.bytes__bits8[first for 1 + digits__count_i], 1) {
+        constant COUNT__COUNT_NI := count_of__count_ni(argument(0)[first for 1 + digits__count_i], 1);
+        start context_large if too_large__flag(argument(0)[first for 1 + digits__count_i], 1) {
             write_error("tail: invalid number: ");
-            write_name(WORD__BYTE_CHUNK.bytes__bits8[first for SIZE__COUNT_I], true);
+            write_name(argument(0)[first for SIZE__COUNT_I], true);
             write_error(": Numerical result out of range\n");
-            set_exit_status(1);
-            return;
+            return 1;
         } end context_large
         leave context_count if COUNT__COUNT_NI is null;
         count__count_i := COUNT__COUNT_NI;
         leave context_count;
     } end context_count
-    start context_blocks if unit__bits8 == byte_of__bits8("b") {
+    start context_blocks if unit__byte == to_byte("b") {
         count__count_i := minimum(count__count_i * BLOCK__COUNT_I, NUMBER_LIMIT__COUNT_I);
         leave context_blocks;
     } end context_blocks
     // The file: the second argument, or the third after `--`.
     start context_file if argument_count() >= WORD_AND_FILE__COUNT_I {
-        constant NEXT__BYTE_CHUNK := argument(1);
-        start context_dashes if not same_text__flag(NEXT__BYTE_CHUNK.bytes__bits8[first for NEXT__BYTE_CHUNK.size__count_i], "--") {
+        start context_dashes if not same_text__flag(argument(1), "--") {
             files__count_i := 1;
             inputs__count_i[first] := 1;
             leave context_dashes;
@@ -498,11 +485,10 @@ procedure run_older(void) {
         end context_dashes
         leave context_file;
     } end context_file
-    run(inputs__count_i, files__count_i, 0, (unit__bits8 != byte_of__bits8("b")) and (unit__bits8 != byte_of__bits8("c")), WORD__BYTE_CHUNK.bytes__bits8[first] == byte_of__bits8("+"), count__count_i);
-    return;
+    return run__exit_status_i(inputs__count_i, files__count_i, 0, (unit__byte != to_byte("b")) and (unit__byte != to_byte("c")), argument(0)[first] == to_byte("+"), count__count_i);
 }
 
-procedure main(void) {
+procedure main__exit_status_i(void) range 0 to 1 {
     variable lines__flag := true;
     variable from_start__flag := false;
     variable count__count_i range 0 to NUMBER_LIMIT__COUNT_I := DEFAULT_COUNT__COUNT_I;
@@ -512,44 +498,39 @@ procedure main(void) {
     variable inputs__count_i[FILE_LIMIT__COUNT_I] range 0 to 2_147_483_647 := { all 0 };
     variable files__count_i range 0 to FILE_LIMIT__COUNT_I := 0;
     start context_older if older_form__flag() {
-        run_older();
-        return;
+        return run_older__exit_status_i();
     } end context_older
     start context_options if k__count_i < argument_count() {
-        constant WORD__BYTE_CHUNK := argument(k__count_i);
-        constant SIZE__COUNT_I := WORD__BYTE_CHUNK.size__count_i;
+        constant SIZE__COUNT_I := argument(k__count_i).length;
         // The argument holding a count (-1: none), and the bytes before
         // the count there.
         variable value__count_i range -1 to 2_147_483_647 := -1;
         variable skip__count_i range 0 to 65_536 := 0;
-        start context_kind if ended__flag or (SIZE__COUNT_I < LETTER_OPTION_LENGTH__COUNT_I) or (not starts_with_text__flag(WORD__BYTE_CHUNK.bytes__bits8[first for SIZE__COUNT_I], "-")) {
+        start context_kind if ended__flag or (SIZE__COUNT_I < LETTER_OPTION_LENGTH__COUNT_I) or (not starts_with_text__flag(argument(k__count_i)[first for SIZE__COUNT_I], "-")) {
             start context_room if files__count_i == FILE_LIMIT__COUNT_I {
                 write_error("tail: too many files (the limit is 1024)\n");
-                set_exit_status(1);
-                return;
+                return 1;
             } end context_room
             inputs__count_i[first + files__count_i] := k__count_i;
             files__count_i++;
             leave context_kind;
-        } else if same_text__flag(WORD__BYTE_CHUNK.bytes__bits8[first for SIZE__COUNT_I], "--") {
+        } else if same_text__flag(argument(k__count_i)[first for SIZE__COUNT_I], "--") {
             ended__flag := true;
             leave context_kind;
-        } else if starts_with_text__flag(WORD__BYTE_CHUNK.bytes__bits8[first for SIZE__COUNT_I], "--") {
-            constant OPTION__COUNT_I := long_option__count_i(WORD__BYTE_CHUNK.bytes__bits8[first for SIZE__COUNT_I], LONG_NAMES__TEXT);
-            constant VALUE__FLAG := has_value__flag(WORD__BYTE_CHUNK.bytes__bits8[first for SIZE__COUNT_I]);
+        } else if starts_with_text__flag(argument(k__count_i)[first for SIZE__COUNT_I], "--") {
+            constant OPTION__COUNT_I := long_option__count_i(argument(k__count_i)[first for SIZE__COUNT_I], LONG_NAMES__TEXT);
+            constant VALUE__FLAG := has_value__flag(argument(k__count_i)[first for SIZE__COUNT_I]);
             start context_long if OPTION__COUNT_I == -1 {
-                write_unrecognized_option("tail", WORD__BYTE_CHUNK.bytes__bits8[first for SIZE__COUNT_I]);
-                set_exit_status(1);
-                return;
+                write_unrecognized_option("tail", argument(k__count_i)[first for SIZE__COUNT_I]);
+                return 1;
             } else if OPTION__COUNT_I == AMBIGUOUS_OPTION__COUNT_I {
-                write_ambiguous("tail", WORD__BYTE_CHUNK.bytes__bits8[first for SIZE__COUNT_I], LONG_NAMES__TEXT);
-                set_exit_status(1);
-                return;
+                write_ambiguous("tail", argument(k__count_i)[first for SIZE__COUNT_I], LONG_NAMES__TEXT);
+                return 1;
             } else if (OPTION__COUNT_I == 0) or (OPTION__COUNT_I == LINES_OPTION__COUNT_I) {
                 lines__flag := OPTION__COUNT_I == LINES_OPTION__COUNT_I;
                 start context_where if VALUE__FLAG {
                     value__count_i := k__count_i;
-                    skip__count_i := value_at__count_i(WORD__BYTE_CHUNK.bytes__bits8[first for SIZE__COUNT_I]);
+                    skip__count_i := value_at__count_i(argument(k__count_i)[first for SIZE__COUNT_I]);
                     leave context_where;
                 } else if (k__count_i + 1) < argument_count() {
                     k__count_i++;
@@ -557,16 +538,14 @@ procedure main(void) {
                     leave context_where;
                 } else {
                     write_long_failure("tail", LONG_NAMES__TEXT, OPTION__COUNT_I, "requires an argument");
-                    set_exit_status(1);
-                    return;
+                    return 1;
                 }
                 end context_where
                 leave context_long;
             } else if (OPTION__COUNT_I == QUIET_OPTION__COUNT_I) or (OPTION__COUNT_I == SILENT_OPTION__COUNT_I) or (OPTION__COUNT_I == VERBOSE_OPTION__COUNT_I) {
                 start context_value if VALUE__FLAG {
                     write_long_failure("tail", LONG_NAMES__TEXT, OPTION__COUNT_I, "doesn't allow an argument");
-                    set_exit_status(1);
-                    return;
+                    return 1;
                 } end context_value
                 headers__count_i := 1;
                 start context_verbose if OPTION__COUNT_I == VERBOSE_OPTION__COUNT_I {
@@ -576,18 +555,17 @@ procedure main(void) {
                 leave context_long;
             } else {
                 write_unsupported("tail", LONG_NAMES__TEXT, OPTION__COUNT_I);
-                set_exit_status(1);
-                return;
+                return 1;
             }
             end context_long
             leave context_kind;
         } else {
-            start context_letters for letter__bits8 in WORD__BYTE_CHUNK.bytes__bits8[first + 1 for SIZE__COUNT_I - 1] {
+            start context_letters for letter__byte in argument(k__count_i)[first + 1 for SIZE__COUNT_I - 1] {
                 constant AT__COUNT_I := context_letters.restarts() + 1;
-                constant CODE__COUNT_I := to_count(letter__bits8);
-                start context_letter if (letter__bits8 == byte_of__bits8("n")) or (letter__bits8 == byte_of__bits8("c")) {
+                constant CODE__COUNT_I := to_count(letter__byte);
+                start context_letter if (letter__byte == to_byte("n")) or (letter__byte == to_byte("c")) {
                     // The count: the rest of the word, or the next argument.
-                    lines__flag := letter__bits8 == byte_of__bits8("n");
+                    lines__flag := letter__byte == to_byte("n");
                     start context_where if (AT__COUNT_I + 1) < SIZE__COUNT_I {
                         value__count_i := k__count_i;
                         skip__count_i := AT__COUNT_I + 1;
@@ -597,34 +575,30 @@ procedure main(void) {
                         value__count_i := k__count_i;
                         leave context_where;
                     } else {
-                        write_missing_argument("tail", letter__bits8);
-                        set_exit_status(1);
-                        return;
+                        write_missing_argument("tail", letter__byte);
+                        return 1;
                     }
                     end context_where
                     leave context_letters;
-                } else if letter__bits8 == byte_of__bits8("q") {
+                } else if letter__byte == to_byte("q") {
                     headers__count_i := 1;
                     leave context_letter;
-                } else if letter__bits8 == byte_of__bits8("v") {
+                } else if letter__byte == to_byte("v") {
                     headers__count_i := ALWAYS_HEADERS__COUNT_I;
                     leave context_letter;
                 } else if (CODE__COUNT_I >= character_code("0")) and (CODE__COUNT_I <= character_code("9")) {
                     write_error("tail: option used in invalid context -- ");
-                    write_error(letter__bits8);
+                    write_error(letter__byte);
                     write_error("\n");
-                    set_exit_status(1);
-                    return;
-                } else if (letter__bits8 == byte_of__bits8("f")) or (letter__bits8 == byte_of__bits8("F")) or (letter__bits8 == byte_of__bits8("s")) or (letter__bits8 == byte_of__bits8("z")) {
+                    return 1;
+                } else if (letter__byte == to_byte("f")) or (letter__byte == to_byte("F")) or (letter__byte == to_byte("s")) or (letter__byte == to_byte("z")) {
                     write_error("tail: option '-");
-                    write_error(letter__bits8);
+                    write_error(letter__byte);
                     write_error("' is not supported yet\n");
-                    set_exit_status(1);
-                    return;
+                    return 1;
                 } else {
-                    write_invalid_option("tail", letter__bits8);
-                    set_exit_status(1);
-                    return;
+                    write_invalid_option("tail", letter__byte);
+                    return 1;
                 }
                 end context_letter
                 restart context_letters;
@@ -634,12 +608,11 @@ procedure main(void) {
         end context_kind
         // A count: `+N` counts from the start; one `-` before N is dropped.
         start context_count if value__count_i >= 0 {
-            constant VALUE__BYTE_CHUNK := argument(value__count_i);
-            start context_sign if skip__count_i < VALUE__BYTE_CHUNK.size__count_i {
-                start context_which if VALUE__BYTE_CHUNK.bytes__bits8[first + skip__count_i] == byte_of__bits8("+") {
+            start context_sign if skip__count_i < argument(value__count_i).length {
+                start context_which if argument(value__count_i)[first + skip__count_i] == to_byte("+") {
                     from_start__flag := true;
                     leave context_which;
-                } else if VALUE__BYTE_CHUNK.bytes__bits8[first + skip__count_i] == byte_of__bits8("-") {
+                } else if argument(value__count_i)[first + skip__count_i] == to_byte("-") {
                     skip__count_i++;
                     leave context_which;
                 } else {
@@ -650,17 +623,17 @@ procedure main(void) {
                 leave context_sign;
             } end context_sign
             start context_valid {
-                constant DIGITS__COUNT_I := skip__count_i + digits_at__count_i(VALUE__BYTE_CHUNK.bytes__bits8[first + skip__count_i for VALUE__BYTE_CHUNK.size__count_i - skip__count_i]);
-                constant COUNT__COUNT_NI := count_of__count_ni(VALUE__BYTE_CHUNK.bytes__bits8[first for VALUE__BYTE_CHUNK.size__count_i], DIGITS__COUNT_I);
+                constant DIGITS__COUNT_I := skip__count_i + digits_at__count_i(argument(value__count_i)[first + skip__count_i for argument(value__count_i).length - skip__count_i]);
+                constant COUNT__COUNT_NI := count_of__count_ni(argument(value__count_i), DIGITS__COUNT_I);
                 start context_number on COUNT__COUNT_NI {
                     null {
                         refuse(value__count_i, skip__count_i, lines__flag, false);
-                        return;
+                        return 1;
                     }
                     not null {
-                        start context_large if too_large__flag(VALUE__BYTE_CHUNK.bytes__bits8[first for VALUE__BYTE_CHUNK.size__count_i], DIGITS__COUNT_I) {
+                        start context_large if too_large__flag(argument(value__count_i), DIGITS__COUNT_I) {
                             refuse(value__count_i, skip__count_i, lines__flag, true);
-                            return;
+                            return 1;
                         } end context_large
                         count__count_i := COUNT__COUNT_NI;
                         leave context_number;
@@ -673,6 +646,5 @@ procedure main(void) {
         k__count_i++;
         restart context_options;
     } end context_options
-    run(inputs__count_i, files__count_i, headers__count_i, lines__flag, from_start__flag, count__count_i);
-    return;
+    return run__exit_status_i(inputs__count_i, files__count_i, headers__count_i, lines__flag, from_start__flag, count__count_i);
 }

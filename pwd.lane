@@ -5,41 +5,46 @@
 // built-ins have no environment yet. Other arguments are ignored, with
 // GNU's warning. A folder that can't be named is reported, and the exit
 // status is 1.
-// Run: lane run pwd.lane --start main -- [-L | -P]
+// Run: lane run pwd.lane --start main__exit_status_i -- [-L | -P]
 
-use local common.bytes { byte_of__bits8, same_text__flag, starts_with_text__flag };
+use local common.bytes { same_text__flag, starts_with_text__flag };
 use local common.report { write_invalid_option, write_reason, write_unrecognized_option };
 
 // The shortest option word, `-L`: a lone `-` is an operand.
 constant SHORTEST_OPTION__COUNT_I := 2;
 
-procedure main(void) {
+// Whether the option word `word__byte` (`-` and letters) is all `L` and
+// `P`; if not, the first other letter is reported, as GNU does.
+procedure letters_known__flag(word__byte[]) {
+    start context_letters for letter__byte in word__byte[first + 1 for word__byte.length - 1] {
+        restart context_letters if (letter__byte == to_byte("L")) or (letter__byte == to_byte("P"));
+        write_invalid_option("pwd", letter__byte);
+        return false;
+    } end context_letters
+    return true;
+}
+
+procedure main__exit_status_i(void) range 0 to 1 {
     variable ended__flag := false;
     variable ignored__flag := false;
     variable k__count_i range 0 to 2_147_483_647 := 0;
     variable here__folder_result := current_folder();
     start context_options if k__count_i < argument_count() {
-        constant WORD__BYTE_CHUNK := argument(k__count_i);
-        constant SIZE__COUNT_I := WORD__BYTE_CHUNK.size__count_i;
-        start context_kind if ended__flag or (SIZE__COUNT_I < SHORTEST_OPTION__COUNT_I) or (not starts_with_text__flag(WORD__BYTE_CHUNK.bytes__bits8[first for SIZE__COUNT_I], "-")) {
+        variable known__flag := true;
+        start context_kind if ended__flag or (argument(k__count_i).length < SHORTEST_OPTION__COUNT_I) or (not starts_with_text__flag(argument(k__count_i), "-")) {
             ignored__flag := true;
             leave context_kind;
-        } else if same_text__flag(WORD__BYTE_CHUNK.bytes__bits8[first for SIZE__COUNT_I], "--") {
+        } else if same_text__flag(argument(k__count_i), "--") {
             ended__flag := true;
             leave context_kind;
-        } else if same_text__flag(WORD__BYTE_CHUNK.bytes__bits8[first for SIZE__COUNT_I], "--logical") or same_text__flag(WORD__BYTE_CHUNK.bytes__bits8[first for SIZE__COUNT_I], "--physical") {
+        } else if same_text__flag(argument(k__count_i), "--logical") or same_text__flag(argument(k__count_i), "--physical") {
             leave context_kind;
-        } else if starts_with_text__flag(WORD__BYTE_CHUNK.bytes__bits8[first for SIZE__COUNT_I], "--") {
-            write_unrecognized_option("pwd", WORD__BYTE_CHUNK.bytes__bits8[first for SIZE__COUNT_I]);
-            set_exit_status(1);
-            return;
+        } else if starts_with_text__flag(argument(k__count_i), "--") {
+            write_unrecognized_option("pwd", argument(k__count_i));
+            return 1;
         } else {
-            start context_letters for letter__bits8 in WORD__BYTE_CHUNK.bytes__bits8[first + 1 for SIZE__COUNT_I - 1] {
-                restart context_letters if (letter__bits8 == byte_of__bits8("L")) or (letter__bits8 == byte_of__bits8("P"));
-                write_invalid_option("pwd", letter__bits8);
-                set_exit_status(1);
-                return;
-            } end context_letters
+            known__flag := letters_known__flag(argument(k__count_i));
+            return 1 if not known__flag;
             leave context_kind;
         }
         end context_kind
@@ -52,7 +57,7 @@ procedure main(void) {
     } end context_ignored
     start context_here on here__folder_result {
         FOUND__FOLDER_RESULT {
-            write_output(here__folder_result.folder__byte_chunk.bytes__bits8[first for here__folder_result.folder__byte_chunk.size__count_i]);
+            write_output(here__folder_result.folder__byte[first for here__folder_result.folder_size__count_i]);
             write_output("\n");
             leave context_here;
         }
@@ -60,9 +65,8 @@ procedure main(void) {
             write_error("pwd: cannot find the current folder: ");
             write_reason(here__folder_result.folder_error__file_error);
             write_error("\n");
-            set_exit_status(1);
-            leave context_here;
+            return 1;
         }
     } end context_here
-    return;
+    return 0;
 }

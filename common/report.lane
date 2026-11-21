@@ -1,41 +1,39 @@
 // Reporting failures: the bodies of the procedures that report.liner
 // lists, with their comments.
 
-use local common.bytes { byte_of__bits8 };
-
 // The punctuation GNU leaves unquoted in a name.
 constant SAFE__TEXT[11] := "%+,-./:=@^_";
 
 // Whether the byte may stand in a name without quotes.
-function unquoted__flag(byte__bits8) {
-    constant CODE__COUNT_I := to_count(byte__bits8);
+function unquoted__flag(byte__byte) {
+    constant CODE__COUNT_I := to_count(byte__byte);
     variable safe__flag := ((CODE__COUNT_I >= character_code("a")) and (CODE__COUNT_I <= character_code("z"))) or ((CODE__COUNT_I >= character_code("A")) and (CODE__COUNT_I <= character_code("Z"))) or ((CODE__COUNT_I >= character_code("0")) and (CODE__COUNT_I <= character_code("9")));
     start context_punctuation for symbol__character in SAFE__TEXT {
-        safe__flag := safe__flag or (byte__bits8 == byte_of__bits8(symbol__character));
+        safe__flag := safe__flag or (byte__byte == to_byte(symbol__character));
         restart context_punctuation;
     } end context_punctuation
     return safe__flag;
 }
 
-procedure write_name(name__bits8[], always__flag) {
-    variable plain__flag := (not always__flag) and (name__bits8.length > 0);
+procedure write_name(name__byte[], always__flag) {
+    variable plain__flag := (not always__flag) and (name__byte.length > 0);
     variable apostrophe__flag := false;
-    start context_scan for byte__bits8 in name__bits8 {
-        plain__flag := plain__flag and unquoted__flag(byte__bits8);
-        apostrophe__flag := apostrophe__flag or (byte__bits8 == byte_of__bits8("'"));
+    start context_scan for byte__byte in name__byte {
+        plain__flag := plain__flag and unquoted__flag(byte__byte);
+        apostrophe__flag := apostrophe__flag or (byte__byte == to_byte("'"));
         restart context_scan;
     } end context_scan
     start context_quote if plain__flag {
-        write_error(name__bits8);
+        write_error(name__byte);
         leave context_quote;
     } else if apostrophe__flag {
         write_error("\"");
-        write_error(name__bits8);
+        write_error(name__byte);
         write_error("\"");
         leave context_quote;
     } else {
         write_error("'");
-        write_error(name__bits8);
+        write_error(name__byte);
         write_error("'");
         leave context_quote;
     }
@@ -73,10 +71,10 @@ procedure write_reason(error__file_error) {
     return;
 }
 
-procedure write_file_failure(tool__text[], name__bits8[], error__file_error) {
+procedure write_file_failure(tool__text[], name__byte[], error__file_error) {
     write_error(tool__text);
     write_error(": ");
-    write_name(name__bits8, false);
+    write_name(name__byte, false);
     write_error(": ");
     write_reason(error__file_error);
     write_error("\n");
@@ -90,57 +88,57 @@ procedure write_try_help(tool__text[]) {
     return;
 }
 
-procedure write_open_failure(tool__text[], name__bits8[], error__file_error) {
+procedure write_open_failure(tool__text[], name__byte[], error__file_error) {
     write_error(tool__text);
     write_error(": cannot open ");
-    write_name(name__bits8, true);
+    write_name(name__byte, true);
     write_error(" for reading: ");
     write_reason(error__file_error);
     write_error("\n");
     return;
 }
 
-procedure write_read_failure(tool__text[], name__bits8[], error__file_error) {
+procedure write_read_failure(tool__text[], name__byte[], error__file_error) {
     write_error(tool__text);
     write_error(": error reading ");
-    write_name(name__bits8, true);
+    write_name(name__byte, true);
     write_error(": ");
     write_reason(error__file_error);
     write_error("\n");
     return;
 }
 
-procedure write_invalid_option(tool__text[], letter__bits8) {
+procedure write_invalid_option(tool__text[], letter__byte) {
     write_error(tool__text);
     write_error(": invalid option -- '");
-    write_error(letter__bits8);
+    write_error(letter__byte);
     write_error("'\n");
     write_try_help(tool__text);
     return;
 }
 
-procedure write_missing_argument(tool__text[], letter__bits8) {
+procedure write_missing_argument(tool__text[], letter__byte) {
     write_error(tool__text);
     write_error(": option requires an argument -- '");
-    write_error(letter__bits8);
+    write_error(letter__byte);
     write_error("'\n");
     write_try_help(tool__text);
     return;
 }
 
-procedure write_unrecognized_option(tool__text[], word__bits8[]) {
+procedure write_unrecognized_option(tool__text[], word__byte[]) {
     write_error(tool__text);
     write_error(": unrecognized option '");
-    write_error(word__bits8);
+    write_error(word__byte);
     write_error("'\n");
     write_try_help(tool__text);
     return;
 }
 
-procedure write_extra_operand(tool__text[], word__bits8[]) {
+procedure write_extra_operand(tool__text[], word__byte[]) {
     write_error(tool__text);
     write_error(": extra operand ");
-    write_name(word__bits8, true);
+    write_name(word__byte, true);
     write_error("\n");
     write_try_help(tool__text);
     return;

@@ -6,10 +6,11 @@ Linux executables (no libc, no linker) and compared byte for byte with the
 real tools. The aim is to pass GNU's own test suite eventually.
 
 Two chunks so far: the simplest tools, then the text filters and the
-tools that write files, on the provisional process built-ins (arguments,
-raw bytes in and out, files read, created, appended to, and written, the
-current folder, the exit status; design notes 13.10), which the language
-owner will redesign (LN-163 to LN-169).
+tools that write files, on the process built-ins (design notes 13.10).
+Raw data is an array of `byte` (LN-246), and the exit status is the start
+procedure's result (R37, LN-197); arguments, files, and the current
+folder are still provisional, for the language owner to redesign
+(LN-163, LN-166 to LN-169).
 
 ## Status
 
@@ -67,14 +68,18 @@ them as escapes (`$'\302\240'`).
   `--name value`, shortened names) and their errors.
 - `common/checksums`: POSIX's CRC (`cksum`) and BSD's and System V's
   sums (`sum`).
-- One `.lane` file per tool, each starting at `procedure main(void)`.
+- One `.lane` file per tool, each starting at `procedure
+  main__exit_status_i(void) range 0 to 1`, whose result is the exit
+  status, or at `procedure main(void)` for a tool that can't fail (`true`,
+  `echo`). A helper that can fail gives its status back
+  (`procedure copied__exit_status_i(...) range 0 to 1`).
 - `tests/compare.sh`: the comparison with GNU.
 
 ## Build and test
 
 ```
-lane build cat.lane --start main --target linux-x86-64 -o build/linux/cat
-lane run cat.lane --start main -- a.txt -      # the VM, on any system
+lane build cat.lane --start main__exit_status_i --target linux-x86-64 -o build/linux/cat
+lane run cat.lane --start main__exit_status_i -- a.txt -   # the VM, on any system
 bash tests/compare.sh                          # on Linux, or in WSL
 bash tests/compare.sh -v tr cut                # only some tools, each case
 ```
@@ -150,19 +155,16 @@ around silently.
    allow `variable x__t;` with no value when the checker proves every
    path assigns it before it is read (definite assignment, as in Ada,
    Java, and Rust).
-2. **Procedures can't give results (R37), so reading state can't be
-   factored out.** (LN-015) A stream's chunk, position, and end must live in the
-   one procedure that reads: `paste` keeps arrays of streams and loops
-   inline instead of calling a "next line" helper, and `uniq` and `nl`
-   shape their main loop so the code that writes a line appears once.
-   Suggested fix: user-declared effect functions, callable only from
-   procedures as `open_file` and `read_chunk` are (L0622), with the state
-   passed and returned (`reader := next_line(reader);`).
-3. **Every use of a `Byte_Chunk` repeats its size.** (LN-165)
-   `NAME__BYTE_CHUNK.bytes__bits8[first for NAME__BYTE_CHUNK.size__count_i]`
-   appears dozens of times per tool. Suggested fix: a view of the used
-   part (R84), e.g. a field-like `NAME__BYTE_CHUNK.used` or `argument(k)`
-   giving a view, as `.size()` gives the used part of text (R58).
+2. **Procedures couldn't give results (R37), so reading state couldn't be
+   factored out.** (LN-015) Fixed: a procedure may give one result, read
+   as the whole value of a declaration, an assignment, or a `return`
+   (LN-252), so a helper gives back its exit status
+   (`copied__exit_status_i`) or what it read. `paste`, `uniq`, and `nl`
+   still keep their reading inline, as written before.
+3. **Every use of a `Byte_Chunk` repeated its size.** (LN-165) Fixed:
+   `argument(k)` is a view of the argument's exact bytes, and a read gives
+   `data__byte` with `size__count_i` (LN-246), so a read is
+   `read__read_result.data__byte[first for read__read_result.size__count_i]`.
 4. **Each `write_file` is an outcome to handle (R38).** (LN-061) Ten lines of `on`
    per write in `tee`, where most callers only want to stop or report.
    That is the rule working, but a guard form for outcomes, like the one
@@ -178,7 +180,7 @@ around silently.
    `length__count_i += 1 if not in__flag;` is a parse error (L0201), so
    `tr` writes `restart context_count if in__flag;` before the increment.
    Suggested fix: allow a trailing guard on `++`, `--`, `+=`, and `-=`.
-7. **Text has no `\b` escape (L0103).** (LN-077) `fold` writes `to_bits8(8)` for
+7. **Text has no `\b` escape (L0103).** (LN-077) `fold` writes `to_byte(8)` for
    backspace. Suggested fix: add `\b`, or a general `\xHH`.
 8. **A narrower parameter range is checked only at run time (R22, R98).** (LN-084)
    `fold` passes a column declared `0 to COLUMN_LIMIT` to a parameter

@@ -4,7 +4,7 @@
 
 // The CRC of the bytes, going on from `crc__bits32` (0 for the first
 // chunk): POSIX's polynomial 0x04C11DB7, most significant bit first.
-function crc_after__bits32(crc__bits32, bytes__bits8[]);
+function crc_after__bits32(crc__bits32, bytes__byte[]);
 
 // The CRC of a whole input, `length__count_i` bytes long, whose bytes gave
 // `crc__bits32`: the length, low byte first, goes in too, then every bit
@@ -13,11 +13,11 @@ function crc_finished__bits32(crc__bits32, length__count_i range 0 to 4_611_686_
 
 // BSD's sum of the bytes, going on from `sum__count_i` (0 at first): each
 // byte added after a 16-bit rotation right, as `sum -r` computes it.
-function bsd_sum_after__count_i(sum__count_i range 0 to 65_535, bytes__bits8[]) range 0 to 65_535;
+function bsd_sum_after__count_i(sum__count_i range 0 to 65_535, bytes__byte[]) range 0 to 65_535;
 
 // System V's sum so far: every byte added, modulo 2^32, as GNU adds them
 // in a 32-bit number.
-function sysv_sum_after__count_i(sum__count_i range 0 to 4_294_967_295, bytes__bits8[]) range 0 to 4_294_967_295;
+function sysv_sum_after__count_i(sum__count_i range 0 to 4_294_967_295, bytes__byte[]) range 0 to 4_294_967_295;
 
 // System V's checksum of a sum, folded into 16 bits, as `sum -s` writes it.
 function sysv_folded__count_i(sum__count_i range 0 to 4_294_967_295) range 0 to 65_535;

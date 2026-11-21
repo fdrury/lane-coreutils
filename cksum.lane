@@ -5,7 +5,7 @@
 // are still summed, and the exit status is 1. Options may come anywhere
 // before `--`. GNU's options (-a for other digests, --tag, -l, -c) are
 // not supported yet.
-// Run: lane run cksum.lane --start main -- [FILE...]
+// Run: lane run cksum.lane --start main__exit_status_i -- [FILE...]
 
 use local common.bytes { same_text__flag, starts_with_text__flag };
 use local common.checksums { crc_after__bits32, crc_finished__bits32 };
@@ -14,15 +14,16 @@ use local common.report { write_file_failure, write_invalid_option, write_unreco
 constant SIZE_LIMIT__COUNT_I := 4_611_686_018_427_387_903;
 
 // Sums the open file and writes its line: the CRC, the size, and the name
-// if `named__flag`. A failure to read is reported by `name__bits8`.
-procedure sum_file(file__count_i range 0 to 9_223_372_036_854_775_807, name__bits8[], named__flag) {
+// if `named__flag`. A failure to read is reported by `name__byte`,
+// and gives the exit status 1.
+procedure sum_file__exit_status_i(file__count_i range 0 to 9_223_372_036_854_775_807, name__byte[], named__flag) range 0 to 1 {
     variable crc__bits32 := 0x0000_0000;
     variable size__count_i range 0 to SIZE_LIMIT__COUNT_I := 0;
     variable read__read_result := read_chunk(file__count_i);
     start context_read on read__read_result {
         DATA__READ_RESULT {
-            constant CHUNK_SIZE__COUNT_I := read__read_result.chunk__byte_chunk.size__count_i;
-            crc__bits32 := crc_after__bits32(crc__bits32, read__read_result.chunk__byte_chunk.bytes__bits8[first for CHUNK_SIZE__COUNT_I]);
+            constant CHUNK_SIZE__COUNT_I := read__read_result.size__count_i;
+            crc__bits32 := crc_after__bits32(crc__bits32, read__read_result.data__byte[first for CHUNK_SIZE__COUNT_I]);
             size__count_i += CHUNK_SIZE__COUNT_I;
             read__read_result := read_chunk(file__count_i);
             restart context_read;
@@ -33,85 +34,81 @@ procedure sum_file(file__count_i range 0 to 9_223_372_036_854_775_807, name__bit
             write_output(size__count_i);
             start context_name if named__flag {
                 write_output(" ");
-                write_output(name__bits8);
+                write_output(name__byte);
                 leave context_name;
             } end context_name
             write_output("\n");
             leave context_read;
         }
         FAILED__READ_RESULT {
-            write_file_failure("cksum", name__bits8, read__read_result.read_error__file_error);
-            set_exit_status(1);
-            leave context_read;
+            write_file_failure("cksum", name__byte, read__read_result.read_error__file_error);
+            return 1;
         }
     } end context_read
-    return;
+    return 0;
 }
 
 // Whether argument `position__count_i` is an option, before `--`.
 function option__flag(position__count_i range 0 to 2_147_483_647) {
-    constant WORD__BYTE_CHUNK := argument(position__count_i);
-    return (WORD__BYTE_CHUNK.size__count_i > 1) and starts_with_text__flag(WORD__BYTE_CHUNK.bytes__bits8[first for WORD__BYTE_CHUNK.size__count_i], "-");
+    return (argument(position__count_i).length > 1) and starts_with_text__flag(argument(position__count_i), "-");
 }
 
-procedure main(void) {
+procedure main__exit_status_i(void) range 0 to 1 {
     // Standard input's name in a report.
-    constant DASH__BITS8[1] := {
+    constant DASH__BYTE[1] := {
         0x2d,
     };
     variable ended__flag := false;
     variable files__count_i range 0 to 2_147_483_647 := 0;
     variable k__count_i range 0 to 2_147_483_647 := 0;
+    variable status__exit_status_i range 0 to 1 := 0;
     // First the options: `--` only, so far.
     start context_options if k__count_i < argument_count() {
-        constant WORD__BYTE_CHUNK := argument(k__count_i);
-        constant SIZE__COUNT_I := WORD__BYTE_CHUNK.size__count_i;
         start context_kind if ended__flag or (not option__flag(k__count_i)) {
             files__count_i++;
             leave context_kind;
-        } else if same_text__flag(WORD__BYTE_CHUNK.bytes__bits8[first for SIZE__COUNT_I], "--") {
+        } else if same_text__flag(argument(k__count_i), "--") {
             ended__flag := true;
             leave context_kind;
-        } else if starts_with_text__flag(WORD__BYTE_CHUNK.bytes__bits8[first for SIZE__COUNT_I], "--") {
-            write_unrecognized_option("cksum", WORD__BYTE_CHUNK.bytes__bits8[first for SIZE__COUNT_I]);
-            set_exit_status(1);
-            return;
+        } else if starts_with_text__flag(argument(k__count_i), "--") {
+            write_unrecognized_option("cksum", argument(k__count_i));
+            return 1;
         } else {
-            write_invalid_option("cksum", WORD__BYTE_CHUNK.bytes__bits8[first + 1]);
-            set_exit_status(1);
-            return;
+            write_invalid_option("cksum", argument(k__count_i)[first + 1]);
+            return 1;
         }
         end context_kind
         k__count_i++;
         restart context_options;
     } end context_options
     start context_none if files__count_i == 0 {
-        sum_file(standard_input(), DASH__BITS8, false);
-        return;
+        status__exit_status_i := sum_file__exit_status_i(standard_input(), DASH__BYTE, false);
+        return status__exit_status_i;
     } end context_none
     // Then the files, in order.
     k__count_i := 0;
     ended__flag := false;
     start context_files if k__count_i < argument_count() {
-        constant NAME__BYTE_CHUNK := argument(k__count_i);
-        constant SIZE__COUNT_I := NAME__BYTE_CHUNK.size__count_i;
-        start context_which if (not ended__flag) and same_text__flag(NAME__BYTE_CHUNK.bytes__bits8[first for SIZE__COUNT_I], "--") {
+        variable summed__exit_status_i range 0 to 1 := 0;
+        start context_which if (not ended__flag) and same_text__flag(argument(k__count_i), "--") {
             ended__flag := true;
             leave context_which;
-        } else if same_text__flag(NAME__BYTE_CHUNK.bytes__bits8[first for SIZE__COUNT_I], "-") {
-            sum_file(standard_input(), NAME__BYTE_CHUNK.bytes__bits8[first for SIZE__COUNT_I], true);
+        } else if same_text__flag(argument(k__count_i), "-") {
+            summed__exit_status_i := sum_file__exit_status_i(standard_input(), argument(k__count_i), true);
+            status__exit_status_i := maximum(status__exit_status_i, summed__exit_status_i);
             leave context_which;
         } else {
-            variable open__open_result := open_file(NAME__BYTE_CHUNK.bytes__bits8[first for SIZE__COUNT_I]);
+            variable open__open_result := open_file(argument(k__count_i));
             start context_open on open__open_result {
                 OPENED__OPEN_RESULT {
-                    sum_file(open__open_result.file__count_i, NAME__BYTE_CHUNK.bytes__bits8[first for SIZE__COUNT_I], true);
+                    summed__exit_status_i := sum_file__exit_status_i(open__open_result.file__count_i, argument(k__count_i), true);
+                    status__exit_status_i := maximum(status__exit_status_i, summed__exit_status_i);
                     close_file(open__open_result.file__count_i);
                     leave context_open;
                 }
                 FAILED__OPEN_RESULT {
-                    write_file_failure("cksum", NAME__BYTE_CHUNK.bytes__bits8[first for SIZE__COUNT_I], open__open_result.open_error__file_error);
-                    set_exit_status(1);
+                    write_file_failure("cksum", argument(k__count_i), open__open_result.open_error__file_error);
+                    status__exit_status_i := 1;
                     leave context_open;
                 }
             } end context_open
@@ -121,5 +118,5 @@ procedure main(void) {
         k__count_i++;
         restart context_files;
     } end context_files
-    return;
+    return status__exit_status_i;
 }

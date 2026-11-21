@@ -10,9 +10,9 @@
 // other options (-m, -L, --files0-from) are not
 // supported yet, and standard input always counts as a pipe (GNU sizes a
 // redirected regular file by its size).
-// Run: lane run wc.lane --start main -- [-lwc] [FILE...]
+// Run: lane run wc.lane --start main__exit_status_i -- [-lwc] [FILE...]
 
-use local common.bytes { DECIMAL_BASE__COUNT_I, DELETE_CODE__COUNT_I, byte_of__bits8, same_text__flag, starts_with_text__flag };
+use local common.bytes { DECIMAL_BASE__COUNT_I, DELETE_CODE__COUNT_I, same_text__flag, starts_with_text__flag };
 use local common.report { write_file_failure, write_name, write_try_help };
 
 constant INPUT_LIMIT__COUNT_I := 1024;
@@ -31,12 +31,12 @@ constant NONE__COUNTS := Counts {
 };
 
 // The counts after the bytes, starting from `before__counts`.
-function counted__counts(before__counts, bytes__bits8[]) {
+function counted__counts(before__counts, bytes__byte[]) {
     variable lines__count_i range 0 to COUNT_LIMIT__COUNT_I := before__counts.lines__count_i;
     variable words__count_i range 0 to COUNT_LIMIT__COUNT_I := before__counts.words__count_i;
     variable in_word__flag := before__counts.in_word__flag;
-    start context_bytes for byte__bits8 in bytes__bits8 {
-        constant CODE__COUNT_I := to_count(byte__bits8);
+    start context_bytes for byte__byte in bytes__byte {
+        constant CODE__COUNT_I := to_count(byte__byte);
         // White space: space, and tab to carriage return.
         constant SPACE__FLAG := (CODE__COUNT_I == character_code(" ")) or ((CODE__COUNT_I >= character_code("\t")) and (CODE__COUNT_I <= character_code("\r")));
         start context_line if CODE__COUNT_I == character_code("\n") {
@@ -61,7 +61,7 @@ function counted__counts(before__counts, bytes__bits8[]) {
     return Counts {
         lines__count_i := lines__count_i,
         words__count_i := words__count_i,
-        bytes__count_i := before__counts.bytes__count_i + bytes__bits8.length,
+        bytes__count_i := before__counts.bytes__count_i + bytes__byte.length,
         in_word__flag := in_word__flag,
     };
 }
@@ -98,7 +98,7 @@ procedure write_count(value__count_i range 0 to COUNT_LIMIT__COUNT_I, width__cou
 // Writes a line for each input that has one, then (for more than one
 // input) the total, in columns as wide as GNU's.
 procedure write_lines(counts__counts[], argument__count_i[] range -1 to 2_147_483_647, shown__flag[], regular__flag[], inputs__count_i range 1 to INPUT_LIMIT__COUNT_I, chosen__flag[]) {
-    constant TOTAL__BITS8[5] := {
+    constant TOTAL__BYTE[5] := {
         0x74,
         0x6f,
         0x74,
@@ -144,16 +144,15 @@ procedure write_lines(counts__counts[], argument__count_i[] range -1 to 2_147_48
     start context_lines for input__counts in counts__counts[first for inputs__count_i] {
         constant INDEX__COUNT_I := context_lines.restarts();
         constant AT__COUNT_I := argument__count_i[first + INDEX__COUNT_I];
-        constant NO_NAME__BITS8[1] := {
+        constant NO_NAME__BYTE[1] := {
             0x0,
         };
         start context_shown if shown__flag[first + INDEX__COUNT_I] and (AT__COUNT_I >= 0) {
-            constant NAME__BYTE_CHUNK := argument(AT__COUNT_I);
-            write_counts(input__counts, chosen__flag, width__count_i, NAME__BYTE_CHUNK.bytes__bits8[first for NAME__BYTE_CHUNK.size__count_i], true);
+            write_counts(input__counts, chosen__flag, width__count_i, argument(AT__COUNT_I), true);
             leave context_shown;
         } else if shown__flag[first + INDEX__COUNT_I] {
             // Standard input, with no file named: no name.
-            write_counts(input__counts, chosen__flag, width__count_i, NO_NAME__BITS8, false);
+            write_counts(input__counts, chosen__flag, width__count_i, NO_NAME__BYTE, false);
             leave context_shown;
         } else {
             // It couldn't be opened: it has no line.
@@ -163,14 +162,14 @@ procedure write_lines(counts__counts[], argument__count_i[] range -1 to 2_147_48
         restart context_lines;
     } end context_lines
     start context_total if inputs__count_i > 1 {
-        write_counts(total__counts, chosen__flag, width__count_i, TOTAL__BITS8, true);
+        write_counts(total__counts, chosen__flag, width__count_i, TOTAL__BYTE, true);
         leave context_total;
     } end context_total
     return;
 }
 
 // Writes one line of counts: those chosen, then the name (if any).
-procedure write_counts(counts__counts, chosen__flag[], width__count_i range 1 to 19, name__bits8[], named__flag) {
+procedure write_counts(counts__counts, chosen__flag[], width__count_i range 1 to 19, name__byte[], named__flag) {
     variable first__flag := true;
     start context_lines if chosen__flag[first] {
         write_count(counts__counts.lines__count_i, width__count_i, first__flag);
@@ -188,7 +187,7 @@ procedure write_counts(counts__counts, chosen__flag[], width__count_i range 1 to
     } end context_bytes
     start context_name if named__flag {
         write_output(" ");
-        write_output(name__bits8);
+        write_output(name__byte);
         leave context_name;
     } end context_name
     write_output("\n");
@@ -199,8 +198,7 @@ procedure write_counts(counts__counts, chosen__flag[], width__count_i range 1 to
 // standard input with no file named.
 function dash__flag(position__count_i range -1 to 2_147_483_647) {
     start context_named if position__count_i >= 0 {
-        constant WORD__BYTE_CHUNK := argument(position__count_i);
-        return same_text__flag(WORD__BYTE_CHUNK.bytes__bits8[first for WORD__BYTE_CHUNK.size__count_i], "-");
+        return same_text__flag(argument(position__count_i), "-");
     } end context_named
     return true;
 }
@@ -208,23 +206,22 @@ function dash__flag(position__count_i range -1 to 2_147_483_647) {
 // Reports that the input at argument `position__count_i` (-1: standard
 // input) can't be read.
 procedure report(position__count_i range -1 to 2_147_483_647, error__file_error) {
-    constant DASH__BITS8[1] := {
+    constant DASH__BYTE[1] := {
         0x2d,
     };
     start context_name if position__count_i < 0 {
-        write_file_failure("wc", DASH__BITS8, error__file_error);
+        write_file_failure("wc", DASH__BYTE, error__file_error);
         leave context_name;
     } else {
-        constant WORD__BYTE_CHUNK := argument(position__count_i);
-        write_file_failure("wc", WORD__BYTE_CHUNK.bytes__bits8[first for WORD__BYTE_CHUNK.size__count_i], error__file_error);
+        write_file_failure("wc", argument(position__count_i), error__file_error);
         leave context_name;
     }
     end context_name
-    set_exit_status(1);
     return;
 }
 
-procedure main(void) {
+procedure main__exit_status_i(void)range 0 to 1 {
+    variable status__exit_status_i range 0 to 1 := 0;
     // Lines, words, bytes: which are counted.
     variable chosen__flag[3] := { all false };
     variable k__count_i range 0 to 2_147_483_647 := 0;
@@ -240,9 +237,8 @@ procedure main(void) {
     // Options may come anywhere before `--`, as GNU's do; the other
     // arguments are the files.
     start context_options if k__count_i < argument_count() {
-        constant WORD__BYTE_CHUNK := argument(k__count_i);
-        constant SIZE__COUNT_I := WORD__BYTE_CHUNK.size__count_i;
-        start context_file if ended__flag or (SIZE__COUNT_I < SHORTEST_OPTION__COUNT_I) or (not starts_with_text__flag(WORD__BYTE_CHUNK.bytes__bits8[first for SIZE__COUNT_I], "-")) {
+        constant SIZE__COUNT_I := argument(k__count_i).length;
+        start context_file if ended__flag or (SIZE__COUNT_I < SHORTEST_OPTION__COUNT_I) or (not starts_with_text__flag(argument(k__count_i)[first for SIZE__COUNT_I], "-")) {
             start context_room if inputs__count_i < INPUT_LIMIT__COUNT_I {
                 argument__count_i[first + inputs__count_i] := k__count_i;
                 inputs__count_i++;
@@ -251,28 +247,28 @@ procedure main(void) {
             k__count_i++;
             restart context_options;
         } end context_file
-        start context_end if same_text__flag(WORD__BYTE_CHUNK.bytes__bits8[first for SIZE__COUNT_I], "--") {
+        start context_end if same_text__flag(argument(k__count_i)[first for SIZE__COUNT_I], "--") {
             ended__flag := true;
             k__count_i++;
             restart context_options;
         } end context_end
-        start context_letters for letter__bits8 in WORD__BYTE_CHUNK.bytes__bits8[first + 1 for SIZE__COUNT_I - 1] {
-            start context_letter if letter__bits8 == byte_of__bits8("l") {
+        start context_letters for letter__byte in argument(k__count_i)[first + 1 for SIZE__COUNT_I - 1] {
+            start context_letter if letter__byte == to_byte("l") {
                 chosen__flag[first] := true;
                 leave context_letter;
-            } else if letter__bits8 == byte_of__bits8("w") {
+            } else if letter__byte == to_byte("w") {
                 chosen__flag[first + 1] := true;
                 leave context_letter;
-            } else if letter__bits8 == byte_of__bits8("c") {
+            } else if letter__byte == to_byte("c") {
                 chosen__flag[first + BYTES_CHOICE__COUNT_I] := true;
                 leave context_letter;
             } else {
                 write_error("wc: invalid option -- ");
-                write_name(WORD__BYTE_CHUNK.bytes__bits8[first + (context_letters.restarts() + 1) for 1], true);
+                write_name(argument(k__count_i)[first + (context_letters.restarts() + 1) for 1], true);
                 write_error("\n");
                 write_try_help("wc");
-                set_exit_status(1);
-                return;
+                status__exit_status_i := 1;
+                return status__exit_status_i;
             }
             end context_letter
             restart context_letters;
@@ -298,8 +294,7 @@ procedure main(void) {
         variable opened__flag := true;
         variable regular_input__flag := not dash__flag(at__count_i);
         start context_open if not dash__flag(at__count_i) {
-            constant NAME__BYTE_CHUNK := argument(at__count_i);
-            variable open__open_result := open_file(NAME__BYTE_CHUNK.bytes__bits8[first for NAME__BYTE_CHUNK.size__count_i]);
+            variable open__open_result := open_file(argument(at__count_i));
             start context_opened on open__open_result {
                 OPENED__OPEN_RESULT {
                     file__count_i := open__open_result.file__count_i;
@@ -307,6 +302,7 @@ procedure main(void) {
                 }
                 FAILED__OPEN_RESULT {
                     report(at__count_i, open__open_result.open_error__file_error);
+                    status__exit_status_i := 1;
                     opened__flag := false;
                     leave context_opened;
                 }
@@ -317,7 +313,7 @@ procedure main(void) {
             variable read__read_result := read_chunk(file__count_i);
             start context_chunks on read__read_result {
                 DATA__READ_RESULT {
-                    input__counts := counted__counts(input__counts, read__read_result.chunk__byte_chunk.bytes__bits8[first for read__read_result.chunk__byte_chunk.size__count_i]);
+                    input__counts := counted__counts(input__counts, read__read_result.data__byte[first for read__read_result.size__count_i]);
                     read__read_result := read_chunk(file__count_i);
                     restart context_chunks;
                 }
@@ -328,6 +324,7 @@ procedure main(void) {
                     // A folder opens, but can't be read: it gets a line
                     // (of what was counted) and widens the columns.
                     report(at__count_i, read__read_result.read_error__file_error);
+                    status__exit_status_i := 1;
                     regular_input__flag := false;
                     leave context_chunks;
                 }
@@ -344,5 +341,5 @@ procedure main(void) {
         restart context_inputs;
     } end context_inputs
     write_lines(counts__counts, argument__count_i, shown__flag, regular__flag, inputs__count_i, chosen__flag);
-    return;
+    return status__exit_status_i;
 }
