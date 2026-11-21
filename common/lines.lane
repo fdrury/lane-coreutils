@@ -1,0 +1,23 @@
+// Lines: the bodies of the functions that lines.liner lists, with their
+// comments.
+
+function order__byte_order(left__byte[], right__byte[]) {
+    constant SHORTER__COUNT_I := minimum(left__byte.length, right__byte.length);
+    start context_compare for byte__byte in left__byte[first for SHORTER__COUNT_I] {
+        constant OTHER__BYTE := right__byte[first + context_compare.restarts()];
+        restart context_compare if byte__byte == OTHER__BYTE;
+        return BEFORE__BYTE_ORDER if to_count(byte__byte) < to_count(OTHER__BYTE);
+        return AFTER__BYTE_ORDER;
+    } end context_compare
+    return BEFORE__BYTE_ORDER if left__byte.length < right__byte.length;
+    return AFTER__BYTE_ORDER if left__byte.length > right__byte.length;
+    return SAME__BYTE_ORDER;
+}
+
+function newline_at__count_i(bytes__byte[]) range 0 to 65_536 {
+    start context_find for byte__byte in bytes__byte {
+        return context_find.restarts() if byte__byte == to_byte("\n");
+        restart context_find;
+    } end context_find
+    return bytes__byte.length;
+}

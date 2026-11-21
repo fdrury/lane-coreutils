@@ -179,3 +179,50 @@ record Sort_Number {
     fraction_from__count_i range 0 to 16_777_216;
     fraction_to__count_i range 0 to 16_777_216;
 }
+
+// How two runs of bytes compare, byte by byte as C's `memcmp` does, the
+// shorter first when one starts the other (`common.lines`): the order of
+// `comm` and `join` in the C locale.
+choice Byte_Order {
+    BEFORE__BYTE_ORDER,
+    SAME__BYTE_ORDER,
+    AFTER__BYTE_ORDER,
+}
+
+// Whether `comm` and `join` check that their inputs are sorted: by
+// default only once a line has no partner (and a disorder is then a
+// warning, with exit status 1 at the end); always (`--check-order`, a
+// disorder is fatal); or never (`--nocheck-order`).
+choice Order_Check {
+    DEFAULT__ORDER_CHECK,
+    ENABLED__ORDER_CHECK,
+    DISABLED__ORDER_CHECK,
+}
+
+// How `join` splits a line into fields: at runs of blanks (spaces and
+// tabs), leading blanks ignored, the default; at each copy of one byte
+// (`-t CHAR`); or not at all, the whole line one field (`-t ''`).
+choice Join_Fields {
+    BLANKS__JOIN_FIELDS,
+    CHARACTER__JOIN_FIELDS,
+    WHOLE_LINE__JOIN_FIELDS,
+}
+
+// What `join` does next, as GNU's join does it (join.lane): read the
+// first line of each file; compare the first lines held; take in more
+// lines of file 1, then of file 2, with the key the two share; write the
+// lines joined; then read the rest of each file for unpaired lines and
+// the order check.
+choice Join_Step {
+    FIRST_LINE__JOIN_STEP,
+    SECOND_LINE__JOIN_STEP,
+    COMPARE__JOIN_STEP,
+    GROUP_1__JOIN_STEP,
+    GROUP_2__JOIN_STEP,
+    JOINED__JOIN_STEP,
+    REST__JOIN_STEP,
+    REST_1__JOIN_STEP,
+    REST_2_START__JOIN_STEP,
+    REST_2__JOIN_STEP,
+    DONE__JOIN_STEP,
+}

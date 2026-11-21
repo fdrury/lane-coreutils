@@ -1,0 +1,466 @@
+// comm: compare two sorted files, FILE1 and FILE2 (`-` for either is
+// standard input), line by line, and write three columns: lines only in
+// FILE1, lines only in FILE2, and lines in both, each column after one
+// more tab than the one before. `-1`, `-2`, and `-3` leave out a column
+// (combined: `-12`); `--output-delimiter=STR` puts STR between columns
+// instead of a tab (an empty STR is a byte 0); `--total` ends with the
+// count of each column, and "total". Lines compare byte by byte, as in
+// the C locale. As GNU's comm does by default, once a line has had no
+// partner a line out of order is reported once per file ("comm: file 1
+// is not in sorted order"), and the exit status is then 1;
+// `--check-order` makes the first one fatal, `--nocheck-order` checks
+// nothing. A last line without a newline gets one. Options may come
+// anywhere before `--`. A file that can't be opened or read is reported,
+// and the exit status is 1. Each line held for comparing is at most 65536
+// bytes (static memory): a longer line stops comm with an error, where
+// GNU's has no limit. `-z` (`--zero-terminated`) is refused as not
+// supported yet.
+// Run: lane run comm.lane --start comm__comm_status -- [-123] FILE1 FILE2
+
+use local common.bytes { same_bytes__flag, same_text__flag, starts_with_text__flag };
+use local common.lines { newline_at__count_i, order__byte_order };
+use local common.options { has_value__flag, long_option__option_match, value_at__count_i, write_ambiguous, write_long_failure, write_unsupported };
+use local common.report { write_extra_operand, write_file_failure, write_invalid_option, write_name, write_try_help, write_unrecognized_option };
+
+constant CHUNK__COUNT_I := 65_536;
+// The longest line held, in bytes (without its newline).
+constant LINE_LIMIT__COUNT_I := 65_536;
+// Each file has three lines held, as GNU's comm has: the one before the
+// last, the last, and the one being read; which slot holds which turns.
+constant SLOTS__COUNT_I := 3;
+constant SLOT_ROLES__COUNT_I := 6;
+constant BEFORE_LAST_ROLE__COUNT_I := 2;
+constant LINE_SLOTS_LIMIT__COUNT_I := 393_216;
+// Each file's slots in roles 0, 1, and 2 at first.
+constant FIRST_ROLES__COUNT_I[6] := {
+    0,
+    1,
+    2,
+    0,
+    1,
+    2,
+};
+constant CHUNKS_LIMIT__COUNT_I := 131_072;
+constant COUNT_LIMIT__COUNT_I := 4_611_686_018_427_387_903;
+// The operands, FILE1 and FILE2; one more is held to be reported.
+constant OPERANDS_LIMIT__COUNT_I := 2;
+constant OPERANDS_HELD__COUNT_I := 3;
+// The longest output delimiter: an argument's length.
+constant DELIMITER_LIMIT__COUNT_I := 65_536;
+// The shortest option word, `-1`: a lone `-` is an operand.
+constant SHORTEST_OPTION__COUNT_I := 2;
+// GNU's long options, in its order (`common.options`), and the position
+// of each this comm reads.
+constant LONG_NAMES__TEXT := "check-order nocheck-order output-delimiter total zero-terminated help version ";
+constant CHECK_ORDER_OPTION__COUNT_I := 0;
+constant NOCHECK_ORDER_OPTION__COUNT_I := 1;
+constant OUTPUT_DELIMITER_OPTION__COUNT_I := 2;
+constant TOTAL_OPTION__COUNT_I := 3;
+
+// Where the line in slot `slot__count_i` of file `side__count_i` (0 or 1)
+// starts in the lines held.
+function slot_base__count_i(side__count_i range 0 to 1, slot__count_i range 0 to 2) range 0 to LINE_SLOTS_LIMIT__COUNT_I {
+    return ((side__count_i * SLOTS__COUNT_I) + slot__count_i) * LINE_LIMIT__COUNT_I;
+}
+
+// Compares the two files, open as `files__count_i`, and writes the
+// columns chosen. The files' names are arguments `names__count_i`.
+procedure compare__comm_status(files__count_i[] range 0 to 9_223_372_036_854_775_807, names__count_i[] range 0 to 2_147_483_647, show__flag[], delimiter__byte[], total__flag, check__order_check) {
+    variable chunks__byte[CHUNKS_LIMIT__COUNT_I] := { all 0x0 };
+    variable chunk_size__count_i[2] range 0 to CHUNK__COUNT_I := { all 0 };
+    variable chunk_at__count_i[2] range 0 to CHUNK__COUNT_I := { all 0 };
+    variable ended__flag[2] := { all false };
+    variable lines__byte[LINE_SLOTS_LIMIT__COUNT_I] := { all 0x0 };
+    variable lengths__count_i[SLOT_ROLES__COUNT_I] range 0 to LINE_LIMIT__COUNT_I := { all 0 };
+    variable filled__flag[SLOT_ROLES__COUNT_I] := { all false };
+    // For each file, the slots of the line being read (role 0), the last
+    // line (role 1), and the one before it (role 2).
+    variable roles__count_i[SLOT_ROLES__COUNT_I] range 0 to 2 := FIRST_ROLES__COUNT_I;
+    // Whether each file has a line to compare, and whether it needs the
+    // next one read; its first line is read without a check.
+    variable have__flag[2] := { all false };
+    variable fill__flag[2] := { all true };
+    variable started__flag[2] := { all false };
+    variable seen_unpairable__flag := false;
+    variable warned__flag[2] := { all false };
+    variable totals__count_i[3] range 0 to COUNT_LIMIT__COUNT_I := { all 0 };
+    start context_step {
+        start context_read if fill__flag[first] or fill__flag[last] {
+            variable side__count_i range 0 to 1 := 0;
+            variable base__count_i range 0 to LINE_SLOTS_LIMIT__COUNT_I;
+            variable length__count_i range 0 to LINE_LIMIT__COUNT_I := 0;
+            variable got__flag := false;
+            // The lines to check for order: null when there are none.
+            variable earlier__count_ni range 0 to LINE_SLOTS_LIMIT__COUNT_I := null;
+            variable later__count_i range 0 to LINE_SLOTS_LIMIT__COUNT_I := 0;
+            variable earlier_length__count_i range 0 to LINE_LIMIT__COUNT_I := 0;
+            variable later_length__count_i range 0 to LINE_LIMIT__COUNT_I := 0;
+            start context_side if not fill__flag[first] {
+                side__count_i := 1;
+                leave context_side;
+            } end context_side
+            fill__flag[first + side__count_i] := false;
+            start context_turn if started__flag[first + side__count_i] {
+                constant OLDEST__COUNT_I := roles__count_i[first + (side__count_i * SLOTS__COUNT_I) + BEFORE_LAST_ROLE__COUNT_I];
+                roles__count_i[first + (side__count_i * SLOTS__COUNT_I) + BEFORE_LAST_ROLE__COUNT_I] := roles__count_i[first + (side__count_i * SLOTS__COUNT_I) + 1];
+                roles__count_i[first + (side__count_i * SLOTS__COUNT_I) + 1] := roles__count_i[first + (side__count_i * SLOTS__COUNT_I)];
+                roles__count_i[first + (side__count_i * SLOTS__COUNT_I)] := OLDEST__COUNT_I;
+                leave context_turn;
+            } end context_turn
+            base__count_i := slot_base__count_i(side__count_i, roles__count_i[first + (side__count_i * SLOTS__COUNT_I)]);
+            // Takes in bytes up to the next newline, reading more as needed.
+            start context_line {
+                constant AT__COUNT_I := chunk_at__count_i[first + side__count_i];
+                constant SIZE__COUNT_I := chunk_size__count_i[first + side__count_i];
+                variable newline__count_i range 0 to CHUNK__COUNT_I;
+                start context_more if (AT__COUNT_I == SIZE__COUNT_I) and (not ended__flag[first + side__count_i]) {
+                    variable read__read_result := read_chunk(files__count_i[first + side__count_i]);
+                    start context_chunk on read__read_result {
+                        DATA__READ_RESULT {
+                            chunks__byte[first + (side__count_i * CHUNK__COUNT_I) for read__read_result.size__count_i] := read__read_result.data__byte[first for read__read_result.size__count_i];
+                            chunk_size__count_i[first + side__count_i] := read__read_result.size__count_i;
+                            chunk_at__count_i[first + side__count_i] := 0;
+                            leave context_chunk;
+                        }
+                        ENDED__READ_RESULT {
+                            ended__flag[first + side__count_i] := true;
+                            leave context_chunk;
+                        }
+                        FAILED__READ_RESULT {
+                            write_file_failure("comm", argument(names__count_i[first + side__count_i]), read__read_result.read_error__file_error);
+                            return FAILED__COMM_STATUS;
+                        }
+                    } end context_chunk
+                    restart context_line;
+                } end context_more
+                newline__count_i := AT__COUNT_I + newline_at__count_i(chunks__byte[first + (side__count_i * CHUNK__COUNT_I) + AT__COUNT_I for SIZE__COUNT_I - AT__COUNT_I]);
+                start context_long if (length__count_i + (newline__count_i - AT__COUNT_I)) > LINE_LIMIT__COUNT_I {
+                    write_error("comm: ");
+                    write_name(argument(names__count_i[first + side__count_i]), false);
+                    write_error(": a line is longer than 65536 bytes (a static memory limit)\n");
+                    return FAILED__COMM_STATUS;
+                } end context_long
+                lines__byte[first + base__count_i + length__count_i for newline__count_i - AT__COUNT_I] := chunks__byte[first + (side__count_i * CHUNK__COUNT_I) + AT__COUNT_I for newline__count_i - AT__COUNT_I];
+                length__count_i := length__count_i + (newline__count_i - AT__COUNT_I);
+                start context_end if newline__count_i < SIZE__COUNT_I {
+                    chunk_at__count_i[first + side__count_i] := newline__count_i + 1;
+                    got__flag := true;
+                    leave context_end;
+                } else {
+                    // No newline in the rest of the chunk: read on, unless
+                    // it was the last; a last line without one still counts.
+                    chunk_at__count_i[first + side__count_i] := SIZE__COUNT_I;
+                    restart context_line if not ended__flag[first + side__count_i];
+                    got__flag := length__count_i > 0;
+                    leave context_end;
+                }
+                end context_end
+                leave context_line;
+            } end context_line
+            have__flag[first + side__count_i] := got__flag;
+            start context_got if got__flag {
+                lengths__count_i[first + (side__count_i * SLOTS__COUNT_I) + roles__count_i[first + (side__count_i * SLOTS__COUNT_I)]] := length__count_i;
+                filled__flag[first + (side__count_i * SLOTS__COUNT_I) + roles__count_i[first + (side__count_i * SLOTS__COUNT_I)]] := true;
+                leave context_got;
+            } end context_got
+            // The order check, as GNU's: the last line and this one; or,
+            // at the end, the two lines before, since a line without a
+            // partner may have been seen since they were checked.
+            start context_pair if not started__flag[first + side__count_i] {
+                started__flag[first + side__count_i] := true;
+                leave context_pair;
+            } else if got__flag {
+                constant LAST_SLOT__COUNT_I := roles__count_i[first + (side__count_i * SLOTS__COUNT_I) + 1];
+                constant THIS_SLOT__COUNT_I := roles__count_i[first + (side__count_i * SLOTS__COUNT_I)];
+                earlier__count_ni := slot_base__count_i(side__count_i, LAST_SLOT__COUNT_I);
+                earlier_length__count_i := lengths__count_i[first + (side__count_i * SLOTS__COUNT_I) + LAST_SLOT__COUNT_I];
+                later__count_i := slot_base__count_i(side__count_i, THIS_SLOT__COUNT_I);
+                later_length__count_i := length__count_i;
+                leave context_pair;
+            } else if filled__flag[first + (side__count_i * SLOTS__COUNT_I) + roles__count_i[first + (side__count_i * SLOTS__COUNT_I) + BEFORE_LAST_ROLE__COUNT_I]] {
+                constant BEFORE_SLOT__COUNT_I := roles__count_i[first + (side__count_i * SLOTS__COUNT_I) + BEFORE_LAST_ROLE__COUNT_I];
+                constant LAST_SLOT__COUNT_I := roles__count_i[first + (side__count_i * SLOTS__COUNT_I) + 1];
+                earlier__count_ni := slot_base__count_i(side__count_i, BEFORE_SLOT__COUNT_I);
+                earlier_length__count_i := lengths__count_i[first + (side__count_i * SLOTS__COUNT_I) + BEFORE_SLOT__COUNT_I];
+                later__count_i := slot_base__count_i(side__count_i, LAST_SLOT__COUNT_I);
+                later_length__count_i := lengths__count_i[first + (side__count_i * SLOTS__COUNT_I) + LAST_SLOT__COUNT_I];
+                leave context_pair;
+            } else {
+                // The file ended with fewer than two lines: nothing to check.
+                leave context_pair;
+            }
+            end context_pair
+            start context_check if (earlier__count_ni is not null) and (check__order_check != DISABLED__ORDER_CHECK) and ((check__order_check == ENABLED__ORDER_CHECK) or seen_unpairable__flag) and (not warned__flag[first + side__count_i]) {
+                constant PAIR__BYTE_ORDER := order__byte_order(lines__byte[first + earlier__count_ni for earlier_length__count_i], lines__byte[first + later__count_i for later_length__count_i]);
+                start context_disorder if PAIR__BYTE_ORDER == AFTER__BYTE_ORDER {
+                    write_error("comm: file ");
+                    write_error(side__count_i + 1);
+                    write_error(" is not in sorted order\n");
+                    return FAILED__COMM_STATUS if check__order_check == ENABLED__ORDER_CHECK;
+                    warned__flag[first + side__count_i] := true;
+                    leave context_disorder;
+                } end context_disorder
+                leave context_check;
+            } end context_check
+            restart context_step;
+        } end context_read
+        start context_done if (not have__flag[first]) and (not have__flag[last]) {
+            leave context_step;
+        } end context_done
+        start context_lines {
+            constant FIRST_BASE__COUNT_I := slot_base__count_i(0, roles__count_i[first]);
+            constant SECOND_BASE__COUNT_I := slot_base__count_i(1, roles__count_i[first + SLOTS__COUNT_I]);
+            constant FIRST_LENGTH__COUNT_I := lengths__count_i[first + roles__count_i[first]];
+            constant SECOND_LENGTH__COUNT_I := lengths__count_i[first + SLOTS__COUNT_I + roles__count_i[first + SLOTS__COUNT_I]];
+            variable lines__byte_order;
+            start context_order if not have__flag[first] {
+                lines__byte_order := AFTER__BYTE_ORDER;
+                leave context_order;
+            } else if not have__flag[last] {
+                lines__byte_order := BEFORE__BYTE_ORDER;
+                leave context_order;
+            } else {
+                lines__byte_order := order__byte_order(lines__byte[first + FIRST_BASE__COUNT_I for FIRST_LENGTH__COUNT_I], lines__byte[first + SECOND_BASE__COUNT_I for SECOND_LENGTH__COUNT_I]);
+                leave context_order;
+            }
+            end context_order
+            start context_write on lines__byte_order {
+                SAME__BYTE_ORDER {
+                    totals__count_i[last] := totals__count_i[last] + 1;
+                    start context_shown if show__flag[last] {
+                        start context_one if show__flag[first] {
+                            write_output(delimiter__byte);
+                            leave context_one;
+                        } end context_one
+                        start context_two if show__flag[first + 1] {
+                            write_output(delimiter__byte);
+                            leave context_two;
+                        } end context_two
+                        write_output(lines__byte[first + SECOND_BASE__COUNT_I for SECOND_LENGTH__COUNT_I]);
+                        write_output("\n");
+                        leave context_shown;
+                    } end context_shown
+                    fill__flag := { all true };
+                    leave context_write;
+                }
+                BEFORE__BYTE_ORDER {
+                    seen_unpairable__flag := true;
+                    totals__count_i[first] := totals__count_i[first] + 1;
+                    start context_shown if show__flag[first] {
+                        write_output(lines__byte[first + FIRST_BASE__COUNT_I for FIRST_LENGTH__COUNT_I]);
+                        write_output("\n");
+                        leave context_shown;
+                    } end context_shown
+                    fill__flag[first] := true;
+                    leave context_write;
+                }
+                AFTER__BYTE_ORDER {
+                    seen_unpairable__flag := true;
+                    totals__count_i[first + 1] := totals__count_i[first + 1] + 1;
+                    start context_shown if show__flag[first + 1] {
+                        start context_one if show__flag[first] {
+                            write_output(delimiter__byte);
+                            leave context_one;
+                        } end context_one
+                        write_output(lines__byte[first + SECOND_BASE__COUNT_I for SECOND_LENGTH__COUNT_I]);
+                        write_output("\n");
+                        leave context_shown;
+                    } end context_shown
+                    fill__flag[last] := true;
+                    leave context_write;
+                }
+            } end context_write
+            leave context_lines;
+        } end context_lines
+        restart context_step;
+    } end context_step
+    start context_total if total__flag {
+        write_output(totals__count_i[first]);
+        write_output(delimiter__byte);
+        write_output(totals__count_i[first + 1]);
+        write_output(delimiter__byte);
+        write_output(totals__count_i[last]);
+        write_output(delimiter__byte);
+        write_output("total\n");
+        leave context_total;
+    } end context_total
+    start context_disordered if warned__flag[first] or warned__flag[last] {
+        write_error("comm: input is not in sorted order\n");
+        return FAILED__COMM_STATUS;
+    } end context_disordered
+    return SUCCESS__COMM_STATUS;
+}
+
+procedure comm__comm_status(void) {
+    variable status__comm_status := SUCCESS__COMM_STATUS;
+    // Columns 1, 2, and 3: whether each is written.
+    variable show__flag[3] := { all true };
+    variable total__flag := false;
+    variable check__order_check := DEFAULT__ORDER_CHECK;
+    variable delimiter__byte[DELIMITER_LIMIT__COUNT_I] := { all 0x0 };
+    variable delimiter_length__count_i range 0 to DELIMITER_LIMIT__COUNT_I := 1;
+    variable delimiter_given__flag := false;
+    variable ended__flag := false;
+    variable k__count_i range 0 to 2_147_483_647 := 0;
+    variable operand__count_i[3] range 0 to 2_147_483_647 := { all 0 };
+    variable operands__count_i range 0 to 3 := 0;
+    variable files__count_i[2] range 0 to 9_223_372_036_854_775_807 := { all 0 };
+    delimiter__byte[first] := to_byte("\t");
+    // First the options, wherever they are.
+    start context_options if k__count_i < argument_count() {
+        constant SIZE__COUNT_I := argument(k__count_i).length;
+        start context_kind if ended__flag or (SIZE__COUNT_I < SHORTEST_OPTION__COUNT_I) or (not starts_with_text__flag(argument(k__count_i), "-")) {
+            start context_room if operands__count_i < OPERANDS_HELD__COUNT_I {
+                operand__count_i[first + operands__count_i] := k__count_i;
+                operands__count_i := operands__count_i + 1;
+                leave context_room;
+            } end context_room
+            leave context_kind;
+        } else if same_text__flag(argument(k__count_i), "--") {
+            ended__flag := true;
+            leave context_kind;
+        } else if starts_with_text__flag(argument(k__count_i), "--") {
+            constant MATCH__OPTION_MATCH := long_option__option_match(argument(k__count_i), LONG_NAMES__TEXT);
+            constant VALUE__FLAG := has_value__flag(argument(k__count_i));
+            variable option__count_i range 0 to 64;
+            start context_match on MATCH__OPTION_MATCH {
+                FOUND__OPTION_MATCH {
+                    option__count_i := MATCH__OPTION_MATCH.option__count_i;
+                    leave context_match;
+                }
+                UNKNOWN__OPTION_MATCH {
+                    write_unrecognized_option("comm", argument(k__count_i));
+                    return FAILED__COMM_STATUS;
+                }
+                AMBIGUOUS__OPTION_MATCH {
+                    write_ambiguous("comm", argument(k__count_i), LONG_NAMES__TEXT);
+                    return FAILED__COMM_STATUS;
+                }
+            } end context_match
+            start context_long if option__count_i == OUTPUT_DELIMITER_OPTION__COUNT_I {
+                // The delimiter: after `=`, or the next argument.
+                variable holder__count_i range 0 to 2_147_483_647 := k__count_i;
+                variable skip__count_i range 0 to 65_536 := 0;
+                start context_where if VALUE__FLAG {
+                    skip__count_i := value_at__count_i(argument(k__count_i));
+                    leave context_where;
+                } else if (k__count_i + 1) < argument_count() {
+                    k__count_i := k__count_i + 1;
+                    holder__count_i := k__count_i;
+                    leave context_where;
+                } else {
+                    write_long_failure("comm", LONG_NAMES__TEXT, option__count_i, "requires an argument");
+                    return FAILED__COMM_STATUS;
+                }
+                end context_where
+                start context_value {
+                    constant LENGTH__COUNT_I := argument(holder__count_i).length - skip__count_i;
+                    start context_twice if delimiter_given__flag and (not same_bytes__flag(argument(holder__count_i)[first + skip__count_i for LENGTH__COUNT_I], delimiter__byte[first for delimiter_length__count_i])) {
+                        write_error("comm: multiple output delimiters specified\n");
+                        return FAILED__COMM_STATUS;
+                    } end context_twice
+                    delimiter__byte[first for LENGTH__COUNT_I] := argument(holder__count_i)[first + skip__count_i for LENGTH__COUNT_I];
+                    delimiter_length__count_i := LENGTH__COUNT_I;
+                    delimiter_given__flag := true;
+                    leave context_value;
+                } end context_value
+                leave context_long;
+            } else if option__count_i <= TOTAL_OPTION__COUNT_I {
+                start context_value if VALUE__FLAG {
+                    write_long_failure("comm", LONG_NAMES__TEXT, option__count_i, "doesn't allow an argument");
+                    return FAILED__COMM_STATUS;
+                } end context_value
+                start context_which if option__count_i == CHECK_ORDER_OPTION__COUNT_I {
+                    check__order_check := ENABLED__ORDER_CHECK;
+                    leave context_which;
+                } else if option__count_i == NOCHECK_ORDER_OPTION__COUNT_I {
+                    check__order_check := DISABLED__ORDER_CHECK;
+                    leave context_which;
+                } else {
+                    total__flag := true;
+                    leave context_which;
+                }
+                end context_which
+                leave context_long;
+            } else {
+                write_unsupported("comm", LONG_NAMES__TEXT, option__count_i);
+                return FAILED__COMM_STATUS;
+            }
+            end context_long
+            leave context_kind;
+        } else {
+            start context_letters for letter__byte in argument(k__count_i)[first + 1 for SIZE__COUNT_I - 1] {
+                start context_letter if letter__byte == to_byte("1") {
+                    show__flag[first] := false;
+                    leave context_letter;
+                } else if letter__byte == to_byte("2") {
+                    show__flag[first + 1] := false;
+                    leave context_letter;
+                } else if letter__byte == to_byte("3") {
+                    show__flag[last] := false;
+                    leave context_letter;
+                } else if letter__byte == to_byte("z") {
+                    write_error("comm: option -z is not supported yet\n");
+                    return FAILED__COMM_STATUS;
+                } else {
+                    write_invalid_option("comm", letter__byte);
+                    return FAILED__COMM_STATUS;
+                }
+                end context_letter
+                restart context_letters;
+            } end context_letters
+            leave context_kind;
+        }
+        end context_kind
+        k__count_i := k__count_i + 1;
+        restart context_options;
+    } end context_options
+    start context_operands if operands__count_i == 0 {
+        write_error("comm: missing operand\n");
+        write_try_help("comm");
+        return FAILED__COMM_STATUS;
+    } else if operands__count_i == 1 {
+        write_error("comm: missing operand after ");
+        write_name(argument(operand__count_i[first]), true);
+        write_error("\n");
+        write_try_help("comm");
+        return FAILED__COMM_STATUS;
+    } else if operands__count_i > OPERANDS_LIMIT__COUNT_I {
+        write_extra_operand("comm", argument(operand__count_i[last]));
+        return FAILED__COMM_STATUS;
+    } else {
+        // Two operands, as comm needs.
+        leave context_operands;
+    }
+    end context_operands
+    // An empty delimiter is a byte 0, as GNU's.
+    start context_empty if delimiter_length__count_i == 0 {
+        delimiter__byte[first] := to_byte(0);
+        delimiter_length__count_i := 1;
+        leave context_empty;
+    } end context_empty
+    // Both files are opened before either is read.
+    start context_open_files for position__count_i in operand__count_i[first for OPERANDS_LIMIT__COUNT_I] {
+        start context_which if same_text__flag(argument(position__count_i), "-") {
+            files__count_i[first + context_open_files.restarts()] := standard_input();
+            leave context_which;
+        } else {
+            variable open__open_result := open_file(argument(position__count_i));
+            start context_open on open__open_result {
+                OPENED__OPEN_RESULT {
+                    files__count_i[first + context_open_files.restarts()] := open__open_result.file__count_i;
+                    leave context_open;
+                }
+                FAILED__OPEN_RESULT {
+                    write_file_failure("comm", argument(position__count_i), open__open_result.open_error__file_error);
+                    return FAILED__COMM_STATUS;
+                }
+            } end context_open
+            leave context_which;
+        }
+        end context_which
+        restart context_open_files;
+    } end context_open_files
+    status__comm_status := compare__comm_status(files__count_i, operand__count_i[first for OPERANDS_LIMIT__COUNT_I], show__flag, delimiter__byte[first for delimiter_length__count_i], total__flag, check__order_check);
+    return status__comm_status;
+}

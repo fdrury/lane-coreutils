@@ -1,0 +1,301 @@
+// tac: write each file named (`-`, or no file, is standard input) with
+// its records in reverse order, the last first. A record ends with the
+// separator, a newline by default, or `-s SEP` (`--separator=SEP`, any
+// string of bytes; empty: the whole input is one record); with `-b`
+// (`--before`) the separator starts a record instead. A last record with
+// no separator is written as it is, so `a\nb` gives `ba\n`. Each file is
+// reversed on its own, in order. Options may come anywhere before `--`,
+// as GNU's do. A file that can't be opened or read is reported on
+// standard error, the others are still written, and the exit status is 1.
+// There is no seeking (LN-183), so each input is read whole into 16 MiB of
+// static memory: a longer input stops tac with an error, where GNU's has
+// no limit. `-r` (`--regex`, regular expressions, LN-180) is refused as
+// not supported yet.
+// Run: lane run tac.lane --start tac__tac_status -- [-b] [-s SEP] [FILE...]
+
+use local common.bytes { DASH__BYTE, same_text__flag, starts_with_text__flag };
+use local common.options { has_value__flag, long_option__option_match, value_at__count_i, write_ambiguous, write_long_failure, write_unsupported };
+use local common.report { write_invalid_option, write_missing_argument, write_name, write_reason, write_unrecognized_option };
+
+// The most an input may hold, in bytes (static memory).
+constant INPUT_LIMIT__COUNT_I := 16_777_216;
+constant CHUNK__COUNT_I := 65_536;
+// The longest separator: an argument's length.
+constant SEPARATOR_LIMIT__COUNT_I := 65_536;
+// The most files named.
+constant FILE_LIMIT__COUNT_I := 1024;
+// GNU's long options, in its order (`common.options`), and the position
+// of each this tac reads.
+constant LONG_NAMES__TEXT := "before regex separator help version ";
+constant BEFORE_OPTION__COUNT_I := 0;
+constant SEPARATOR_OPTION__COUNT_I := 2;
+// The shortest option word, `-b`: a lone `-` is a file.
+constant SHORTEST_OPTION__COUNT_I := 2;
+
+// The worse of two statuses: failed if either failed.
+function worse__tac_status(a__tac_status, b__tac_status) {
+    return FAILED__TAC_STATUS if (a__tac_status == FAILED__TAC_STATUS) or (b__tac_status == FAILED__TAC_STATUS);
+    return SUCCESS__TAC_STATUS;
+}
+
+// Where the last copy of the separator lies wholly before `end__count_i`
+// in the input, or null if there is none. The search runs from the end,
+// as GNU's does, so overlapping copies (`aa` in `aaa`) match from the
+// right.
+function last_match__count_ni(input__byte[], end__count_i range 0 to INPUT_LIMIT__COUNT_I, separator__byte[]) range 0 to INPUT_LIMIT__COUNT_I {
+    variable at__count_i range -1 to INPUT_LIMIT__COUNT_I := end__count_i - separator__byte.length;
+    start context_search if at__count_i >= 0 {
+        variable same__flag := true;
+        start context_compare for byte__byte in separator__byte {
+            start context_differs if input__byte[first + at__count_i + context_compare.restarts()] != byte__byte {
+                same__flag := false;
+                leave context_compare;
+            } end context_differs
+            restart context_compare;
+        } end context_compare
+        return at__count_i if same__flag;
+        at__count_i := at__count_i - 1;
+        restart context_search;
+    } end context_search
+    return null;
+}
+
+// Writes the input's records, the last first: each ends with the
+// separator, or starts with it if `before__flag`. An empty separator
+// makes the whole input one record.
+procedure write_reversed(input__byte[], separator__byte[], before__flag) {
+    // The end of the record to write next, and where the search ends.
+    variable record_end__count_i range 0 to INPUT_LIMIT__COUNT_I := input__byte.length;
+    variable search_end__count_i range 0 to INPUT_LIMIT__COUNT_I := input__byte.length;
+    start context_whole if separator__byte.length == 0 {
+        write_output(input__byte);
+        return;
+    } end context_whole
+    start context_records {
+        constant MATCH__COUNT_NI := last_match__count_ni(input__byte, search_end__count_i, separator__byte);
+        start context_found on MATCH__COUNT_NI {
+            null {
+                write_output(input__byte[first for record_end__count_i]);
+                leave context_records;
+            }
+            not null {
+                variable start__count_i range 0 to INPUT_LIMIT__COUNT_I := MATCH__COUNT_NI + separator__byte.length;
+                start context_where if before__flag {
+                    start__count_i := MATCH__COUNT_NI;
+                    leave context_where;
+                } end context_where
+                write_output(input__byte[first + start__count_i for record_end__count_i - start__count_i]);
+                record_end__count_i := start__count_i;
+                search_end__count_i := MATCH__COUNT_NI;
+                leave context_found;
+            }
+        } end context_found
+        restart context_records;
+    } end context_records
+    return;
+}
+
+// Reads the open file whole, then writes it reversed. A failure to read
+// is reported by `name__byte`, as GNU's tac reports it ("read error"),
+// and gives the exit status 1; so does an input over the limit.
+procedure reversed__tac_status(file__count_i range 0 to 9_223_372_036_854_775_807, name__byte[], separator__byte[], before__flag) {
+    variable input__byte[INPUT_LIMIT__COUNT_I] := { all 0x0 };
+    variable size__count_i range 0 to INPUT_LIMIT__COUNT_I := 0;
+    variable read__read_result := read_chunk(file__count_i);
+    start context_read on read__read_result {
+        DATA__READ_RESULT {
+            constant CHUNK_SIZE__COUNT_I := read__read_result.size__count_i;
+            start context_room if (size__count_i + CHUNK_SIZE__COUNT_I) > INPUT_LIMIT__COUNT_I {
+                write_error("tac: ");
+                write_name(name__byte, false);
+                write_error(": the input is longer than 16777216 bytes (a static memory limit)\n");
+                return FAILED__TAC_STATUS;
+            } end context_room
+            input__byte[first + size__count_i for CHUNK_SIZE__COUNT_I] := read__read_result.data__byte[first for CHUNK_SIZE__COUNT_I];
+            size__count_i := size__count_i + CHUNK_SIZE__COUNT_I;
+            read__read_result := read_chunk(file__count_i);
+            restart context_read;
+        }
+        ENDED__READ_RESULT {
+            leave context_read;
+        }
+        FAILED__READ_RESULT {
+            write_error("tac: ");
+            write_name(name__byte, false);
+            write_error(": read error: ");
+            start context_reason if read__read_result.read_error__file_error == IS_A_DIRECTORY__FILE_ERROR {
+                // GNU's tac reads a file from its end, which Linux refuses
+                // for a folder with EINVAL.
+                write_error("Invalid argument");
+                leave context_reason;
+            } else {
+                write_reason(read__read_result.read_error__file_error);
+                leave context_reason;
+            }
+            end context_reason
+            write_error("\n");
+            return FAILED__TAC_STATUS;
+        }
+    } end context_read
+    write_reversed(input__byte[first for size__count_i], separator__byte, before__flag);
+    return SUCCESS__TAC_STATUS;
+}
+
+// Reverses the file named `name__byte` (`-` is standard input).
+procedure reversed_named__tac_status(name__byte[], separator__byte[], before__flag) {
+    variable status__tac_status := SUCCESS__TAC_STATUS;
+    start context_which if same_text__flag(name__byte, "-") {
+        status__tac_status := reversed__tac_status(standard_input(), name__byte, separator__byte, before__flag);
+        leave context_which;
+    } else {
+        variable open__open_result := open_file(name__byte);
+        start context_open on open__open_result {
+            OPENED__OPEN_RESULT {
+                status__tac_status := reversed__tac_status(open__open_result.file__count_i, name__byte, separator__byte, before__flag);
+                close_file(open__open_result.file__count_i);
+                leave context_open;
+            }
+            FAILED__OPEN_RESULT {
+                write_error("tac: failed to open ");
+                write_name(name__byte, true);
+                write_error(" for reading: ");
+                write_reason(open__open_result.open_error__file_error);
+                write_error("\n");
+                status__tac_status := FAILED__TAC_STATUS;
+                leave context_open;
+            }
+        } end context_open
+        leave context_which;
+    }
+    end context_which
+    return status__tac_status;
+}
+
+procedure tac__tac_status(void) {
+    variable status__tac_status := SUCCESS__TAC_STATUS;
+    variable file__tac_status;
+    variable before__flag := false;
+    variable separator__byte[SEPARATOR_LIMIT__COUNT_I] := { all 0x0 };
+    variable separator_length__count_i range 0 to SEPARATOR_LIMIT__COUNT_I := 1;
+    variable ended__flag := false;
+    variable k__count_i range 0 to 2_147_483_647 := 0;
+    variable inputs__count_i[FILE_LIMIT__COUNT_I] range 0 to 2_147_483_647 := { all 0 };
+    variable files__count_i range 0 to FILE_LIMIT__COUNT_I := 0;
+    separator__byte[first] := to_byte("\n");
+    // First the options, wherever they are; the last separator counts.
+    start context_options if k__count_i < argument_count() {
+        constant SIZE__COUNT_I := argument(k__count_i).length;
+        // The argument holding a separator (null: none), and the bytes
+        // before it there.
+        variable value__count_ni range 0 to 2_147_483_647 := null;
+        variable skip__count_i range 0 to 65_536 := 0;
+        start context_kind if ended__flag or (SIZE__COUNT_I < SHORTEST_OPTION__COUNT_I) or (not starts_with_text__flag(argument(k__count_i), "-")) {
+            start context_room if files__count_i == FILE_LIMIT__COUNT_I {
+                write_error("tac: too many files (the limit is 1024)\n");
+                return FAILED__TAC_STATUS;
+            } end context_room
+            inputs__count_i[first + files__count_i] := k__count_i;
+            files__count_i := files__count_i + 1;
+            leave context_kind;
+        } else if same_text__flag(argument(k__count_i), "--") {
+            ended__flag := true;
+            leave context_kind;
+        } else if starts_with_text__flag(argument(k__count_i), "--") {
+            constant MATCH__OPTION_MATCH := long_option__option_match(argument(k__count_i), LONG_NAMES__TEXT);
+            constant VALUE__FLAG := has_value__flag(argument(k__count_i));
+            variable option__count_i range 0 to 64;
+            start context_match on MATCH__OPTION_MATCH {
+                FOUND__OPTION_MATCH {
+                    option__count_i := MATCH__OPTION_MATCH.option__count_i;
+                    leave context_match;
+                }
+                UNKNOWN__OPTION_MATCH {
+                    write_unrecognized_option("tac", argument(k__count_i));
+                    return FAILED__TAC_STATUS;
+                }
+                AMBIGUOUS__OPTION_MATCH {
+                    write_ambiguous("tac", argument(k__count_i), LONG_NAMES__TEXT);
+                    return FAILED__TAC_STATUS;
+                }
+            } end context_match
+            start context_long if option__count_i == BEFORE_OPTION__COUNT_I {
+                start context_value if VALUE__FLAG {
+                    write_long_failure("tac", LONG_NAMES__TEXT, option__count_i, "doesn't allow an argument");
+                    return FAILED__TAC_STATUS;
+                } end context_value
+                before__flag := true;
+                leave context_long;
+            } else if option__count_i == SEPARATOR_OPTION__COUNT_I {
+                start context_where if VALUE__FLAG {
+                    value__count_ni := k__count_i;
+                    skip__count_i := value_at__count_i(argument(k__count_i));
+                    leave context_where;
+                } else if (k__count_i + 1) < argument_count() {
+                    k__count_i := k__count_i + 1;
+                    value__count_ni := k__count_i;
+                    leave context_where;
+                } else {
+                    write_long_failure("tac", LONG_NAMES__TEXT, option__count_i, "requires an argument");
+                    return FAILED__TAC_STATUS;
+                }
+                end context_where
+                leave context_long;
+            } else {
+                write_unsupported("tac", LONG_NAMES__TEXT, option__count_i);
+                return FAILED__TAC_STATUS;
+            }
+            end context_long
+            leave context_kind;
+        } else {
+            start context_letters for letter__byte in argument(k__count_i)[first + 1 for SIZE__COUNT_I - 1] {
+                constant AT__COUNT_I := context_letters.restarts() + 1;
+                start context_letter if letter__byte == to_byte("b") {
+                    before__flag := true;
+                    leave context_letter;
+                } else if letter__byte == to_byte("s") {
+                    // The separator: the rest of the word, or the next argument.
+                    start context_where if (AT__COUNT_I + 1) < SIZE__COUNT_I {
+                        value__count_ni := k__count_i;
+                        skip__count_i := AT__COUNT_I + 1;
+                        leave context_where;
+                    } else if (k__count_i + 1) < argument_count() {
+                        k__count_i := k__count_i + 1;
+                        value__count_ni := k__count_i;
+                        leave context_where;
+                    } else {
+                        write_missing_argument("tac", letter__byte);
+                        return FAILED__TAC_STATUS;
+                    }
+                    end context_where
+                    leave context_letters;
+                } else if letter__byte == to_byte("r") {
+                    write_error("tac: option -r is not supported yet\n");
+                    return FAILED__TAC_STATUS;
+                } else {
+                    write_invalid_option("tac", letter__byte);
+                    return FAILED__TAC_STATUS;
+                }
+                end context_letter
+                restart context_letters;
+            } end context_letters
+            leave context_kind;
+        }
+        end context_kind
+        start context_separator if value__count_ni is not null {
+            separator_length__count_i := argument(value__count_ni).length - skip__count_i;
+            separator__byte[first for separator_length__count_i] := argument(value__count_ni)[first + skip__count_i for separator_length__count_i];
+            leave context_separator;
+        } end context_separator
+        k__count_i := k__count_i + 1;
+        restart context_options;
+    } end context_options
+    start context_none if files__count_i == 0 {
+        return reversed__tac_status(standard_input(), DASH__BYTE, separator__byte[first for separator_length__count_i], before__flag);
+    } end context_none
+    start context_files for input__count_i in inputs__count_i[first for files__count_i] {
+        file__tac_status := reversed_named__tac_status(argument(input__count_i), separator__byte[first for separator_length__count_i], before__flag);
+        status__tac_status := worse__tac_status(status__tac_status, file__tac_status);
+        restart context_files;
+    } end context_files
+    return status__tac_status;
+}

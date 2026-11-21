@@ -1,0 +1,13 @@
+// Lines: what `comm` and `join` share for comparing lines and finding
+// where they end in a chunk of input. Imported by name, e.g.
+// `use local common.lines { order__byte_order };`.
+
+// How the bytes on the left compare with those on the right
+// (`Byte_Order`, coreutils.recipe): byte by byte, each as a number from 0
+// to 255, then the shorter first, as C's `memcmp` and the C locale order
+// them.
+function order__byte_order(left__byte[], right__byte[]);
+
+// Where the first newline is in the bytes, counting from `first`; their
+// length if there is none.
+function newline_at__count_i(bytes__byte[]) range 0 to 65_536;

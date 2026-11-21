@@ -556,6 +556,164 @@ run cksum_bad_option $none cksum -x
 run cksum_bad_long  $none cksum --bogus a.txt
 
 # tac, comm, join
+printf 'abXYcdXYe' > separated.txt
+printf 'xaaaayaaaz' > overlaps.txt
+run tac_file        $none tac twelve.txt
+run tac_partial     $none tac partial.txt a.txt
+run tac_stdin       twelve.txt tac
+run tac_dash        a.txt tac twelve.txt - partial.txt
+run tac_empty       $none tac empty.txt
+run tac_blanks      $none tac blanks.txt
+run tac_bytes       $none tac bytes.bin
+run tac_big         $none tac big.txt long_line.txt
+run tac_before      $none tac -b blanks.txt
+run tac_separator   $none tac -s XY separated.txt
+run tac_sep_joined  $none tac -sXY -b separated.txt
+run tac_sep_long    $none tac --separator=XY --before separated.txt
+run tac_sep_next    $none tac --sep XY separated.txt
+run tac_overlaps    $none tac -s aa overlaps.txt
+run tac_overlaps_b  $none tac -b -s aa overlaps.txt
+run tac_sep_empty   $none tac -s '' twelve.txt
+run tac_sep_last    $none tac -s X -s Y separated.txt
+run tac_option_after $none tac separated.txt -s XY
+run tac_dashdash    $none tac -- -b
+run tac_missing     $none tac a.txt missing.txt partial.txt
+run tac_folder      $none tac folder a.txt
+run tac_locked      $none tac locked.txt
+run tac_bad_option  $none tac -x a.txt
+run tac_bad_long    $none tac --bogus a.txt
+run tac_no_sep      $none tac a.txt -s
+run tac_no_sep_long $none tac a.txt --separator
+run tac_long_value  $none tac --before=1 a.txt
+limit tac_held      'static memory limit' /dev/zero tac
+
+printf 'a\nb\nd\ne' > sorted1.txt
+printf 'b\nc\ne\nf\n' > sorted2.txt
+printf 'a\nc\nb\n' > unsorted1.txt
+printf 'b\na\nc\n' > unsorted2.txt
+printf 'b\n' > only_b.txt
+printf 'a\0b\na\nab\n\200\n' > bytes_sorted.txt
+awk 'BEGIN { for (i = 0; i < 30000; i += 3) printf "%06d\n", i }' > thirds.txt
+awk 'BEGIN { for (i = 0; i < 30000; i += 2) printf "%06d\n", i }' > halves.txt
+run comm_default    $none comm sorted1.txt sorted2.txt
+run comm_1          $none comm -1 sorted1.txt sorted2.txt
+run comm_2          $none comm -2 sorted1.txt sorted2.txt
+run comm_3          $none comm -3 sorted1.txt sorted2.txt
+run comm_12         $none comm -12 sorted1.txt sorted2.txt
+run comm_1_3        $none comm -1 -3 sorted1.txt sorted2.txt
+run comm_123        $none comm -123 sorted1.txt sorted2.txt
+run comm_same       $none comm a.txt a.txt
+run comm_empty      $none comm empty.txt sorted2.txt
+run comm_empty2     $none comm sorted1.txt empty.txt
+run comm_stdin      sorted2.txt comm sorted1.txt -
+run comm_stdin1     sorted1.txt comm -3 - sorted2.txt
+run comm_bytes      $none comm bytes_sorted.txt bytes_sorted.txt
+run comm_big        $none comm thirds.txt halves.txt
+run comm_big_12     $none comm -12 halves.txt thirds.txt
+run comm_delimiter  $none comm --output-delimiter=:: sorted1.txt sorted2.txt
+run comm_delim_2    $none comm -1 --output-delimiter : sorted1.txt sorted2.txt
+run comm_delim_empty $none comm --output-delimiter= sorted1.txt sorted2.txt
+run comm_delim_same $none comm --output-delimiter=x --output-delimiter=x sorted1.txt sorted2.txt
+run comm_delim_twice $none comm --output-delimiter=x --output-delimiter=y sorted1.txt sorted2.txt
+run comm_total      $none comm --total sorted1.txt sorted2.txt
+run comm_total_12   $none comm -12 --total --output-delimiter=, sorted1.txt sorted2.txt
+run comm_unsorted   $none comm unsorted1.txt only_b.txt
+run comm_unsorted2  $none comm only_b.txt unsorted1.txt
+run comm_unseen     $none comm unsorted2.txt sorted2.txt
+run comm_check      $none comm --check-order unsorted2.txt sorted2.txt
+run comm_check_ok   $none comm --check-order sorted1.txt sorted2.txt
+run comm_nocheck    $none comm --nocheck-order unsorted1.txt only_b.txt
+run comm_total_unsorted $none comm --total unsorted1.txt only_b.txt
+run comm_short_long $none comm --c unsorted2.txt sorted2.txt
+run comm_option_after $none comm sorted1.txt sorted2.txt -3
+run comm_dashdash   $none comm -- sorted1.txt sorted2.txt
+run comm_none       $none comm
+run comm_one        $none comm sorted1.txt
+run comm_one_after  $none comm sorted1.txt -1
+run comm_extra      $none comm a.txt b.txt c.txt
+run comm_missing    $none comm missing.txt a.txt
+run comm_missing2   $none comm a.txt missing.txt
+run comm_folder     $none comm folder a.txt
+run comm_folder2    $none comm a.txt folder
+run comm_bad_option $none comm -x a.txt a.txt
+run comm_bad_long   $none comm --bogus a.txt a.txt
+run comm_no_delim   $none comm a.txt a.txt --output-delimiter
+run comm_long_value $none comm --total=1 a.txt a.txt
+limit comm_held     'static memory limit' $none comm long_line.txt a.txt
+
+printf '1 a\n2 b\n2 bb\n3 c\n5 e' > join1.txt
+printf '1 x y\n2 p\n2 q\n4 z\n5 w\n' > join2.txt
+printf '  1   a  b \n2\tq\n\n   \n3\n' > join_blanks.txt
+printf '1 z\n2 r\n3 s\n' > join_keys.txt
+printf 'a:1:x\nb:2:y\nc::z\n' > join_colon1.txt
+printf '1:A\n2:B\n:C\n' > join_colon2.txt
+printf 'a:\n:b\n' > join_empty1.txt
+printf 'a:x\n' > join_empty2.txt
+printf '1 a\n3 c\n2 b\n4 d\n' > join_unsorted.txt
+printf '1 a\n1 b\n1 c\n' > join_dups.txt
+printf 'k a\0b\nk\n' > join_bytes.txt
+awk 'BEGIN { for (i = 0; i < 30000; i += 3) printf "%06d three %d\n", i, i }' > join_thirds.txt
+awk 'BEGIN { for (i = 0; i < 30000; i += 2) printf "%06d two\n", i }' > join_halves.txt
+awk 'BEGIN { for (i = 0; i < 40000; i++) printf "same line %d with some words\n", i }' > join_same_key.txt
+run join_default    $none join join1.txt join2.txt
+run join_reversed   $none join join2.txt join1.txt
+run join_blanks     $none join join_blanks.txt join_keys.txt
+run join_fields     $none join -1 2 -2 1 join1.txt join2.txt
+run join_j          $none join -j 1 join2.txt join2.txt
+run join_j2         $none join -j1 join1.txt join2.txt
+run join_plus       $none join -1 +1 join1.txt join2.txt
+run join_huge_field $none join -1 99999999999999999999 join1.txt join2.txt
+run join_tab        $none join -t: -1 2 join_colon1.txt join_colon2.txt
+run join_tab_joined $none join -t : -j 1 join_colon2.txt join_colon2.txt
+run join_tab_whole  $none join -t '' join2.txt join2.txt
+run join_tab_zero   $none join -t '\0' join1.txt join2.txt
+run join_tab_same   $none join -t: -t: join_colon2.txt join_colon2.txt
+run join_empty_fill $none join -t: -e X join_empty1.txt join_empty2.txt
+run join_a1         $none join -a1 join1.txt join2.txt
+run join_a12        $none join -a 2 -a 1 join1.txt join2.txt
+run join_a2_fill    $none join -t: -a 1 -e X join_empty1.txt join_empty2.txt
+run join_v1         $none join -v1 join1.txt join2.txt
+run join_v2_a1      $none join -v 2 -a 1 join1.txt join2.txt
+run join_dups       $none join join_dups.txt join_dups.txt
+run join_bytes      $none join join_bytes.txt join_bytes.txt
+run join_empty      $none join empty.txt join2.txt
+run join_empty2     $none join -a1 join1.txt empty.txt
+run join_stdin      join2.txt join join1.txt -
+run join_stdin1     join1.txt join -a2 - join2.txt
+run join_big        $none join join_thirds.txt join_halves.txt
+run join_big_v      $none join -v 2 join_thirds.txt join_halves.txt
+run join_same_key   $none join -1 2 -2 2 -v 1 join1.txt join_same_key.txt
+run join_unsorted   $none join join_unsorted.txt join2.txt
+run join_unsorted2  $none join join2.txt join_unsorted.txt
+run join_unsorted_a $none join -a1 join_unsorted.txt join2.txt
+run join_check      $none join --check-order join_unsorted.txt join2.txt
+run join_nocheck    $none join --nocheck-order join_unsorted.txt join2.txt
+run join_unseen     $none join join_unsorted.txt join_unsorted.txt
+run join_option_after $none join join1.txt join2.txt -a1
+run join_dashdash   $none join -- join1.txt join2.txt
+run join_none       $none join
+run join_one        $none join join1.txt
+run join_one_after  $none join join1.txt -t:
+run join_extra      $none join join1.txt join2.txt join3.txt
+run join_missing    $none join missing.txt join1.txt
+run join_missing2   $none join join1.txt missing.txt
+run join_folder     $none join folder join1.txt
+run join_folder2    $none join join1.txt folder
+run join_multi_tab  $none join -t ab join1.txt join2.txt
+run join_tabs       $none join -t: -t, join1.txt join2.txt
+run join_zero_field $none join -1 0 join1.txt join2.txt
+run join_bad_field  $none join -2 x join1.txt join2.txt
+run join_bad_a      $none join -a 3 join1.txt join2.txt
+run join_bad_v      $none join -v x join1.txt join2.txt
+run join_fields_twice $none join -1 2 -1 3 join1.txt join2.txt
+run join_j_conflict $none join -j 1 -2 2 join1.txt join2.txt
+run join_fillers    $none join -e a -e b join1.txt join2.txt
+run join_bad_option $none join -x join1.txt join2.txt
+run join_bad_long   $none join --bogus join1.txt join2.txt
+run join_no_value   $none join join1.txt join2.txt -t
+run join_long_value $none join --check-order=1 join1.txt join2.txt
+limit join_held     'static memory limit' $none join long_line.txt join1.txt
+limit join_group    'static memory limit' $none join join_same_key.txt join_same_key.txt
 # (end of tac, comm, join)
 
 # expand, unexpand, od
