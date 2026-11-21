@@ -24,6 +24,9 @@ constant DASH__BYTE[1] := {
 // `same_text__flag(word, "-n")`.
 function same_text__flag(bytes__byte[], text__text[]);
 
+// Whether two runs of bytes are the same, byte for byte.
+function same_bytes__flag(left__byte[], right__byte[]);
+
 // Whether the bytes start with the text.
 function starts_with_text__flag(bytes__byte[], text__text[]);
 

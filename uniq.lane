@@ -5,14 +5,16 @@
 // writes how many times each line came, as GNU does ("%7d "); `-d`
 // (`--repeated`) writes only lines that repeat, `-u` (`--unique`) only
 // lines that don't. A last line without a newline gets one. Options may
-// come anywhere before `--`, as GNU's do. An input that can't be read or
+// come anywhere before `--`, as GNU's do, and long ones may be shortened
+// (`--cou`). An input that can't be read or
 // an output that can't be written is reported, and the exit status is 1.
 // The line held for comparing is at most 65536 bytes (static memory): a
 // longer line stops uniq with an error, where GNU's has no limit. GNU's
 // other options (-D, -f, -s, -w, -i, -z, --group) are not supported yet.
 // Run: lane run uniq.lane --start uniq__uniq_status -- [-cdu] [INPUT [OUTPUT]]
 
-use local common.bytes { DASH__BYTE, DECIMAL_BASE__COUNT_I, same_text__flag, starts_with_text__flag };
+use local common.bytes { DASH__BYTE, DECIMAL_BASE__COUNT_I, same_bytes__flag, same_text__flag };
+use local common.options { argument_kind__argument_kind, has_value__flag, long_option__option_match, write_ambiguous, write_long_failure, write_unsupported };
 use local common.report { write_extra_operand, write_file_failure, write_invalid_option, write_read_failure, write_reason, write_unrecognized_option };
 
 // The longest line held, in bytes (without its newline).
@@ -27,26 +29,15 @@ constant COUNT_WIDTH__COUNT_I := 7;
 // The operands, INPUT and OUTPUT; one more is held to be reported.
 constant OPERANDS_LIMIT__COUNT_I := 2;
 constant OPERANDS_HELD__COUNT_I := 3;
-// The shortest option word, `-c`: a lone `-` is an operand.
-constant SHORTEST_OPTION__COUNT_I := 2;
-// The kinds of argument other than an operand (0) and short options (1).
-constant END_OF_OPTIONS__COUNT_I := 2;
-constant LONG_OPTION__COUNT_I := 3;
+// GNU's long options, in its order (`common.options`), and the option
+// letter each is: `?` for those this uniq doesn't support yet.
+constant LONG_NAMES__TEXT := "count repeated all-repeated group ignore-case unique skip-fields skip-chars check-chars zero-terminated help version ";
+constant LONG_LETTERS__TEXT := "cd???u??????";
 
 // The worse of two statuses: failed if either failed.
 function worse__uniq_status(a__uniq_status, b__uniq_status) {
     return FAILED__UNIQ_STATUS if (a__uniq_status == FAILED__UNIQ_STATUS) or (b__uniq_status == FAILED__UNIQ_STATUS);
     return SUCCESS__UNIQ_STATUS;
-}
-
-// Whether two runs of bytes are the same.
-function same_bytes__flag(left__byte[], right__byte[]) {
-    return false if left__byte.length != right__byte.length;
-    start context_compare for byte__byte in left__byte {
-        return false if byte__byte != right__byte[first + context_compare.restarts()];
-        restart context_compare;
-    } end context_compare
-    return true;
 }
 
 // The number of decimal digits of a count.
@@ -220,16 +211,6 @@ procedure filter__uniq_status(input__count_i range 0 to 9_223_372_036_854_775_80
     return status__uniq_status;
 }
 
-// What argument `position__count_i` is: 0 an operand, 1 short options
-// (`-cd`), 2 `--`, 3 a long option.
-function argument_kind__count_i(position__count_i range 0 to 2_147_483_647) range 0 to 3 {
-    constant SIZE__COUNT_I := argument(position__count_i).length;
-    return 0 if (SIZE__COUNT_I < SHORTEST_OPTION__COUNT_I) or (not starts_with_text__flag(argument(position__count_i)[first for SIZE__COUNT_I], "-"));
-    return END_OF_OPTIONS__COUNT_I if same_text__flag(argument(position__count_i)[first for SIZE__COUNT_I], "--");
-    return LONG_OPTION__COUNT_I if starts_with_text__flag(argument(position__count_i)[first for SIZE__COUNT_I], "--");
-    return 1;
-}
-
 procedure uniq__uniq_status(void) {
     variable status__uniq_status := SUCCESS__UNIQ_STATUS;
     variable filtered__uniq_status;
@@ -249,31 +230,56 @@ procedure uniq__uniq_status(void) {
     // First the options, wherever they are.
     start context_options if k__count_i < argument_count() {
         constant SIZE__COUNT_I := argument(k__count_i).length;
-        constant KIND__COUNT_I := argument_kind__count_i(k__count_i);
-        start context_kind if ended__flag or (KIND__COUNT_I == 0) {
+        constant KIND__ARGUMENT_KIND := argument_kind__argument_kind(k__count_i);
+        start context_kind if ended__flag or (KIND__ARGUMENT_KIND == OPERAND__ARGUMENT_KIND) {
             start context_room if operands__count_i < OPERANDS_HELD__COUNT_I {
                 operand__count_i[first + operands__count_i] := k__count_i;
                 operands__count_i := operands__count_i + 1;
                 leave context_room;
             } end context_room
             leave context_kind;
-        } else if KIND__COUNT_I == END_OF_OPTIONS__COUNT_I {
+        } else if KIND__ARGUMENT_KIND == END_OF_OPTIONS__ARGUMENT_KIND {
             ended__flag := true;
             leave context_kind;
-        } else if KIND__COUNT_I == LONG_OPTION__COUNT_I {
-            start context_long if same_text__flag(argument(k__count_i)[first for SIZE__COUNT_I], "--count") {
-                count__flag := true;
-                leave context_long;
-            } else if same_text__flag(argument(k__count_i)[first for SIZE__COUNT_I], "--repeated") {
-                repeated__flag := true;
-                leave context_long;
-            } else if same_text__flag(argument(k__count_i)[first for SIZE__COUNT_I], "--unique") {
-                unique__flag := true;
-                leave context_long;
-            } else {
-                write_unrecognized_option("uniq", argument(k__count_i)[first for SIZE__COUNT_I]);
+        } else if KIND__ARGUMENT_KIND == LONG_OPTION__ARGUMENT_KIND {
+            constant MATCH__OPTION_MATCH := long_option__option_match(argument(k__count_i), LONG_NAMES__TEXT);
+            variable option__count_i range 0 to 64;
+            variable letter__byte;
+            start context_match on MATCH__OPTION_MATCH {
+                FOUND__OPTION_MATCH {
+                    option__count_i := MATCH__OPTION_MATCH.option__count_i;
+                    leave context_match;
+                }
+                UNKNOWN__OPTION_MATCH {
+                    write_unrecognized_option("uniq", argument(k__count_i));
+                    status__uniq_status := FAILED__UNIQ_STATUS;
+                    return status__uniq_status;
+                }
+                AMBIGUOUS__OPTION_MATCH {
+                    write_ambiguous("uniq", argument(k__count_i), LONG_NAMES__TEXT);
+                    status__uniq_status := FAILED__UNIQ_STATUS;
+                    return status__uniq_status;
+                }
+            } end context_match
+            letter__byte := to_byte(LONG_LETTERS__TEXT[first + option__count_i]);
+            start context_long if letter__byte == to_byte("?") {
+                write_unsupported("uniq", LONG_NAMES__TEXT, option__count_i);
                 status__uniq_status := FAILED__UNIQ_STATUS;
                 return status__uniq_status;
+            } else if has_value__flag(argument(k__count_i)) {
+                write_long_failure("uniq", LONG_NAMES__TEXT, option__count_i, "doesn't allow an argument");
+                status__uniq_status := FAILED__UNIQ_STATUS;
+                return status__uniq_status;
+            } else if letter__byte == to_byte("c") {
+                count__flag := true;
+                leave context_long;
+            } else if letter__byte == to_byte("d") {
+                repeated__flag := true;
+                leave context_long;
+            } else {
+                // `u`, the only other letter LONG_LETTERS__TEXT gives.
+                unique__flag := true;
+                leave context_long;
             }
             end context_long
             leave context_kind;

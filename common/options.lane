@@ -56,6 +56,13 @@ function long_option__option_match(word__byte[], names__text[]) {
     return FOUND__OPTION_MATCH(found__count_i);
 }
 
+function argument_kind__argument_kind(position__count_i range 0 to 2_147_483_647) {
+    return OPERAND__ARGUMENT_KIND if (argument(position__count_i).length < DASHES__COUNT_I) or (argument(position__count_i)[first] != to_byte("-"));
+    return LETTERS__ARGUMENT_KIND if argument(position__count_i)[first + 1] != to_byte("-");
+    return END_OF_OPTIONS__ARGUMENT_KIND if argument(position__count_i).length == DASHES__COUNT_I;
+    return LONG_OPTION__ARGUMENT_KIND;
+}
+
 function has_value__flag(word__byte[]) {
     return name_end__count_i(word__byte) < word__byte.length;
 }

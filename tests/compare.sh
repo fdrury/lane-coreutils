@@ -365,6 +365,9 @@ run uniq_full       $none uniq dups.txt /dev/full
 run uniq_extra      $none uniq a b c
 run uniq_bad_option $none uniq -x
 run uniq_bad_long   $none uniq --bogus
+run uniq_long_prefix $none uniq --cou --rep dups2.txt
+run uniq_ambiguous  $none uniq --c dups.txt
+run uniq_long_value $none uniq --count=x dups.txt
 limit uniq_long_line "longer than 65536 bytes" long_line.txt uniq
 
 # cut

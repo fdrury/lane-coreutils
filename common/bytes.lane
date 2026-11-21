@@ -6,6 +6,15 @@ function same_text__flag(bytes__byte[], text__text[]) {
     return starts_with_text__flag(bytes__byte, text__text);
 }
 
+function same_bytes__flag(left__byte[], right__byte[]) {
+    return false if left__byte.length != right__byte.length;
+    start context_compare for byte__byte in left__byte {
+        return false if byte__byte != right__byte[first + context_compare.restarts()];
+        restart context_compare;
+    } end context_compare
+    return true;
+}
+
 function starts_with_text__flag(bytes__byte[], text__text[]) {
     return false if bytes__byte.length < text__text.length;
     start context_compare for symbol__character in text__text {

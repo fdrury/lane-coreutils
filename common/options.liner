@@ -11,6 +11,12 @@
 // name; `AMBIGUOUS` if more than one does.
 function long_option__option_match(word__byte[], names__text[]);
 
+// What argument `position__count_i` is, as GNU's getopt sees it before
+// `--` (an `Argument_Kind`, coreutils.recipe): an operand (a word that
+// doesn't start with `-`, or `-` alone), option letters (`-cd`), `--`
+// itself, or a long option (`--count`).
+function argument_kind__argument_kind(position__count_i range 0 to 2_147_483_647);
+
 // Whether the word carries a value, after `=`.
 function has_value__flag(word__byte[]);
 

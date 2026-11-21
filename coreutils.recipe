@@ -91,3 +91,13 @@ choice Head_Argument {
     LONG_OPTION__HEAD_ARGUMENT,
     OTHER_OPTION__HEAD_ARGUMENT,
 }
+
+// What an argument is, as GNU's getopt sees it before `--`
+// (`common.options`): an operand, option letters (`-cd`), `--` itself,
+// or a long option (`--count`).
+choice Argument_Kind {
+    OPERAND__ARGUMENT_KIND,
+    LETTERS__ARGUMENT_KIND,
+    END_OF_OPTIONS__ARGUMENT_KIND,
+    LONG_OPTION__ARGUMENT_KIND,
+}
