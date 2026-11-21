@@ -5,8 +5,10 @@ whose behaviour is pinned down by GNU's, built by `lane build` into static
 Linux executables (no libc, no linker) and compared byte for byte with the
 real tools. The aim is to pass GNU's own test suite eventually.
 
-Two chunks so far: the simplest tools, then the text filters and the
-tools that write files, on the process built-ins (design notes 13.10).
+Three chunks so far: the simplest tools; the text filters and the tools
+that write files; then the tools that sort, join, encode, sum, and split
+(`sort`, `join`, `base64`, `md5sum`, `split`, ...), all on the process
+built-ins (design notes 13.10), with no new built-in.
 Raw data is an array of `byte` (LN-246), and the exit status is the start
 procedure's result, a status choice each tool declares with its exit
 codes (R37, R122); arguments, files, and the current
@@ -16,9 +18,9 @@ folder are still provisional, for the language owner to redesign
 ## Status
 
 Compared with GNU coreutils 9.4 (Ubuntu, WSL 2) by `tests/compare.sh`:
-340 cases, all identical (standard output, standard error, exit status),
-of which 7 check our documented static-memory limits instead (GNU has
-none there).
+886 cases over 35 tools, all identical (standard output, standard error,
+exit status), of which 17 check our documented static-memory limits
+instead (GNU has none there).
 
 | Tool | Supported | Cases | Not yet |
 |------|-----------|-------|---------|
@@ -27,7 +29,7 @@ none there).
 | `echo` | `-n`, `-e`, `-E` (combined: `-neE`); every escape of `-e` (`\\ \a \b \c \e \f \n \r \t \v \0NNN \NNN \xHH`); bytes passed through | 12, same | `--help`, `--version`, `POSIXLY_CORRECT` |
 | `yes` | words, or `y`; written in 8 KiB blocks; stops when the reader goes (`yes \| head`) | 4, same | lines over 64 KiB, `--help` |
 | `cat` | files, `-`, standard input; any bytes; missing files, folders, unreadable files reported and skipped | 11, same | every option (`-n`, `-A`, ...); "input file is output file" |
-| `head` | `-n N`, `-nN`, `-N`, default 10; headers for several files; `-` and standard input; options anywhere before `--`; bad numbers, missing files, folders | 18, same | `-c`, `-q`, `-v`, negative `N`, size suffixes (`1K`) |
+| `head` | `-n N`, `-nN`, `-N`, default 10; headers for several files; `-` and standard input; options anywhere before `--`; bad numbers, missing files, folders; GNU's invalid, unrecognized, and ambiguous options | 22, same | `-c`, `-q`, `-v`, `-z` and their long forms (refused as not supported), negative `N`, size suffixes (`1K`) |
 | `wc` | `-l`, `-w`, `-c` and combinations, default all three; several files with a total; GNU's column widths; options anywhere; missing files and folders | 16, same | `-m`, `-L`, `--files0-from`; multibyte words; a redirected file as standard input is sized like a pipe |
 | `basename` | `NAME [SUFFIX]`, trailing slashes, roots, empty names, missing and extra operands | 9, same | `-a`, `-s`, `-z` |
 | `dirname` | any number of names | 3, same | `-z` |
@@ -35,7 +37,7 @@ none there).
 | `tee` | files, `-a` (`--append`); options anywhere before `--`; `-` is a file, as in GNU; files that can't be opened or written (`/dev/full`) reported and dropped, the copy goes on; up to 1024 files | 14, same | `-i`, `-p`, `--output-error` |
 | `pwd` | the current folder (`-P`, the default); operands ignored with GNU's warning | 6, same | `-L` naming the folder by `PWD` (accepted, but names it as `-P` does: no environment yet) |
 | `tr` | SET1 [SET2]; escapes (`\NNN`, `\n` ...), ranges, the C locale's classes (`[:alpha:]` ..., `[:lower:]`/`[:upper:]` case mapping), `[=c=]`, `[c*n]`, `[c*]`; `-c`/`-C`, `-d`, `-s`, `-t` and their long forms; every GNU usage and set error, and its warnings | 37, same (1 a limit) | `-A`; abbreviated long options; sets over 65536 bytes written out (static memory) |
-| `uniq` | adjacent lines; `-c`, `-d`, `-u` and combinations (`--count`, `--repeated`, `--unique`); `[INPUT [OUTPUT]]` (`-` for either; OUTPUT emptied first); options anywhere; a last line without a newline; missing and folder inputs, unwritable outputs (`/dev/full`), extra operands, bad options | 24, same (1 a limit) | `-D`, `-f`, `-s`, `-w`, `-i`, `-z`, `--group` (refused as not supported); lines over 64 KiB (an error: the line held is static memory); long-option abbreviations |
+| `uniq` | adjacent lines; `-c`, `-d`, `-u` and combinations (`--count`, `--repeated`, `--unique`, shortened as GNU allows: `--cou`); `[INPUT [OUTPUT]]` (`-` for either; OUTPUT emptied first); options anywhere; a last line without a newline; missing and folder inputs, unwritable outputs (`/dev/full`), extra operands, bad and ambiguous options | 27, same (1 a limit) | `-D`, `-f`, `-s`, `-w`, `-i`, `-z`, `--group` (refused as not supported); lines over 64 KiB (an error: the line held is static memory) |
 | `cut` | `-b`, `-c` (bytes), `-f` with `-d` (`''` is byte 0), `-s`, `--complement`, `--output-delimiter`, `-z`, `-n` (ignored); lists `1,3-5,7-` and `-3`, merged as GNU merges them; long options and their prefixes; every list and option-mix error of GNU's; missing files, folders | 41, same (1 a limit) | `-d` newline; UTF-8 characters; over 1023 ranges, positions over 18 digits, first fields over 64 KiB with `-f` (static memory) |
 | `nl` | default style (`-b t`, `%6d\t`, unnumbered lines as spaces); `-b`/`-h`/`-f` `a`, `t`, `n`; `-w`, `-s`, `-n ln\|rn\|rz`, `-v`, `-i`, `-p`; section delimiters `\:\:\:`, `\:\:`, `\:`; numbering across files, `-`; GNU's errors for bad styles, formats, widths, numbers | 25, same | `-b pBRE` (regular expressions), `-d`, `-l`, long options (refused as not supported) |
 | `fold` | `-w N`, `-wN`, `-N`; `-s`, `-b` (`--spaces`, `--bytes`), clustered (`-sb3`); GNU's column rules (tab, backspace, carriage return); files and `-`; bad and zero widths; missing files, folders | 22, same (1 a limit) | `--width`; widths over 64 KiB on lines that long (an error: static memory) |
@@ -43,10 +45,40 @@ none there).
 | `paste` | files side by side (`-` shares standard input), `-s`, `-d LIST` with `\n \t \\ \0` escapes, `--serial`, `--delimiters=`; missing files, folders | 19, same (1 a limit) | `-z`; more than 32 files side by side (each holds a chunk of static memory) |
 | `sum` | BSD's sum (`-r`, the default) and System V's (`-s`, `--sysv`), the last one counting, in GNU's columns; files, `-`, standard input; missing files, folders | 13, same | |
 | `cksum` | POSIX's CRC and the size, GNU's default; files, `-`, standard input; missing files, folders | 10, same | `-a` (other digests), `--tag`, `--untagged`, `-l`, `-c` |
+| `tac` | files, `-`, standard input; `-b`, `-s SEP` (any bytes; overlapping copies matched from the end as GNU does; empty means the whole input); `--before`, `--separator[=SEP]`; options anywhere before `--`; missing files, folders (GNU's "read error: Invalid argument"), unreadable files | 28, same (1 a limit) | `-r` (regular expressions, refused); inputs over 16 MiB (each is read whole into static memory: no seeking, LN-183) |
+| `comm` | `-1 -2 -3` and combinations; `--output-delimiter` (empty means a byte 0; a second, different one is GNU's error); `--total`; GNU's default order check ("file N is not in sorted order", then exit 1), `--check-order`, `--nocheck-order`; `-`; missing and extra operands; missing files, folders | 45, same (1 a limit) | `-z`; lines over 64 KiB (static memory) |
+| `join` | blank-separated fields, `-t CHAR` (`''`, `'\0'`), `-1`, `-2`, `-j`, `-a`, `-v`, `-e`; every line of a key's group paired with every line of the other file's group; GNU's order check (default, `--check-order`, `--nocheck-order`); operand, field number, tab, and filler errors; missing files, folders | 59, same (2 limits) | `-o`, `-i`, `-z`, `--header`, the older `-j1 F` form (read as `-j 1`); lines over 64 KiB; one key's lines over 1 MiB or 16384 lines in one file (static memory) |
+| `expand` | `-t N`, `-tN`, `--tabs=N`, older `-N`; lists `-t 4,8` (commas or blanks, several `-t` add up), `/N`, `+N`; `-i` (`--initial`); backspace columns; files as one stream; GNU's tab-list errors (0, not ascending, bad characters, misplaced or doubled `/` and `+`, too large); missing files, folders | 40, same | stops over 18 digits or more than 1024 stops (an error); columns count bytes (no UTF-8) |
+| `unexpand` | `-a` (`--all`), `-t LIST` (implies `-a`), `--first-only`, older `-N` and `-N,M`; GNU's algorithm (held blanks, one blank before a stop, backspace, blanks past the last stop left alone); files as one stream; the same tab errors; missing files, folders | 32, same | the same stop limits; columns count bytes |
+| `od` | default `-t o2`; `-t` with `d o u x` and sizes `1 2 4 8 C S I L`, `c`, `a`, the `z` suffix; older `-a -b -c -d -i -l -o -s -x` (and `-B -D -h -H -I -L -O -X`); several formats lined up as GNU does; `-A d\|o\|x\|n`; `*` for repeated blocks, `-v`; `-w[N]` with GNU's bad-width warning; odd trailing bytes; files as one stream; GNU's type, radix, and width errors; missing files, folders (and GNU's repeat of a block after a read failure) | 61, same (1 a limit) | `-j`, `-N`, `-S`, floating point (`-f`, `-t f`), `--endian`, `--traditional`, offset operands (`od FILE +8`), all refused; lines over 65536 bytes (`-w`, static memory) |
+| `base64` | encode with `-w N` / `--wrap` (default 76; 0: one line), read as GNU reads it; `-d` (newlines skipped; the bytes before a bad group written, then "invalid input", as GNU's `decode_4` does); `-i`; one file at most; missing files, folders | 44, same | |
+| `base32` | the same, with GNU's `decode_8` rules | 15, same | |
+| `md5sum` | streaming MD5 (any length); "HASH  NAME", `-b`/`-t`, `--tag`, `-z`; names with `\`, a newline, or a carriage return escaped; `-c` with OK, FAILED, "FAILED open or read", standard, reversed, and tagged lines, escaped names, a carriage return before the newline, `#` comments, `--quiet`, `--status`, `-w`, `--strict`, `--ignore-missing`, and GNU's closing warnings and option-mix errors; missing files, folders | 50, same (1 a limit) | checklist lines over 64 KiB (static memory) |
+| `sha1sum` | as `md5sum`, with SHA-1 | 7, same | as `md5sum` |
+| `sha256sum` | as `md5sum`, with SHA-256 | 7, same | as `md5sum` |
+| `factor` | numbers as arguments or on standard input; `+`, spaces, leading zeros; 0 and 1; `-h` (`--exponents`); trial division, then Miller-Rabin and Pollard's rho in 64 bits (a product modulo N by doubling and adding; no recursion: a stack of cofactors); bad, empty, and negative numbers; options anywhere | 22, same (1 a limit) | numbers over 2^62 - 1 (no wide multiplication, LN-406) |
+| `split` | `-l N`, `-b N` with GNU's size suffixes (`b`, `K`, `KB`, `KiB`, ... `Q`; a suffix alone, `-b K`; huge values held), older `-N`, `-a N`, `-d`, `-x`, `--additional-suffix`, long options and their prefixes; `[FILE [PREFIX]]` and `-`; suffixes that grow as GNU's do (`xyz`, then `xzaaa`; `x89`, then `x9000`); "output file suffixes exhausted"; `-e`, `-u` (no effect here, as in GNU); GNU's number, suffix-length, operand, and option errors; files that can't be opened, read, or created | 60, same (1 a limit) | `-C`, `-n`, `-t`, `--filter`, `--verbose`, a start for `-d`/`-x` (refused); suffixes and names over 4096 bytes (static memory) |
+| `sort` | in memory, by bytes (the C locale) or by keys: `-k POS1[,POS2]` (`F[.C]` with `b`, `n`, `r` per key; up to 64 keys) with GNU's key rules (each field keeps the blanks before it, keys without orderings take the option letters', equal keys fall back to the whole line); `-n`, `-r`, `-u`, `-s`, `-b`, `-t SEP` (and `'\0'`); `-o FILE` (opened after reading, so it may be an input; GNU's write errors); long options and their prefixes; files, `-`, a last line without a newline; GNU's key, tab, option, and file errors, all with exit status 2 | 69, same (2 limits) | input over 16 MiB or 1_048_576 lines (static memory: see below); `-c`, `-m`, `-d`, `-f`, `-g`, `-h`, `-i`, `-M`, `-R`, `-V`, `-z`, `-S`, `-T`, `--parallel`, `--files0-from` (refused) |
 
 `--help` and `--version` are missing from every tool (LN-185). A documented limit
 (`limit` cases in `compare.sh`) ends with a clear message on standard
-error and exit status 1, never a wrong result.
+error and exit status 1 (2 for `sort`, whose every failure exits 2, as
+GNU's does), never a wrong result.
+
+**`sort`'s static-memory limit.** Lane has no heap (R5), so `sort` holds
+all its input at once in static memory: 16 MiB of bytes (16_777_216,
+with the newline added to a last line that lacks one) and 1_048_576
+lines, about 40 MiB with its line tables (`TEXT_LIMIT__COUNT_I` and
+`LINE_LIMIT__COUNT_I` in `sort.lane`). Beyond either, it writes nothing,
+says which limit was passed ("the input is longer than 16777216 bytes,
+the most this sort holds (a static memory limit)"), and exits 2. GNU's
+sort has no such limit: when its input outgrows memory it sorts runs
+into temporary files and merges them. That external merge sort is the
+next step, once Lane has temporary files (LN-181) and a way to give a
+tool more static memory than it declares (LN-184). Inside the limit,
+`sort` is a bottom-up merge sort with no recursion, stable, so `-u`
+keeps the first of equal lines as GNU's does; 700_000 lines take about
+5 s natively.
 
 Error messages are GNU's in the C locale, with GNU's quoting:
 `cat: 'a b': No such file or directory` (quoted only when needed),
@@ -57,23 +89,38 @@ them as escapes (`$'\302\240'`).
 ## Layout
 
 - `lane.bakery`: the project root.
-- `coreutils.recipe`: the records the tools use (`Escape` for `echo -e`,
-  `Counts` for `wc`, `Unescaped` and `Set_Bytes` for `tr`, `Cut_List`
-  for `cut`).
-- `common/bytes`: comparing argument bytes with text, parsing whole
-  numbers from bytes, and path parts (GNU's `last_component`).
+- `coreutils.recipe`: the records, choices, and outcomes the tools use
+  (`Escape` for `echo -e`, `Counts` for `wc`, `Unescaped` and
+  `Set_Bytes` for `tr`, `Cut_List` for `cut`, `Sort_Key` and
+  `Parsed_Key` for `sort`, `Join_Step` for `join`, `Od_Formats` for
+  `od`, `Option_Match` and `Argument_Kind` for every tool's options,
+  ...).
+- `common/bytes`: `DASH__BYTE` (standard input's name), comparing
+  argument bytes with text or other bytes, parsing whole numbers from
+  bytes, and path parts (GNU's `last_component`).
 - `common/report`: GNU's messages and quoting on standard error (files
   that can't be opened or read, invalid options, missing arguments,
   extra operands).
 - `common/options`: GNU's long options (`--name`, `--name=value`,
-  `--name value`, shortened names) and their errors.
+  `--name value`, shortened names, found as an `Option_Match` outcome),
+  what kind an argument is (`Argument_Kind`), and their errors.
 - `common/checksums`: POSIX's CRC (`cksum`) and BSD's and System V's
   sums (`sum`).
+- `common/digests`: MD5, SHA-1, and SHA-256, a chunk at a time (a part
+  block carried between chunks); `common/sums`: what `md5sum`,
+  `sha1sum`, and `sha256sum` share, `-c` included.
+- `common/encodings`: base64 and base32, encoding and decoding as GNU's
+  `decode_4` and `decode_8` do.
+- `common/tabs`: tab stops for `expand` and `unexpand` (GNU's
+  `expand-common.c`).
+- `common/lines`: byte order as `memcmp` gives it, and finding a
+  newline, for `comm` and `join`.
 - `status.recipe`: each tool's status, a choice (`Head_Status`, with
   `SUCCESS__HEAD_STATUS` and `FAILED__HEAD_STATUS`), and its encoding to
   GNU's exit codes (`encoding exit_code of Head_Status {
   SUCCESS__HEAD_STATUS is 0, FAILED__HEAD_STATUS is 1, }`, R122). `true`
-  and `echo` can't fail, and `false` always does.
+  and `echo` can't fail, `false` always does, and `sort` fails with 2,
+  as GNU's does.
 - One `.lane` file per tool, each starting at a procedure named after the
   tool that gives its status: `procedure head__head_status(void)` (LN-260),
   so `compare.sh` builds each tool with `--start TOOL__TOOL_status`. A
@@ -124,21 +171,23 @@ Language and library pieces other tools need, with the tools they block:
 
 | Missing piece | Tools it blocks |
 |---------------|-----------------|
-| **UTF-8 and multibyte text** (LN-170) (text is 7-bit ASCII; tools now see bytes) | `wc -m`, `wc -L`, `cut -c` and `fold` by character (they count bytes now), `fmt`, `expand`/`unexpand`, `tr` classes beyond ASCII, `sort`/`uniq` by character, `printf %ls`, every tool's quoting of non-ASCII names |
+| **UTF-8 and multibyte text** (LN-170) (text is 7-bit ASCII; tools now see bytes) | `wc -m`, `wc -L`, `cut -c`, `fold`, `expand`, and `unexpand` by character (they count bytes now), `fmt`, `tr` classes beyond ASCII, `sort`/`uniq` by character, `printf %ls`, every tool's quoting of non-ASCII names |
 | **Directories** (LN-171): listing, walking, creating, removing | `ls`, `du`, `mkdir`, `rmdir`, `rm -r`, `cp -r`, `mv`, `install`, `find`-like options of others |
 | **File metadata** (LN-172) (`stat`: type, size, times, owner, links, inode) | `ls -l`, `stat`, `du`, `df`, `test`/`[`, `wc` (a redirected regular file's width), `cp -p`, `touch`, `cat` ("input file is output file"), `tail -f` |
 | **File modes, links, renaming, removing** (LN-173) (writing, creating, and appending to named files now exist) | `cp`, `mv`, `dd`, `install`, `ln`, `link`, `truncate`, `shred`, `rm`, `unlink` |
 | **Permissions and ownership** (LN-174) (`chmod`, `chown`, `umask`, ids) | `chmod`, `chown`, `chgrp`, `id`, `whoami`, `groups`, `install`, `mkdir -m` |
 | **Time** (LN-175) (clock, time zones, formatting, sleeping) | `date`, `touch`, `sleep`, `timeout`, `ls -l`, `stat`, `uptime`, `pr` (headers) |
 | **Signals** (LN-176) (handling, sending, the default actions) | `kill`, `timeout`, `nohup`, `trap`-like cleanup in `sort`/`split`; `yes` relies on the default `SIGPIPE` action today |
-| **Environment** (LN-177) (variables, running other programs) | `env`, `printenv`, `nice`, `nohup`, `timeout`, `chroot`, `stdbuf`, `pwd -L` (`PWD`), `POSIXLY_CORRECT` everywhere |
+| **Environment** (LN-177) (variables, running other programs) | `env`, `printenv`, `nice`, `nohup`, `timeout`, `chroot`, `stdbuf`, `split --filter`, `pwd -L` (`PWD`), `POSIXLY_CORRECT` everywhere |
 | **Changing the current folder** (LN-178) (`chdir`) and resolving paths (reading the current folder now exists) | `realpath`, `readlink -f`, `env -C` |
 | **Locales** (LN-179) (messages, collation, number formats) | `sort`, `uniq`, `comm`, `join`, `ls` (order), `numfmt`, `printf` (`%'d`), every tool's messages outside the C locale |
 | **Regular expressions** (LN-180) | `csplit`, `expr`, `nl -b p`, `tac -r`, `ptx` |
-| **Large-input sorting** (LN-181) (temporary files, merging beyond static memory) | `sort`, `tsort`, `uniq` on unsorted input via `sort`, `shuf` |
-| **Decimal numbers** (LN-182) (fixed point or floats; Lane has `_q` and `_f` planned) | `seq` with fractions, `printf %f`, `numfmt`, `sleep 0.5`, `timeout 1.5` |
-| **Seeking and positioned reads** (LN-183) (`lseek`, `pread`) | `tail` (reads a whole file today, and keeps its end in a 1 MiB ring), `tac`, `dd skip=`, `truncate`, `split -n` |
-| **Larger or growable static buffers** (LN-184) (a held line, field, or set is limited to what a tool declares; R5 forbids a heap) | `uniq` (lines over 64 KiB), `cut -f` (first fields over 64 KiB), `fold` (widths over 64 KiB), `tail` (ends over 1 MiB), `paste` (over 32 files side by side), `sort`, `join` |
+| **Large-input sorting** (LN-181) (temporary files, merging beyond static memory) | `sort` over 16 MiB (it sorts in memory now), `tsort`, `shuf` |
+| **Decimal numbers** (LN-182) (fixed point or floats; Lane has `_q` and `_f` planned) | `seq` with fractions, `printf %f`, `numfmt`, `sleep 0.5`, `timeout 1.5`, `sort -g`, `od -f` |
+| **Seeking and positioned reads** (LN-183) (`lseek`, `pread`) | `tail` (reads a whole file today, and keeps its end in a 1 MiB ring), `tac` (reads each input whole, up to 16 MiB), `od -j`, `dd skip=`, `truncate`, `split -n` |
+| **Larger or growable static buffers** (LN-184) (a held line, field, or set is limited to what a tool declares; R5 forbids a heap) | `uniq`, `comm`, `join` (lines over 64 KiB), `cut -f` (first fields over 64 KiB), `fold` (widths over 64 KiB), `tail` (ends over 1 MiB), `paste` (over 32 files side by side), `tac` and `sort` (inputs over 16 MiB), `join` (a key's lines over 1 MiB) |
+| **Wide multiplication** (LN-406) (a 128-bit product, or a product modulo N) | `factor` beyond 2^62 - 1 |
+| **A shared line reader or buffered writer** (LN-400) (a procedure can't fill its caller's buffer) | every tool that reads lines writes its own loop; `comm` and `join` read two inputs as a state machine |
 
 The process built-ins themselves are provisional (design notes 13.10):
 fixed 64 KiB chunks, file numbers as plain whole numbers, and arguments
@@ -197,3 +246,49 @@ around silently.
    uses a counted loop), and a hex literal passed as a `bits8` argument
    is refused natively (L0701; `to_bits8(65)` works), though the VM runs
    both.
+10. **A procedure can't fill its caller's buffer.** (LN-400) Parameters
+    are read-only (R37), so a line reader or a buffered writer can't be a
+    helper: `sort`'s first `buffered__count_i(..., buffer__byte[], ...)`
+    compiled and wrote zeros, and returning a reader record copies its
+    64 KiB chunk on every line (the in-place rule covers collections
+    only). `comm` and `join` read two inputs inline, as a state machine;
+    `md5sum -c` copies `uniq`'s line loop. Suggested fix: the in-place
+    rule for `x := x.f(...)` on user procedures, or library streams.
+11. **A guard doesn't prove its own statement's value.** (LN-401)
+    `return FAILED__PARSED_KEY(..., at__count_i + unsupported__count_ni)
+    if unsupported__count_ni is not null;` is L0815. Suggested fix: the
+    guard proves its condition inside the statement it ends.
+12. **Case-insensitive clashes don't name the other side.** (LN-402)
+    `function key_limit__count_i` clashes with `constant
+    KEY_LIMIT__COUNT_I`, `procedure parsed__parsed_tabs` with the member
+    `PARSED__PARSED_TABS`; L0604 says only "already declared". Suggested
+    fix: name the other declaration and its line.
+13. **A fill value in a procedure is a number in an expression.**
+    (LN-403) `{ all 0x20 }` is accepted at module level, L0851 in a
+    procedure. Suggested fix: a fill is part of its declaration.
+14. **Payload names are shared by an outcome's members.** (LN-404)
+    `split` couldn't give two members the same `overflowed__flag`
+    (L0829), though each is read only in its own arm.
+15. **Natively, a text literal isn't bytes.** (LN-405) Passing `""` to a
+    `name__byte[]` parameter runs on the VM but is L0701 natively, so an
+    empty byte view is `DASH__BYTE[first for 0]`.
+16. **No wide multiplication.** (LN-406) `(a * b) mod m` near 2^62 needs
+    a 62-step loop, and `factor` stops at 2^62 - 1. Suggested fix: a
+    `product_mod` built-in with a 128-bit intermediate.
+17. **A call giving a choice can't be compared.** (LN-407)
+    `order__byte_order(a, b) == SAME__BYTE_ORDER` is L0810 ("can't
+    compare a `Byte_Order` choice with a `Byte_Order` choice"); a
+    constant holding the result compares fine.
+18. **Natively, a nullable proven present can't be stored.** (LN-408)
+    `constant SIDE__COUNT_I := read__count_ni;` inside `if read__count_ni
+    is not null` passes `lane check` and the VM, but is L0701 natively.
+19. **Long-option names are written twice.** (LN-409) A text of names
+    for `common.options` and a table of choice members (or letters) in
+    the same order, with nothing to check they agree. Suggested fix: a
+    text encoding of a choice, `encoding long_name of Sum_Option { ...
+    }`.
+20. **The VM stops on a fill of an empty view.** (LN-410)
+    `data__byte[first + AT__COUNT_I for width__count_i] := { all 0x0 };`
+    with a width of 0 is L1010 on `lane run` ("cannot store a bit
+    pattern where a array is held"), but fine natively; `od` pads only
+    when there is padding.
