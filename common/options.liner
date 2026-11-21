@@ -8,7 +8,8 @@
 // Which option the word (`--name` or `--name=value`) names, as an
 // `Option_Match` (coreutils.recipe): `FOUND` with its position in
 // `names__text`, counting from 0; `UNKNOWN` if no option starts with the
-// name; `AMBIGUOUS` if more than one does.
+// name; `AMBIGUOUS` if more than one does and none is the whole name
+// (glibc takes a whole name over the longer ones it starts).
 function long_option__option_match(word__byte[], names__text[]);
 
 // What argument `position__count_i` is, as GNU's getopt sees it before

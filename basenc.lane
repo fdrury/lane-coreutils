@@ -1,0 +1,24 @@
+// basenc: encode the file named (`-`, or none, is standard input) in the
+// encoding an option chooses (the last one wins): `--base64` and
+// `--base64url` (RFC 4648 sections 4 and 5), `--base32` and `--base32hex`
+// (sections 6 and 7), `--base16` (section 8, upper-case hex), `--base2msbf`
+// and `--base2lsbf` (a byte's 8 bits, the most or the least significant
+// first), or `--z85` (ZeroMQ's Z85, 4 bytes as 5 characters: the input
+// must be a whole number of groups of 4). Lines are 76 characters, or N
+// with `-w N` (0: one line, with no newline at its end). With `-d`, it
+// decodes, leaving out newlines (and, with `-i`, every byte outside the
+// alphabet but `=`). Invalid input stops decoding as GNU's does: the
+// bytes decoded before the fault are written (base64url: none of GNU's
+// 5600-character block holding a `+` or `/`), then "basenc: invalid
+// input", and the exit status is 1. One file at most. Options may come
+// anywhere before `--`. The input is read a chunk at a time, so it may be
+// any length. `--help` and `--version` are not supported yet.
+// Run: lane run basenc.lane --start basenc__basenc_status -- --base16 [-di] [-w N] [FILE]
+
+use local common.encodings { run_basenc__shared_run };
+
+procedure basenc__basenc_status(void) {
+    constant RUN__SHARED_RUN := run_basenc__shared_run("basenc");
+    return FAILED__BASENC_STATUS if RUN__SHARED_RUN == FAILED__SHARED_RUN;
+    return SUCCESS__BASENC_STATUS;
+}

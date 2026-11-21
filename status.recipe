@@ -353,3 +353,13 @@ encoding exit_code of Sort_Status {
     SUCCESS__SORT_STATUS is 0,
     FAILED__SORT_STATUS is 2,
 }
+
+choice Basenc_Status {
+    SUCCESS__BASENC_STATUS,
+    FAILED__BASENC_STATUS,
+}
+
+encoding exit_code of Basenc_Status {
+    SUCCESS__BASENC_STATUS is 0,
+    FAILED__BASENC_STATUS is 1,
+}

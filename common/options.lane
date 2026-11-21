@@ -42,6 +42,10 @@ function long_option__option_match(word__byte[], names__text[]) {
         constant AT__COUNT_I := context_names.restarts();
         restart context_names if symbol__character != " ";
         start context_match if starts_name__flag(word__byte, END__COUNT_I, names__text[first + start__count_i for AT__COUNT_I - start__count_i]) {
+            // A whole name wins, as in glibc: `--base64` is not also
+            // the start of `--base64url`.
+            return FOUND__OPTION_MATCH(k__count_i)
+                    if (END__COUNT_I - DASHES__COUNT_I) == (AT__COUNT_I - start__count_i);
             ambiguous__flag := found__flag;
             found__flag := true;
             found__count_i := k__count_i;

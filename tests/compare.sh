@@ -25,7 +25,7 @@ verbose=0
 [ "${1:-}" = "-v" ] && { verbose=1; shift; }
 export LC_ALL=C
 
-tools="true false echo yes cat head wc basename dirname seq tee pwd tr uniq cut nl fold tail paste sum cksum tac comm join expand unexpand od base64 base32 md5sum sha1sum sha256sum factor split sort"
+tools="true false echo yes cat head wc basename dirname seq tee pwd tr uniq cut nl fold tail paste sum cksum tac comm join expand unexpand od base64 base32 md5sum sha1sum sha256sum factor split sort basenc"
 [ $# -gt 0 ] && tools="$*"
 
 # Whether the cases of tool $1 run: it is chosen, and written.
@@ -1194,6 +1194,144 @@ run sort_two_outputs $none sort -o x.txt -o y.txt a.txt
 limit_status=2 limit sort_text_limit 'static memory limit' /dev/zero sort
 limit_status=2 limit sort_line_limit 'static memory limit' many_lines.txt sort
 # (end of sort)
+
+# basenc
+# Big inputs: 100000 bytes (whole groups of 4 for Z85, over three of
+# GNU's 30720-byte blocks), and each encoding of it and of bytes.bin.
+head -c 100000 big.txt > big4.txt
+for k in base64 base64url base32 base32hex base16 base2msbf base2lsbf z85; do
+    basenc --$k big4.txt > big4.$k
+    [ $k = z85 ] || basenc --$k bytes.bin > bytes.$k
+done
+printf 'aGVsbG8-_w==\naGVs\n' > url.txt
+printf 'aGVsbG8-_w==\naGVs+bG8=\n' > url_plus.txt
+printf 'aGVsbG8gd29y*bGQ=\n' > url_star.txt
+printf 'aGVsbG8gd29y*bGQ=/\n' > url_star_slash.txt
+printf 'aGVsbA=x' > url_pad_bad.txt
+# A `+` as the last byte of GNU's first block, and as the first of the second.
+{ head -c 5599 big4.base64url; printf '+'; } > url_edge_in.txt
+{ head -c 5600 big4.base64url; printf '+'; } > url_edge_out.txt
+# A `*` in the fourth block, a `/` in the sixth.
+{ head -c 20000 big4.base64url; printf '*'; head -c 10000 big4.base64url; printf '/\n'; } > url_late.txt
+printf '07ID8OR7EAKI2===\n' > b32h.txt
+printf 'WWWWWWWW' > b32h_after_v.txt
+printf 'D1IMOR3F*' > b32h_bad.txt
+printf 'D1======D1IG====' > b32h_pads.txt
+printf '68656C\n6C6F0A' > hex.txt
+printf '68656c6c6f' > hex_lower.txt
+printf '68656C6C6F0' > hex_odd.txt
+printf '6865=6C' > hex_pad.txt
+printf '68 65\t6C' > hex_spaces.txt
+printf '0110100001101001\n00001010\n' > bits.txt
+printf '01101000012' > bits_bad.txt
+printf '0110100001' > bits_short.txt
+printf 'HelloWorld\n' > z85.txt
+printf 'HelloWorl' > z85_short.txt
+printf 'Hello%%%%%%%%%%' > z85_overflow.txt
+printf 'Hello~orld' > z85_bad.txt
+printf 'Hello World' > z85_space.txt
+head -c 30721 big.txt > z85_block1.txt
+head -c 30719 big.txt > z85_block0.txt
+head -c 61440 big.txt > z85_blocks.txt
+for k in base64 base64url base32 base32hex base16 base2msbf base2lsbf; do
+    run basenc_$k        $none basenc --$k a.txt
+    run basenc_${k}_bytes $none basenc --$k bytes.bin
+    run basenc_${k}_empty $none basenc --$k empty.txt
+    run basenc_${k}_big  big4.txt basenc --$k
+    run basenc_${k}_decode $none basenc --$k -d bytes.$k
+    run basenc_${k}_decode_big big4.$k basenc -d --$k
+    run basenc_${k}_decode_empty $none basenc --$k -d empty.txt
+    run basenc_${k}_decode_text $none basenc --$k -d a.txt
+    run basenc_${k}_garbage $none basenc --$k -di a.txt
+    run basenc_${k}_garbage_bytes $none basenc --$k -di bytes.bin
+done
+run basenc_z85       $none basenc --z85 z85_space.txt
+run basenc_z85_four  $none basenc --z85 partial.txt
+run basenc_z85_empty $none basenc --z85 empty.txt
+run basenc_z85_big   big4.txt basenc --z85
+run basenc_z85_blocks $none basenc --z85 -w 0 z85_blocks.txt
+run basenc_z85_odd   $none basenc --z85 a.txt
+run basenc_z85_block1 $none basenc --z85 z85_block1.txt
+run basenc_z85_block1_wrap0 $none basenc --z85 -w0 z85_block1.txt
+run basenc_z85_block0 $none basenc --z85 z85_block0.txt
+run basenc_z85_decode $none basenc --z85 -d z85.txt
+run basenc_z85_decode_big big4.z85 basenc --z85 -d
+run basenc_z85_decode_empty $none basenc --z85 -d empty.txt
+run basenc_z85_decode_short $none basenc --z85 -d z85_short.txt
+run basenc_z85_decode_overflow $none basenc --z85 -d z85_overflow.txt
+run basenc_z85_decode_bad $none basenc --z85 -d z85_bad.txt
+run basenc_z85_decode_space $none basenc --z85 -d z85_space.txt
+run basenc_z85_garbage $none basenc --z85 -di z85_space.txt
+run basenc_z85_garbage_zero $none basenc --z85 -di bytes.bin
+run basenc_wrap      $none basenc --base16 -w 5 a.txt
+run basenc_wrap0     $none basenc --base2lsbf -w0 a.txt
+run basenc_wrap_long $none basenc --wrap=7 --z85 z85_space.txt
+run basenc_wrap1     $none basenc --base32hex -w1 partial.txt
+run basenc_wrap_huge $none basenc --base64url -w 99999999999999999999 a.txt
+run basenc_last_wins $none basenc --base16 --base2lsbf a.txt
+run basenc_last_wins_d $none basenc --base2msbf --base64 -d b64.txt
+run basenc_short_names $none basenc --base64u --base32h --z a.txt
+run basenc_dash      a.txt basenc --base32 -
+run basenc_dashdash  $none basenc --base16 -- a.txt
+run basenc_option_after $none basenc a.txt --base16 -w 3
+run basenc_url       $none basenc --base64url -d url.txt
+run basenc_url_plus  $none basenc --base64url -d url_plus.txt
+run basenc_url_star  $none basenc --base64url -d url_star.txt
+run basenc_url_star_slash $none basenc --base64url -d url_star_slash.txt
+run basenc_url_pad_bad $none basenc --base64url -d url_pad_bad.txt
+run basenc_url_garbage $none basenc --base64url -di url_plus.txt
+run basenc_url_edge_in $none basenc --base64url -d url_edge_in.txt
+run basenc_url_edge_out $none basenc --base64url -d url_edge_out.txt
+run basenc_url_late  $none basenc --base64url -d url_late.txt
+run basenc_url_late_stdin url_late.txt basenc --base64url -d
+run basenc_url_standard $none basenc --base64url -d b64_pads.txt
+run basenc_b64_pads  $none basenc --base64 -d b64_pads.txt
+run basenc_b64_bad   $none basenc --base64 -d b64_bad.txt
+run basenc_b64_short $none basenc --base64 -d b64_short.txt
+run basenc_b32h      $none basenc --base32hex -d b32h.txt
+run basenc_b32h_after_v $none basenc --base32hex -d b32h_after_v.txt
+run basenc_b32h_after_v_i $none basenc --base32hex -di b32h_after_v.txt
+run basenc_b32h_bad  $none basenc --base32hex -d b32h_bad.txt
+run basenc_b32h_pads $none basenc --base32hex -d b32h_pads.txt
+run basenc_b32h_standard $none basenc --base32hex -d b32.txt
+run basenc_b32_pads  $none basenc --base32 -d b32_pads.txt
+run basenc_b32_pad_bad $none basenc --base32 -d b32_pad_bad.txt
+run basenc_hex       $none basenc --base16 -d hex.txt
+run basenc_hex_lower $none basenc --base16 -d hex_lower.txt
+run basenc_hex_odd   $none basenc --base16 -d hex_odd.txt
+run basenc_hex_pad   $none basenc --base16 -d hex_pad.txt
+run basenc_hex_pad_i $none basenc --base16 -di hex_pad.txt
+run basenc_hex_spaces $none basenc --base16 -d hex_spaces.txt
+run basenc_hex_spaces_i $none basenc --base16 -di hex_spaces.txt
+run basenc_bits      $none basenc --base2msbf -d bits.txt
+run basenc_bits_lsbf $none basenc --base2lsbf -d bits.txt
+run basenc_bits_bad  $none basenc --base2msbf -d bits_bad.txt
+run basenc_bits_short $none basenc --base2lsbf -d bits_short.txt
+run basenc_bits_garbage $none basenc --base2msbf -di bits_bad.txt
+run basenc_no_encoding $none basenc a.txt
+run basenc_no_encoding_d $none basenc -d
+run basenc_no_encoding_extra $none basenc a.txt b.txt
+run basenc_bad_wrap  $none basenc --base16 -w x a.txt
+run basenc_bad_wrap_first $none basenc -w -1
+run basenc_empty_wrap $none basenc --base2msbf --wrap= a.txt
+run basenc_no_wrap   $none basenc --base16 -w
+run basenc_long_no_wrap $none basenc --base16 --wrap
+run basenc_extra     $none basenc --base16 a.txt b.txt
+run basenc_missing   $none basenc --base32 missing.txt
+run basenc_missing_d $none basenc --z85 -d missing.txt
+run basenc_folder    $none basenc --base16 folder
+run basenc_folder_d  $none basenc --base2lsbf -d folder
+run basenc_bad_option $none basenc --base16 -x
+run basenc_bad_long  $none basenc --base16 --bogus
+run basenc_ambiguous3 $none basenc --base3 a.txt
+run basenc_ambiguous6 $none basenc --base6
+run basenc_ambiguous2 $none basenc --base2 a.txt
+run basenc_ambiguous $none basenc --base
+run basenc_ambiguous_b $none basenc --b=1
+run basenc_encoding_value $none basenc --base64=x a.txt
+run basenc_z85_value $none basenc --z85=1 a.txt
+run basenc_decode_value $none basenc --base16 --decode=x hex.txt
+# (end of basenc)
 
 echo "coreutils compared with GNU: $pass same, $fail different"
 [ $fail = 0 ] || { echo "different:$failed"; exit 1; }

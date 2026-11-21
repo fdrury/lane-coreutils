@@ -329,10 +329,19 @@ choice Shared_Run {
     FAILED__SHARED_RUN,
 }
 
-// The encodings `base64` and `base32` write and read (common.encodings).
+// The encodings `base64`, `base32`, and `basenc` write and read
+// (common.encodings): RFC 4648's base64, base64url, base32, base32hex,
+// and base16; bit strings, the most or the least significant bit first;
+// and ZeroMQ's Z85.
 choice Encoding_Kind {
     BASE64__ENCODING_KIND,
+    BASE64URL__ENCODING_KIND,
     BASE32__ENCODING_KIND,
+    BASE32HEX__ENCODING_KIND,
+    BASE16__ENCODING_KIND,
+    BASE2MSBF__ENCODING_KIND,
+    BASE2LSBF__ENCODING_KIND,
+    Z85__ENCODING_KIND,
 }
 
 // The options of `md5sum`, `sha1sum`, and `sha256sum` (common.sums), in
@@ -396,22 +405,30 @@ choice Check_Result {
     UNREADABLE__CHECK_RESULT,
 }
 
-// One group of `base64` or `base32` characters decoded, as GNU's
-// `decode_4` and `decode_8` decode it (common.encodings): the bytes
-// written (up to 5), and whether the group was valid. An invalid group
-// still gives the bytes decoded before the fault, which GNU writes.
+// One group of characters decoded (common.encodings), base64 and base32
+// as GNU's `decode_4` and `decode_8` decode them: the bytes written (up
+// to 5), and whether the group was valid. An invalid group still gives
+// the bytes decoded before the fault, which GNU writes.
 record Decoded_Group {
     bytes__byte[5];
     count__count_i range 0 to 5;
     valid__flag;
 }
 
-// The options of `base64` and `base32` (common.encodings), in the order
-// of GNU's long options.
+// The options of `base64`, `base32`, and `basenc` (common.encodings), in
+// the order of GNU's long options (the encodings are `basenc`'s alone).
 choice Encoding_Option {
     DECODE__ENCODING_OPTION,
     WRAP__ENCODING_OPTION,
     IGNORE_GARBAGE__ENCODING_OPTION,
+    BASE64__ENCODING_OPTION,
+    BASE64URL__ENCODING_OPTION,
+    BASE32__ENCODING_OPTION,
+    BASE32HEX__ENCODING_OPTION,
+    BASE16__ENCODING_OPTION,
+    BASE2MSBF__ENCODING_OPTION,
+    BASE2LSBF__ENCODING_OPTION,
+    Z85__ENCODING_OPTION,
     HELP__ENCODING_OPTION,
     VERSION__ENCODING_OPTION,
 }
