@@ -151,7 +151,7 @@ reversed lines per checklist, where GNU decides once per run.
 - `status.recipe`: each tool's status, a choice (`Head_Status`, with
   `SUCCESS__HEAD_STATUS` and `FAILED__HEAD_STATUS`), and its encoding to
   GNU's exit codes (`encoding exit_code of Head_Status {
-  SUCCESS__HEAD_STATUS is 0, FAILED__HEAD_STATUS is 1, }`, R122). `true`
+  SUCCESS__HEAD_STATUS := 0, FAILED__HEAD_STATUS := 1, }`, R122). `true`
   and `echo` can't fail, `false` always does, and `sort` fails with 2,
   as GNU's does.
 - One `.lane` file per tool, each starting at a procedure named after the

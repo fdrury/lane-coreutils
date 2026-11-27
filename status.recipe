@@ -13,8 +13,8 @@ choice Basename_Status {
 }
 
 encoding exit_code of Basename_Status {
-    SUCCESS__BASENAME_STATUS is 0,
-    FAILED__BASENAME_STATUS is 1,
+    SUCCESS__BASENAME_STATUS := 0,
+    FAILED__BASENAME_STATUS := 1,
 }
 
 choice Cat_Status {
@@ -23,8 +23,8 @@ choice Cat_Status {
 }
 
 encoding exit_code of Cat_Status {
-    SUCCESS__CAT_STATUS is 0,
-    FAILED__CAT_STATUS is 1,
+    SUCCESS__CAT_STATUS := 0,
+    FAILED__CAT_STATUS := 1,
 }
 
 choice Cksum_Status {
@@ -33,8 +33,8 @@ choice Cksum_Status {
 }
 
 encoding exit_code of Cksum_Status {
-    SUCCESS__CKSUM_STATUS is 0,
-    FAILED__CKSUM_STATUS is 1,
+    SUCCESS__CKSUM_STATUS := 0,
+    FAILED__CKSUM_STATUS := 1,
 }
 
 choice Cut_Status {
@@ -43,8 +43,8 @@ choice Cut_Status {
 }
 
 encoding exit_code of Cut_Status {
-    SUCCESS__CUT_STATUS is 0,
-    FAILED__CUT_STATUS is 1,
+    SUCCESS__CUT_STATUS := 0,
+    FAILED__CUT_STATUS := 1,
 }
 
 choice Dirname_Status {
@@ -53,8 +53,8 @@ choice Dirname_Status {
 }
 
 encoding exit_code of Dirname_Status {
-    SUCCESS__DIRNAME_STATUS is 0,
-    FAILED__DIRNAME_STATUS is 1,
+    SUCCESS__DIRNAME_STATUS := 0,
+    FAILED__DIRNAME_STATUS := 1,
 }
 
 choice Echo_Status {
@@ -62,7 +62,7 @@ choice Echo_Status {
 }
 
 encoding exit_code of Echo_Status {
-    SUCCESS__ECHO_STATUS is 0,
+    SUCCESS__ECHO_STATUS := 0,
 }
 
 choice False_Status {
@@ -70,7 +70,7 @@ choice False_Status {
 }
 
 encoding exit_code of False_Status {
-    FAILED__FALSE_STATUS is 1,
+    FAILED__FALSE_STATUS := 1,
 }
 
 choice Fold_Status {
@@ -79,8 +79,8 @@ choice Fold_Status {
 }
 
 encoding exit_code of Fold_Status {
-    SUCCESS__FOLD_STATUS is 0,
-    FAILED__FOLD_STATUS is 1,
+    SUCCESS__FOLD_STATUS := 0,
+    FAILED__FOLD_STATUS := 1,
 }
 
 choice Head_Status {
@@ -89,8 +89,8 @@ choice Head_Status {
 }
 
 encoding exit_code of Head_Status {
-    SUCCESS__HEAD_STATUS is 0,
-    FAILED__HEAD_STATUS is 1,
+    SUCCESS__HEAD_STATUS := 0,
+    FAILED__HEAD_STATUS := 1,
 }
 
 choice Nl_Status {
@@ -99,8 +99,8 @@ choice Nl_Status {
 }
 
 encoding exit_code of Nl_Status {
-    SUCCESS__NL_STATUS is 0,
-    FAILED__NL_STATUS is 1,
+    SUCCESS__NL_STATUS := 0,
+    FAILED__NL_STATUS := 1,
 }
 
 choice Paste_Status {
@@ -109,8 +109,8 @@ choice Paste_Status {
 }
 
 encoding exit_code of Paste_Status {
-    SUCCESS__PASTE_STATUS is 0,
-    FAILED__PASTE_STATUS is 1,
+    SUCCESS__PASTE_STATUS := 0,
+    FAILED__PASTE_STATUS := 1,
 }
 
 choice Pwd_Status {
@@ -119,8 +119,8 @@ choice Pwd_Status {
 }
 
 encoding exit_code of Pwd_Status {
-    SUCCESS__PWD_STATUS is 0,
-    FAILED__PWD_STATUS is 1,
+    SUCCESS__PWD_STATUS := 0,
+    FAILED__PWD_STATUS := 1,
 }
 
 choice Seq_Status {
@@ -129,8 +129,8 @@ choice Seq_Status {
 }
 
 encoding exit_code of Seq_Status {
-    SUCCESS__SEQ_STATUS is 0,
-    FAILED__SEQ_STATUS is 1,
+    SUCCESS__SEQ_STATUS := 0,
+    FAILED__SEQ_STATUS := 1,
 }
 
 choice Sum_Status {
@@ -139,8 +139,8 @@ choice Sum_Status {
 }
 
 encoding exit_code of Sum_Status {
-    SUCCESS__SUM_STATUS is 0,
-    FAILED__SUM_STATUS is 1,
+    SUCCESS__SUM_STATUS := 0,
+    FAILED__SUM_STATUS := 1,
 }
 
 choice Tail_Status {
@@ -149,8 +149,8 @@ choice Tail_Status {
 }
 
 encoding exit_code of Tail_Status {
-    SUCCESS__TAIL_STATUS is 0,
-    FAILED__TAIL_STATUS is 1,
+    SUCCESS__TAIL_STATUS := 0,
+    FAILED__TAIL_STATUS := 1,
 }
 
 choice Tee_Status {
@@ -159,8 +159,8 @@ choice Tee_Status {
 }
 
 encoding exit_code of Tee_Status {
-    SUCCESS__TEE_STATUS is 0,
-    FAILED__TEE_STATUS is 1,
+    SUCCESS__TEE_STATUS := 0,
+    FAILED__TEE_STATUS := 1,
 }
 
 choice Tr_Status {
@@ -169,8 +169,8 @@ choice Tr_Status {
 }
 
 encoding exit_code of Tr_Status {
-    SUCCESS__TR_STATUS is 0,
-    FAILED__TR_STATUS is 1,
+    SUCCESS__TR_STATUS := 0,
+    FAILED__TR_STATUS := 1,
 }
 
 choice True_Status {
@@ -178,7 +178,7 @@ choice True_Status {
 }
 
 encoding exit_code of True_Status {
-    SUCCESS__TRUE_STATUS is 0,
+    SUCCESS__TRUE_STATUS := 0,
 }
 
 choice Uniq_Status {
@@ -187,8 +187,8 @@ choice Uniq_Status {
 }
 
 encoding exit_code of Uniq_Status {
-    SUCCESS__UNIQ_STATUS is 0,
-    FAILED__UNIQ_STATUS is 1,
+    SUCCESS__UNIQ_STATUS := 0,
+    FAILED__UNIQ_STATUS := 1,
 }
 
 choice Wc_Status {
@@ -197,8 +197,8 @@ choice Wc_Status {
 }
 
 encoding exit_code of Wc_Status {
-    SUCCESS__WC_STATUS is 0,
-    FAILED__WC_STATUS is 1,
+    SUCCESS__WC_STATUS := 0,
+    FAILED__WC_STATUS := 1,
 }
 
 choice Yes_Status {
@@ -207,8 +207,8 @@ choice Yes_Status {
 }
 
 encoding exit_code of Yes_Status {
-    SUCCESS__YES_STATUS is 0,
-    FAILED__YES_STATUS is 1,
+    SUCCESS__YES_STATUS := 0,
+    FAILED__YES_STATUS := 1,
 }
 
 choice Tac_Status {
@@ -217,8 +217,8 @@ choice Tac_Status {
 }
 
 encoding exit_code of Tac_Status {
-    SUCCESS__TAC_STATUS is 0,
-    FAILED__TAC_STATUS is 1,
+    SUCCESS__TAC_STATUS := 0,
+    FAILED__TAC_STATUS := 1,
 }
 
 choice Comm_Status {
@@ -227,8 +227,8 @@ choice Comm_Status {
 }
 
 encoding exit_code of Comm_Status {
-    SUCCESS__COMM_STATUS is 0,
-    FAILED__COMM_STATUS is 1,
+    SUCCESS__COMM_STATUS := 0,
+    FAILED__COMM_STATUS := 1,
 }
 
 choice Join_Status {
@@ -237,8 +237,8 @@ choice Join_Status {
 }
 
 encoding exit_code of Join_Status {
-    SUCCESS__JOIN_STATUS is 0,
-    FAILED__JOIN_STATUS is 1,
+    SUCCESS__JOIN_STATUS := 0,
+    FAILED__JOIN_STATUS := 1,
 }
 
 choice Expand_Status {
@@ -247,8 +247,8 @@ choice Expand_Status {
 }
 
 encoding exit_code of Expand_Status {
-    SUCCESS__EXPAND_STATUS is 0,
-    FAILED__EXPAND_STATUS is 1,
+    SUCCESS__EXPAND_STATUS := 0,
+    FAILED__EXPAND_STATUS := 1,
 }
 
 choice Unexpand_Status {
@@ -257,8 +257,8 @@ choice Unexpand_Status {
 }
 
 encoding exit_code of Unexpand_Status {
-    SUCCESS__UNEXPAND_STATUS is 0,
-    FAILED__UNEXPAND_STATUS is 1,
+    SUCCESS__UNEXPAND_STATUS := 0,
+    FAILED__UNEXPAND_STATUS := 1,
 }
 
 choice Od_Status {
@@ -267,8 +267,8 @@ choice Od_Status {
 }
 
 encoding exit_code of Od_Status {
-    SUCCESS__OD_STATUS is 0,
-    FAILED__OD_STATUS is 1,
+    SUCCESS__OD_STATUS := 0,
+    FAILED__OD_STATUS := 1,
 }
 
 choice Base64_Status {
@@ -277,8 +277,8 @@ choice Base64_Status {
 }
 
 encoding exit_code of Base64_Status {
-    SUCCESS__BASE64_STATUS is 0,
-    FAILED__BASE64_STATUS is 1,
+    SUCCESS__BASE64_STATUS := 0,
+    FAILED__BASE64_STATUS := 1,
 }
 
 choice Base32_Status {
@@ -287,8 +287,8 @@ choice Base32_Status {
 }
 
 encoding exit_code of Base32_Status {
-    SUCCESS__BASE32_STATUS is 0,
-    FAILED__BASE32_STATUS is 1,
+    SUCCESS__BASE32_STATUS := 0,
+    FAILED__BASE32_STATUS := 1,
 }
 
 choice Md5sum_Status {
@@ -297,8 +297,8 @@ choice Md5sum_Status {
 }
 
 encoding exit_code of Md5sum_Status {
-    SUCCESS__MD5SUM_STATUS is 0,
-    FAILED__MD5SUM_STATUS is 1,
+    SUCCESS__MD5SUM_STATUS := 0,
+    FAILED__MD5SUM_STATUS := 1,
 }
 
 choice Sha1sum_Status {
@@ -307,8 +307,8 @@ choice Sha1sum_Status {
 }
 
 encoding exit_code of Sha1sum_Status {
-    SUCCESS__SHA1SUM_STATUS is 0,
-    FAILED__SHA1SUM_STATUS is 1,
+    SUCCESS__SHA1SUM_STATUS := 0,
+    FAILED__SHA1SUM_STATUS := 1,
 }
 
 choice Sha256sum_Status {
@@ -317,8 +317,8 @@ choice Sha256sum_Status {
 }
 
 encoding exit_code of Sha256sum_Status {
-    SUCCESS__SHA256SUM_STATUS is 0,
-    FAILED__SHA256SUM_STATUS is 1,
+    SUCCESS__SHA256SUM_STATUS := 0,
+    FAILED__SHA256SUM_STATUS := 1,
 }
 
 choice Factor_Status {
@@ -327,8 +327,8 @@ choice Factor_Status {
 }
 
 encoding exit_code of Factor_Status {
-    SUCCESS__FACTOR_STATUS is 0,
-    FAILED__FACTOR_STATUS is 1,
+    SUCCESS__FACTOR_STATUS := 0,
+    FAILED__FACTOR_STATUS := 1,
 }
 
 choice Split_Status {
@@ -337,8 +337,8 @@ choice Split_Status {
 }
 
 encoding exit_code of Split_Status {
-    SUCCESS__SPLIT_STATUS is 0,
-    FAILED__SPLIT_STATUS is 1,
+    SUCCESS__SPLIT_STATUS := 0,
+    FAILED__SPLIT_STATUS := 1,
 }
 
 // GNU's sort exits 2 for every failure (1 is kept for `-c`, finding the
@@ -350,8 +350,8 @@ choice Sort_Status {
 }
 
 encoding exit_code of Sort_Status {
-    SUCCESS__SORT_STATUS is 0,
-    FAILED__SORT_STATUS is 2,
+    SUCCESS__SORT_STATUS := 0,
+    FAILED__SORT_STATUS := 2,
 }
 
 choice Basenc_Status {
@@ -360,8 +360,8 @@ choice Basenc_Status {
 }
 
 encoding exit_code of Basenc_Status {
-    SUCCESS__BASENC_STATUS is 0,
-    FAILED__BASENC_STATUS is 1,
+    SUCCESS__BASENC_STATUS := 0,
+    FAILED__BASENC_STATUS := 1,
 }
 
 choice Pr_Status {
@@ -370,8 +370,8 @@ choice Pr_Status {
 }
 
 encoding exit_code of Pr_Status {
-    SUCCESS__PR_STATUS is 0,
-    FAILED__PR_STATUS is 1,
+    SUCCESS__PR_STATUS := 0,
+    FAILED__PR_STATUS := 1,
 }
 
 choice Sha224sum_Status {
@@ -380,8 +380,8 @@ choice Sha224sum_Status {
 }
 
 encoding exit_code of Sha224sum_Status {
-    SUCCESS__SHA224SUM_STATUS is 0,
-    FAILED__SHA224SUM_STATUS is 1,
+    SUCCESS__SHA224SUM_STATUS := 0,
+    FAILED__SHA224SUM_STATUS := 1,
 }
 
 choice Sha384sum_Status {
@@ -390,8 +390,8 @@ choice Sha384sum_Status {
 }
 
 encoding exit_code of Sha384sum_Status {
-    SUCCESS__SHA384SUM_STATUS is 0,
-    FAILED__SHA384SUM_STATUS is 1,
+    SUCCESS__SHA384SUM_STATUS := 0,
+    FAILED__SHA384SUM_STATUS := 1,
 }
 
 choice Sha512sum_Status {
@@ -400,8 +400,8 @@ choice Sha512sum_Status {
 }
 
 encoding exit_code of Sha512sum_Status {
-    SUCCESS__SHA512SUM_STATUS is 0,
-    FAILED__SHA512SUM_STATUS is 1,
+    SUCCESS__SHA512SUM_STATUS := 0,
+    FAILED__SHA512SUM_STATUS := 1,
 }
 
 choice B2sum_Status {
@@ -410,8 +410,8 @@ choice B2sum_Status {
 }
 
 encoding exit_code of B2sum_Status {
-    SUCCESS__B2SUM_STATUS is 0,
-    FAILED__B2SUM_STATUS is 1,
+    SUCCESS__B2SUM_STATUS := 0,
+    FAILED__B2SUM_STATUS := 1,
 }
 
 // GNU's tsort exits 1 for a loop in its input too, after writing the
@@ -423,8 +423,8 @@ choice Tsort_Status {
 }
 
 encoding exit_code of Tsort_Status {
-    SUCCESS__TSORT_STATUS is 0,
-    FAILED__TSORT_STATUS is 1,
+    SUCCESS__TSORT_STATUS := 0,
+    FAILED__TSORT_STATUS := 1,
 }
 
 choice Fmt_Status {
@@ -433,8 +433,8 @@ choice Fmt_Status {
 }
 
 encoding exit_code of Fmt_Status {
-    SUCCESS__FMT_STATUS is 0,
-    FAILED__FMT_STATUS is 1,
+    SUCCESS__FMT_STATUS := 0,
+    FAILED__FMT_STATUS := 1,
 }
 
 // GNU's expr exits 0 if its value is neither null nor 0, 1 if it is, 2
@@ -448,10 +448,10 @@ choice Expr_Status {
 }
 
 encoding exit_code of Expr_Status {
-    SUCCESS__EXPR_STATUS is 0,
-    NULL_VALUE__EXPR_STATUS is 1,
-    INVALID__EXPR_STATUS is 2,
-    FAILED__EXPR_STATUS is 3,
+    SUCCESS__EXPR_STATUS := 0,
+    NULL_VALUE__EXPR_STATUS := 1,
+    INVALID__EXPR_STATUS := 2,
+    FAILED__EXPR_STATUS := 3,
 }
 
 // GNU's test and [ exit 0 if the expression is true, 1 if it is false,
@@ -464,9 +464,9 @@ choice Test_Status {
 }
 
 encoding exit_code of Test_Status {
-    HOLDS__TEST_STATUS is 0,
-    FAILS__TEST_STATUS is 1,
-    FAILED__TEST_STATUS is 2,
+    HOLDS__TEST_STATUS := 0,
+    FAILS__TEST_STATUS := 1,
+    FAILED__TEST_STATUS := 2,
 }
 
 choice Printf_Status {
@@ -475,8 +475,8 @@ choice Printf_Status {
 }
 
 encoding exit_code of Printf_Status {
-    SUCCESS__PRINTF_STATUS is 0,
-    FAILED__PRINTF_STATUS is 1,
+    SUCCESS__PRINTF_STATUS := 0,
+    FAILED__PRINTF_STATUS := 1,
 }
 
 // GNU's numfmt exits 2 when a number can't be converted (at once, or at
@@ -489,7 +489,7 @@ choice Numfmt_Status {
 }
 
 encoding exit_code of Numfmt_Status {
-    SUCCESS__NUMFMT_STATUS is 0,
-    FAILED__NUMFMT_STATUS is 1,
-    INVALID__NUMFMT_STATUS is 2,
+    SUCCESS__NUMFMT_STATUS := 0,
+    FAILED__NUMFMT_STATUS := 1,
+    INVALID__NUMFMT_STATUS := 2,
 }
