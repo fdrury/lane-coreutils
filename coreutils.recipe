@@ -418,14 +418,14 @@ choice Check_Result {
     UNREADABLE__CHECK_RESULT,
 }
 
-// One group of characters decoded (common.encodings), base64 and base32
-// as GNU's `decode_4` and `decode_8` decode them: the bytes written (up
-// to 5), and whether the group was valid. An invalid group still gives
-// the bytes decoded before the fault, which GNU writes.
-record Decoded_Group {
-    bytes__byte[5];
-    count__count_i range 0 to 5;
-    valid__flag;
+// What decoding a group of characters makes (common.encodings): its
+// bytes (up to 5) and how many, and whether every character of the group
+// was sound. A group that goes wrong part way still gives the bytes it
+// completed before the bad character, which are written.
+record Group_Bytes {
+    made__byte[5];
+    made__count_i range 0 to 5;
+    sound__flag;
 }
 
 // The options of `base64`, `base32`, and `basenc` (common.encodings), in
