@@ -104,7 +104,10 @@ function bytes_per_group__count_i(kind__encoding_kind) range 1 to 5 {
 }
 
 // The characters in a group.
-function characters_per_group__count_i(kind__encoding_kind) range 2 to 8 {
+function characters_per_group__count_i(kind__encoding_kind) range 2 to 8
+-- ensures (kind__encoding_kind != Z85__ENCODING_KIND)
+--         or (characters_per_group__count_i == Z85_CHARACTERS__COUNT_I);
+{
     start context_kind on kind__encoding_kind {
         BASE64__ENCODING_KIND, BASE64URL__ENCODING_KIND {
             return BASE64_CHARACTERS__COUNT_I;
@@ -713,7 +716,12 @@ procedure decode__shared_run(tool__text[],
         }
         ENDED__READ_RESULT {
             // A group cut short by the end: what it makes, then a failure.
-            start context_short if (gathered__count_i > 0) and (not failed__flag) {
+            // A full group is decoded as soon as it is gathered, so fewer
+            // than a group's characters are left here; the last test says
+            // so for `group`'s precondition, which the prover can't carry
+            // across the reads (LN-809).
+            start context_short if (gathered__count_i > 0) and (not failed__flag)
+                    and (gathered__count_i <= FULL__COUNT_I) {
                 constant MADE__GROUP_BYTES := group__group_bytes(
                         group__byte[first for gathered__count_i], values__count_i,
                         kind__encoding_kind);

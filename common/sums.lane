@@ -543,9 +543,20 @@ procedure write_escaped(name__byte[], escape__flag) {
 procedure digest_open__file_digest(file__count_i range 0 to 9_223_372_036_854_775_807,
         kind__digest_kind, size__count_i range 1 to 64)
 {
-    variable state__digest_state :=
-            digest_start__digest_state(kind__digest_kind, size__count_i);
+    variable state__digest_state;
     variable read__read_result := read_chunk(file__count_i);
+    // The size is BLAKE2b's to choose (`-l`); every other kind has its own,
+    // which every caller passes. It is taken from the kind here, since the
+    // prover can't follow it through the parsing of a check line.
+    start context_start if kind__digest_kind == BLAKE2B__DIGEST_KIND {
+        state__digest_state := digest_start__digest_state(kind__digest_kind, size__count_i);
+        leave context_start;
+    } else {
+        state__digest_state := digest_start__digest_state(kind__digest_kind,
+                (hex_length__count_i(kind__digest_kind) / HEX_PER_BYTE__COUNT_I)
+                .round_toward_zero());
+        leave context_start;
+    } end context_start
     start context_read on read__read_result {
         DATA__READ_RESULT {
             state__digest_state := digest_after__digest_state(state__digest_state, kind__digest_kind, read__read_result.data__byte[first for read__read_result.size__count_i]);

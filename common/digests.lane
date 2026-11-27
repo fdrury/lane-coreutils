@@ -1073,14 +1073,25 @@ function blake2b_block__bits64(state__bits64[], block__byte[],
 }
 
 // Whether the kind of digest has 64-bit words and 128-byte blocks.
-function wide_kind__flag(kind__digest_kind) {
+function wide_kind__flag(kind__digest_kind)
+-- ensures (not wide_kind__flag) or (kind__digest_kind == SHA384__DIGEST_KIND)
+--         or (kind__digest_kind == SHA512__DIGEST_KIND)
+--         or (kind__digest_kind == BLAKE2B__DIGEST_KIND);
+-- ensures wide_kind__flag or ((kind__digest_kind != SHA384__DIGEST_KIND)
+--         and (kind__digest_kind != SHA512__DIGEST_KIND)
+--         and (kind__digest_kind != BLAKE2B__DIGEST_KIND));
+{
     return (kind__digest_kind == SHA384__DIGEST_KIND)
             or (kind__digest_kind == SHA512__DIGEST_KIND)
             or (kind__digest_kind == BLAKE2B__DIGEST_KIND);
 }
 
 // The bytes of a block for the kind of digest: 64, or 128 if wide.
-function block_size__count_i(kind__digest_kind) range 64 to 128 {
+function block_size__count_i(kind__digest_kind) range 64 to 128
+-- ensures (not wide_kind__flag(kind__digest_kind))
+--         or (block_size__count_i == WIDE_BLOCK_BYTES__COUNT_I);
+-- ensures wide_kind__flag(kind__digest_kind) or (block_size__count_i == BLOCK_BYTES__COUNT_I);
+{
     return WIDE_BLOCK_BYTES__COUNT_I if wide_kind__flag(kind__digest_kind);
     return BLOCK_BYTES__COUNT_I;
 }
@@ -1090,6 +1101,7 @@ function block_size__count_i(kind__digest_kind) range 64 to 128 {
 // included, and `last__flag` says it is the last; the others ignore them.
 function compressed__digest_state(state__digest_state, kind__digest_kind, block__byte[],
         counter__count_i range 0 to COUNTER_LIMIT__COUNT_I, last__flag)
+-- requires block__byte.length == block_size__count_i(kind__digest_kind);
 {
     variable next__digest_state := state__digest_state;
     start context_kind on kind__digest_kind {
@@ -1256,7 +1268,9 @@ function length_bytes__byte(length__count_i range 0 to 4_611_686_018_427_387_903
     return bytes__byte;
 }
 
-function hex_length__count_i(kind__digest_kind) range 32 to 128 {
+function hex_length__count_i(kind__digest_kind) range 32 to 128
+-- ensures (hex_length__count_i rem HEX_PER_BYTE__COUNT_I) == 0;
+{
     start context_kind on kind__digest_kind {
         MD5__DIGEST_KIND {
             return MD5_HEX__COUNT_I;
