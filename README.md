@@ -17,6 +17,31 @@ codes (R37, R122); arguments, files, and the current
 folder are still provisional, for the language owner to redesign
 (LN-163, LN-166 to LN-169).
 
+**Provenance and licence.** These tools are written in Lane to match GNU
+coreutils byte for byte (`tests/compare.sh`). Several of them follow GNU's
+own algorithms and structure (for example `fmt`, `tsort`, `test`, `expr`,
+`sort`), so the collection is treated as a derivative of GNU coreutils and
+is licensed, like GNU coreutils, under the GNU General Public License,
+version 3 or later. The base64, base32 and basenc decoders were rewritten
+clean-room from RFC 4648 and the Z85 specification. The Lane compiler
+itself is a separate project under the Apache License 2.0; a GPL program
+written in Lane does not change the compiler's licence.
+
+## Getting the compiler
+
+The tools are built with Lane's compiler, which is in the
+[`lane`](https://github.com/fdrury/lane) repository. Build it with Rust
+(no other dependencies):
+
+```
+git clone https://github.com/fdrury/lane.git
+cd lane/language/stage0
+cargo build --release
+```
+
+Then put `language/stage0/target/release` on your `PATH`, or set `LANE`
+to the compiler for `tests/compare.sh`.
+
 ## Status
 
 Compared with GNU coreutils 9.4 (Ubuntu, WSL 2) by `tests/compare.sh`:
@@ -173,7 +198,8 @@ bash tests/compare.sh -v tr cut                # only some tools, each case
 ```
 
 `compare.sh` builds every tool for Linux (with `LANE`, by default stage
-0's release build: `lane.exe` from WSL), makes its fixtures in a temporary
+0's release build beside this folder in the Lane monorepo, `lane.exe` from
+WSL, else `lane` on the `PATH`), makes its fixtures in a temporary
 folder (text, binary bytes, a missing newline, a 70 KB line, a 1 MB file,
 a folder, an unreadable file, a name with a space), and runs each case on
 GNU's tool and on Lane's, with standard input from a pipe. A `scripted`
@@ -365,3 +391,11 @@ around silently.
     700-line soft-float layer.
 31. **A view can't be chosen by a condition.** (LN-460) `numfmt` calls
     its number reader twice, once per arm, to pass one view or another.
+
+## License
+
+Copyright 2026 Fred Drury
+
+Licensed under the [GNU General Public License, version 3 or later](LICENSE)
+(GPL-3.0-or-later). This collection follows GNU coreutils, which is
+Copyright the Free Software Foundation, Inc. and licensed GPL-3.0-or-later.

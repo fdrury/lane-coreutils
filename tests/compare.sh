@@ -20,6 +20,9 @@ here=$(cd "$(dirname "$0")/.." && pwd)
 stage0="$here/../../language/stage0"
 lane=${LANE:-$stage0/target/release/lane.exe}
 [ -x "$lane" ] || lane="$stage0/target/release/lane"
+# Published on its own, this folder has no stage 0 beside it: use the
+# `lane` on the PATH (the compiler is in the `lane` repository).
+[ -x "$lane" ] || lane=$(command -v lane || echo lane)
 bin="$here/build/linux"
 verbose=0
 [ "${1:-}" = "-v" ] && { verbose=1; shift; }

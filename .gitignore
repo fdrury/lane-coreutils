@@ -1,0 +1,3 @@
+# Build outputs (tests/compare.sh builds every tool into build/)
+build/
+*.exe
