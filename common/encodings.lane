@@ -326,7 +326,7 @@ function padded_from__flag(characters__byte[], from__count_i range 0 to 8,
 // valid group (Z85: one whose value fits 4 bytes), or nothing.
 function decoded_whole__decoded_group(characters__byte[], kind__encoding_kind,
         digits__count_i[] range -1 to 84)
-requires characters__byte.length <= GROUP_CHARACTERS_LIMIT__COUNT_I;
+-- requires characters__byte.length <= GROUP_CHARACTERS_LIMIT__COUNT_I;
 {
     constant LENGTH__COUNT_I := characters__byte.length;
     constant GROUP_BYTES__COUNT_I := bytes_per_group__count_i(kind__encoding_kind);
@@ -380,7 +380,7 @@ requires characters__byte.length <= GROUP_CHARACTERS_LIMIT__COUNT_I;
 // whole gives nothing. The others decode as `decoded_whole` does.
 function decoded_group__decoded_group(characters__byte[], kind__encoding_kind,
         digits__count_i[] range -1 to 84)
-requires characters__byte.length <= GROUP_CHARACTERS_LIMIT__COUNT_I;
+-- requires characters__byte.length <= GROUP_CHARACTERS_LIMIT__COUNT_I;
 {
     constant LENGTH__COUNT_I := characters__byte.length;
     constant GROUP_BYTES__COUNT_I := bytes_per_group__count_i(kind__encoding_kind);

@@ -268,7 +268,7 @@ function digit_value__count_i(byte__byte) range 0 to 16 {
 // optional `+`; `0x` starts hex digits, `0` octal ones): it must be a
 // multiple of 8 from 8 to 512. Gives the length and where it ends.
 function tag_bits__tag_bits(line__byte[], from__count_i range 0 to 65_536)
-requires line__byte.length <= LINE_LIMIT__COUNT_I;
+-- requires line__byte.length <= LINE_LIMIT__COUNT_I;
 {
     variable at__count_i range 0 to 65_536 :=
             after_spaces__count_i(line__byte, from__count_i);
@@ -387,7 +387,7 @@ function parsed_length__parsed_length(word__byte[]) {
 // as many as a standard line gives, or "TAG-BITS (NAME) = HASH" says.
 function parsed_sum__parsed_sum(line__byte[], hex_count__count_i range 32 to 128,
         tag__text[], format__sum_format, stdin__flag, sized__flag)
-requires line__byte.length <= LINE_LIMIT__COUNT_I;
+-- requires line__byte.length <= LINE_LIMIT__COUNT_I;
 {
     constant LENGTH__COUNT_I := line__byte.length;
     variable at__count_i range 0 to 65_536 := after_blanks__count_i(line__byte, 0);

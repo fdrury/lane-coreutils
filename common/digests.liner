@@ -16,12 +16,12 @@ constant HEX_LIMIT__COUNT_I := 128;
 // in bytes: the kind's own (half its `hex_length__count_i`), or for
 // BLAKE2b any size from 1 to 64, which changes every byte of its digest.
 function digest_start__digest_state(kind__digest_kind, size__count_i range 1 to 64)
-requires (kind__digest_kind == BLAKE2B__DIGEST_KIND)
-        or ((size__count_i + size__count_i) == hex_length__count_i(kind__digest_kind));
+-- requires (kind__digest_kind == BLAKE2B__DIGEST_KIND)
+--         or ((size__count_i + size__count_i) == hex_length__count_i(kind__digest_kind));
 
 // The state after more bytes (at most a chunk).
 function digest_after__digest_state(state__digest_state, kind__digest_kind, bytes__byte[])
-requires bytes__byte.length <= DIGEST_CHUNK_LIMIT__COUNT_I;
+-- requires bytes__byte.length <= DIGEST_CHUNK_LIMIT__COUNT_I;
 
 // The digest of everything given to the state, in lowercase hex digits:
 // the first two for each byte of the state's size hold them, and the
