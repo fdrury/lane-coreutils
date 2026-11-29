@@ -449,7 +449,7 @@ procedure evaluated__test_status(tool__text[],
         count__count_i range 1 to ARGUMENT_LIMIT__COUNT_I) {
     constant FIRST__TEST_STEP :=
             posix__test_step(tool__text, 0, count__count_i, count__count_i);
-    variable frames__test_frame[FRAME_LIMIT__COUNT_I] := { all NEW__TEST_FRAME };
+    variable frames__test_frame[FRAME_LIMIT__COUNT_I] := { all := NEW__TEST_FRAME };
     variable depth__count_i range 0 to FRAME_LIMIT__COUNT_I := 0;
     variable at__count_i range 0 to ARGUMENT_LIMIT__COUNT_I := 0;
     variable state__test_state := ENDED__TEST_STATE;

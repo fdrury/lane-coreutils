@@ -39,9 +39,9 @@ procedure tee__tee_status(void) {
     variable k__count_i range 0 to 2_147_483_647 := 0;
     // Each file: its argument, its file number, and whether it is still
     // written (not after it failed).
-    variable argument__count_i[FILE_LIMIT__COUNT_I] range 0 to 2_147_483_647 := { all 0 };
-    variable number__count_i[FILE_LIMIT__COUNT_I] range 0 to 9_223_372_036_854_775_807 := { all 0 };
-    variable open__flag[FILE_LIMIT__COUNT_I] := { all false };
+    variable argument__count_i[FILE_LIMIT__COUNT_I] range 0 to 2_147_483_647 := { all := 0 };
+    variable number__count_i[FILE_LIMIT__COUNT_I] range 0 to 9_223_372_036_854_775_807 := { all := 0 };
+    variable open__flag[FILE_LIMIT__COUNT_I] := { all := false };
     variable files__count_i range 0 to FILE_LIMIT__COUNT_I := 0;
     // First the options, wherever they are.
     start context_options if k__count_i < argument_count() {

@@ -78,7 +78,7 @@ constant PLAIN__SORT_KEY := Sort_Key {
     reverse__flag := false,
 };
 
-constant NO_KEYS__SORT_KEY[KEY_LIMIT__COUNT_I] := { all PLAIN__SORT_KEY };
+constant NO_KEYS__SORT_KEY[KEY_LIMIT__COUNT_I] := { all := PLAIN__SORT_KEY };
 
 // The options before any is given.
 constant DEFAULT__SORT_OPTIONS := Sort_Options {
@@ -714,15 +714,15 @@ procedure written_out__sort_status(file__count_i range 0 to 9_223_372_036_854_77
 // that keeps equal lines in their input order).
 procedure sorted__sort_status(options__sort_options, files__count_i[] range 0 to 2_147_483_647, file_count__count_i range 0 to FILE_LIMIT__COUNT_I) {
     constant INPUTS__COUNT_I := maximum(file_count__count_i, 1);
-    variable text__byte[TEXT_LIMIT__COUNT_I] := { all 0x00 };
+    variable text__byte[TEXT_LIMIT__COUNT_I] := { all := 0x00 };
     variable used__count_i range 0 to TEXT_LIMIT__COUNT_I := 0;
-    variable starts__count_i[LINE_LIMIT__COUNT_I + 1] range 0 to TEXT_LIMIT__COUNT_I := { all 0 };
+    variable starts__count_i[LINE_LIMIT__COUNT_I + 1] range 0 to TEXT_LIMIT__COUNT_I := { all := 0 };
     variable lines__count_i range 0 to LINE_LIMIT__COUNT_I := 0;
-    variable orders__count_i[copy: 2, line: LINE_LIMIT__COUNT_I] range 0 to LINE_LIMIT__COUNT_I := { all 0 };
+    variable orders__count_i[copy: 2, line: LINE_LIMIT__COUNT_I] range 0 to LINE_LIMIT__COUNT_I := { all := 0 };
     variable from__count_i range 0 to 1 := 0;
     variable width__count_i range 1 to WIDTH_LIMIT__COUNT_I := 1;
     variable output__count_i range 0 to 9_223_372_036_854_775_807 := 0;
-    variable buffer__byte[FILE_BUFFER__COUNT_I] := { all 0x00 };
+    variable buffer__byte[FILE_BUFFER__COUNT_I] := { all := 0x00 };
     variable held__count_i range 0 to FILE_BUFFER__COUNT_I := 0;
     variable previous__count_i range 0 to LINE_LIMIT__COUNT_I := 0;
     start context_inputs if context_inputs.restarts() < INPUTS__COUNT_I {
@@ -907,7 +907,7 @@ procedure sorted__sort_status(options__sort_options, files__count_i[] range 0 to
 
 procedure sort__sort_status(void) {
     variable options__sort_options := DEFAULT__SORT_OPTIONS;
-    variable files__count_i[FILE_LIMIT__COUNT_I] range 0 to 2_147_483_647 := { all 0 };
+    variable files__count_i[FILE_LIMIT__COUNT_I] range 0 to 2_147_483_647 := { all := 0 };
     variable file_count__count_i range 0 to FILE_LIMIT__COUNT_I := 0;
     variable ended__flag := false;
     variable k__count_i range 0 to 2_147_483_647 := 0;

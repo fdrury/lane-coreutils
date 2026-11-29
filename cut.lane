@@ -69,7 +69,7 @@ function worse__cut_status(a__cut_status, b__cut_status) {
 // A refused list, for failure `failure__count_i` (see `write_failure`),
 // quoting `length__count_i` bytes of the list from `at__count_i`.
 function refused__cut_list(failure__count_i range 1 to 7, at__count_i range 0 to 65_536, length__count_i range 0 to 65_536) {
-    constant ONES__COUNT_I[SLOTS__COUNT_I] := { all 1 };
+    constant ONES__COUNT_I[SLOTS__COUNT_I] := { all := 1 };
     return Cut_List {
         lows__count_i := ONES__COUNT_I,
         highs__count_i := ONES__COUNT_I,
@@ -97,8 +97,8 @@ function digit_run__count_i(list__byte[], from__count_i range 0 to 65_536) range
 // The list, read as GNU's cut reads it (its `set_fields`): sorted,
 // overlapping ranges merged, and turned inside out for `--complement`.
 function parsed__cut_list(list__byte[], complement__flag) {
-    variable lows__count_i[SLOTS__COUNT_I] range 1 to ENDLESS__COUNT_I := { all 1 };
-    variable highs__count_i[SLOTS__COUNT_I] range 1 to ENDLESS__COUNT_I := { all 1 };
+    variable lows__count_i[SLOTS__COUNT_I] range 1 to ENDLESS__COUNT_I := { all := 1 };
+    variable highs__count_i[SLOTS__COUNT_I] range 1 to ENDLESS__COUNT_I := { all := 1 };
     variable count__count_i range 0 to LIST_LIMIT__COUNT_I := 0;
     // The parts of the range being read: its start (1 if not given), the
     // number being read, and which parts were given.
@@ -112,8 +112,8 @@ function parsed__cut_list(list__byte[], complement__flag) {
     variable at__count_i range 0 to 65_536 := 0;
     variable merged__count_i range 0 to LIST_LIMIT__COUNT_I := 0;
     variable outside__count_i range 0 to 1024 := 0;
-    variable outside_lows__count_i[SLOTS__COUNT_I] range 1 to ENDLESS__COUNT_I := { all 1 };
-    variable outside_highs__count_i[SLOTS__COUNT_I] range 1 to ENDLESS__COUNT_I := { all 1 };
+    variable outside_lows__count_i[SLOTS__COUNT_I] range 1 to ENDLESS__COUNT_I := { all := 1 };
+    variable outside_highs__count_i[SLOTS__COUNT_I] range 1 to ENDLESS__COUNT_I := { all := 1 };
     // Byte by byte, with the end of the list read as a comma.
     start context_scan {
         variable byte__byte := to_byte(",");
@@ -397,7 +397,7 @@ procedure cut_fields__cut_status(file__count_i range 0 to 9_223_372_036_854_775_
     // Hold the first field: either way, a line with no delimiter is
     // treated differently from one whose first field is chosen.
     constant HOLD__FLAG := only_delimited__flag xor (not FIRST__FLAG);
-    variable held__byte[HOLD_LIMIT__COUNT_I] := { all 0x0 };
+    variable held__byte[HOLD_LIMIT__COUNT_I] := { all := 0x0 };
     variable held__count_i range 0 to HOLD_LIMIT__COUNT_I := 0;
     variable field__count_i range 1 to ENDLESS__COUNT_I := 1;
     variable range__count_i range 0 to 1024 := 0;
@@ -591,9 +591,9 @@ procedure cut__cut_status(void) {
     variable end__byte := to_byte("\n");
     variable ended__flag := false;
     variable k__count_i range 0 to 2_147_483_647 := 0;
-    variable inputs__count_i[FILE_LIMIT__COUNT_I] range 0 to 2_147_483_647 := { all 0 };
+    variable inputs__count_i[FILE_LIMIT__COUNT_I] range 0 to 2_147_483_647 := { all := 0 };
     variable files__count_i range 0 to FILE_LIMIT__COUNT_I := 0;
-    variable single__byte[1] := { all 0x0 };
+    variable single__byte[1] := { all := 0x0 };
     variable status__cut_status := SUCCESS__CUT_STATUS;
     start context_options if k__count_i < argument_count() {
         constant SIZE__COUNT_I := argument(k__count_i).length;

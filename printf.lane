@@ -79,7 +79,7 @@ constant NOT_ALTERNATE__TEXT := "cdisu";
 constant NOT_ZERO_PADDED__TEXT := "cs";
 constant FLOATS__TEXT := "aAeEfFgG";
 // The byte `%c` writes for an empty argument, and an empty view.
-constant NUL__BYTE[1] := { all 0x0 };
+constant NUL__BYTE[1] := { all := 0x0 };
 
 // Whether the byte is one of the text's characters.
 function among__flag(byte__byte, set__text[]) {
@@ -722,7 +722,7 @@ procedure write_integer(spec__format_directive, value__printf_number) {
     constant ZERO__FLAG := (value__printf_number.high__count_i == 0)
             and (value__printf_number.low__count_i == 0);
     variable base__count_i range 8 to 16 := DECIMAL_BASE__COUNT_I;
-    variable prefix__byte[2] := { all 0x0 };
+    variable prefix__byte[2] := { all := 0x0 };
     variable prefix_length__count_i range 0 to 2 := 0;
     variable length__count_i range 0 to 24;
     variable zeros__count_i range 0 to FIELD_LIMIT__COUNT_I := 0;

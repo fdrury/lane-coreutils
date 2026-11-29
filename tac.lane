@@ -99,7 +99,7 @@ procedure write_reversed(input__byte[], separator__byte[], before__flag) {
 // is reported by `name__byte`, as GNU's tac reports it ("read error"),
 // and gives the exit status 1; so does an input over the limit.
 procedure reversed__tac_status(file__count_i range 0 to 9_223_372_036_854_775_807, name__byte[], separator__byte[], before__flag) {
-    variable input__byte[INPUT_LIMIT__COUNT_I] := { all 0x0 };
+    variable input__byte[INPUT_LIMIT__COUNT_I] := { all := 0x0 };
     variable size__count_i range 0 to INPUT_LIMIT__COUNT_I := 0;
     variable read__read_result := read_chunk(file__count_i);
     start context_read on read__read_result {
@@ -175,11 +175,11 @@ procedure tac__tac_status(void) {
     variable status__tac_status := SUCCESS__TAC_STATUS;
     variable file__tac_status;
     variable before__flag := false;
-    variable separator__byte[SEPARATOR_LIMIT__COUNT_I] := { all 0x0 };
+    variable separator__byte[SEPARATOR_LIMIT__COUNT_I] := { all := 0x0 };
     variable separator_length__count_i range 0 to SEPARATOR_LIMIT__COUNT_I := 1;
     variable ended__flag := false;
     variable k__count_i range 0 to 2_147_483_647 := 0;
-    variable inputs__count_i[FILE_LIMIT__COUNT_I] range 0 to 2_147_483_647 := { all 0 };
+    variable inputs__count_i[FILE_LIMIT__COUNT_I] range 0 to 2_147_483_647 := { all := 0 };
     variable files__count_i range 0 to FILE_LIMIT__COUNT_I := 0;
     separator__byte[first] := to_byte("\n");
     // First the options, wherever they are; the last separator counts.

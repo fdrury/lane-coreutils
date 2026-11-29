@@ -47,7 +47,7 @@ function beyond_uintmax__flag(digits__byte[]) {
 
 function no_tabs__tab_stops(void) {
     return Tab_Stops {
-        stops__count_i := { all 0 },
+        stops__count_i := { all := 0 },
         count__count_i := 0,
         extend__count_i := 0,
         increment__count_i := 0,

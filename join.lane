@@ -220,28 +220,28 @@ procedure write_joined(first__byte[], first__flag, second__byte[], second__flag,
 // (`Join_Step`). Each step may first ask for one more line of a file:
 // it is read at the top of the loop, so the reading is written once.
 procedure joined__join_status(files__count_i[] range 0 to 9_223_372_036_854_775_807, names__count_i[] range 0 to 2_147_483_647, join_fields__count_i[] range 0 to FIELD_LIMIT__COUNT_I, fields__join_fields, tab__byte, unpaired__flag[], pairs__flag, filler__byte[], check__order_check) {
-    variable chunks__byte[CHUNKS_LIMIT__COUNT_I] := { all 0x0 };
-    variable chunk_size__count_i[2] range 0 to CHUNK__COUNT_I := { all 0 };
-    variable chunk_at__count_i[2] range 0 to CHUNK__COUNT_I := { all 0 };
-    variable ended__flag[2] := { all false };
+    variable chunks__byte[CHUNKS_LIMIT__COUNT_I] := { all := 0x0 };
+    variable chunk_size__count_i[2] range 0 to CHUNK__COUNT_I := { all := 0 };
+    variable chunk_at__count_i[2] range 0 to CHUNK__COUNT_I := { all := 0 };
+    variable ended__flag[2] := { all := false };
     // Each file's lines held, one after another, and where each starts.
-    variable group__byte[GROUPS_LIMIT__COUNT_I] := { all 0x0 };
-    variable starts__count_i[GROUPS_LINES__COUNT_I] range 0 to GROUP_LIMIT__COUNT_I := { all 0 };
-    variable lengths__count_i[GROUPS_LINES__COUNT_I] range 0 to LINE_LIMIT__COUNT_I := { all 0 };
-    variable counts__count_i[2] range 0 to GROUP_LINES__COUNT_I := { all 0 };
-    variable used__count_i[2] range 0 to GROUP_LIMIT__COUNT_I := { all 0 };
+    variable group__byte[GROUPS_LIMIT__COUNT_I] := { all := 0x0 };
+    variable starts__count_i[GROUPS_LINES__COUNT_I] range 0 to GROUP_LIMIT__COUNT_I := { all := 0 };
+    variable lengths__count_i[GROUPS_LINES__COUNT_I] range 0 to LINE_LIMIT__COUNT_I := { all := 0 };
+    variable counts__count_i[2] range 0 to GROUP_LINES__COUNT_I := { all := 0 };
+    variable used__count_i[2] range 0 to GROUP_LIMIT__COUNT_I := { all := 0 };
     // For the order check: each file's lines read, and the key of its
     // last line, if it has one.
-    variable line_numbers__count_i[2] range 0 to LINE_NUMBER_LIMIT__COUNT_I := { all 0 };
-    variable previous__byte[LINES_LIMIT__COUNT_I] := { all 0x0 };
-    variable previous_length__count_i[2] range 0 to LINE_LIMIT__COUNT_I := { all 0 };
-    variable previous__flag[2] := { all false };
-    variable warned__flag[2] := { all false };
+    variable line_numbers__count_i[2] range 0 to LINE_NUMBER_LIMIT__COUNT_I := { all := 0 };
+    variable previous__byte[LINES_LIMIT__COUNT_I] := { all := 0x0 };
+    variable previous_length__count_i[2] range 0 to LINE_LIMIT__COUNT_I := { all := 0 };
+    variable previous__flag[2] := { all := false };
+    variable warned__flag[2] := { all := false };
     variable seen_unpairable__flag := false;
     // Whether each file ended while lines sharing a key were taken in;
     // whether the tails are read for the order check; whether file 1 had
     // a line held when its tail was read.
-    variable ended_group__flag[2] := { all false };
+    variable ended_group__flag[2] := { all := false };
     variable check_tail__flag := false;
     variable first_held__flag := false;
     // Whether a line is to be read next, and of which file; what follows;
@@ -455,7 +455,7 @@ procedure joined__join_status(files__count_i[] range 0 to 9_223_372_036_854_775_
             JOINED__JOIN_STEP {
                 // The lines sharing the key: all of those held, but the
                 // last of a file that didn't end, whose key differs.
-                variable paired__count_i[2] range 0 to GROUP_LINES__COUNT_I := { all 0 };
+                variable paired__count_i[2] range 0 to GROUP_LINES__COUNT_I := { all := 0 };
                 start context_sides if context_sides.restarts() < OPERANDS_LIMIT__COUNT_I {
                     constant SIDE__COUNT_I := context_sides.restarts();
                     paired__count_i[first + SIDE__COUNT_I] := counts__count_i[first + SIDE__COUNT_I];
@@ -637,21 +637,21 @@ procedure refuse_field(value__byte[]) {
 procedure join__join_status(void) {
     variable status__join_status := SUCCESS__JOIN_STATUS;
     // The join fields, from 0, and whether each was given.
-    variable join_fields__count_i[2] range 0 to FIELD_LIMIT__COUNT_I := { all 0 };
-    variable field_given__flag[2] := { all false };
+    variable join_fields__count_i[2] range 0 to FIELD_LIMIT__COUNT_I := { all := 0 };
+    variable field_given__flag[2] := { all := false };
     variable fields__join_fields := BLANKS__JOIN_FIELDS;
     variable tab__byte := to_byte(" ");
-    variable unpaired__flag[2] := { all false };
+    variable unpaired__flag[2] := { all := false };
     variable pairs__flag := true;
-    variable filler__byte[FILLER_LIMIT__COUNT_I] := { all 0x0 };
+    variable filler__byte[FILLER_LIMIT__COUNT_I] := { all := 0x0 };
     variable filler_length__count_i range 0 to FILLER_LIMIT__COUNT_I := 0;
     variable filler_given__flag := false;
     variable check__order_check := DEFAULT__ORDER_CHECK;
     variable ended__flag := false;
     variable k__count_i range 0 to 2_147_483_647 := 0;
-    variable operand__count_i[2] range 0 to 2_147_483_647 := { all 0 };
+    variable operand__count_i[2] range 0 to 2_147_483_647 := { all := 0 };
     variable operands__count_i range 0 to 2 := 0;
-    variable files__count_i[2] range 0 to 9_223_372_036_854_775_807 := { all 0 };
+    variable files__count_i[2] range 0 to 9_223_372_036_854_775_807 := { all := 0 };
     // The options and operands, in order, as GNU's join reads them.
     start context_arguments if k__count_i < argument_count() {
         constant SIZE__COUNT_I := argument(k__count_i).length;

@@ -70,7 +70,7 @@ constant STEPPED_LIMIT__COUNT_I := 1_999_999_999_999_999_998;
 // and tells odd from even.
 constant PAIR__COUNT_I := 2;
 // Zeros, for the hex digits of a fraction.
-constant ZEROS__BYTE[16] := { all 0x30 };
+constant ZEROS__BYTE[16] := { all := 0x30 };
 
 // Whether the byte is one of the text's characters.
 function among__flag(byte__byte, set__text[]) {
@@ -277,10 +277,10 @@ function fixed__float_text(magnitude__count_i range 0 to NUMBER_LIMIT__COUNT_I,
             digits_of__digits(magnitude__count_i, DECIMAL_BASE__COUNT_I, false);
     constant LENGTH__COUNT_I := DIGITS__DIGITS.length__count_i;
     variable text__float_text := Float_Text {
-        head__byte := { all 0x0 },
+        head__byte := { all := 0x0 },
         head_length__count_i := LENGTH__COUNT_I,
         tail__count_i := zeros__count_i,
-        suffix__byte := { all 0x0 },
+        suffix__byte := { all := 0x0 },
         suffix_length__count_i := 0,
     };
     text__float_text.head__byte[first for LENGTH__COUNT_I] :=
@@ -305,10 +305,10 @@ function exponent__float_text(magnitude__count_i range 0 to NUMBER_LIMIT__COUNT_
             digits_of__digits(magnitude__count_i, DECIMAL_BASE__COUNT_I, false)
             .length__count_i;
     variable text__float_text := Float_Text {
-        head__byte := { all 0x0 },
+        head__byte := { all := 0x0 },
         head_length__count_i := 1,
         tail__count_i := 0,
-        suffix__byte := { all 0x0 },
+        suffix__byte := { all := 0x0 },
         suffix_length__count_i := 0,
     };
     variable mantissa__count_i range 0 to NUMBER_LIMIT__COUNT_I := magnitude__count_i;
@@ -394,10 +394,10 @@ function hex__float_text(magnitude__count_i range 0 to NUMBER_LIMIT__COUNT_I,
         alternate__flag,
         upper__flag) {
     variable text__float_text := Float_Text {
-        head__byte := { all 0x0 },
+        head__byte := { all := 0x0 },
         head_length__count_i := 1,
         tail__count_i := 0,
-        suffix__byte := { all 0x0 },
+        suffix__byte := { all := 0x0 },
         suffix_length__count_i := 0,
     };
     // The top bit, and the number's 60 bits after the leading digit's.
@@ -541,7 +541,7 @@ procedure write_number(spec__format_directive, negative__flag,
             .length__count_i;
     variable precision__count_i range 0 to FIELD_LIMIT__COUNT_I :=
             DEFAULT_PRECISION__COUNT_I;
-    variable prefix__byte[3] := { all 0x0 };
+    variable prefix__byte[3] := { all := 0x0 };
     variable prefix_length__count_i range 0 to 3 := 1;
     variable text__float_text;
     start context_precision if spec__format_directive.precision__flag {

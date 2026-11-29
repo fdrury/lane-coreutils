@@ -221,16 +221,16 @@ procedure report(position__count_i range -1 to 2_147_483_647, error__file_error)
 procedure wc__wc_status(void) {
     variable status__wc_status := SUCCESS__WC_STATUS;
     // Lines, words, bytes: which are counted.
-    variable chosen__flag[3] := { all false };
+    variable chosen__flag[3] := { all := false };
     variable k__count_i range 0 to 2_147_483_647 := 0;
     variable ended__flag := false;
     // Each input: its argument (-1 for standard input with no file named),
     // its counts, whether it has a line, and whether it is a regular file
     // (for the width).
-    variable argument__count_i[INPUT_LIMIT__COUNT_I] range -1 to 2_147_483_647 := { all -1 };
-    variable counts__counts[INPUT_LIMIT__COUNT_I] := { all NONE__COUNTS };
-    variable shown__flag[INPUT_LIMIT__COUNT_I] := { all false };
-    variable regular__flag[INPUT_LIMIT__COUNT_I] := { all false };
+    variable argument__count_i[INPUT_LIMIT__COUNT_I] range -1 to 2_147_483_647 := { all := -1 };
+    variable counts__counts[INPUT_LIMIT__COUNT_I] := { all := NONE__COUNTS };
+    variable shown__flag[INPUT_LIMIT__COUNT_I] := { all := false };
+    variable regular__flag[INPUT_LIMIT__COUNT_I] := { all := false };
     variable inputs__count_i range 0 to INPUT_LIMIT__COUNT_I := 0;
     // Options may come anywhere before `--`, as GNU's do; the other
     // arguments are the files.

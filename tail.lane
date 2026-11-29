@@ -207,7 +207,7 @@ procedure write_from__tail_status(file__count_i range 0 to 9_223_372_036_854_775
 // oldest line (or byte) goes once the end no longer needs it. The status
 // is 1 if the input can't be read, or its end doesn't fit the ring.
 procedure write_last__tail_status(file__count_i range 0 to 9_223_372_036_854_775_807, name__byte[], standard__flag, lines__flag, count__count_i range 1 to NUMBER_LIMIT__COUNT_I) {
-    variable ring__byte[RING_LIMIT__COUNT_I] := { all 0x0 };
+    variable ring__byte[RING_LIMIT__COUNT_I] := { all := 0x0 };
     variable start__count_i range 0 to RING_LIMIT__COUNT_I := 0;
     variable kept__count_i range 0 to RING_LIMIT__COUNT_I := 0;
     // The newlines among the bytes kept.
@@ -436,7 +436,7 @@ procedure run__tail_status(inputs__count_i[] range 0 to 2_147_483_647, files__co
 procedure run_older__tail_status(void) {
     constant SIZE__COUNT_I := argument(0).length;
     constant LAST__BYTE := argument(0)[first + (SIZE__COUNT_I - 1)];
-    variable inputs__count_i[1] range 0 to 2_147_483_647 := { all 0 };
+    variable inputs__count_i[1] range 0 to 2_147_483_647 := { all := 0 };
     variable files__count_i range 0 to 1 := 0;
     variable count__count_i range 0 to NUMBER_LIMIT__COUNT_I := DEFAULT_COUNT__COUNT_I;
     // The unit is the byte after the digits, if any.
@@ -499,7 +499,7 @@ procedure tail__tail_status(void) {
     variable headers__count_i range 0 to 2 := 0;
     variable ended__flag := false;
     variable k__count_i range 0 to 2_147_483_647 := 0;
-    variable inputs__count_i[FILE_LIMIT__COUNT_I] range 0 to 2_147_483_647 := { all 0 };
+    variable inputs__count_i[FILE_LIMIT__COUNT_I] range 0 to 2_147_483_647 := { all := 0 };
     variable files__count_i range 0 to FILE_LIMIT__COUNT_I := 0;
     constant OLDER__FLAG := older_form__flag();
     start context_older if OLDER__FLAG {

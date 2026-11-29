@@ -138,8 +138,8 @@ procedure number_all__nl_status(operand__count_i[] range 0 to 2_147_483_647, ope
     // 0 header, 1 body, 2 footer.
     variable section__count_i range 0 to 2 := 1;
     variable inputs__count_i range 1 to FILE_LIMIT__COUNT_I := maximum(operands__count_i, 1);
-    variable chunk__byte[CHUNK__COUNT_I] := { all 0x0 };
-    variable pending__byte[6] := { all 0x0 };
+    variable chunk__byte[CHUNK__COUNT_I] := { all := 0x0 };
+    variable pending__byte[6] := { all := 0x0 };
     start context_size if separator_at__count_i >= 0 {
         separator_size__count_i := argument(separator_at__count_i).length - separator_skip__count_i;
         leave context_size;
@@ -349,7 +349,7 @@ procedure nl__nl_status(void) {
     variable restart__flag := true;
     variable ended__flag := false;
     variable k__count_i range 0 to 2_147_483_647 := 0;
-    variable operand__count_i[FILE_LIMIT__COUNT_I] range 0 to 2_147_483_647 := { all 0 };
+    variable operand__count_i[FILE_LIMIT__COUNT_I] range 0 to 2_147_483_647 := { all := 0 };
     variable operands__count_i range 0 to FILE_LIMIT__COUNT_I := 0;
     start context_options if k__count_i < argument_count() {
         constant SIZE__COUNT_I := argument(k__count_i).length;

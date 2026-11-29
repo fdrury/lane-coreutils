@@ -98,9 +98,9 @@ function octal__count_i_n(byte__byte) range 0 to 7 {
 // does: `\` and up to three octal digits is one byte, but only two digits
 // are taken when three would pass 255.
 function unescaped__unescaped(word__byte[]) {
-    variable bytes__byte[65_536] := { all 0x0 };
-    variable escaped__flag[65_536] := { all false };
-    variable ambiguous__flag[65_536] := { all false };
+    variable bytes__byte[65_536] := { all := 0x0 };
+    variable escaped__flag[65_536] := { all := false };
+    variable ambiguous__flag[65_536] := { all := false };
     variable length__count_i range 0 to 65_536 := 0;
     variable trailing__flag := false;
     variable at__count_i range 0 to 65_536 := 0;
@@ -248,8 +248,8 @@ function repeat_count__count_i_n(digits__byte[]) range 0 to 65_537 {
 // A set refused: why, and the bytes of the operand the report shows.
 function refused__set_bytes(problem__count_i range 1 to 7, from__count_i range 0 to 65_536, length__count_i range 0 to 65_536) {
     return Set_Bytes {
-        bytes__byte := { all 0x0 },
-        case_start__flag := { all false },
+        bytes__byte := { all := 0x0 },
+        case_start__flag := { all := false },
         length__count_i := 0,
         class__flag := false,
         other_class__flag := false,
@@ -266,8 +266,8 @@ function refused__set_bytes(problem__count_i range 1 to 7, from__count_i range 0
 // reads it; each `[c*]` repeats its byte `fill__count_i` times.
 function parsed__set_bytes(word__unescaped, fill__count_i range 0 to 65_536) {
     constant N__COUNT_I := word__unescaped.length__count_i;
-    variable set__byte[SET_LIMIT__COUNT_I] := { all 0x0 };
-    variable case_start__flag[SET_LIMIT__COUNT_I] := { all false };
+    variable set__byte[SET_LIMIT__COUNT_I] := { all := 0x0 };
+    variable case_start__flag[SET_LIMIT__COUNT_I] := { all := false };
     variable length__count_i range 0 to SET_LIMIT__COUNT_I := 0;
     variable class__flag := false;
     variable other_class__flag := false;
@@ -535,11 +535,11 @@ procedure run__tr_status(at__count_i range 0 to 2_147_483_647, second__flag, com
     variable second__set_bytes := first__set_bytes;
     // SET1's length: with `-c`, the bytes not in it.
     variable length__count_i range 0 to SET_LIMIT__COUNT_I;
-    variable in_first__flag[256] := { all false };
-    variable in_second__flag[256] := { all false };
-    variable map__count_i[256] range 0 to 255 := { all 0 };
-    variable deleted__flag[256] := { all false };
-    variable squeezed__flag[256] := { all false };
+    variable in_first__flag[256] := { all := false };
+    variable in_second__flag[256] := { all := false };
+    variable map__count_i[256] range 0 to 255 := { all := 0 };
+    variable deleted__flag[256] := { all := false };
+    variable squeezed__flag[256] := { all := false };
     variable k__count_i range 0 to 65_537 := 0;
     variable last__count_i range -1 to 255 := -1;
     variable status__tr_status := SUCCESS__TR_STATUS;
@@ -684,7 +684,7 @@ procedure run__tr_status(at__count_i range 0 to 2_147_483_647, second__flag, com
         variable read__read_result := read_chunk(standard_input());
         start context_read on read__read_result {
             DATA__READ_RESULT {
-                variable out__byte[65_536] := { all 0x0 };
+                variable out__byte[65_536] := { all := 0x0 };
                 variable size__count_i range 0 to 65_536 := 0;
                 start context_bytes for byte__byte in read__read_result.data__byte[first for read__read_result.size__count_i] {
                     constant CODE__COUNT_I := to_count(byte__byte);

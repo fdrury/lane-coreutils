@@ -8,13 +8,13 @@ constant DIGITS__TEXT := "0123456789abcdef";
 constant UPPER_DIGITS__TEXT := "0123456789ABCDEF";
 // Spaces and zeros are written a block at a time.
 constant BLOCK__COUNT_I := 64;
-constant SPACES__BYTE[64] := { all 0x20 };
-constant ZEROS__BYTE[64] := { all 0x30 };
+constant SPACES__BYTE[64] := { all := 0x20 };
+constant ZEROS__BYTE[64] := { all := 0x30 };
 
 function base_digits__digits(high__count_i range 0 to 4_294_967_295,
         low__count_i range 0 to 4_294_967_295, base__count_i range 8 to 16, upper__flag) {
     variable result__digits := Digits {
-        bytes__byte := { all 0x0 },
+        bytes__byte := { all := 0x0 },
         length__count_i := 1,
     };
     variable high_left__count_i range 0 to 4_294_967_295 := high__count_i;

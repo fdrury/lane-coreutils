@@ -170,10 +170,10 @@ function rho_factor__count_i(n__count_i range 2 to VALUE_LIMIT__COUNT_I) range 1
 // prime factor after a space, smallest first; with `exponents__flag`, a
 // repeated factor once, with its power after `^`.
 procedure write_factors(value__count_i range 0 to VALUE_LIMIT__COUNT_I, exponents__flag) {
-    variable primes__count_i[FACTORS_LIMIT__COUNT_I] range 0 to VALUE_LIMIT__COUNT_I := { all 0 };
+    variable primes__count_i[FACTORS_LIMIT__COUNT_I] range 0 to VALUE_LIMIT__COUNT_I := { all := 0 };
     variable count__count_i range 0 to FACTORS_LIMIT__COUNT_I := 0;
     // Cofactors still to split, each with no factor up to the trial limit.
-    variable stack__count_i[FACTORS_LIMIT__COUNT_I] range 0 to VALUE_LIMIT__COUNT_I := { all 0 };
+    variable stack__count_i[FACTORS_LIMIT__COUNT_I] range 0 to VALUE_LIMIT__COUNT_I := { all := 0 };
     variable held__count_i range 0 to FACTORS_LIMIT__COUNT_I := 0;
     variable rest__count_i range 0 to VALUE_LIMIT__COUNT_I := value__count_i;
     variable trial__count_i range 2 to TRIAL_LIMIT__COUNT_I + 1 := BINARY_BASE__COUNT_I;
@@ -306,7 +306,7 @@ function separator__flag(byte__byte) {
 // Factors each word of standard input.
 procedure factor_input__factor_status(exponents__flag) {
     variable status__factor_status := SUCCESS__FACTOR_STATUS;
-    variable word__byte[WORD_LIMIT__COUNT_I] := { all 0x0 };
+    variable word__byte[WORD_LIMIT__COUNT_I] := { all := 0x0 };
     variable length__count_i range 0 to WORD_LIMIT__COUNT_I := 0;
     variable read__read_result := read_chunk(standard_input());
     start context_read on read__read_result {

@@ -41,7 +41,7 @@ constant LOW_BYTE__BITS64 := 0x0000_0000_0000_00ff;
 // The tail of a wide digest, its last two blocks.
 constant TAIL_LIMIT__COUNT_I := 256;
 // A block before any byte is put in it.
-constant EMPTY_BLOCK__BYTE[128] := { all 0x00 };
+constant EMPTY_BLOCK__BYTE[128] := { all := 0x00 };
 constant BYTE_BITS__COUNT_I := 8;
 constant BYTE_VALUES__COUNT_I := 256;
 constant LOW_BYTE__BITS32 := 0x0000_00ff;
@@ -724,7 +724,7 @@ function bits_of__bits32(byte__byte) {
 function little_words__bits32(block__byte[])
 -- requires block__byte.length == BLOCK_BYTES__COUNT_I;
 {
-    variable words__bits32[16] := { all 0x0000_0000 };
+    variable words__bits32[16] := { all := 0x0000_0000 };
     start context_pack if context_pack.restarts() < BLOCK_WORDS__COUNT_I {
         constant AT__COUNT_I := context_pack.restarts() * WORD_BYTES__COUNT_I;
         words__bits32[first + context_pack.restarts()] := bits_of__bits32(block__byte[first + AT__COUNT_I]) or (bits_of__bits32(block__byte[first + AT__COUNT_I + SECOND_BYTE__COUNT_I]) << SECOND_SHIFT__COUNT_I) or (bits_of__bits32(block__byte[first + AT__COUNT_I + THIRD_BYTE__COUNT_I]) << THIRD_SHIFT__COUNT_I) or (bits_of__bits32(block__byte[first + AT__COUNT_I + FOURTH_BYTE__COUNT_I]) << FOURTH_SHIFT__COUNT_I);
@@ -739,7 +739,7 @@ function little_words__bits32(block__byte[])
 function big_words__bits32(block__byte[], size__count_i range 16 to 80)
 -- requires block__byte.length == BLOCK_BYTES__COUNT_I;
 {
-    variable words__bits32[80] := { all 0x0000_0000 };
+    variable words__bits32[80] := { all := 0x0000_0000 };
     start context_pack if context_pack.restarts() < BLOCK_WORDS__COUNT_I {
         constant AT__COUNT_I := context_pack.restarts() * WORD_BYTES__COUNT_I;
         words__bits32[first + context_pack.restarts()] := (bits_of__bits32(block__byte[first + AT__COUNT_I]) << FOURTH_SHIFT__COUNT_I) or (bits_of__bits32(block__byte[first + AT__COUNT_I + SECOND_BYTE__COUNT_I]) << THIRD_SHIFT__COUNT_I) or (bits_of__bits32(block__byte[first + AT__COUNT_I + THIRD_BYTE__COUNT_I]) << SECOND_SHIFT__COUNT_I) or bits_of__bits32(block__byte[first + AT__COUNT_I + FOURTH_BYTE__COUNT_I]);
@@ -910,7 +910,7 @@ function wide_bits_of__bits64(byte__byte) {
 function wide_words__bits64(block__byte[], little__flag)
 -- requires block__byte.length == WIDE_BLOCK_BYTES__COUNT_I;
 {
-    variable words__bits64[80] := { all 0x0000_0000_0000_0000 };
+    variable words__bits64[80] := { all := 0x0000_0000_0000_0000 };
     start context_pack if context_pack.restarts() < BLOCK_WORDS__COUNT_I {
         constant AT__COUNT_I := context_pack.restarts() * WIDE_WORD_BYTES__COUNT_I;
         variable word__bits64 := 0x0;
@@ -1009,7 +1009,7 @@ function blake2b_block__bits64(state__bits64[], block__byte[],
 --         and (block__byte.length == WIDE_BLOCK_BYTES__COUNT_I);
 {
     constant WORDS__BITS64 := wide_words__bits64(block__byte, true);
-    variable work__bits64[16] := { all 0x0000_0000_0000_0000 };
+    variable work__bits64[16] := { all := 0x0000_0000_0000_0000 };
     variable next__bits64[8] := state__bits64;
     work__bits64[first for STATE_WORDS__COUNT_I] := state__bits64;
     work__bits64[first + STATE_WORDS__COUNT_I for STATE_WORDS__COUNT_I] :=
@@ -1237,7 +1237,7 @@ function digest_after__digest_state(state__digest_state, kind__digest_kind, byte
 // The 8 bytes of the input's length in bits, low byte first for MD5,
 // high byte first for the others.
 function length_bytes__byte(length__count_i range 0 to 4_611_686_018_427_387_903, kind__digest_kind) {
-    variable bytes__byte[8] := { all 0x00 };
+    variable bytes__byte[8] := { all := 0x00 };
     // The low and the high 32 bits of the length in bits.
     variable low__count_i range 0 to HALF_VALUES__COUNT_I := (length__count_i rem LOW_HALF_BYTES__COUNT_I) * BYTE_BITS__COUNT_I;
     variable high__count_i range 0 to HALF_VALUES__COUNT_I := (length__count_i / LOW_HALF_BYTES__COUNT_I).round_toward_zero() rem HALF_VALUES__COUNT_I;
@@ -1302,11 +1302,11 @@ function digest_hex__byte(state__digest_state, kind__digest_kind) {
     constant WIDE__FLAG := wide_kind__flag(kind__digest_kind);
     variable last__digest_state := state__digest_state;
     variable field_at__count_i range 56 to 112 := LENGTH_AT__COUNT_I;
-    variable tail__byte[TAIL_LIMIT__COUNT_I] := { all 0x00 };
+    variable tail__byte[TAIL_LIMIT__COUNT_I] := { all := 0x00 };
     variable tail_size__count_i range 64 to 256 := BLOCK__COUNT_I;
     // Where the length's low 8 bytes start in the tail.
     variable low_at__count_i range 56 to 248;
-    variable hex__byte[128] := { all SPACE__BYTE };
+    variable hex__byte[128] := { all := SPACE__BYTE };
     start context_held for byte__byte in state__digest_state.pending__byte[first
             for HELD__COUNT_I] {
         tail__byte[first + context_held.restarts()] := byte__byte;

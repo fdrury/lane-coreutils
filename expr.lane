@@ -528,9 +528,9 @@ procedure write_deep(void) {
 }
 
 procedure expr__expr_status(void) {
-    variable pool__byte[POOL_LIMIT__COUNT_I] := { all 0x0 };
+    variable pool__byte[POOL_LIMIT__COUNT_I] := { all := 0x0 };
     variable used__count_i range 0 to POOL_LIMIT__COUNT_I := 0;
-    variable stack__expr_entry[STACK_LIMIT__COUNT_I] := { all EMPTY__EXPR_ENTRY };
+    variable stack__expr_entry[STACK_LIMIT__COUNT_I] := { all := EMPTY__EXPR_ENTRY };
     variable depth__count_i range 0 to STACK_LIMIT__COUNT_I := 0;
     variable at__count_i range 0 to ARGUMENT_LIMIT__COUNT_I := 0;
     variable state__expr_state := OPERAND__EXPR_STATE;

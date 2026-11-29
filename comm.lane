@@ -66,24 +66,24 @@ function slot_base__count_i(side__count_i range 0 to 1, slot__count_i range 0 to
 // Compares the two files, open as `files__count_i`, and writes the
 // columns chosen. The files' names are arguments `names__count_i`.
 procedure compare__comm_status(files__count_i[] range 0 to 9_223_372_036_854_775_807, names__count_i[] range 0 to 2_147_483_647, show__flag[], delimiter__byte[], total__flag, check__order_check) {
-    variable chunks__byte[CHUNKS_LIMIT__COUNT_I] := { all 0x0 };
-    variable chunk_size__count_i[2] range 0 to CHUNK__COUNT_I := { all 0 };
-    variable chunk_at__count_i[2] range 0 to CHUNK__COUNT_I := { all 0 };
-    variable ended__flag[2] := { all false };
-    variable lines__byte[LINE_SLOTS_LIMIT__COUNT_I] := { all 0x0 };
-    variable lengths__count_i[SLOT_ROLES__COUNT_I] range 0 to LINE_LIMIT__COUNT_I := { all 0 };
-    variable filled__flag[SLOT_ROLES__COUNT_I] := { all false };
+    variable chunks__byte[CHUNKS_LIMIT__COUNT_I] := { all := 0x0 };
+    variable chunk_size__count_i[2] range 0 to CHUNK__COUNT_I := { all := 0 };
+    variable chunk_at__count_i[2] range 0 to CHUNK__COUNT_I := { all := 0 };
+    variable ended__flag[2] := { all := false };
+    variable lines__byte[LINE_SLOTS_LIMIT__COUNT_I] := { all := 0x0 };
+    variable lengths__count_i[SLOT_ROLES__COUNT_I] range 0 to LINE_LIMIT__COUNT_I := { all := 0 };
+    variable filled__flag[SLOT_ROLES__COUNT_I] := { all := false };
     // For each file, the slots of the line being read (role 0), the last
     // line (role 1), and the one before it (role 2).
     variable roles__count_i[SLOT_ROLES__COUNT_I] range 0 to 2 := FIRST_ROLES__COUNT_I;
     // Whether each file has a line to compare, and whether it needs the
     // next one read; its first line is read without a check.
-    variable have__flag[2] := { all false };
-    variable fill__flag[2] := { all true };
-    variable started__flag[2] := { all false };
+    variable have__flag[2] := { all := false };
+    variable fill__flag[2] := { all := true };
+    variable started__flag[2] := { all := false };
     variable seen_unpairable__flag := false;
-    variable warned__flag[2] := { all false };
-    variable totals__count_i[3] range 0 to COUNT_LIMIT__COUNT_I := { all 0 };
+    variable warned__flag[2] := { all := false };
+    variable totals__count_i[3] range 0 to COUNT_LIMIT__COUNT_I := { all := 0 };
     start context_step {
         start context_read if fill__flag[first] or fill__flag[last] {
             variable side__count_i range 0 to 1 := 0;
@@ -240,7 +240,7 @@ procedure compare__comm_status(files__count_i[] range 0 to 9_223_372_036_854_775
                         write_output("\n");
                         leave context_shown;
                     } end context_shown
-                    fill__flag := { all true };
+                    fill__flag := { all := true };
                     leave context_write;
                 }
                 BEFORE__BYTE_ORDER {
@@ -294,17 +294,17 @@ procedure compare__comm_status(files__count_i[] range 0 to 9_223_372_036_854_775
 procedure comm__comm_status(void) {
     variable status__comm_status := SUCCESS__COMM_STATUS;
     // Columns 1, 2, and 3: whether each is written.
-    variable show__flag[3] := { all true };
+    variable show__flag[3] := { all := true };
     variable total__flag := false;
     variable check__order_check := DEFAULT__ORDER_CHECK;
-    variable delimiter__byte[DELIMITER_LIMIT__COUNT_I] := { all 0x0 };
+    variable delimiter__byte[DELIMITER_LIMIT__COUNT_I] := { all := 0x0 };
     variable delimiter_length__count_i range 0 to DELIMITER_LIMIT__COUNT_I := 1;
     variable delimiter_given__flag := false;
     variable ended__flag := false;
     variable k__count_i range 0 to 2_147_483_647 := 0;
-    variable operand__count_i[3] range 0 to 2_147_483_647 := { all 0 };
+    variable operand__count_i[3] range 0 to 2_147_483_647 := { all := 0 };
     variable operands__count_i range 0 to 3 := 0;
-    variable files__count_i[2] range 0 to 9_223_372_036_854_775_807 := { all 0 };
+    variable files__count_i[2] range 0 to 9_223_372_036_854_775_807 := { all := 0 };
     delimiter__byte[first] := to_byte("\t");
     // First the options, wherever they are.
     start context_options if k__count_i < argument_count() {

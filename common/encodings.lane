@@ -195,7 +195,7 @@ function encoded_group__byte(bytes__byte[], count__count_i range 1 to 5,
             ((((count__count_i * BYTE_BITS__COUNT_I * CHARACTERS__COUNT_I)
             + GROUP_BITS__COUNT_I) - 1) / GROUP_BITS__COUNT_I).round_toward_zero();
     variable value__count_i range 0 to 1_099_511_627_775 := 0;
-    variable characters__byte[8] := { all PAD__BYTE };
+    variable characters__byte[8] := { all := PAD__BYTE };
     start context_bytes if context_bytes.restarts() < GROUP_BYTES__COUNT_I {
         variable byte__count_i range 0 to 255 := 0;
         start context_given if context_bytes.restarts() < count__count_i {
@@ -296,9 +296,9 @@ procedure encode__shared_run(tool__text[],
     // Full: another group might not fit (base2 writes 8 characters a
     // byte); never so for Z85, whose block is 38400 characters.
     constant FULL__COUNT_I := ENCODED_LIMIT__COUNT_I - GROUP_CHARACTERS_LIMIT__COUNT_I;
-    variable held__byte[5] := { all 0x00 };
+    variable held__byte[5] := { all := 0x00 };
     variable held__count_i range 0 to 5 := 0;
-    variable encoded__byte[ENCODED_LIMIT__COUNT_I] := { all 0x00 };
+    variable encoded__byte[ENCODED_LIMIT__COUNT_I] := { all := 0x00 };
     variable size__count_i range 0 to ENCODED_LIMIT__COUNT_I := 0;
     // The bytes of the block read so far (Z85 only).
     variable block__count_i range 0 to ENCODE_BLOCK__COUNT_I := 0;
@@ -473,7 +473,7 @@ function bit_group__group_bytes(characters__byte[], values__count_i[] range -1 t
     constant BITS__COUNT_I := bits_per_character__count_i(kind__encoding_kind);
     constant LOW_FIRST__FLAG := kind__encoding_kind == BASE2LSBF__ENCODING_KIND;
     variable result__group_bytes := Group_Bytes {
-        made__byte := { all 0x00 },
+        made__byte := { all := 0x00 },
         made__count_i := 0,
         sound__flag := false,
     };
@@ -541,7 +541,7 @@ function z85_group__group_bytes(characters__byte[], values__count_i[] range -1 t
 -- requires characters__byte.length == Z85_CHARACTERS__COUNT_I;
 {
     variable result__group_bytes := Group_Bytes {
-        made__byte := { all 0x00 },
+        made__byte := { all := 0x00 },
         made__count_i := 0,
         sound__flag := false,
     };
@@ -578,7 +578,7 @@ function group__group_bytes(characters__byte[], values__count_i[] range -1 to 84
 {
     constant FULL__COUNT_I := characters_per_group__count_i(kind__encoding_kind);
     constant NOTHING__GROUP_BYTES := Group_Bytes {
-        made__byte := { all 0x00 },
+        made__byte := { all := 0x00 },
         made__count_i := 0,
         sound__flag := false,
     };
@@ -614,13 +614,13 @@ procedure decode__shared_run(tool__text[],
             and (not ignore__flag);
     // Each byte's value, and whether `-i` lets it through.
     variable values__count_i[BYTE_VALUES__COUNT_I] range -1 to 84 :=
-            { all NOT_IN_ALPHABET__COUNT_I };
-    variable allowed__flag[BYTE_VALUES__COUNT_I] := { all false };
+            { all := NOT_IN_ALPHABET__COUNT_I };
+    variable allowed__flag[BYTE_VALUES__COUNT_I] := { all := false };
     // The characters of the group being gathered.
-    variable group__byte[GROUP_CHARACTERS_LIMIT__COUNT_I] := { all 0x00 };
+    variable group__byte[GROUP_CHARACTERS_LIMIT__COUNT_I] := { all := 0x00 };
     variable gathered__count_i range 0 to GROUP_CHARACTERS_LIMIT__COUNT_I := 0;
     // The bytes decoded and not yet written.
-    variable held__byte[DECODED_HELD__COUNT_I] := { all 0x00 };
+    variable held__byte[DECODED_HELD__COUNT_I] := { all := 0x00 };
     variable held__count_i range 0 to DECODED_HELD__COUNT_I := 0;
     // Whether a group went wrong; base64url's block: the bytes of it seen,
     // and whether one was `+` or `/`.

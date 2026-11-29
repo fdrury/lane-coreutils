@@ -73,7 +73,7 @@ procedure sorted__tsort_status(file__count_i range 0 to 9_223_372_036_854_775_80
         name_at__count_i range -1 to 2_147_483_647) {
     // The bytes of each distinct token, one after another; the token
     // being read follows them.
-    variable text__byte[TEXT_LIMIT__COUNT_I] := { all 0x0 };
+    variable text__byte[TEXT_LIMIT__COUNT_I] := { all := 0x0 };
     variable used__count_i range 0 to TEXT_LIMIT__COUNT_I := 0;
     // The token being read: its bytes so far, and its length up to its
     // first byte 0 (-1: none yet).
@@ -83,37 +83,37 @@ procedure sorted__tsort_status(file__count_i range 0 to 9_223_372_036_854_775_80
     // subtrees (-1: none) and balance (-1, 0, 1); how many pairs still put
     // a token before it; whether it is written; the next item in the
     // queue or the loop (-1: none); its first successor (-1: none).
-    variable at__count_i[ITEM_LIMIT__COUNT_I] range 0 to TEXT_LIMIT__COUNT_I := { all 0 };
+    variable at__count_i[ITEM_LIMIT__COUNT_I] range 0 to TEXT_LIMIT__COUNT_I := { all := 0 };
     variable length__count_i[ITEM_LIMIT__COUNT_I] range 0 to TEXT_LIMIT__COUNT_I
-            := { all 0 };
+            := { all := 0 };
     variable left__count_i[ITEM_LIMIT__COUNT_I] range -1 to ITEM_LIMIT__COUNT_I
-            := { all -1 };
+            := { all := -1 };
     variable right__count_i[ITEM_LIMIT__COUNT_I] range -1 to ITEM_LIMIT__COUNT_I
-            := { all -1 };
-    variable balance__count_i[ITEM_LIMIT__COUNT_I] range -1 to 1 := { all 0 };
+            := { all := -1 };
+    variable balance__count_i[ITEM_LIMIT__COUNT_I] range -1 to 1 := { all := 0 };
     variable count__count_i[ITEM_LIMIT__COUNT_I] range 0 to RELATION_LIMIT__COUNT_I
-            := { all 0 };
-    variable printed__flag[ITEM_LIMIT__COUNT_I] := { all false };
+            := { all := 0 };
+    variable printed__flag[ITEM_LIMIT__COUNT_I] := { all := false };
     variable qlink__count_i[ITEM_LIMIT__COUNT_I] range -1 to ITEM_LIMIT__COUNT_I
-            := { all -1 };
+            := { all := -1 };
     variable top__count_i[ITEM_LIMIT__COUNT_I] range -1 to RELATION_LIMIT__COUNT_I
-            := { all -1 };
+            := { all := -1 };
     variable items__count_i range 0 to ITEM_LIMIT__COUNT_I := 0;
     variable root__count_i range -1 to ITEM_LIMIT__COUNT_I := -1;
     // Each pair (a successor): the item after, and the next successor of
     // the same item (-1: none).
     variable successor__count_i[RELATION_LIMIT__COUNT_I] range 0 to ITEM_LIMIT__COUNT_I
-            := { all 0 };
+            := { all := 0 };
     variable next__count_i[RELATION_LIMIT__COUNT_I] range -1 to RELATION_LIMIT__COUNT_I
-            := { all -1 };
+            := { all := -1 };
     variable relations__count_i range 0 to RELATION_LIMIT__COUNT_I := 0;
     // The first token of a pair, while its second is read (-1: none).
     variable before__count_i range -1 to ITEM_LIMIT__COUNT_I := -1;
     // The items in the tree's order, and the path down to the next one.
     variable order__count_i[ITEM_LIMIT__COUNT_I] range 0 to ITEM_LIMIT__COUNT_I
-            := { all 0 };
+            := { all := 0 };
     variable path__count_i[DEPTH_LIMIT__COUNT_I] range 0 to ITEM_LIMIT__COUNT_I
-            := { all 0 };
+            := { all := 0 };
     variable depth__count_i range 0 to DEPTH_LIMIT__COUNT_I := 0;
     variable node__count_i range -1 to ITEM_LIMIT__COUNT_I := -1;
     variable ordered__count_i range 0 to ITEM_LIMIT__COUNT_I := 0;
@@ -577,7 +577,7 @@ procedure tsort__tsort_status(void) {
     variable ended__flag := false;
     variable k__count_i range 0 to 2_147_483_647 := 0;
     variable operand__count_i[OPERANDS_HELD__COUNT_I] range 0 to 2_147_483_647
-            := { all 0 };
+            := { all := 0 };
     variable operands__count_i range 0 to OPERANDS_HELD__COUNT_I := 0;
     variable status__tsort_status;
     // GNU reads options with `parse_gnu_standard_options_only`: the first

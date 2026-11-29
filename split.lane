@@ -280,13 +280,13 @@ function symbol__byte(alphabet__suffix_alphabet, index__count_i range 0 to 25) {
 // the additional suffix; a file is made only when something goes in it.
 procedure copy__split_status(input__count_i range 0 to 9_223_372_036_854_775_807, input_name__byte[], prefix__byte[], additional__byte[], lines__flag, units__count_i range 1 to COUNT_LIMIT__COUNT_I, alphabet__suffix_alphabet, length__count_i range 1 to SUFFIX_LIMIT__COUNT_I, auto__flag) {
     constant BASE__COUNT_I := ALPHABET_SIZE__COUNT_I[alphabet__suffix_alphabet];
-    variable digits__count_i[SUFFIX_LIMIT__COUNT_I + 1] range 0 to 25 := { all 0 };
+    variable digits__count_i[SUFFIX_LIMIT__COUNT_I + 1] range 0 to 25 := { all := 0 };
     variable suffix_length__count_i range 1 to SUFFIX_LIMIT__COUNT_I + 1 := length__count_i;
     variable grown__count_i range 0 to SUFFIX_LIMIT__COUNT_I := 0;
     variable named__flag := false;
     variable open__flag := false;
     variable output__count_i range 0 to 9_223_372_036_854_775_807 := 0;
-    variable name__byte[NAME_LIMIT__COUNT_I] := { all 0x0 };
+    variable name__byte[NAME_LIMIT__COUNT_I] := { all := 0x0 };
     variable name_length__count_i range 0 to NAME_LIMIT__COUNT_I := 0;
     variable left__count_i range 0 to COUNT_LIMIT__COUNT_I := units__count_i;
     variable read__read_result := read_chunk(input__count_i);
@@ -312,7 +312,7 @@ procedure copy__split_status(input__count_i range 0 to 9_223_372_036_854_775_807
                                 } end context_room
                                 grown__count_i := grown__count_i + 1;
                                 suffix_length__count_i := suffix_length__count_i + 1;
-                                digits__count_i := { all 0 };
+                                digits__count_i := { all := 0 };
                                 leave context_advance;
                             } end context_grow
                             start context_carry if (digits__count_i[first + place__count_i] + 1) < BASE__COUNT_I {
@@ -479,7 +479,7 @@ procedure split__split_status(void) {
     variable additional_skip__count_i range 0 to 65_536 := 0;
     variable ended__flag := false;
     variable k__count_i range 0 to 2_147_483_647 := 0;
-    variable operand__count_i[3] range 0 to 2_147_483_647 := { all 0 };
+    variable operand__count_i[3] range 0 to 2_147_483_647 := { all := 0 };
     variable operands__count_i range 0 to 3 := 0;
     variable input_at__count_i range -1 to 2_147_483_647 := -1;
     variable prefix_at__count_i range -1 to 2_147_483_647 := -1;

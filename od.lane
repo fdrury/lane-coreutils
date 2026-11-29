@@ -162,7 +162,7 @@ constant HEX_WIDTHS__COUNT_I[8] := {
     16,
 };
 // Spaces, written a piece at a time.
-constant SPACES__BYTE[64] := { all 0x20 };
+constant SPACES__BYTE[64] := { all := 0x20 };
 // The largest size a `-t` digit string may give before GNU calls it bad
 // (an `int`), and the length of an escape (`\n`).
 constant INT_LIMIT__COUNT_I := 2_147_483_647;
@@ -361,7 +361,7 @@ procedure decoded__parsed_od_formats(formats__od_formats, types__byte[]) {
 procedure write_value(value__byte[], kind__od_kind, digits__count_i range 2 to 22, width__count_i range 0 to INTMAX_LIMIT__COUNT_I) {
     constant SIZE__COUNT_I := value__byte.length;
     // The characters, written from the end.
-    variable text__byte[TEXT_LIMIT__COUNT_I] := { all 0x0 };
+    variable text__byte[TEXT_LIMIT__COUNT_I] := { all := 0x0 };
     variable length__count_i range 0 to TEXT_LIMIT__COUNT_I := 0;
     start context_kind on kind__od_kind {
         CHARACTER__OD_KIND {
@@ -537,7 +537,7 @@ procedure write_value(value__byte[], kind__od_kind, digits__count_i range 2 to 2
 // Writes an address, as GNU's `format_address_std` does: its digits in
 // the base, with zeros in front up to the address width.
 procedure write_address(address__count_i range 0 to ADDRESS_LIMIT__COUNT_I, radix__od_address) {
-    variable text__byte[TEXT_LIMIT__COUNT_I] := { all 0x0 };
+    variable text__byte[TEXT_LIMIT__COUNT_I] := { all := 0x0 };
     variable length__count_i range 0 to TEXT_LIMIT__COUNT_I := 0;
     variable rest__count_i range 0 to ADDRESS_LIMIT__COUNT_I := address__count_i;
     variable base__count_i range 8 to 16 := OCTAL_BASE__COUNT_I;
@@ -644,12 +644,12 @@ procedure write_lines(block__byte[], bytes__count_i range 1 to WIDTH_LIMIT__COUN
 procedure dumped__od_status(inputs__count_i[] range 0 to 2_147_483_647, files__count_i range 0 to FILE_LIMIT__COUNT_I, formats__od_formats, radix__od_address, abbreviate__flag, block__count_i range 1 to WIDTH_LIMIT__COUNT_I, lcm__count_i range 1 to 8, warn_width__count_i range 0 to INTMAX_LIMIT__COUNT_I) {
     variable status__od_status := SUCCESS__OD_STATUS;
     // The two blocks, the one before and the one being read, side by side.
-    variable blocks__byte[2 * WIDTH_LIMIT__COUNT_I] := { all 0x0 };
+    variable blocks__byte[2 * WIDTH_LIMIT__COUNT_I] := { all := 0x0 };
     variable half__count_i range 0 to 1 := 0;
-    variable pads__count_i[FORMAT_LIMIT__COUNT_I] range 0 to INTMAX_LIMIT__COUNT_I := { all 0 };
+    variable pads__count_i[FORMAT_LIMIT__COUNT_I] range 0 to INTMAX_LIMIT__COUNT_I := { all := 0 };
     variable line_width__count_i range 0 to INTMAX_LIMIT__COUNT_I := 0;
     // The input: the chunk read, the next input to open, the open one.
-    variable chunk__byte[CHUNK__COUNT_I] := { all 0x0 };
+    variable chunk__byte[CHUNK__COUNT_I] := { all := 0x0 };
     variable size__count_i range 0 to CHUNK__COUNT_I := 0;
     variable at__count_i range 0 to CHUNK__COUNT_I := 0;
     constant SOURCES__COUNT_I := maximum(files__count_i, 1);
@@ -827,7 +827,7 @@ procedure dumped__od_status(inputs__count_i[] range 0 to 2_147_483_647, files__c
         // Only a padding of some bytes: the VM stops on a fill of an
         // empty view (LN-410).
         start context_pad if PADDED__COUNT_I > got__count_i {
-            blocks__byte[first + BASE__COUNT_I + got__count_i for PADDED__COUNT_I - got__count_i] := { all 0x0 };
+            blocks__byte[first + BASE__COUNT_I + got__count_i for PADDED__COUNT_I - got__count_i] := { all := 0x0 };
             leave context_pad;
         } end context_pad
         start context_block if abbreviate__flag and (not first_block__flag) and (got__count_i == block__count_i) and same_block__flag(blocks__byte[first + BEFORE__COUNT_I for block__count_i], blocks__byte[first + BASE__COUNT_I for block__count_i]) {
@@ -924,9 +924,9 @@ function offset_like__flag(word__byte[]) {
 
 procedure od__od_status(void) {
     variable formats__od_formats := Od_Formats {
-        kinds__od_kind := { all OCTAL__OD_KIND },
-        sizes__count_i := { all 1 },
-        trailers__flag := { all false },
+        kinds__od_kind := { all := OCTAL__OD_KIND },
+        sizes__count_i := { all := 1 },
+        trailers__flag := { all := false },
         count__count_i := 0,
     };
     variable got__parsed_od_formats;
@@ -942,7 +942,7 @@ procedure od__od_status(void) {
     variable lcm__count_i range 1 to 8 := 1;
     variable ended__flag := false;
     variable k__count_i range 0 to 2_147_483_647 := 0;
-    variable inputs__count_i[FILE_LIMIT__COUNT_I] range 0 to 2_147_483_647 := { all 0 };
+    variable inputs__count_i[FILE_LIMIT__COUNT_I] range 0 to 2_147_483_647 := { all := 0 };
     variable files__count_i range 0 to FILE_LIMIT__COUNT_I := 0;
     start context_options if k__count_i < argument_count() {
         constant SIZE__COUNT_I := argument(k__count_i).length;

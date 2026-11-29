@@ -58,18 +58,18 @@ function digits__count_i(value__count_i range 0 to COUNT_LIMIT__COUNT_I) range 1
 // -1 for standard input).
 procedure filter__uniq_status(input__count_i range 0 to 9_223_372_036_854_775_807, input_at__count_i range -1 to 2_147_483_647, output__count_i range -1 to 9_223_372_036_854_775_807, count__flag, repeated__flag, unique__flag) {
     variable status__uniq_status := SUCCESS__UNIQ_STATUS;
-    variable chunk__byte[CHUNK__COUNT_I] := { all 0x0 };
+    variable chunk__byte[CHUNK__COUNT_I] := { all := 0x0 };
     variable size__count_i range 0 to CHUNK__COUNT_I := 0;
     variable at__count_i range 0 to CHUNK__COUNT_I := 0;
     variable ended__flag := false;
     // Two lines side by side: the one held, and the one coming in.
-    variable lines__byte[2 * LINE_LIMIT__COUNT_I] := { all 0x0 };
+    variable lines__byte[2 * LINE_LIMIT__COUNT_I] := { all := 0x0 };
     variable held_half__count_i range 0 to 1 := 0;
     variable held_length__count_i range 0 to LINE_LIMIT__COUNT_I := 0;
     variable held__flag := false;
     variable repeats__count_i range 0 to COUNT_LIMIT__COUNT_I := 0;
     variable coming_length__count_i range 0 to LINE_LIMIT__COUNT_I := 0;
-    variable record__byte[RECORD_LIMIT__COUNT_I] := { all 0x0 };
+    variable record__byte[RECORD_LIMIT__COUNT_I] := { all := 0x0 };
     // Each pass reads a chunk, or takes in the bytes up to the next
     // newline. A pass with no line left (at the end) writes the line held.
     start context_step {
@@ -222,7 +222,7 @@ procedure uniq__uniq_status(void) {
     variable ended__flag := false;
     variable k__count_i range 0 to 2_147_483_647 := 0;
     // The operands' arguments: INPUT, OUTPUT, and an extra one.
-    variable operand__count_i[3] range 0 to 2_147_483_647 := { all 0 };
+    variable operand__count_i[3] range 0 to 2_147_483_647 := { all := 0 };
     variable operands__count_i range 0 to 3 := 0;
     variable input__count_i range 0 to 9_223_372_036_854_775_807 := standard_input();
     variable input_at__count_i range -1 to 2_147_483_647 := -1;

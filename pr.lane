@@ -428,7 +428,7 @@ procedure write_number(number__count_i range INT_LOW__COUNT_I to LINE_LIMIT__COU
         width__count_i range 1 to INT_LIMIT__COUNT_I, separator__byte) {
     constant SIZE__COUNT_I := absolute_value(number__count_i);
     // The digits, the last first.
-    variable digits__byte[DIGITS_LIMIT__COUNT_I] := { all 0x0 };
+    variable digits__byte[DIGITS_LIMIT__COUNT_I] := { all := 0x0 };
     variable count__count_i range 0 to DIGITS_LIMIT__COUNT_I := 0;
     variable rest__count_i range 0 to LINE_LIMIT__COUNT_I := SIZE__COUNT_I;
     variable length__count_i range 1 to DIGITS_LIMIT__COUNT_I + 1 := 1;
@@ -518,7 +518,7 @@ procedure paginated__pr_status(file__count_i range 0 to 9_223_372_036_854_775_80
     constant ESCAPES__FLAG := options__pr_options.escapes__flag;
     constant CONTROLS__FLAG := options__pr_options.controls__flag;
     constant SHOWING__FLAG := ESCAPES__FLAG or CONTROLS__FLAG;
-    variable chunk__byte[CHUNK__COUNT_I] := { all 0x0 };
+    variable chunk__byte[CHUNK__COUNT_I] := { all := 0x0 };
     variable size__count_i range 0 to CHUNK__COUNT_I := 0;
     variable at__count_i range 0 to CHUNK__COUNT_I := 0;
     variable ended__flag := false;
@@ -861,7 +861,7 @@ procedure pr__pr_status(void) {
     // Where the next option letter is in argument `k__count_i` (0: at
     // none, the argument is read afresh).
     variable letter_at__count_i range 0 to 65_536 := 0;
-    variable operand__count_i[FILE_LIMIT__COUNT_I] range 0 to 2_147_483_647 := { all 0 };
+    variable operand__count_i[FILE_LIMIT__COUNT_I] range 0 to 2_147_483_647 := { all := 0 };
     variable operands__count_i range 0 to FILE_LIMIT__COUNT_I := 0;
     // First the options, wherever they are, as GNU's getopt reads them;
     // each pass finds one option, as a letter with its value, and applies

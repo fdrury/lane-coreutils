@@ -31,7 +31,7 @@ constant FILE_LIMIT__COUNT_I := 1024;
 // The code of a backspace (text has no escape for it, LN-077).
 constant BACKSPACE__COUNT_I := 8;
 // Spaces, written a piece at a time for a tab.
-constant SPACES__BYTE[64] := { all 0x20 };
+constant SPACES__BYTE[64] := { all := 0x20 };
 
 
 // Whether the byte is a digit.
@@ -181,7 +181,7 @@ procedure expand__expand_status(void) {
     variable initial__flag := false;
     variable ended__flag := false;
     variable k__count_i range 0 to 2_147_483_647 := 0;
-    variable inputs__count_i[FILE_LIMIT__COUNT_I] range 0 to 2_147_483_647 := { all 0 };
+    variable inputs__count_i[FILE_LIMIT__COUNT_I] range 0 to 2_147_483_647 := { all := 0 };
     variable files__count_i range 0 to FILE_LIMIT__COUNT_I := 0;
     start context_options if k__count_i < argument_count() {
         constant SIZE__COUNT_I := argument(k__count_i).length;

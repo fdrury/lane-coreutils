@@ -186,20 +186,20 @@ procedure paste_parallel__paste_status(files__count_i[] range -1 to 2_147_483_64
     constant COLUMNS__COUNT_I := files__count_i.length;
     // Each column: its stream (0 is standard input, which every `-`
     // shares; column K's file is stream K + 1) and whether it is open.
-    variable stream__count_i[FILE_LIMIT__COUNT_I] range 0 to FILE_LIMIT__COUNT_I := { all 0 };
-    variable open__flag[FILE_LIMIT__COUNT_I] := { all false };
+    variable stream__count_i[FILE_LIMIT__COUNT_I] range 0 to FILE_LIMIT__COUNT_I := { all := 0 };
+    variable open__flag[FILE_LIMIT__COUNT_I] := { all := false };
     // Each stream: its file, its chunk, where in the chunk it is, and
     // whether it has ended (at its end, or failing).
-    variable file__count_i[FILE_LIMIT__COUNT_I + 1] range 0 to 9_223_372_036_854_775_807 := { all 0 };
-    variable data__byte[file: FILE_LIMIT__COUNT_I + 1, at: CHUNK__COUNT_I] := { all 0x0 };
-    variable filled__count_i[FILE_LIMIT__COUNT_I + 1] range 0 to CHUNK__COUNT_I := { all 0 };
-    variable at__count_i[FILE_LIMIT__COUNT_I + 1] range 0 to 65_536 := { all 0 };
-    variable ended__flag[FILE_LIMIT__COUNT_I + 1] := { all false };
-    variable failed__flag[FILE_LIMIT__COUNT_I + 1] := { all false };
-    variable failure__file_error[FILE_LIMIT__COUNT_I + 1] := { all OTHER__FILE_ERROR };
+    variable file__count_i[FILE_LIMIT__COUNT_I + 1] range 0 to 9_223_372_036_854_775_807 := { all := 0 };
+    variable data__byte[file: FILE_LIMIT__COUNT_I + 1, at: CHUNK__COUNT_I] := { all := 0x0 };
+    variable filled__count_i[FILE_LIMIT__COUNT_I + 1] range 0 to CHUNK__COUNT_I := { all := 0 };
+    variable at__count_i[FILE_LIMIT__COUNT_I + 1] range 0 to 65_536 := { all := 0 };
+    variable ended__flag[FILE_LIMIT__COUNT_I + 1] := { all := false };
+    variable failed__flag[FILE_LIMIT__COUNT_I + 1] := { all := false };
+    variable failure__file_error[FILE_LIMIT__COUNT_I + 1] := { all := OTHER__FILE_ERROR };
     variable files_open__count_i range 0 to FILE_LIMIT__COUNT_I := COLUMNS__COUNT_I;
     // The delimiters of ended files, kept until a later file has a line.
-    variable saved__count_i[FILE_LIMIT__COUNT_I] range -1 to 255 := { all 0 };
+    variable saved__count_i[FILE_LIMIT__COUNT_I] range -1 to 255 := { all := 0 };
     variable saved_count__count_i range 0 to FILE_LIMIT__COUNT_I;
     variable next__count_i range 0 to DELIMITER_LIMIT__COUNT_I;
     variable status__paste_status := SUCCESS__PASTE_STATUS;
@@ -368,10 +368,10 @@ procedure paste__paste_status(void) {
     // The delimiter list: its argument and where in it the list starts.
     variable list_argument__count_i range -1 to 2_147_483_647 := -1;
     variable list_start__count_i range 0 to 65_536 := 0;
-    variable delimiters__count_i[DELIMITER_LIMIT__COUNT_I] range -1 to 255 := { all TAB__COUNT_I };
+    variable delimiters__count_i[DELIMITER_LIMIT__COUNT_I] range -1 to 255 := { all := TAB__COUNT_I };
     variable delimiter_count__count_i range 0 to DELIMITER_LIMIT__COUNT_I := 1;
     // The files, by argument; standard input if none is named.
-    variable files__count_i[STORE_LIMIT__COUNT_I] range -1 to 2_147_483_647 := { all -1 };
+    variable files__count_i[STORE_LIMIT__COUNT_I] range -1 to 2_147_483_647 := { all := -1 };
     variable file_count__count_i range 0 to STORE_LIMIT__COUNT_I := 0;
     // First the options, wherever they are; the last list counts.
     start context_options if k__count_i < argument_count() {

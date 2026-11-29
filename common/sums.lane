@@ -772,13 +772,13 @@ procedure check_list__shared_run(tool__text[], tag__text[], kind__digest_kind, n
     constant HEX_COUNT__COUNT_I := hex_length__count_i(kind__digest_kind);
     constant STDIN__FLAG := same_text__flag(name__byte, "-");
     variable file__count_i range 0 to 9_223_372_036_854_775_807 := standard_input();
-    variable chunk__byte[CHUNK__COUNT_I] := { all 0x00 };
+    variable chunk__byte[CHUNK__COUNT_I] := { all := 0x00 };
     variable size__count_i range 0 to CHUNK__COUNT_I := 0;
     variable at__count_i range 0 to CHUNK__COUNT_I := 0;
     variable ended__flag := false;
     variable failed_read__flag := false;
-    variable line__byte[LINE_LIMIT__COUNT_I] := { all 0x00 };
-    variable unescaped__byte[LINE_LIMIT__COUNT_I] := { all 0x00 };
+    variable line__byte[LINE_LIMIT__COUNT_I] := { all := 0x00 };
+    variable unescaped__byte[LINE_LIMIT__COUNT_I] := { all := 0x00 };
     variable line_length__count_i range 0 to LINE_LIMIT__COUNT_I := 0;
     variable line_number__count_i range 0 to COUNT_LIMIT__COUNT_I := 0;
     variable misformatted__count_i range 0 to COUNT_LIMIT__COUNT_I := 0;

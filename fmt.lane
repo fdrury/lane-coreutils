@@ -91,9 +91,9 @@ constant OPENING__TEXT := "(['`\"";
 constant CLOSING__TEXT := ")]'\"";
 constant PERIODS__TEXT := ".?!";
 
-constant NO_TEXT__BYTE[5000] := { all 0x0 };
-constant NO_COUNTS__COUNT_I[1000] := { all 0 };
-constant NO_FLAGS__FLAG[1000] := { all false };
+constant NO_TEXT__BYTE[5000] := { all := 0x0 };
+constant NO_COUNTS__COUNT_I[1000] := { all := 0 };
+constant NO_FLAGS__FLAG[1000] := { all := false };
 
 constant EMPTY__FMT_PARAGRAPH := Fmt_Paragraph {
     text__byte := NO_TEXT__BYTE,
@@ -1023,7 +1023,7 @@ procedure fmt__fmt_status(void) {
     variable goal_from__count_i range 0 to 65_536 := 0;
     variable ended__flag := false;
     variable k__count_i range 0 to 2_147_483_647 := 0;
-    variable operand__count_i[FILE_LIMIT__COUNT_I] range 0 to 2_147_483_647 := { all 0 };
+    variable operand__count_i[FILE_LIMIT__COUNT_I] range 0 to 2_147_483_647 := { all := 0 };
     variable operands__count_i range 0 to FILE_LIMIT__COUNT_I := 0;
     variable status__fmt_status := SUCCESS__FMT_STATUS;
     // GNU's older `-WIDTH`, only as the first argument.
