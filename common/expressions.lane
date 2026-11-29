@@ -18,7 +18,7 @@ function digit__flag(byte__byte) {
 function digits_end__count_i(bytes__byte[],
         from__count_i range 0 .. 65_536) range 0 .. 65_536 {
     variable at__count_i range 0 .. 65_536 := from__count_i;
-    start context_scan if (at__count_i < bytes__byte.length)
+    start context_scan if (at__count_i < bytes__byte.capacity())
             and digit__flag(bytes__byte[first + at__count_i]) {
         at__count_i := at__count_i + 1;
         restart context_scan;
@@ -41,8 +41,8 @@ function zeros_end__count_i(bytes__byte[], from__count_i range 0 .. 65_536,
 // How two runs of digits with no leading zeros compare as numbers: the
 // longer is larger, and runs as long compare digit by digit.
 function magnitude_order__byte_order(left__byte[], right__byte[]) {
-    return BEFORE__BYTE_ORDER if left__byte.length < right__byte.length;
-    return AFTER__BYTE_ORDER if left__byte.length > right__byte.length;
+    return BEFORE__BYTE_ORDER if left__byte.capacity() < right__byte.capacity();
+    return AFTER__BYTE_ORDER if left__byte.capacity() > right__byte.capacity();
     start context_compare for byte__byte in left__byte {
         constant OTHER__BYTE := right__byte[first + context_compare.restarts()];
         restart context_compare if byte__byte == OTHER__BYTE;
@@ -54,7 +54,7 @@ function magnitude_order__byte_order(left__byte[], right__byte[]) {
 
 // 1 if the bytes start with a `-`, else 0.
 function sign_length__count_i(bytes__byte[]) range 0 .. 1 {
-    return 1 if (bytes__byte.length > 0) and (bytes__byte[first] == to_byte("-"));
+    return 1 if (bytes__byte.capacity() > 0) and (bytes__byte[first] == to_byte("-"));
     return 0;
 }
 

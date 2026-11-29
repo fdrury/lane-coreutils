@@ -47,7 +47,7 @@ procedure write_pending(first__byte, pending__count_i range 1 .. COLUMN_LIMIT__C
     variable left__count_i range 0 .. COLUMN_LIMIT__COUNT_I := pending__count_i - 1;
     write_output(first__byte);
     start context_pieces if left__count_i > 0 {
-        constant PIECE__COUNT_I := minimum(left__count_i, SPACES__BYTE.length);
+        constant PIECE__COUNT_I := minimum(left__count_i, SPACES__BYTE.capacity());
         write_output(SPACES__BYTE[first .. first + (PIECE__COUNT_I - 1)]);
         left__count_i := left__count_i - PIECE__COUNT_I;
         restart context_pieces;
@@ -252,7 +252,7 @@ procedure unexpand__unexpand_status(void) {
     variable inputs__count_i[FILE_LIMIT__COUNT_I] range 0 .. 2_147_483_647 := { all := 0 };
     variable files__count_i range 0 .. FILE_LIMIT__COUNT_I := 0;
     start context_options if k__count_i < argument_count() {
-        constant SIZE__COUNT_I := argument(k__count_i).length;
+        constant SIZE__COUNT_I := argument(k__count_i).capacity();
         // The argument holding a list of stops (-1: none), and where it
         // starts there.
         variable value__count_i range -1 .. 2_147_483_647 := -1;

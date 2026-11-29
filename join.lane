@@ -68,7 +68,7 @@ function blank__flag(byte__byte) {
 // Where the line's first field starts, or null if it has none (an empty
 // line, or one of blanks only when fields are split at blanks).
 function first_start__count_i_n(line__byte[], fields__join_fields) range 0 .. LINE_LIMIT__COUNT_I {
-    return null if line__byte.length == 0;
+    return null if line__byte.capacity() == 0;
     return 0 if fields__join_fields != BLANKS__JOIN_FIELDS;
     start context_skip for byte__byte in line__byte {
         return context_skip.restarts() if not blank__flag(byte__byte);
@@ -79,13 +79,13 @@ function first_start__count_i_n(line__byte[], fields__join_fields) range 0 .. LI
 
 // Where the field that starts at `start__count_i` ends.
 function field_end__count_i(line__byte[], start__count_i range 0 .. LINE_LIMIT__COUNT_I, fields__join_fields, tab__byte) range 0 .. LINE_LIMIT__COUNT_I {
-    return line__byte.length if fields__join_fields == WHOLE_LINE__JOIN_FIELDS;
+    return line__byte.capacity() if fields__join_fields == WHOLE_LINE__JOIN_FIELDS;
     start context_find for byte__byte in line__byte[first + start__count_i .. last] {
         return start__count_i + context_find.restarts() if (fields__join_fields == CHARACTER__JOIN_FIELDS) and (byte__byte == tab__byte);
         return start__count_i + context_find.restarts() if (fields__join_fields == BLANKS__JOIN_FIELDS) and blank__flag(byte__byte);
         restart context_find;
     } end context_find
-    return line__byte.length;
+    return line__byte.capacity();
 }
 
 // Where the field after the one that ends at `end__count_i` starts, or
@@ -93,9 +93,9 @@ function field_end__count_i(line__byte[], start__count_i range 0 .. LINE_LIMIT__
 // field, as GNU's join reads it.
 function next_start__count_i_n(line__byte[], end__count_i range 0 .. LINE_LIMIT__COUNT_I, fields__join_fields) range 0 .. LINE_LIMIT__COUNT_I {
     variable at__count_i range 0 .. LINE_LIMIT__COUNT_I := end__count_i + 1;
-    return null if (fields__join_fields == WHOLE_LINE__JOIN_FIELDS) or (end__count_i == line__byte.length);
+    return null if (fields__join_fields == WHOLE_LINE__JOIN_FIELDS) or (end__count_i == line__byte.capacity());
     return at__count_i if fields__join_fields == CHARACTER__JOIN_FIELDS;
-    start context_skip if (at__count_i < line__byte.length) and blank__flag(line__byte[first + at__count_i]) {
+    start context_skip if (at__count_i < line__byte.capacity()) and blank__flag(line__byte[first + at__count_i]) {
         at__count_i := at__count_i + 1;
         restart context_skip;
     } end context_skip
@@ -120,7 +120,7 @@ function field_start__count_i_n(line__byte[], field__count_i range 0 .. FIELD_LI
 // if the line has no such field (an empty key).
 function key_start__count_i(line__byte[], field__count_i range 0 .. FIELD_LIMIT__COUNT_I, fields__join_fields, tab__byte) range 0 .. LINE_LIMIT__COUNT_I {
     constant START__COUNT_I_N := field_start__count_i_n(line__byte, field__count_i, fields__join_fields, tab__byte);
-    return line__byte.length if START__COUNT_I_N is null;
+    return line__byte.capacity() if START__COUNT_I_N is null;
     return START__COUNT_I_N;
 }
 
@@ -604,7 +604,7 @@ function field_number__count_i_n(bytes__byte[]) range 0 .. FIELD_LIMIT__COUNT_I 
     variable value__count_i range 0 .. FIELD_LIMIT__COUNT_I := 0;
     variable at__count_i range 0 .. 1 := 0;
     variable digits__flag := false;
-    start context_sign if (bytes__byte.length > 0) and (bytes__byte[first] == to_byte("+")) {
+    start context_sign if (bytes__byte.capacity() > 0) and (bytes__byte[first] == to_byte("+")) {
         at__count_i := 1;
         leave context_sign;
     } end context_sign
@@ -652,7 +652,7 @@ procedure join__join_status(void) {
     variable files__count_i[2] range 0 .. 9_223_372_036_854_775_807 := { all := 0 };
     // The options and operands, in order, as GNU's join reads them.
     start context_arguments if k__count_i < argument_count() {
-        constant SIZE__COUNT_I := argument(k__count_i).length;
+        constant SIZE__COUNT_I := argument(k__count_i).capacity();
         start context_kind if ended__flag or (SIZE__COUNT_I < SHORTEST_OPTION__COUNT_I) or (not starts_with_text__flag(argument(k__count_i), "-")) {
             start context_extra if operands__count_i == OPERANDS_LIMIT__COUNT_I {
                 write_error("join: extra operand ");
@@ -738,7 +738,7 @@ procedure join__join_status(void) {
                 }
                 end context_where
                 start context_value {
-                    constant LENGTH__COUNT_I := argument(holder__count_i).length - skip__count_i;
+                    constant LENGTH__COUNT_I := argument(holder__count_i).capacity() - skip__count_i;
                     start context_letter if (letter__byte == to_byte("a")) or (letter__byte == to_byte("v")) {
                         start context_file if same_text__flag(argument(holder__count_i)[first + skip__count_i .. first + skip__count_i + (LENGTH__COUNT_I - 1)], "1") {
                             unpaired__flag[first] := true;

@@ -123,11 +123,11 @@ function one_of__flag(byte__byte, letters__text[]) {
 // after white space and a `+`, as C's `strtoumax` reads a count.
 function digits_from__count_i(spec__byte[], from__count_i range 0 .. 65_536) range 0 .. 65_536 {
     variable at__count_i range 0 .. 65_536 := from__count_i;
-    start context_space if (at__count_i < spec__byte.length) and space__flag(spec__byte[first + at__count_i]) {
+    start context_space if (at__count_i < spec__byte.capacity()) and space__flag(spec__byte[first + at__count_i]) {
         at__count_i := at__count_i + 1;
         restart context_space;
     } end context_space
-    start context_plus if (at__count_i < spec__byte.length) and (spec__byte[first + at__count_i] == to_byte("+")) {
+    start context_plus if (at__count_i < spec__byte.capacity()) and (spec__byte[first + at__count_i] == to_byte("+")) {
         at__count_i := at__count_i + 1;
         leave context_plus;
     } end context_plus
@@ -137,7 +137,7 @@ function digits_from__count_i(spec__byte[], from__count_i range 0 .. 65_536) ran
 // Where a run of digits that starts at `from__count_i` ends.
 function digits_to__count_i(spec__byte[], from__count_i range 0 .. 65_536) range 0 .. 65_536 {
     variable at__count_i range 0 .. 65_536 := from__count_i;
-    start context_digits if (at__count_i < spec__byte.length) and digit__flag(spec__byte[first + at__count_i]) {
+    start context_digits if (at__count_i < spec__byte.capacity()) and digit__flag(spec__byte[first + at__count_i]) {
         at__count_i := at__count_i + 1;
         restart context_digits;
     } end context_digits
@@ -160,7 +160,7 @@ function count_of__count_i(digits__byte[]) range 0 .. FIELD_LIMIT__COUNT_I {
 // end.
 function orderings_to__count_i(spec__byte[], from__count_i range 0 .. 65_536) range 0 .. 65_536 {
     variable at__count_i range 0 .. 65_536 := from__count_i;
-    start context_letters if (at__count_i < spec__byte.length) and one_of__flag(spec__byte[first + at__count_i], ORDERINGS__TEXT) {
+    start context_letters if (at__count_i < spec__byte.capacity()) and one_of__flag(spec__byte[first + at__count_i], ORDERINGS__TEXT) {
         at__count_i := at__count_i + 1;
         restart context_letters;
     } end context_letters
@@ -214,7 +214,7 @@ function parsed_key__parsed_key(spec__byte[]) {
     return FAILED__PARSED_KEY(FIELD_ZERO__KEY_PROBLEM, 0) if field__count_i == 0;
     key__sort_key.start_field__count_i := field__count_i - 1;
     at__count_i := to__count_i;
-    start context_byte if (at__count_i < spec__byte.length) and (spec__byte[first + at__count_i] == to_byte(".")) {
+    start context_byte if (at__count_i < spec__byte.capacity()) and (spec__byte[first + at__count_i] == to_byte(".")) {
         constant FROM__COUNT_I := at__count_i + 1;
         variable byte__count_i range 0 .. FIELD_LIMIT__COUNT_I;
         at__count_i := digits_from__count_i(spec__byte, FROM__COUNT_I);
@@ -234,7 +234,7 @@ function parsed_key__parsed_key(spec__byte[]) {
     } end context_unsupported
     key__sort_key := with_orderings__sort_key(key__sort_key, spec__byte[first + at__count_i .. first + (to__count_i - 1)], false);
     at__count_i := to__count_i;
-    start context_end if (at__count_i < spec__byte.length) and (spec__byte[first + at__count_i] == to_byte(",")) {
+    start context_end if (at__count_i < spec__byte.capacity()) and (spec__byte[first + at__count_i] == to_byte(",")) {
         constant FROM__COUNT_I := at__count_i + 1;
         at__count_i := digits_from__count_i(spec__byte, FROM__COUNT_I);
         to__count_i := digits_to__count_i(spec__byte, at__count_i);
@@ -244,7 +244,7 @@ function parsed_key__parsed_key(spec__byte[]) {
         key__sort_key.end_field__count_i := field__count_i - 1;
         key__sort_key.to_end__flag := false;
         at__count_i := to__count_i;
-        start context_end_byte if (at__count_i < spec__byte.length) and (spec__byte[first + at__count_i] == to_byte(".")) {
+        start context_end_byte if (at__count_i < spec__byte.capacity()) and (spec__byte[first + at__count_i] == to_byte(".")) {
             constant BYTE_FROM__COUNT_I := at__count_i + 1;
             at__count_i := digits_from__count_i(spec__byte, BYTE_FROM__COUNT_I);
             to__count_i := digits_to__count_i(spec__byte, at__count_i);
@@ -263,7 +263,7 @@ function parsed_key__parsed_key(spec__byte[]) {
         at__count_i := to__count_i;
         leave context_end;
     } end context_end
-    return FAILED__PARSED_KEY(STRAY__KEY_PROBLEM, 0) if at__count_i < spec__byte.length;
+    return FAILED__PARSED_KEY(STRAY__KEY_PROBLEM, 0) if at__count_i < spec__byte.capacity();
     return KEY__PARSED_KEY(key__sort_key);
 }
 
@@ -361,15 +361,15 @@ function key_end__count_i(text__byte[], from__count_i range 0 .. TEXT_LIMIT__COU
 // the right one does, 0 if they are the same (a shorter run that starts
 // the longer comes first).
 function byte_order__count_i(left__byte[], right__byte[]) range -1 .. 1 {
-    constant SHORTER__COUNT_I := minimum(left__byte.length, right__byte.length);
+    constant SHORTER__COUNT_I := minimum(left__byte.capacity(), right__byte.capacity());
     start context_compare for byte__byte in left__byte[first .. first + (SHORTER__COUNT_I - 1)] {
         constant OTHER__BYTE := right__byte[first + context_compare.restarts()];
         return -1 if to_count(byte__byte) < to_count(OTHER__BYTE);
         return 1 if to_count(byte__byte) > to_count(OTHER__BYTE);
         restart context_compare;
     } end context_compare
-    return -1 if left__byte.length < right__byte.length;
-    return 1 if left__byte.length > right__byte.length;
+    return -1 if left__byte.capacity() < right__byte.capacity();
+    return 1 if left__byte.capacity() > right__byte.capacity();
     return 0;
 }
 
@@ -542,7 +542,7 @@ function completed__sort_options(options__sort_options) {
 // Reports a key `-k` refuses: the key is argument `holder__count_i` from
 // byte `skip__count_i`, and the trouble starts `at__count_i` bytes in.
 procedure refuse_key(holder__count_i range 0 .. 2_147_483_647, skip__count_i range 0 .. 65_536, problem__key_problem, at__count_i range 0 .. 65_536) {
-    constant SIZE__COUNT_I := argument(holder__count_i).length - skip__count_i;
+    constant SIZE__COUNT_I := argument(holder__count_i).capacity() - skip__count_i;
     start context_problem on problem__key_problem {
         START_COUNT__KEY_PROBLEM {
             write_error("sort: invalid number at field start: invalid count at start of ");
@@ -586,7 +586,7 @@ procedure refuse_key(holder__count_i range 0 .. 2_147_483_647, skip__count_i ran
 // takes a value (`k`, `t`, `o`) finds it in argument `holder__count_i`,
 // from byte `skip__count_i`. A refusal is reported here, in GNU's words.
 procedure with_option__sort_setup(options__sort_options, letter__byte, holder__count_i range 0 .. 2_147_483_647, skip__count_i range 0 .. 65_536) {
-    constant SIZE__COUNT_I := argument(holder__count_i).length - skip__count_i;
+    constant SIZE__COUNT_I := argument(holder__count_i).capacity() - skip__count_i;
     variable next__sort_options := options__sort_options;
     start context_letter if letter__byte == to_byte("b") {
         next__sort_options.global__sort_key.skip_start_blanks__flag := true;
@@ -683,13 +683,13 @@ procedure written_out__sort_status(file__count_i range 0 .. 9_223_372_036_854_77
     variable rest__flag := false;
     start context_held on result__write_result {
         WRITTEN__WRITE_RESULT {
-            return SUCCESS__SORT_STATUS if rest__flag or (bytes__byte.length == 0);
+            return SUCCESS__SORT_STATUS if rest__flag or (bytes__byte.capacity() == 0);
             result__write_result := write_file(file__count_i, bytes__byte);
             rest__flag := true;
             restart context_held;
         }
         FAILED__WRITE_RESULT {
-            start context_which if bytes__byte.length > 0 {
+            start context_which if bytes__byte.capacity() > 0 {
                 write_error("sort: write failed: ");
                 leave context_which;
             } else {
@@ -913,7 +913,7 @@ procedure sort__sort_status(void) {
     variable k__count_i range 0 .. 2_147_483_647 := 0;
     // First the options, wherever they are, as GNU's getopt reads them.
     start context_options if k__count_i < argument_count() {
-        constant SIZE__COUNT_I := argument(k__count_i).length;
+        constant SIZE__COUNT_I := argument(k__count_i).capacity();
         variable setup__sort_setup;
         start context_kind if ended__flag or (SIZE__COUNT_I < OPTION_LENGTH__COUNT_I) or (not starts_with_text__flag(argument(k__count_i), "-")) {
             start context_room if file_count__count_i == FILE_LIMIT__COUNT_I {

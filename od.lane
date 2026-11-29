@@ -209,7 +209,7 @@ function field_width__count_i(kind__od_kind, size__count_i range 1 .. 8) range 2
 procedure write_spaces(count__count_i range 0 .. INTMAX_LIMIT__COUNT_I) {
     variable left__count_i range 0 .. INTMAX_LIMIT__COUNT_I := count__count_i;
     start context_pieces if left__count_i > 0 {
-        constant PIECE__COUNT_I := minimum(left__count_i, SPACES__BYTE.length);
+        constant PIECE__COUNT_I := minimum(left__count_i, SPACES__BYTE.capacity());
         write_output(SPACES__BYTE[first .. first + (PIECE__COUNT_I - 1)]);
         left__count_i := left__count_i - PIECE__COUNT_I;
         restart context_pieces;
@@ -240,7 +240,7 @@ procedure decoded__parsed_od_formats(formats__od_formats, types__byte[]) {
     variable result__od_formats := formats__od_formats;
     variable added__parsed_od_formats;
     variable at__count_i range 0 .. 65_536 := 0;
-    start context_specs if at__count_i < types__byte.length {
+    start context_specs if at__count_i < types__byte.capacity() {
         constant LETTER__BYTE := types__byte[first + at__count_i];
         variable kind__od_kind := OCTAL__OD_KIND;
         variable size__count_i range 1 .. 8 := 1;
@@ -265,7 +265,7 @@ procedure decoded__parsed_od_formats(formats__od_formats, types__byte[]) {
                 leave context_which;
             }
             end context_which
-            start context_named if at__count_i < types__byte.length {
+            start context_named if at__count_i < types__byte.capacity() {
                 constant SIZE_LETTER__BYTE := types__byte[first + at__count_i];
                 start context_size if SIZE_LETTER__BYTE == to_byte("C") {
                     size__count_i := 1;
@@ -290,7 +290,7 @@ procedure decoded__parsed_od_formats(formats__od_formats, types__byte[]) {
                 end context_size
                 leave context_named;
             } end context_named
-            start context_digits if ((at__count_i + digits__count_i) < types__byte.length) and digit__flag(types__byte[first + at__count_i + digits__count_i]) {
+            start context_digits if ((at__count_i + digits__count_i) < types__byte.capacity()) and digit__flag(types__byte[first + at__count_i + digits__count_i]) {
                 constant DIGIT__COUNT_I := to_count(types__byte[first + at__count_i + digits__count_i]) - character_code("0");
                 start context_large if value__count_i > ((INT_LIMIT__COUNT_I - DIGIT__COUNT_I) / DECIMAL_BASE__COUNT_I).round_toward_zero() {
                     write_error("od: invalid type string ");
@@ -334,7 +334,7 @@ procedure decoded__parsed_od_formats(formats__od_formats, types__byte[]) {
             return FAILED__PARSED_OD_FORMATS;
         }
         end context_letter
-        start context_trailer if (at__count_i < types__byte.length) and (types__byte[first + at__count_i] == to_byte("z")) {
+        start context_trailer if (at__count_i < types__byte.capacity()) and (types__byte[first + at__count_i] == to_byte("z")) {
             trailer__flag := true;
             at__count_i := at__count_i + 1;
             leave context_trailer;
@@ -358,7 +358,7 @@ procedure decoded__parsed_od_formats(formats__od_formats, types__byte[]) {
 // aligned in `width__count_i` columns, as GNU's printf formats do: octal
 // and hex with zeros up to `digits__count_i` digits, decimal without.
 procedure write_value(value__byte[], kind__od_kind, digits__count_i range 2 .. 22, width__count_i range 0 .. INTMAX_LIMIT__COUNT_I) {
-    constant SIZE__COUNT_I := value__byte.length;
+    constant SIZE__COUNT_I := value__byte.capacity();
     // The characters, written from the end.
     variable text__byte[TEXT_LIMIT__COUNT_I] := { all := 0x0 };
     variable length__count_i range 0 .. TEXT_LIMIT__COUNT_I := 0;
@@ -587,7 +587,7 @@ function address_width__count_i(radix__od_address) range 0 .. 7 {
 // over the line by the format's padding; then the printable bytes, with
 // `z`.
 procedure write_lines(block__byte[], bytes__count_i range 1 .. WIDTH_LIMIT__COUNT_I, address__count_i range 0 .. ADDRESS_LIMIT__COUNT_I, radix__od_address, formats__od_formats, pads__count_i[] range 0 .. INTMAX_LIMIT__COUNT_I) {
-    constant BLOCK__COUNT_I := block__byte.length;
+    constant BLOCK__COUNT_I := block__byte.capacity();
     start context_formats if context_formats.restarts() < formats__od_formats.count__count_i {
         constant AT__COUNT_I := context_formats.restarts();
         constant KIND__OD_KIND := formats__od_formats.kinds__od_kind[first + AT__COUNT_I];
@@ -855,7 +855,7 @@ procedure dumped__od_status(inputs__count_i[] range 0 .. 2_147_483_647, files__c
 // GNU's report of a bad one.
 procedure address_radix__od_address_n(value__byte[]) {
     variable letter__byte := to_byte(0);
-    start context_some if value__byte.length > 0 {
+    start context_some if value__byte.capacity() > 0 {
         letter__byte := value__byte[first];
         leave context_some;
     } end context_some
@@ -874,7 +874,7 @@ procedure address_radix__od_address_n(value__byte[]) {
 procedure width__count_i_n(value__byte[], option__text[]) range 0 .. INTMAX_LIMIT__COUNT_I {
     variable width__count_i range 0 .. INTMAX_LIMIT__COUNT_I := 0;
     variable digits__count_i range 0 .. 65_536 := 0;
-    start context_digits if (digits__count_i < value__byte.length) and digit__flag(value__byte[first + digits__count_i]) {
+    start context_digits if (digits__count_i < value__byte.capacity()) and digit__flag(value__byte[first + digits__count_i]) {
         constant DIGIT__COUNT_I := to_count(value__byte[first + digits__count_i]) - character_code("0");
         start context_large if width__count_i > ((INTMAX_LIMIT__COUNT_I - DIGIT__COUNT_I) / DECIMAL_BASE__COUNT_I).round_toward_zero() {
             write_error("od: ");
@@ -896,7 +896,7 @@ procedure width__count_i_n(value__byte[], option__text[]) range 0 .. INTMAX_LIMI
         write_error("\n");
         return null;
     } end context_bad
-    start context_suffix if digits__count_i < value__byte.length {
+    start context_suffix if digits__count_i < value__byte.capacity() {
         write_error("od: invalid suffix in ");
         write_error(option__text);
         write_error(" argument ");
@@ -913,7 +913,7 @@ procedure width__count_i_n(value__byte[], option__text[]) range 0 .. INTMAX_LIMI
 
 // Whether the bytes start with a `+` or a digit, as an offset operand does.
 function offset_like__flag(word__byte[]) {
-    return false if word__byte.length == 0;
+    return false if word__byte.capacity() == 0;
     return (word__byte[first] == to_byte("+")) or digit__flag(word__byte[first]);
 }
 
@@ -940,7 +940,7 @@ procedure od__od_status(void) {
     variable inputs__count_i[FILE_LIMIT__COUNT_I] range 0 .. 2_147_483_647 := { all := 0 };
     variable files__count_i range 0 .. FILE_LIMIT__COUNT_I := 0;
     start context_options if k__count_i < argument_count() {
-        constant SIZE__COUNT_I := argument(k__count_i).length;
+        constant SIZE__COUNT_I := argument(k__count_i).capacity();
         // An option's value: which one (`A`, `t`, or `w`), its argument
         // (-1: none), and where it starts there.
         variable takes__byte := to_byte(" ");

@@ -307,7 +307,7 @@ procedure comm__comm_status(void) {
     delimiter__byte[first] := to_byte("\t");
     // First the options, wherever they are.
     start context_options if k__count_i < argument_count() {
-        constant SIZE__COUNT_I := argument(k__count_i).length;
+        constant SIZE__COUNT_I := argument(k__count_i).capacity();
         start context_kind if ended__flag or (SIZE__COUNT_I < SHORTEST_OPTION__COUNT_I) or (not starts_with_text__flag(argument(k__count_i), "-")) {
             start context_room if operands__count_i < OPERANDS_HELD__COUNT_I {
                 operand__count_i[first + operands__count_i] := k__count_i;
@@ -353,7 +353,7 @@ procedure comm__comm_status(void) {
                 }
                 end context_where
                 start context_value {
-                    constant LENGTH__COUNT_I := argument(holder__count_i).length - skip__count_i;
+                    constant LENGTH__COUNT_I := argument(holder__count_i).capacity() - skip__count_i;
                     start context_twice if delimiter_given__flag and (not same_bytes__flag(argument(holder__count_i)[first + skip__count_i .. first + skip__count_i + (LENGTH__COUNT_I - 1)], delimiter__byte[first .. first + (delimiter_length__count_i - 1)])) {
                         write_error("comm: multiple output delimiters specified\n");
                         return FAILED__COMM_STATUS;

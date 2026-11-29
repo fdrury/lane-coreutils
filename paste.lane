@@ -127,7 +127,7 @@ procedure paste_serial__paste_status(files__count_i[] range -1 .. 2_147_483_647,
                         start context_run if HERE__COUNT_I > from__count_i {
                             start context_before if pending__flag {
                                 write_delimiter(delimiters__count_i[first + next__count_i]);
-                                next__count_i := (next__count_i + 1) mod delimiters__count_i.length;
+                                next__count_i := (next__count_i + 1) mod delimiters__count_i.capacity();
                                 pending__flag := false;
                                 leave context_before;
                             } end context_before
@@ -136,7 +136,7 @@ procedure paste_serial__paste_status(files__count_i[] range -1 .. 2_147_483_647,
                         } end context_run
                         start context_newline if pending__flag {
                             write_delimiter(delimiters__count_i[first + next__count_i]);
-                            next__count_i := (next__count_i + 1) mod delimiters__count_i.length;
+                            next__count_i := (next__count_i + 1) mod delimiters__count_i.capacity();
                             leave context_newline;
                         } end context_newline
                         pending__flag := true;
@@ -146,7 +146,7 @@ procedure paste_serial__paste_status(files__count_i[] range -1 .. 2_147_483_647,
                     start context_rest if SIZE__COUNT_I > from__count_i {
                         start context_before if pending__flag {
                             write_delimiter(delimiters__count_i[first + next__count_i]);
-                            next__count_i := (next__count_i + 1) mod delimiters__count_i.length;
+                            next__count_i := (next__count_i + 1) mod delimiters__count_i.capacity();
                             pending__flag := false;
                             leave context_before;
                         } end context_before
@@ -183,7 +183,7 @@ procedure paste_serial__paste_status(files__count_i[] range -1 .. 2_147_483_647,
 // are written only if a later file still has a line. The status is 1 if
 // a file can't be opened or read.
 procedure paste_parallel__paste_status(files__count_i[] range -1 .. 2_147_483_647, delimiters__count_i[] range -1 .. 255) {
-    constant COLUMNS__COUNT_I := files__count_i.length;
+    constant COLUMNS__COUNT_I := files__count_i.capacity();
     // Each column: its stream (0 is standard input, which every `-`
     // shares; column K's file is stream K + 1) and whether it is open.
     variable stream__count_i[FILE_LIMIT__COUNT_I] range 0 .. FILE_LIMIT__COUNT_I := { all := 0 };
@@ -322,7 +322,7 @@ procedure paste_parallel__paste_status(files__count_i[] range -1 .. 2_147_483_64
                         saved_count__count_i := saved_count__count_i + 1;
                         leave context_keep;
                     } end context_keep
-                    next__count_i := (next__count_i + 1) mod delimiters__count_i.length;
+                    next__count_i := (next__count_i + 1) mod delimiters__count_i.capacity();
                     leave context_end;
                 } else {
                     // The last column of the last line: nothing follows.
@@ -335,7 +335,7 @@ procedure paste_parallel__paste_status(files__count_i[] range -1 .. 2_147_483_64
                 leave context_after;
             } else {
                 write_delimiter(delimiters__count_i[first + next__count_i]);
-                next__count_i := (next__count_i + 1) mod delimiters__count_i.length;
+                next__count_i := (next__count_i + 1) mod delimiters__count_i.capacity();
                 leave context_after;
             }
             end context_after
@@ -351,7 +351,7 @@ procedure paste_parallel__paste_status(files__count_i[] range -1 .. 2_147_483_64
 // `--`, which makes every argument after it a file, 3 `--serial`, 4
 // `--delimiters=LIST`, 5 another long option.
 function argument_kind__count_i(word__byte[]) range 0 .. 5 {
-    constant SIZE__COUNT_I := word__byte.length;
+    constant SIZE__COUNT_I := word__byte.capacity();
     return 0 if (SIZE__COUNT_I < SHORTEST_OPTION__COUNT_I) or (not starts_with_text__flag(word__byte[first .. first + (SIZE__COUNT_I - 1)], "-"));
     return END_OF_OPTIONS__COUNT_I if same_text__flag(word__byte[first .. first + (SIZE__COUNT_I - 1)], "--");
     return SERIAL_OPTION__COUNT_I if same_text__flag(word__byte[first .. first + (SIZE__COUNT_I - 1)], "--serial");
@@ -375,7 +375,7 @@ procedure paste__paste_status(void) {
     variable file_count__count_i range 0 .. STORE_LIMIT__COUNT_I := 0;
     // First the options, wherever they are; the last list counts.
     start context_options if k__count_i < argument_count() {
-        constant SIZE__COUNT_I := argument(k__count_i).length;
+        constant SIZE__COUNT_I := argument(k__count_i).capacity();
         constant KIND__COUNT_I := argument_kind__count_i(argument(k__count_i));
         start context_kind if ended__flag or (KIND__COUNT_I == 0) {
             start context_room if file_count__count_i == STORE_LIMIT__COUNT_I {
@@ -434,7 +434,7 @@ procedure paste__paste_status(void) {
     } end context_options
     // The delimiter list, its escapes replaced. An empty list is `\0`.
     start context_list if list_argument__count_i >= 0 {
-        constant SIZE__COUNT_I := argument(list_argument__count_i).length;
+        constant SIZE__COUNT_I := argument(list_argument__count_i).capacity();
         variable at__count_i range 0 .. 65_537 := list_start__count_i;
         delimiter_count__count_i := 1;
         delimiters__count_i[first] := NO_BYTE__COUNT_I;

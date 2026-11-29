@@ -48,7 +48,7 @@ procedure sum_file__cksum_status(file__count_i range 0 .. 9_223_372_036_854_775_
 
 // Whether the argument `word__byte` is an option, before `--`.
 function option__flag(word__byte[]) {
-    return (word__byte.length > 1) and starts_with_text__flag(word__byte, "-");
+    return (word__byte.capacity() > 1) and starts_with_text__flag(word__byte, "-");
 }
 
 procedure cksum__cksum_status(void) {

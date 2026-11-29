@@ -722,7 +722,7 @@ function bits_of__bits32(byte__byte) {
 
 // The 16 words of a block, each from 4 bytes, low byte first (MD5).
 function little_words__bits32(block__byte[])
--- requires block__byte.length == BLOCK_BYTES__COUNT_I;
+-- requires block__byte.capacity() == BLOCK_BYTES__COUNT_I;
 {
     variable words__bits32[16] := { all := 0x0000_0000 };
     start context_pack if context_pack.restarts() < BLOCK_WORDS__COUNT_I {
@@ -737,7 +737,7 @@ function little_words__bits32(block__byte[])
 // (SHA-1, SHA-256), in an array of `size__count_i` words (80 for
 // SHA-1, 64 for SHA-256) whose later words are 0.
 function big_words__bits32(block__byte[], size__count_i range 16 .. 80)
--- requires block__byte.length == BLOCK_BYTES__COUNT_I;
+-- requires block__byte.capacity() == BLOCK_BYTES__COUNT_I;
 {
     variable words__bits32[80] := { all := 0x0000_0000 };
     start context_pack if context_pack.restarts() < BLOCK_WORDS__COUNT_I {
@@ -750,7 +750,7 @@ function big_words__bits32(block__byte[], size__count_i range 16 .. 80)
 
 // MD5's state after one more block.
 function md5_block__bits32(state__bits32[], block__byte[])
--- requires (state__bits32.length == STATE_WORDS__COUNT_I) and (block__byte.length == BLOCK_BYTES__COUNT_I);
+-- requires (state__bits32.capacity() == STATE_WORDS__COUNT_I) and (block__byte.capacity() == BLOCK_BYTES__COUNT_I);
 {
     constant WORDS__BITS32 := little_words__bits32(block__byte);
     variable next__bits32[8] := state__bits32;
@@ -796,7 +796,7 @@ function md5_block__bits32(state__bits32[], block__byte[])
 
 // SHA-1's state after one more block.
 function sha1_block__bits32(state__bits32[], block__byte[])
--- requires (state__bits32.length == STATE_WORDS__COUNT_I) and (block__byte.length == BLOCK_BYTES__COUNT_I);
+-- requires (state__bits32.capacity() == STATE_WORDS__COUNT_I) and (block__byte.capacity() == BLOCK_BYTES__COUNT_I);
 {
     variable words__bits32[80] := big_words__bits32(block__byte, SHA1_ROUNDS__COUNT_I);
     variable next__bits32[8] := state__bits32;
@@ -850,7 +850,7 @@ function sha1_block__bits32(state__bits32[], block__byte[])
 
 // SHA-256's state after one more block.
 function sha256_block__bits32(state__bits32[], block__byte[])
--- requires (state__bits32.length == STATE_WORDS__COUNT_I) and (block__byte.length == BLOCK_BYTES__COUNT_I);
+-- requires (state__bits32.capacity() == STATE_WORDS__COUNT_I) and (block__byte.capacity() == BLOCK_BYTES__COUNT_I);
 {
     variable words__bits32[80] := big_words__bits32(block__byte, SHA256_ROUNDS__COUNT_I);
     variable next__bits32[8] := state__bits32;
@@ -908,7 +908,7 @@ function wide_bits_of__bits64(byte__byte) {
 // (SHA-384, SHA-512) or low byte first (`little__flag`, BLAKE2b), in an
 // array of 80 words (SHA-512's schedule) whose later words are 0.
 function wide_words__bits64(block__byte[], little__flag)
--- requires block__byte.length == WIDE_BLOCK_BYTES__COUNT_I;
+-- requires block__byte.capacity() == WIDE_BLOCK_BYTES__COUNT_I;
 {
     variable words__bits64[80] := { all := 0x0000_0000_0000_0000 };
     start context_pack if context_pack.restarts() < BLOCK_WORDS__COUNT_I {
@@ -934,8 +934,8 @@ function wide_words__bits64(block__byte[], little__flag)
 // SHA-512's state after one more block (SHA-384's too). The working
 // words a to h are `work__bits64`, in order.
 function sha512_block__bits64(state__bits64[], block__byte[])
--- requires (state__bits64.length == STATE_WORDS__COUNT_I)
---         and (block__byte.length == WIDE_BLOCK_BYTES__COUNT_I);
+-- requires (state__bits64.capacity() == STATE_WORDS__COUNT_I)
+--         and (block__byte.capacity() == WIDE_BLOCK_BYTES__COUNT_I);
 {
     variable words__bits64[80] := wide_words__bits64(block__byte, false);
     variable work__bits64[8] := state__bits64;
@@ -1005,8 +1005,8 @@ function sha512_block__bits64(state__bits64[], block__byte[])
 // included, and `last__flag` whether it is the last block.
 function blake2b_block__bits64(state__bits64[], block__byte[],
         counter__count_i range 0 .. COUNTER_LIMIT__COUNT_I, last__flag)
--- requires (state__bits64.length == STATE_WORDS__COUNT_I)
---         and (block__byte.length == WIDE_BLOCK_BYTES__COUNT_I);
+-- requires (state__bits64.capacity() == STATE_WORDS__COUNT_I)
+--         and (block__byte.capacity() == WIDE_BLOCK_BYTES__COUNT_I);
 {
     constant WORDS__BITS64 := wide_words__bits64(block__byte, true);
     variable work__bits64[16] := { all := 0x0000_0000_0000_0000 };
@@ -1101,7 +1101,7 @@ function block_size__count_i(kind__digest_kind) range 64 .. 128
 // included, and `last__flag` says it is the last; the others ignore them.
 function compressed__digest_state(state__digest_state, kind__digest_kind, block__byte[],
         counter__count_i range 0 .. COUNTER_LIMIT__COUNT_I, last__flag)
--- requires block__byte.length == block_size__count_i(kind__digest_kind);
+-- requires block__byte.capacity() == block_size__count_i(kind__digest_kind);
 {
     variable next__digest_state := state__digest_state;
     start context_kind on kind__digest_kind {
@@ -1177,9 +1177,9 @@ function digest_start__digest_state(kind__digest_kind, size__count_i range 1 .. 
 }
 
 function digest_after__digest_state(state__digest_state, kind__digest_kind, bytes__byte[])
--- requires bytes__byte.length <= DIGEST_CHUNK_LIMIT__COUNT_I;
+-- requires bytes__byte.capacity() <= DIGEST_CHUNK_LIMIT__COUNT_I;
 {
-    constant SIZE__COUNT_I := bytes__byte.length;
+    constant SIZE__COUNT_I := bytes__byte.capacity();
     constant BLOCK__COUNT_I := block_size__count_i(kind__digest_kind);
     constant BEFORE__COUNT_I := state__digest_state.length__count_i;
     // BLAKE2b keeps a full block until more input comes, since the last

@@ -247,9 +247,9 @@ procedure wrapped__count_i(bytes__byte[], wrap__count_i range 0 .. NUMBER_LIMIT_
         write_output(bytes__byte);
         return column__count_i;
     } end context_plain
-    start context_write if written__count_i < bytes__byte.length {
+    start context_write if written__count_i < bytes__byte.capacity() {
         constant PIECE__COUNT_I := minimum(wrap__count_i - column_now__count_i,
-                bytes__byte.length - written__count_i);
+                bytes__byte.capacity() - written__count_i);
         start context_piece if PIECE__COUNT_I == 0 {
             write_output("\n");
             column_now__count_i := 0;
@@ -468,7 +468,7 @@ function only_padding_from__flag(characters__byte[], from__count_i range 0 .. 8)
 // than that is unsound, after the bytes it makes.
 function bit_group__group_bytes(characters__byte[], values__count_i[] range -1 .. 84,
         kind__encoding_kind, full__count_i range 2 .. 8)
--- requires characters__byte.length <= full__count_i;
+-- requires characters__byte.capacity() <= full__count_i;
 {
     constant BITS__COUNT_I := bits_per_character__count_i(kind__encoding_kind);
     constant LOW_FIRST__FLAG := kind__encoding_kind == BASE2LSBF__ENCODING_KIND;
@@ -488,7 +488,7 @@ function bit_group__group_bytes(characters__byte[], values__count_i[] range -1 .
                 and (byte__byte == PAD__BYTE) {
             result__group_bytes.sound__flag := (result__group_bytes.made__count_i > 0)
                     and (pending_bits__count_i < BITS__COUNT_I)
-                    and (characters__byte.length == full__count_i)
+                    and (characters__byte.capacity() == full__count_i)
                     and only_padding_from__flag(characters__byte, AT__COUNT_I);
             return result__group_bytes;
         } end context_padding
@@ -529,7 +529,7 @@ function bit_group__group_bytes(characters__byte[], values__count_i[] range -1 .
         } end context_byte
         restart context_characters;
     } end context_characters
-    result__group_bytes.sound__flag := characters__byte.length == full__count_i;
+    result__group_bytes.sound__flag := characters__byte.capacity() == full__count_i;
     return result__group_bytes;
 }
 
@@ -538,7 +538,7 @@ function bit_group__group_bytes(characters__byte[], values__count_i[] range -1 .
 // most significant. A character outside the alphabet, or a number too
 // big for 4 bytes, makes the group unsound, with no bytes.
 function z85_group__group_bytes(characters__byte[], values__count_i[] range -1 .. 84)
--- requires characters__byte.length == Z85_CHARACTERS__COUNT_I;
+-- requires characters__byte.capacity() == Z85_CHARACTERS__COUNT_I;
 {
     variable result__group_bytes := Group_Bytes {
         made__byte := { all := 0x00 },
@@ -574,7 +574,7 @@ function z85_group__group_bytes(characters__byte[], values__count_i[] range -1 .
 // group is one byte, or Z85's 4, make nothing of one either way.
 function group__group_bytes(characters__byte[], values__count_i[] range -1 .. 84,
         kind__encoding_kind)
--- requires characters__byte.length <= characters_per_group__count_i(kind__encoding_kind);
+-- requires characters__byte.capacity() <= characters_per_group__count_i(kind__encoding_kind);
 {
     constant FULL__COUNT_I := characters_per_group__count_i(kind__encoding_kind);
     constant NOTHING__GROUP_BYTES := Group_Bytes {
@@ -589,12 +589,12 @@ function group__group_bytes(characters__byte[], values__count_i[] range -1 .. 84
                     kind__encoding_kind, FULL__COUNT_I);
         }
         BASE32__ENCODING_KIND, BASE32HEX__ENCODING_KIND {
-            return NOTHING__GROUP_BYTES if characters__byte.length < FULL__COUNT_I;
+            return NOTHING__GROUP_BYTES if characters__byte.capacity() < FULL__COUNT_I;
             return bit_group__group_bytes(characters__byte, values__count_i,
                     kind__encoding_kind, FULL__COUNT_I);
         }
         Z85__ENCODING_KIND {
-            return NOTHING__GROUP_BYTES if characters__byte.length < FULL__COUNT_I;
+            return NOTHING__GROUP_BYTES if characters__byte.capacity() < FULL__COUNT_I;
             return z85_group__group_bytes(characters__byte, values__count_i);
         }
     } end context_kind
@@ -768,19 +768,19 @@ function wrap_of__count_i_n(word__byte[]) range 0 .. NUMBER_LIMIT__COUNT_I {
     variable negative__flag := false;
     variable value__count_i range 0 .. NUMBER_LIMIT__COUNT_I := 0;
     variable huge__flag := false;
-    start context_space if (at__count_i < word__byte.length)
+    start context_space if (at__count_i < word__byte.capacity())
             and space__flag(word__byte[first + at__count_i]) {
         at__count_i := at__count_i + 1;
         restart context_space;
     } end context_space
-    start context_sign if (at__count_i < word__byte.length)
+    start context_sign if (at__count_i < word__byte.capacity())
             and ((word__byte[first + at__count_i] == to_byte("-"))
             or (word__byte[first + at__count_i] == to_byte("+"))) {
         negative__flag := word__byte[first + at__count_i] == to_byte("-");
         at__count_i := at__count_i + 1;
         leave context_sign;
     } end context_sign
-    return null if at__count_i == word__byte.length;
+    return null if at__count_i == word__byte.capacity();
     start context_digits for byte__byte in
             word__byte[first + at__count_i .. last] {
         constant DIGIT__COUNT_I := to_count(byte__byte) - character_code("0");
@@ -810,7 +810,7 @@ procedure write_bad_wrap(tool__text[], value__byte[]) {
 
 // Whether the argument `word__byte` is an option, before `--`.
 function option__flag(word__byte[]) {
-    return (word__byte.length >= SHORTEST_OPTION__COUNT_I)
+    return (word__byte.capacity() >= SHORTEST_OPTION__COUNT_I)
             and starts_with_text__flag(word__byte, "-");
 }
 
@@ -968,7 +968,7 @@ procedure run_options__shared_run(tool__text[], kind__encoding_kind, choose__fla
                 } else if letter__byte == to_byte("w") {
                     // The value: the rest of the word, or the next argument.
                     start context_where
-                            if (AT__COUNT_I + 1) < argument(k__count_i).length {
+                            if (AT__COUNT_I + 1) < argument(k__count_i).capacity() {
                         holder__count_i := k__count_i;
                         skip__count_i := AT__COUNT_I + 1;
                         leave context_where;
@@ -994,7 +994,7 @@ procedure run_options__shared_run(tool__text[], kind__encoding_kind, choose__fla
         end context_kind
         start context_wrap if holder__count_i >= 0 {
             constant VALUE_LENGTH__COUNT_I :=
-                    argument(holder__count_i).length - skip__count_i;
+                    argument(holder__count_i).capacity() - skip__count_i;
             constant WRAP__COUNT_I_N := wrap_of__count_i_n(argument(holder__count_i)[
                     first + skip__count_i .. first + skip__count_i + (VALUE_LENGTH__COUNT_I - 1)]);
             start context_valid on WRAP__COUNT_I_N {

@@ -149,7 +149,7 @@ procedure checked_format__seq_format(format__byte[]) {
     out__format_directive.precision__flag := false;
     // The first `%` that isn't part of `%%`.
     start context_find {
-        start context_end if directive_at__count_i >= format__byte.length {
+        start context_end if directive_at__count_i >= format__byte.capacity() {
             write_error("seq: format ");
             write_quoted(format__byte);
             write_error(" has no % directive\n");
@@ -157,7 +157,7 @@ procedure checked_format__seq_format(format__byte[]) {
         } end context_end
         start context_percent if format__byte[first
                 + directive_at__count_i] == to_byte("%") {
-            leave context_find if (directive_at__count_i + 1) == format__byte.length;
+            leave context_find if (directive_at__count_i + 1) == format__byte.capacity();
             leave context_find if format__byte[first
                     + (directive_at__count_i + 1)] != to_byte("%");
             directive_at__count_i := directive_at__count_i + 1;
@@ -167,7 +167,7 @@ procedure checked_format__seq_format(format__byte[]) {
         restart context_find;
     } end context_find
     at__count_i := directive_at__count_i + 1;
-    start context_flags if (at__count_i < format__byte.length)
+    start context_flags if (at__count_i < format__byte.capacity())
             and among__flag(format__byte[first + at__count_i], FORMAT_FLAGS__TEXT) {
         constant FLAG__BYTE := format__byte[first + at__count_i];
         out__format_directive.left__flag := out__format_directive.left__flag
@@ -183,7 +183,7 @@ procedure checked_format__seq_format(format__byte[]) {
         at__count_i := at__count_i + 1;
         restart context_flags;
     } end context_flags
-    start context_width if at__count_i < format__byte.length {
+    start context_width if at__count_i < format__byte.capacity() {
         constant DIGIT__COUNT_I_N :=
                 decimal_digit__count_i_n(format__byte[first + at__count_i]);
         leave context_width if DIGIT__COUNT_I_N is null;
@@ -194,11 +194,11 @@ procedure checked_format__seq_format(format__byte[]) {
         at__count_i := at__count_i + 1;
         restart context_width;
     } end context_width
-    start context_point if (at__count_i < format__byte.length)
+    start context_point if (at__count_i < format__byte.capacity())
             and (format__byte[first + at__count_i] == to_byte(".")) {
         out__format_directive.precision__flag := true;
         at__count_i := at__count_i + 1;
-        start context_precision if at__count_i < format__byte.length {
+        start context_precision if at__count_i < format__byte.capacity() {
             constant DIGIT__COUNT_I_N :=
                     decimal_digit__count_i_n(format__byte[first + at__count_i]);
             leave context_precision if DIGIT__COUNT_I_N is null;
@@ -211,12 +211,12 @@ procedure checked_format__seq_format(format__byte[]) {
         } end context_precision
         leave context_point;
     } end context_point
-    start context_long if (at__count_i < format__byte.length)
+    start context_long if (at__count_i < format__byte.capacity())
             and (format__byte[first + at__count_i] == to_byte("L")) {
         at__count_i := at__count_i + 1;
         leave context_long;
     } end context_long
-    start context_ends if at__count_i == format__byte.length {
+    start context_ends if at__count_i == format__byte.capacity() {
         write_error("seq: format ");
         write_quoted(format__byte);
         write_error(" ends in %\n");
@@ -235,9 +235,9 @@ procedure checked_format__seq_format(format__byte[]) {
     out__format_directive.end__count_i := at__count_i + 1;
     at__count_i := at__count_i + 1;
     // After it, only `%%`.
-    start context_rest if at__count_i < format__byte.length {
+    start context_rest if at__count_i < format__byte.capacity() {
         start context_percent if format__byte[first + at__count_i] == to_byte("%") {
-            start context_more if ((at__count_i + 1) == format__byte.length)
+            start context_more if ((at__count_i + 1) == format__byte.capacity())
                     or (format__byte[first + (at__count_i + 1)] != to_byte("%")) {
                 write_error("seq: format ");
                 write_quoted(format__byte);
@@ -256,7 +256,7 @@ procedure checked_format__seq_format(format__byte[]) {
 // Writes the bytes around a format's directive, `%%` as `%`.
 procedure write_literal(text__byte[]) {
     variable at__count_i range 0 .. 65_536 := 0;
-    start context_bytes if at__count_i < text__byte.length {
+    start context_bytes if at__count_i < text__byte.capacity() {
         write_output(text__byte[first + at__count_i]);
         start context_percent if text__byte[first + at__count_i] == to_byte("%") {
             at__count_i := at__count_i + 1;
@@ -645,15 +645,15 @@ procedure scanned__count_i_n(position__count_i range 0 .. 2_147_483_647)
 // The width of an operand as GNU's seq counts it for `-w`: its bytes but
 // a `+` in front.
 function operand_width__count_i(word__byte[]) range 0 .. 65_536 {
-    return word__byte.length - 1 if (word__byte.length > 0)
+    return word__byte.capacity() - 1 if (word__byte.capacity() > 0)
             and (word__byte[first] == to_byte("+"));
-    return word__byte.length;
+    return word__byte.capacity();
 }
 
 // Whether the word is a negative number to GNU's seq, not an option: `-`
 // then a digit or a point.
 function negative_number__flag(word__byte[]) {
-    return false if (word__byte.length < SHORTEST_OPTION__COUNT_I)
+    return false if (word__byte.capacity() < SHORTEST_OPTION__COUNT_I)
             or (word__byte[first] != to_byte("-"));
     return (word__byte[first + 1] == to_byte("."))
             or (decimal_digit__count_i_n(word__byte[first + 1]) is not null);
@@ -682,7 +682,7 @@ procedure seq__seq_status(void) {
     variable at__count_i range -STEPPED_LIMIT__COUNT_I .. STEPPED_LIMIT__COUNT_I;
     // The options, up to the first operand (GNU's seq doesn't look past it).
     start context_options if k__count_i < argument_count() {
-        constant LENGTH__COUNT_I := argument(k__count_i).length;
+        constant LENGTH__COUNT_I := argument(k__count_i).capacity();
         // The argument holding a format or separator, and the bytes before it.
         variable holder__count_i range 0 .. 2_147_483_647 := k__count_i;
         variable skip__count_i range 0 .. 65_536 := 0;

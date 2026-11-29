@@ -15,14 +15,14 @@ function name_end__count_i(word__byte[]) range 0 .. 65_536 {
         return context_scan.restarts() if byte__byte == to_byte("=");
         restart context_scan;
     } end context_scan
-    return word__byte.length;
+    return word__byte.capacity();
 }
 
 // Whether the name in the word (from after `--` to `end__count_i`) is not
 // empty and starts the option name `name__text`.
 function starts_name__flag(word__byte[], end__count_i range 0 .. 65_536, name__text[]) {
     return false if end__count_i <= DASHES__COUNT_I;
-    return false if (end__count_i - DASHES__COUNT_I) > name__text.length;
+    return false if (end__count_i - DASHES__COUNT_I) > name__text.capacity();
     start context_compare for byte__byte in word__byte[first + DASHES__COUNT_I .. first + (end__count_i - 1)] {
         return false if byte__byte != to_byte(name__text[first + context_compare.restarts()]);
         restart context_compare;
@@ -61,19 +61,19 @@ function long_option__option_match(word__byte[], names__text[]) {
 }
 
 function argument_kind__argument_kind(word__byte[]) {
-    return OPERAND__ARGUMENT_KIND if (word__byte.length < DASHES__COUNT_I) or (word__byte[first] != to_byte("-"));
+    return OPERAND__ARGUMENT_KIND if (word__byte.capacity() < DASHES__COUNT_I) or (word__byte[first] != to_byte("-"));
     return LETTERS__ARGUMENT_KIND if word__byte[first + 1] != to_byte("-");
-    return END_OF_OPTIONS__ARGUMENT_KIND if word__byte.length == DASHES__COUNT_I;
+    return END_OF_OPTIONS__ARGUMENT_KIND if word__byte.capacity() == DASHES__COUNT_I;
     return LONG_OPTION__ARGUMENT_KIND;
 }
 
 function has_value__flag(word__byte[]) {
-    return name_end__count_i(word__byte) < word__byte.length;
+    return name_end__count_i(word__byte) < word__byte.capacity();
 }
 
 function value_at__count_i(word__byte[]) range 0 .. 65_536 {
     constant END__COUNT_I := name_end__count_i(word__byte);
-    return END__COUNT_I if END__COUNT_I == word__byte.length;
+    return END__COUNT_I if END__COUNT_I == word__byte.capacity();
     return END__COUNT_I + 1;
 }
 

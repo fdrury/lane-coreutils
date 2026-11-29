@@ -150,7 +150,7 @@ procedure fold__fold_status(void) {
     variable operand__count_i[FILE_LIMIT__COUNT_I] range 0 .. 2_147_483_647 := { all := 0 };
     variable operands__count_i range 0 .. FILE_LIMIT__COUNT_I := 0;
     start context_options if k__count_i < argument_count() {
-        constant SIZE__COUNT_I := argument(k__count_i).length;
+        constant SIZE__COUNT_I := argument(k__count_i).capacity();
         start context_kind if ended__flag or (SIZE__COUNT_I < SHORTEST_OPTION__COUNT_I) or (not starts_with_text__flag(argument(k__count_i)[first .. first + (SIZE__COUNT_I - 1)], "-")) {
             start context_room if operands__count_i == FILE_LIMIT__COUNT_I {
                 write_error("fold: too many files (the limit is 1024)\n");
@@ -208,7 +208,7 @@ procedure fold__fold_status(void) {
                 }
                 end context_letter
                 start context_width {
-                    constant VALUE_SIZE__COUNT_I := argument(value_at__count_i).length - skip__count_i;
+                    constant VALUE_SIZE__COUNT_I := argument(value_at__count_i).capacity() - skip__count_i;
                     constant VALUE__COUNT_I_N := number__count_i_n(argument(value_at__count_i)[first + skip__count_i .. first + skip__count_i + (VALUE_SIZE__COUNT_I - 1)]);
                     start context_valid on VALUE__COUNT_I_N {
                         null {

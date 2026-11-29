@@ -69,14 +69,14 @@ function binary__flag(word__byte[]) {
 // Whether the word is a `-` and one more byte, as GNU's unary operators
 // are.
 function dash_letter__flag(word__byte[]) {
-    return (word__byte.length == TWO__COUNT_I) and (word__byte[first] == to_byte("-"));
+    return (word__byte.capacity() == TWO__COUNT_I) and (word__byte[first] == to_byte("-"));
 }
 
 // Where the blanks that start at `from__count_i` end.
 function blanks_end__count_i(word__byte[],
         from__count_i range 0 .. 65_536) range 0 .. 65_536 {
     variable at__count_i range 0 .. 65_536 := from__count_i;
-    start context_scan if (at__count_i < word__byte.length)
+    start context_scan if (at__count_i < word__byte.capacity())
             and blank__flag(word__byte[first + at__count_i]) {
         at__count_i := at__count_i + 1;
         restart context_scan;
@@ -88,7 +88,7 @@ function blanks_end__count_i(word__byte[],
 // after any blanks and a `+`, or at its `-`.
 function integer_start__count_i(word__byte[]) range 0 .. 65_536 {
     constant AT__COUNT_I := blanks_end__count_i(word__byte, 0);
-    return AT__COUNT_I if AT__COUNT_I == word__byte.length;
+    return AT__COUNT_I if AT__COUNT_I == word__byte.capacity();
     return AT__COUNT_I + 1 if word__byte[first + AT__COUNT_I] == to_byte("+");
     return AT__COUNT_I;
 }
@@ -98,7 +98,7 @@ function integer_start__count_i(word__byte[]) range 0 .. 65_536 {
 function integer__flag(word__byte[]) {
     variable at__count_i range 0 .. 65_536 := integer_start__count_i(word__byte);
     variable digits__flag := false;
-    start context_sign if (at__count_i < word__byte.length)
+    start context_sign if (at__count_i < word__byte.capacity())
             and (word__byte[first + at__count_i] == to_byte("-")) {
         // A `-` may follow blanks, but not a `+`.
         return false if (at__count_i > 0)
@@ -106,14 +106,14 @@ function integer__flag(word__byte[]) {
         at__count_i := at__count_i + 1;
         leave context_sign;
     } end context_sign
-    start context_digits if (at__count_i < word__byte.length)
+    start context_digits if (at__count_i < word__byte.capacity())
             and digit__flag(word__byte[first + at__count_i]) {
         digits__flag := true;
         at__count_i := at__count_i + 1;
         restart context_digits;
     } end context_digits
     return digits__flag
-            and (blanks_end__count_i(word__byte, at__count_i) == word__byte.length);
+            and (blanks_end__count_i(word__byte, at__count_i) == word__byte.capacity());
 }
 
 // A step's value negated, or its expression's value negated when it
@@ -191,9 +191,9 @@ procedure unary__test_value(tool__text[], at__count_i range 0 .. ARGUMENT_LIMIT_
         write_beyond(tool__text, count__count_i);
         return FAILED__TEST_VALUE;
     } end context_operand
-    return VALUE__TEST_VALUE(argument(at__count_i + 1).length > 0, NEXT__COUNT_I)
+    return VALUE__TEST_VALUE(argument(at__count_i + 1).capacity() > 0, NEXT__COUNT_I)
             if LETTER__BYTE == to_byte("n");
-    return VALUE__TEST_VALUE(argument(at__count_i + 1).length == 0, NEXT__COUNT_I)
+    return VALUE__TEST_VALUE(argument(at__count_i + 1).capacity() == 0, NEXT__COUNT_I)
             if LETTER__BYTE == to_byte("z");
     start context_terminal if LETTER__BYTE == to_byte("t") {
         start context_integer if not integer__flag(argument(at__count_i + 1)) {
@@ -296,19 +296,19 @@ procedure order__byte_order(operator__count_i range 1 .. ARGUMENT_LIMIT__COUNT_I
     constant LEFT__COUNT_I := operator__count_i - 1;
     constant RIGHT__COUNT_I := operator__count_i + 1;
     start context_lengths if left_length__flag and right_length__flag {
-        constant LEFT_LENGTH__COUNT_I := argument(LEFT__COUNT_I).length;
-        constant RIGHT_LENGTH__COUNT_I := argument(RIGHT__COUNT_I + 1).length;
+        constant LEFT_LENGTH__COUNT_I := argument(LEFT__COUNT_I).capacity();
+        constant RIGHT_LENGTH__COUNT_I := argument(RIGHT__COUNT_I + 1).capacity();
         return BEFORE__BYTE_ORDER if LEFT_LENGTH__COUNT_I < RIGHT_LENGTH__COUNT_I;
         return AFTER__BYTE_ORDER if LEFT_LENGTH__COUNT_I > RIGHT_LENGTH__COUNT_I;
         return SAME__BYTE_ORDER;
     } else if left_length__flag {
         constant RIGHT_AT__COUNT_I := integer_start__count_i(argument(RIGHT__COUNT_I));
-        return length_order__byte_order(argument(LEFT__COUNT_I).length,
+        return length_order__byte_order(argument(LEFT__COUNT_I).capacity(),
                 argument(RIGHT__COUNT_I)[first + RIGHT_AT__COUNT_I .. last]);
     } else if right_length__flag {
         constant LEFT_AT__COUNT_I := integer_start__count_i(argument(LEFT__COUNT_I));
         constant FOUND__BYTE_ORDER := length_order__byte_order(
-                argument(RIGHT__COUNT_I + 1).length,
+                argument(RIGHT__COUNT_I + 1).capacity(),
                 argument(LEFT__COUNT_I)[first + LEFT_AT__COUNT_I .. last]);
         return reversed__byte_order(FOUND__BYTE_ORDER);
     } else {
@@ -341,7 +341,7 @@ function holds__flag(operator__byte[], found__byte_order) {
 // GNU's `two_arguments` from argument `at__count_i`.
 procedure two__test_value(tool__text[], at__count_i range 0 .. ARGUMENT_LIMIT__COUNT_I,
         count__count_i range 1 .. ARGUMENT_LIMIT__COUNT_I) {
-    return VALUE__TEST_VALUE(argument(at__count_i + 1).length == 0,
+    return VALUE__TEST_VALUE(argument(at__count_i + 1).capacity() == 0,
             at__count_i + TWO__COUNT_I) if same_text__flag(argument(at__count_i), "!");
     return unary__test_value(tool__text, at__count_i, count__count_i)
             if dash_letter__flag(argument(at__count_i));
@@ -362,7 +362,7 @@ procedure three__test_step(tool__text[], at__count_i range 0 .. ARGUMENT_LIMIT__
                 two__test_value(tool__text, at__count_i + 1, count__count_i);
         return as_step__test_step(PAIR__TEST_VALUE, true, 0);
     } end context_not
-    return VALUE__TEST_STEP(argument(at__count_i + 1).length > 0,
+    return VALUE__TEST_STEP(argument(at__count_i + 1).capacity() > 0,
             at__count_i + THREE__COUNT_I) if same_text__flag(argument(at__count_i), "(")
             and same_text__flag(argument(at__count_i + TWO__COUNT_I), ")");
     return EXPRESSION__TEST_STEP(false, at__count_i)
@@ -378,7 +378,7 @@ procedure three__test_step(tool__text[], at__count_i range 0 .. ARGUMENT_LIMIT__
 procedure posix__test_step(tool__text[], at__count_i range 0 .. ARGUMENT_LIMIT__COUNT_I,
         arguments__count_i range 1 .. ARGUMENT_LIMIT__COUNT_I,
         count__count_i range 1 .. ARGUMENT_LIMIT__COUNT_I) {
-    return VALUE__TEST_STEP(argument(at__count_i).length > 0, at__count_i + 1)
+    return VALUE__TEST_STEP(argument(at__count_i).capacity() > 0, at__count_i + 1)
             if arguments__count_i == 1;
     start context_two if arguments__count_i == TWO__COUNT_I {
         constant PAIR__TEST_VALUE :=
@@ -423,7 +423,7 @@ procedure term__test_value(tool__text[], at__count_i range 0 .. ARGUMENT_LIMIT__
     } end context_binary
     return unary__test_value(tool__text, at__count_i, count__count_i)
             if dash_letter__flag(argument(at__count_i));
-    return VALUE__TEST_VALUE(argument(at__count_i).length > 0, at__count_i + 1);
+    return VALUE__TEST_VALUE(argument(at__count_i).capacity() > 0, at__count_i + 1);
 }
 
 // How many arguments from `at__count_i` GNU's `term` gives to posixtest

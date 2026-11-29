@@ -34,7 +34,7 @@ constant NO_ESCAPE__COUNT_I := 256;
 
 // Whether the word is an option: `-` and one or more of `n`, `e`, `E`.
 function option__flag(word__byte[]) {
-    return false if word__byte.length < SHORTEST_OPTION__COUNT_I;
+    return false if word__byte.capacity() < SHORTEST_OPTION__COUNT_I;
     return false if word__byte[first] != to_byte("-");
     start context_letters for byte__byte in word__byte[first + 1 .. last] {
         return false if (byte__byte != to_byte("n")) and (byte__byte != to_byte("e")) and (byte__byte != to_byte("E"));
@@ -47,7 +47,7 @@ function option__flag(word__byte[]) {
 // backslash always takes the byte after it, so `\\c` is no stop.
 function stop_position__count_i_n(word__byte[]) range 0 .. 65_536 {
     variable at__count_i range 0 .. 65_537 := 0;
-    start context_scan if (at__count_i + 1) < word__byte.length {
+    start context_scan if (at__count_i + 1) < word__byte.capacity() {
         start context_escape if word__byte[first + at__count_i] == to_byte("\\") {
             return at__count_i if word__byte[first + (at__count_i + 1)] == to_byte("c");
             at__count_i := at__count_i + LETTER_ESCAPE_LENGTH__COUNT_I;
@@ -72,13 +72,13 @@ function escape_at__escape(word__byte[], at__count_i range 0 .. 65_534) {
         code__count_i := SIMPLE__COUNT_I,
         length__count_i := LETTER_ESCAPE_LENGTH__COUNT_I,
     } if SIMPLE__COUNT_I < NO_ESCAPE__COUNT_I;
-    start context_hex if (LETTER__BYTE == to_byte("x")) and ((at__count_i + HIGH_HEX_AT__COUNT_I) < word__byte.length) {
+    start context_hex if (LETTER__BYTE == to_byte("x")) and ((at__count_i + HIGH_HEX_AT__COUNT_I) < word__byte.capacity()) {
         constant HIGH__COUNT_I_N := hex_digit__count_i_n(word__byte[first + (at__count_i + HIGH_HEX_AT__COUNT_I)]);
         // `\x` with no hex digit after it is no escape.
         leave context_hex if HIGH__COUNT_I_N is null;
         code__count_i := HIGH__COUNT_I_N;
         length__count_i := ONE_HEX_LENGTH__COUNT_I;
-        start context_low if (at__count_i + LOW_HEX_AT__COUNT_I) < word__byte.length {
+        start context_low if (at__count_i + LOW_HEX_AT__COUNT_I) < word__byte.capacity() {
             constant LOW__COUNT_I_N := hex_digit__count_i_n(word__byte[first + (at__count_i + LOW_HEX_AT__COUNT_I)]);
             leave context_low if LOW__COUNT_I_N is null;
             code__count_i := (code__count_i * HEX_BASE__COUNT_I) + LOW__COUNT_I_N;
@@ -101,7 +101,7 @@ function escape_at__escape(word__byte[], at__count_i range 0 .. 65_534) {
                 digits__count_i := AFTER_DIGIT_DIGITS__COUNT_I;
                 leave context_one;
             } end context_one
-            start context_more if (digits__count_i > 0) and ((at__count_i + length__count_i) < word__byte.length) {
+            start context_more if (digits__count_i > 0) and ((at__count_i + length__count_i) < word__byte.capacity()) {
                 constant DIGIT__COUNT_I_N := octal_digit__count_i_n(word__byte[first + (at__count_i + length__count_i)]);
                 leave context_more if DIGIT__COUNT_I_N is null;
                 code__count_i := (code__count_i * OCTAL_BASE__COUNT_I) + DIGIT__COUNT_I_N;
@@ -126,9 +126,9 @@ function escape_at__escape(word__byte[], at__count_i range 0 .. 65_534) {
 // (the word holds no `\c`).
 procedure write_escaped(word__byte[]) {
     variable at__count_i range 0 .. 65_536 := 0;
-    start context_bytes if at__count_i < word__byte.length {
+    start context_bytes if at__count_i < word__byte.capacity() {
         constant BYTE__BYTE := word__byte[first + at__count_i];
-        start context_kind if (BYTE__BYTE != to_byte("\\")) or ((at__count_i + 1) == word__byte.length) {
+        start context_kind if (BYTE__BYTE != to_byte("\\")) or ((at__count_i + 1) == word__byte.capacity()) {
             write_output(BYTE__BYTE);
             at__count_i := at__count_i + 1;
             leave context_kind;

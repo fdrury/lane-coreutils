@@ -61,7 +61,7 @@ function counted__counts(before__counts, bytes__byte[]) {
     return Counts {
         lines__count_i := lines__count_i,
         words__count_i := words__count_i,
-        bytes__count_i := before__counts.bytes__count_i + bytes__byte.length,
+        bytes__count_i := before__counts.bytes__count_i + bytes__byte.capacity(),
         in_word__flag := in_word__flag,
     };
 }
@@ -235,7 +235,7 @@ procedure wc__wc_status(void) {
     // Options may come anywhere before `--`, as GNU's do; the other
     // arguments are the files.
     start context_options if k__count_i < argument_count() {
-        constant SIZE__COUNT_I := argument(k__count_i).length;
+        constant SIZE__COUNT_I := argument(k__count_i).capacity();
         start context_file if ended__flag or (SIZE__COUNT_I < SHORTEST_OPTION__COUNT_I) or (not starts_with_text__flag(argument(k__count_i)[first .. first + (SIZE__COUNT_I - 1)], "-")) {
             start context_room if inputs__count_i < INPUT_LIMIT__COUNT_I {
                 argument__count_i[first + inputs__count_i] := k__count_i;

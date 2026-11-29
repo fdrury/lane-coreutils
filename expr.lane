@@ -153,7 +153,7 @@ function digit__flag(byte__byte) {
 
 // 1 if the bytes start with a `-`, else 0.
 function sign_length__count_i(bytes__byte[]) range 0 .. 1 {
-    return 1 if (bytes__byte.length > 0) and (bytes__byte[first] == to_byte("-"));
+    return 1 if (bytes__byte.capacity() > 0) and (bytes__byte[first] == to_byte("-"));
     return 0;
 }
 
@@ -161,7 +161,7 @@ function sign_length__count_i(bytes__byte[]) range 0 .. 1 {
 // one: an optional `-`, then one or more digits, and nothing else.
 function integer_text__flag(text__byte[]) {
     constant FROM__COUNT_I := sign_length__count_i(text__byte);
-    return false if FROM__COUNT_I == text__byte.length;
+    return false if FROM__COUNT_I == text__byte.capacity();
     start context_digits for byte__byte in text__byte[first + FROM__COUNT_I .. last] {
         return false if not digit__flag(byte__byte);
         restart context_digits;
@@ -173,8 +173,8 @@ function integer_text__flag(text__byte[]) {
 // an optional `-` and then only zeros.
 function null_text__flag(text__byte[]) {
     constant FROM__COUNT_I := sign_length__count_i(text__byte);
-    return true if text__byte.length == 0;
-    return false if FROM__COUNT_I == text__byte.length;
+    return true if text__byte.capacity() == 0;
+    return false if FROM__COUNT_I == text__byte.capacity();
     start context_zeros for byte__byte in text__byte[first + FROM__COUNT_I .. last] {
         return false if byte__byte != to_byte("0");
         restart context_zeros;
@@ -630,21 +630,21 @@ procedure expr__expr_status(void) {
                 leave context_kind;
             }
             end context_kind
-            start context_room if (used__count_i + argument(token__count_i).length)
+            start context_room if (used__count_i + argument(token__count_i).capacity())
                     > POOL_LIMIT__COUNT_I {
                 write_error("expr: the strings are longer than 4194304 bytes in all,"
                         " the most this expr holds (a static memory limit)\n");
                 return FAILED__EXPR_STATUS;
             } end context_room
-            pool__byte[first + used__count_i .. first + used__count_i + (argument(token__count_i).length - 1)] :=
+            pool__byte[first + used__count_i .. first + used__count_i + (argument(token__count_i).capacity() - 1)] :=
                     argument(token__count_i);
             current__expr_value := Expr_Value {
                 number__flag := false,
                 number__count_i := 0,
                 from__count_i := used__count_i,
-                length__count_i := argument(token__count_i).length,
+                length__count_i := argument(token__count_i).capacity(),
             };
-            used__count_i := used__count_i + argument(token__count_i).length;
+            used__count_i := used__count_i + argument(token__count_i).capacity();
             at__count_i := token__count_i + 1;
             state__expr_state := COMPLETE__EXPR_STATE;
             leave context_state;

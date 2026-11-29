@@ -21,7 +21,7 @@ function digest_start__digest_state(kind__digest_kind, size__count_i range 1 .. 
 
 // The state after more bytes (at most a chunk).
 function digest_after__digest_state(state__digest_state, kind__digest_kind, bytes__byte[])
--- requires bytes__byte.length <= DIGEST_CHUNK_LIMIT__COUNT_I;
+-- requires bytes__byte.capacity() <= DIGEST_CHUNK_LIMIT__COUNT_I;
 
 // The digest of everything given to the state, in lowercase hex digits:
 // the first two for each byte of the state's size hold them, and the

@@ -31,7 +31,7 @@ procedure pwd__pwd_status(void) {
     variable here__folder_result := current_folder();
     start context_options if k__count_i < argument_count() {
         variable known__flag := true;
-        start context_kind if ended__flag or (argument(k__count_i).length < SHORTEST_OPTION__COUNT_I) or (not starts_with_text__flag(argument(k__count_i), "-")) {
+        start context_kind if ended__flag or (argument(k__count_i).capacity() < SHORTEST_OPTION__COUNT_I) or (not starts_with_text__flag(argument(k__count_i), "-")) {
             ignored__flag := true;
             leave context_kind;
         } else if same_text__flag(argument(k__count_i), "--") {

@@ -37,7 +37,7 @@ constant SHORTEST_OPTION__COUNT_I := 2;
 // as GNU's does, so overlapping copies (`aa` in `aaa`) match from the
 // right.
 function last_match__count_i_n(input__byte[], end__count_i range 0 .. INPUT_LIMIT__COUNT_I, separator__byte[]) range 0 .. INPUT_LIMIT__COUNT_I {
-    variable at__count_i range -1 .. INPUT_LIMIT__COUNT_I := end__count_i - separator__byte.length;
+    variable at__count_i range -1 .. INPUT_LIMIT__COUNT_I := end__count_i - separator__byte.capacity();
     start context_search if at__count_i >= 0 {
         variable same__flag := true;
         start context_compare for byte__byte in separator__byte {
@@ -59,9 +59,9 @@ function last_match__count_i_n(input__byte[], end__count_i range 0 .. INPUT_LIMI
 // makes the whole input one record.
 procedure write_reversed(input__byte[], separator__byte[], before__flag) {
     // The end of the record to write next, and where the search ends.
-    variable record_end__count_i range 0 .. INPUT_LIMIT__COUNT_I := input__byte.length;
-    variable search_end__count_i range 0 .. INPUT_LIMIT__COUNT_I := input__byte.length;
-    start context_whole if separator__byte.length == 0 {
+    variable record_end__count_i range 0 .. INPUT_LIMIT__COUNT_I := input__byte.capacity();
+    variable search_end__count_i range 0 .. INPUT_LIMIT__COUNT_I := input__byte.capacity();
+    start context_whole if separator__byte.capacity() == 0 {
         write_output(input__byte);
         return;
     } end context_whole
@@ -73,7 +73,7 @@ procedure write_reversed(input__byte[], separator__byte[], before__flag) {
                 leave context_records;
             }
             not null {
-                variable start__count_i range 0 .. INPUT_LIMIT__COUNT_I := MATCH__COUNT_I_N + separator__byte.length;
+                variable start__count_i range 0 .. INPUT_LIMIT__COUNT_I := MATCH__COUNT_I_N + separator__byte.capacity();
                 start context_where if before__flag {
                     start__count_i := MATCH__COUNT_I_N;
                     leave context_where;
@@ -178,7 +178,7 @@ procedure tac__tac_status(void) {
     separator__byte[first] := to_byte("\n");
     // First the options, wherever they are; the last separator counts.
     start context_options if k__count_i < argument_count() {
-        constant SIZE__COUNT_I := argument(k__count_i).length;
+        constant SIZE__COUNT_I := argument(k__count_i).capacity();
         // The argument holding a separator (null: none), and the bytes
         // before it there.
         variable value__count_i_n range 0 .. 2_147_483_647 := null;
@@ -276,7 +276,7 @@ procedure tac__tac_status(void) {
         }
         end context_kind
         start context_separator if value__count_i_n is not null {
-            separator_length__count_i := argument(value__count_i_n).length - skip__count_i;
+            separator_length__count_i := argument(value__count_i_n).capacity() - skip__count_i;
             separator__byte[first .. first + (separator_length__count_i - 1)] := argument(value__count_i_n)[first + skip__count_i .. first + skip__count_i + (separator_length__count_i - 1)];
             leave context_separator;
         } end context_separator

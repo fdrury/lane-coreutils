@@ -85,7 +85,7 @@ function digit_run__count_i(list__byte[], from__count_i range 0 .. 65_536) range
         return context_digits.restarts() if not digit__flag(byte__byte);
         restart context_digits;
     } end context_digits
-    return list__byte.length - from__count_i;
+    return list__byte.capacity() - from__count_i;
 }
 
 // The list, read as GNU's cut reads it (its `set_fields`): sorted,
@@ -113,11 +113,11 @@ function parsed__cut_list(list__byte[], complement__flag) {
         variable byte__byte := to_byte(",");
         variable low__count_i range 1 .. ENDLESS__COUNT_I;
         variable high__count_i range 1 .. ENDLESS__COUNT_I;
-        start context_byte if at__count_i < list__byte.length {
+        start context_byte if at__count_i < list__byte.capacity() {
             byte__byte := list__byte[first + at__count_i];
             leave context_byte;
         } end context_byte
-        start context_kind if (at__count_i < list__byte.length) and (byte__byte == to_byte("-")) {
+        start context_kind if (at__count_i < list__byte.capacity()) and (byte__byte == to_byte("-")) {
             in_digits__flag := false;
             return refused__cut_list(INVALID_RANGE__COUNT_I, 0, 0) if dash__flag;
             dash__flag := true;
@@ -130,7 +130,7 @@ function parsed__cut_list(list__byte[], complement__flag) {
             value__count_i := 0;
             at__count_i := at__count_i + 1;
             restart context_scan;
-        } else if (at__count_i == list__byte.length) or (byte__byte == to_byte(",")) or (byte__byte == to_byte(" ")) or (byte__byte == to_byte("\t")) {
+        } else if (at__count_i == list__byte.capacity()) or (byte__byte == to_byte(",")) or (byte__byte == to_byte(" ")) or (byte__byte == to_byte("\t")) {
             // The end of an item: a range, or a single position.
             in_digits__flag := false;
             start context_item if dash__flag {
@@ -156,7 +156,7 @@ function parsed__cut_list(list__byte[], complement__flag) {
             lows__count_i[first + count__count_i] := low__count_i;
             highs__count_i[first + count__count_i] := high__count_i;
             count__count_i := count__count_i + 1;
-            leave context_scan if at__count_i == list__byte.length;
+            leave context_scan if at__count_i == list__byte.capacity();
             at__count_i := at__count_i + 1;
             low_given__flag := false;
             high_given__flag := false;
@@ -181,7 +181,7 @@ function parsed__cut_list(list__byte[], complement__flag) {
             at__count_i := at__count_i + 1;
             restart context_scan;
         } else {
-            return refused__cut_list(INVALID_POSITION__COUNT_I, at__count_i, list__byte.length - at__count_i);
+            return refused__cut_list(INVALID_POSITION__COUNT_I, at__count_i, list__byte.capacity() - at__count_i);
         }
         end context_kind
     } end context_scan
@@ -590,7 +590,7 @@ procedure cut__cut_status(void) {
     variable single__byte[1] := { all := 0x0 };
     variable status__cut_status := SUCCESS__CUT_STATUS;
     start context_options if k__count_i < argument_count() {
-        constant SIZE__COUNT_I := argument(k__count_i).length;
+        constant SIZE__COUNT_I := argument(k__count_i).capacity();
         // An option's value: which option (0 none, 1 a byte list, 2 a
         // field list, 3 the delimiter, 4 the output delimiter), its
         // argument, and the bytes before it there.
@@ -729,7 +729,7 @@ procedure cut__cut_status(void) {
         end context_kind
         // An option's value, checked as GNU's cut checks it, in order.
         start context_value if takes__count_i > 0 {
-            constant LENGTH__COUNT_I := argument(holder__count_i).length - skip__count_i;
+            constant LENGTH__COUNT_I := argument(holder__count_i).capacity() - skip__count_i;
             start context_which if takes__count_i <= TAKES_FIELD_LIST__COUNT_I {
                 bytes__flag := bytes__flag or (takes__count_i == 1);
                 start context_twice if list_at__count_i >= 0 {
@@ -788,7 +788,7 @@ procedure cut__cut_status(void) {
         // The output delimiter: as given (`''` is the byte 0), or the
         // input delimiter.
         start context_output if output_at__count_i >= 0 {
-            start context_empty if argument(output_at__count_i).length > output_skip__count_i {
+            start context_empty if argument(output_at__count_i).capacity() > output_skip__count_i {
                 status__cut_status := run__cut_status(inputs__count_i, files__count_i, LIST__CUT_LIST, bytes__flag, delimiter__byte, argument(output_at__count_i)[first + output_skip__count_i .. last], true, only_delimited__flag, end__byte);
                 leave context_empty;
             } else {

@@ -104,13 +104,13 @@ function unescaped__unescaped(word__byte[]) {
     variable length__count_i range 0 .. 65_536 := 0;
     variable trailing__flag := false;
     variable at__count_i range 0 .. 65_536 := 0;
-    start context_scan if at__count_i < word__byte.length {
+    start context_scan if at__count_i < word__byte.capacity() {
         constant BYTE__BYTE := word__byte[first + at__count_i];
         start context_kind if BYTE__BYTE != to_byte("\\") {
             bytes__byte[first + length__count_i] := BYTE__BYTE;
             at__count_i := at__count_i + 1;
             leave context_kind;
-        } else if (at__count_i + 1) == word__byte.length {
+        } else if (at__count_i + 1) == word__byte.capacity() {
             bytes__byte[first + length__count_i] := BYTE__BYTE;
             trailing__flag := true;
             at__count_i := at__count_i + 1;
@@ -126,13 +126,13 @@ function unescaped__unescaped(word__byte[]) {
                 }
                 not null {
                     code__count_i := DIGIT__COUNT_I_N;
-                    leave context_octal if (at__count_i + SECOND_DIGIT_AT__COUNT_I) == word__byte.length;
+                    leave context_octal if (at__count_i + SECOND_DIGIT_AT__COUNT_I) == word__byte.capacity();
                     start context_second {
                         constant SECOND__COUNT_I_N := octal__count_i_n(word__byte[first + (at__count_i + SECOND_DIGIT_AT__COUNT_I)]);
                         leave context_octal if SECOND__COUNT_I_N is null;
                         code__count_i := (code__count_i * OCTAL_BASE__COUNT_I) + SECOND__COUNT_I_N;
                         used__count_i := TWO_DIGIT_ESCAPE_LENGTH__COUNT_I;
-                        leave context_octal if (at__count_i + THIRD_DIGIT_AT__COUNT_I) == word__byte.length;
+                        leave context_octal if (at__count_i + THIRD_DIGIT_AT__COUNT_I) == word__byte.capacity();
                         leave context_second;
                     } end context_second
                     start context_third {
@@ -232,7 +232,7 @@ function star_digits__flag(word__unescaped, at__count_i range 0 .. 65_537) {
 function repeat_count__count_i_n(digits__byte[]) range 0 .. 65_537 {
     variable value__count_i range 0 .. 65_537 := 0;
     variable base__count_i range 8 .. 10 := DECIMAL_BASE__COUNT_I;
-    start context_octal if (digits__byte.length > 0) and (digits__byte[first] == to_byte("0")) {
+    start context_octal if (digits__byte.capacity() > 0) and (digits__byte[first] == to_byte("0")) {
         base__count_i := OCTAL_BASE__COUNT_I;
         leave context_octal;
     } end context_octal
@@ -743,7 +743,7 @@ procedure tr__tr_status(void) {
     variable status__tr_status;
     // The options, up to the first set (or `--`).
     start context_options if k__count_i < argument_count() {
-        constant SIZE__COUNT_I := argument(k__count_i).length;
+        constant SIZE__COUNT_I := argument(k__count_i).capacity();
         leave context_options if (SIZE__COUNT_I < SHORTEST_OPTION__COUNT_I) or (not starts_with_text__flag(argument(k__count_i), "-"));
         start context_end if same_text__flag(argument(k__count_i), "--") {
             k__count_i := k__count_i + 1;

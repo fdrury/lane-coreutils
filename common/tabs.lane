@@ -23,19 +23,19 @@ function digits__count_i(bytes__byte[]) range 0 .. 65_536 {
         return context_scan.restarts() if not digit__flag(byte__byte);
         restart context_scan;
     } end context_scan
-    return bytes__byte.length;
+    return bytes__byte.capacity();
 }
 
 // Whether the digits spell a number beyond 2^64 - 1, where GNU's
 // reading of a stop overflows.
 function beyond_uintmax__flag(digits__byte[]) {
     variable zeros__count_i range 0 .. 65_536 := 0;
-    start context_zeros if (zeros__count_i < digits__byte.length) and (digits__byte[first + zeros__count_i] == to_byte("0")) {
+    start context_zeros if (zeros__count_i < digits__byte.capacity()) and (digits__byte[first + zeros__count_i] == to_byte("0")) {
         zeros__count_i := zeros__count_i + 1;
         restart context_zeros;
     } end context_zeros
-    return true if (digits__byte.length - zeros__count_i) > UINTMAX_LENGTH__COUNT_I;
-    return false if (digits__byte.length - zeros__count_i) < UINTMAX_LENGTH__COUNT_I;
+    return true if (digits__byte.capacity() - zeros__count_i) > UINTMAX_LENGTH__COUNT_I;
+    return false if (digits__byte.capacity() - zeros__count_i) < UINTMAX_LENGTH__COUNT_I;
     start context_compare for symbol__character in UINTMAX_DIGITS__TEXT {
         constant DIGIT__BYTE := digits__byte[first + zeros__count_i + context_compare.restarts()];
         return true if to_count(DIGIT__BYTE) > character_code(symbol__character);

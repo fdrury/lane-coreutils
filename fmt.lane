@@ -196,7 +196,7 @@ function with_letter__fmt_options(options__fmt_options, letter__byte) {
 // argument (LN-015).
 procedure with_prefix__fmt_options(options__fmt_options,
         at__count_i range 0 .. 2_147_483_647, skip__count_i range 0 .. 65_536) {
-    constant SIZE__COUNT_I := argument(at__count_i).length;
+    constant SIZE__COUNT_I := argument(at__count_i).capacity();
     variable result__fmt_options := options__fmt_options;
     variable lead__count_i range 0 .. 65_536 := 0;
     variable length__count_i range 0 .. 65_536;
@@ -231,18 +231,18 @@ function parsed_width__parsed_width(word__byte[],
     variable digits__count_i range 0 .. 65_536 := 0;
     // Held at one past INT_HALF beyond it.
     variable value__count_i range 0 .. INT_HALF__COUNT_I + 1 := 0;
-    start context_white if at__count_i < word__byte.length {
+    start context_white if at__count_i < word__byte.capacity() {
         leave context_white if not white__flag(word__byte[first + at__count_i]);
         at__count_i := at__count_i + 1;
         restart context_white;
     } end context_white
-    start context_sign if at__count_i < word__byte.length {
+    start context_sign if at__count_i < word__byte.capacity() {
         return INVALID__PARSED_WIDTH if word__byte[first + at__count_i] == to_byte("-");
         leave context_sign if word__byte[first + at__count_i] != to_byte("+");
         at__count_i := at__count_i + 1;
         leave context_sign;
     } end context_sign
-    start context_digits if at__count_i < word__byte.length {
+    start context_digits if at__count_i < word__byte.capacity() {
         constant DIGIT__COUNT_I := to_count(word__byte[first + at__count_i])
                 - character_code("0");
         leave context_digits if (DIGIT__COUNT_I < 0)
@@ -255,7 +255,7 @@ function parsed_width__parsed_width(word__byte[],
         restart context_digits;
     } end context_digits
     return INVALID__PARSED_WIDTH if (digits__count_i == 0)
-            or (at__count_i < word__byte.length);
+            or (at__count_i < word__byte.capacity());
     return TOO_LARGE__PARSED_WIDTH if value__count_i > INT_HALF__COUNT_I;
     return OUT_OF_RANGE__PARSED_WIDTH if value__count_i > most__count_i;
     return WIDTH__PARSED_WIDTH(value__count_i);
@@ -1021,7 +1021,7 @@ procedure fmt__fmt_status(void) {
     variable status__fmt_status := SUCCESS__FMT_STATUS;
     // GNU's older `-WIDTH`, only as the first argument.
     start context_old if argument_count() > 0 {
-        leave context_old if argument(0).length < (1 + 1);
+        leave context_old if argument(0).capacity() < (1 + 1);
         leave context_old if (argument(0)[first] != to_byte("-"))
                 or (not digit__flag(argument(0)[first + 1]));
         width_at__count_i := 0;
@@ -1030,7 +1030,7 @@ procedure fmt__fmt_status(void) {
         leave context_old;
     } end context_old
     start context_options if k__count_i < argument_count() {
-        constant SIZE__COUNT_I := argument(k__count_i).length;
+        constant SIZE__COUNT_I := argument(k__count_i).capacity();
         constant KIND__ARGUMENT_KIND := argument_kind__argument_kind(argument(k__count_i));
         // An option's value: its argument (-1: none), where it starts, and
         // the option letter it is for (`w`, `g`, or `p`).

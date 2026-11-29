@@ -250,15 +250,15 @@ procedure factor_word__factor_status(word__byte[], exponents__flag) {
     variable at__count_i range 0 .. 65_536 := 0;
     variable value__count_i range 0 .. VALUE_LIMIT__COUNT_I := 0;
     variable large__flag := false;
-    start context_spaces if (at__count_i < word__byte.length) and (word__byte[first + at__count_i] == to_byte(" ")) {
+    start context_spaces if (at__count_i < word__byte.capacity()) and (word__byte[first + at__count_i] == to_byte(" ")) {
         at__count_i := at__count_i + 1;
         restart context_spaces;
     } end context_spaces
-    start context_plus if (at__count_i < word__byte.length) and (word__byte[first + at__count_i] == to_byte("+")) {
+    start context_plus if (at__count_i < word__byte.capacity()) and (word__byte[first + at__count_i] == to_byte("+")) {
         at__count_i := at__count_i + 1;
         leave context_plus;
     } end context_plus
-    start context_none if at__count_i == word__byte.length {
+    start context_none if at__count_i == word__byte.capacity() {
         write_error("factor: ");
         write_name(word__byte, true);
         write_error(" is not a valid positive integer\n");
@@ -345,7 +345,7 @@ procedure factor_input__factor_status(exponents__flag) {
 // Whether the argument `word__byte` is an option, before `--`: it
 // starts with `-` and is longer than `-`.
 function option__flag(word__byte[]) {
-    return (word__byte.length > 1) and starts_with_text__flag(word__byte, "-");
+    return (word__byte.capacity() > 1) and starts_with_text__flag(word__byte, "-");
 }
 
 procedure factor__factor_status(void) {

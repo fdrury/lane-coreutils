@@ -50,8 +50,8 @@ procedure write_field(prefix__byte[], zeros__count_i range 0 .. FIELD_LIMIT__COU
         head__byte[], tail__count_i range 0 .. FIELD_LIMIT__COUNT_I, suffix__byte[],
         width__count_i range 0 .. FIELD_LIMIT__COUNT_I, left__flag, zero_pad__flag) {
     constant LENGTH__COUNT_I :=
-            prefix__byte.length + zeros__count_i + head__byte.length + tail__count_i
-            + suffix__byte.length;
+            prefix__byte.capacity() + zeros__count_i + head__byte.capacity() + tail__count_i
+            + suffix__byte.capacity();
     variable pad__count_i range 0 .. FIELD_LIMIT__COUNT_I := 0;
     start context_short if width__count_i > LENGTH__COUNT_I {
         pad__count_i := width__count_i - LENGTH__COUNT_I;

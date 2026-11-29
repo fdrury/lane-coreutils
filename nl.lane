@@ -135,7 +135,7 @@ procedure number_all__nl_status(operand__count_i[] range 0 .. 2_147_483_647, ope
     variable chunk__byte[CHUNK__COUNT_I] := { all := 0x0 };
     variable pending__byte[6] := { all := 0x0 };
     start context_size if separator_at__count_i >= 0 {
-        separator_size__count_i := argument(separator_at__count_i).length - separator_skip__count_i;
+        separator_size__count_i := argument(separator_at__count_i).capacity() - separator_skip__count_i;
         leave context_size;
     } end context_size
     start context_inputs if context_inputs.restarts() < inputs__count_i {
@@ -346,7 +346,7 @@ procedure nl__nl_status(void) {
     variable operand__count_i[FILE_LIMIT__COUNT_I] range 0 .. 2_147_483_647 := { all := 0 };
     variable operands__count_i range 0 .. FILE_LIMIT__COUNT_I := 0;
     start context_options if k__count_i < argument_count() {
-        constant SIZE__COUNT_I := argument(k__count_i).length;
+        constant SIZE__COUNT_I := argument(k__count_i).capacity();
         start context_kind if ended__flag or (SIZE__COUNT_I < SHORTEST_OPTION__COUNT_I) or (not starts_with_text__flag(argument(k__count_i)[first .. first + (SIZE__COUNT_I - 1)], "-")) {
             start context_room if operands__count_i == FILE_LIMIT__COUNT_I {
                 write_error("nl: too many files (the limit is 1024)\n");
@@ -397,7 +397,7 @@ procedure nl__nl_status(void) {
                     leave context_next_word;
                 } end context_next_word
                 start context_value {
-                    constant VALUE_SIZE__COUNT_I := argument(value_at__count_i).length - skip__count_i;
+                    constant VALUE_SIZE__COUNT_I := argument(value_at__count_i).capacity() - skip__count_i;
                     constant NAMED_STYLE__COUNT_I_N := style__count_i_n(argument(value_at__count_i)[first + skip__count_i .. first + skip__count_i + (VALUE_SIZE__COUNT_I - 1)]);
                     constant VALUE__COUNT_I_N := number__count_i_n(argument(value_at__count_i)[first + skip__count_i .. first + skip__count_i + (VALUE_SIZE__COUNT_I - 1)]);
                     start context_letter if (LETTER__BYTE == to_byte("b")) or (LETTER__BYTE == to_byte("h")) or (LETTER__BYTE == to_byte("f")) {

@@ -151,19 +151,19 @@ function option_number__count_i_n(word__byte[])
     variable at__count_i range 0 .. 65_536 := 0;
     variable negative__flag := false;
     variable value__count_i range 0 .. TOO_LARGE__COUNT_I := 0;
-    start context_space if (at__count_i < word__byte.length)
+    start context_space if (at__count_i < word__byte.capacity())
             and space__flag(word__byte[first + at__count_i]) {
         at__count_i := at__count_i + 1;
         restart context_space;
     } end context_space
-    start context_sign if (at__count_i < word__byte.length)
+    start context_sign if (at__count_i < word__byte.capacity())
             and ((word__byte[first + at__count_i] == to_byte("-"))
             or (word__byte[first + at__count_i] == to_byte("+"))) {
         negative__flag := word__byte[first + at__count_i] == to_byte("-");
         at__count_i := at__count_i + 1;
         leave context_sign;
     } end context_sign
-    return null if at__count_i == word__byte.length;
+    return null if at__count_i == word__byte.capacity();
     start context_digits for byte__byte in word__byte[first + at__count_i .. last] {
         return null if not digit__flag(byte__byte);
         start context_add if value__count_i >= LARGE_START__COUNT_I {
@@ -187,12 +187,12 @@ function option_number__count_i_n(word__byte[])
 function page_digits_at__count_i(word__byte[], from__count_i range 0 .. 65_536)
         range 0 .. 65_536 {
     variable at__count_i range 0 .. 65_536 := from__count_i;
-    start context_space if (at__count_i < word__byte.length)
+    start context_space if (at__count_i < word__byte.capacity())
             and space__flag(word__byte[first + at__count_i]) {
         at__count_i := at__count_i + 1;
         restart context_space;
     } end context_space
-    start context_plus if (at__count_i < word__byte.length)
+    start context_plus if (at__count_i < word__byte.capacity())
             and (word__byte[first + at__count_i] == to_byte("+")) {
         at__count_i := at__count_i + 1;
         leave context_plus;
@@ -204,7 +204,7 @@ function page_digits_at__count_i(word__byte[], from__count_i range 0 .. 65_536)
 function digits_end__count_i(word__byte[], from__count_i range 0 .. 65_536)
         range 0 .. 65_536 {
     variable at__count_i range 0 .. 65_536 := from__count_i;
-    start context_digits if (at__count_i < word__byte.length)
+    start context_digits if (at__count_i < word__byte.capacity())
             and digit__flag(word__byte[first + at__count_i]) {
         at__count_i := at__count_i + 1;
         restart context_digits;
@@ -221,7 +221,7 @@ function plus_operand__pr_plus(rest__byte[]) {
     constant FIRST__COUNT_I_N := option_number__count_i_n(rest__byte[first
             + FIRST_AT__COUNT_I .. first + (FIRST_END__COUNT_I - 1)]);
     constant LAST_AT__COUNT_I := page_digits_at__count_i(rest__byte,
-            minimum(FIRST_END__COUNT_I + 1, rest__byte.length));
+            minimum(FIRST_END__COUNT_I + 1, rest__byte.capacity()));
     constant LAST_END__COUNT_I := digits_end__count_i(rest__byte, LAST_AT__COUNT_I);
     constant LAST__COUNT_I_N := option_number__count_i_n(rest__byte[first + LAST_AT__COUNT_I
             .. first + (LAST_END__COUNT_I - 1)]);
@@ -231,11 +231,11 @@ function plus_operand__pr_plus(rest__byte[]) {
         }
         not null {
             return FILE__PR_PLUS if FIRST__COUNT_I_N == 0;
-            return RANGE__PR_PLUS if FIRST_END__COUNT_I == rest__byte.length;
+            return RANGE__PR_PLUS if FIRST_END__COUNT_I == rest__byte.capacity();
             return FILE__PR_PLUS
                     if rest__byte[first + FIRST_END__COUNT_I] != to_byte(":");
             return SUFFIX__PR_PLUS if (LAST_END__COUNT_I > LAST_AT__COUNT_I)
-                    and (LAST_END__COUNT_I < rest__byte.length);
+                    and (LAST_END__COUNT_I < rest__byte.capacity());
             start context_last on LAST__COUNT_I_N {
                 null {
                     return INVALID__PR_PLUS;
@@ -824,7 +824,7 @@ procedure write_bad_value(letter__byte, at__count_i range 0 .. 2_147_483_647,
 // MESSAGE: 'VALUE'" and why, and null.
 procedure option_value__count_i_n(letter__byte, at__count_i range 0 .. 2_147_483_647,
         skip__count_i range 0 .. 65_536) range INT_LOW__COUNT_I .. INT_LIMIT__COUNT_I {
-    constant SIZE__COUNT_I := argument(at__count_i).length - skip__count_i;
+    constant SIZE__COUNT_I := argument(at__count_i).capacity() - skip__count_i;
     constant VALUE__COUNT_I_N := option_number__count_i_n(argument(at__count_i)[first
             + skip__count_i .. first + skip__count_i + (SIZE__COUNT_I - 1)]);
     start context_valid on VALUE__COUNT_I_N {
@@ -867,7 +867,7 @@ procedure pr__pr_status(void) {
     // each pass finds one option, as a letter with its value, and applies
     // it.
     start context_options if k__count_i < argument_count() {
-        constant SIZE__COUNT_I := argument(k__count_i).length;
+        constant SIZE__COUNT_I := argument(k__count_i).capacity();
         variable letter__byte := to_byte(" ");
         // The option's value: argument `holder__count_i` (-1: none) from
         // byte `holder_skip__count_i`.
@@ -1086,7 +1086,7 @@ procedure pr__pr_status(void) {
             options__pr_options.numbered__flag := true;
             leave context_apply if holder__count_i < 0;
             start context_value {
-                constant END__COUNT_I := argument(holder__count_i).length;
+                constant END__COUNT_I := argument(holder__count_i).capacity();
                 variable digits_at__count_i range 0 .. 65_536 := holder_skip__count_i;
                 start context_empty if holder_skip__count_i == END__COUNT_I {
                     write_error("pr: '-n': Invalid argument: ''\n");

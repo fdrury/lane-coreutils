@@ -1273,10 +1273,10 @@ function suffix_power__count_i_n(byte__byte) range 1 .. LAST_POWER__COUNT_I {
 // (`after__byte`), and another end.
 function read_byte__byte(text__byte[], after__byte[],
         position__count_i range 0 .. READ_LIMIT__COUNT_I) {
-    return text__byte[first + position__count_i] if position__count_i < text__byte.length;
-    return after__byte[first + (position__count_i - (text__byte.length + 1))]
-            if (position__count_i > text__byte.length)
-            and ((position__count_i - (text__byte.length + 1)) < after__byte.length);
+    return text__byte[first + position__count_i] if position__count_i < text__byte.capacity();
+    return after__byte[first + (position__count_i - (text__byte.capacity() + 1))]
+            if (position__count_i > text__byte.capacity())
+            and ((position__count_i - (text__byte.capacity() + 1)) < after__byte.capacity());
     return to_byte(0);
 }
 
@@ -1286,7 +1286,7 @@ function read_byte__byte(text__byte[], after__byte[],
 // Blanks at the end are a suffix to GNU, which then reads past the end
 // of the string, into the bytes after it in memory (`after__byte`).
 function parsed_value__parsed_value(text__byte[], after__byte[], scale__numfmt_scale) {
-    constant LENGTH__COUNT_I := text__byte.length;
+    constant LENGTH__COUNT_I := text__byte.capacity();
     constant TEN__LONG_DOUBLE := long_double_of__long_double(DECIMAL_BASE__COUNT_I);
     variable at__count_i range 0 .. READ_LIMIT__COUNT_I := 0;
     variable end__count_i range 0 .. READ_LIMIT__COUNT_I := LENGTH__COUNT_I;
@@ -1399,7 +1399,7 @@ function parsed_value__parsed_value(text__byte[], after__byte[], scale__numfmt_s
             return REFUSED__PARSED_VALUE(FORBIDDEN_SUFFIX__NUMFMT_PROBLEM, 0)
                     if scale__numfmt_scale == NONE__NUMFMT_SCALE;
             at__count_i := LENGTH__COUNT_I + 1;
-            end__count_i := LENGTH__COUNT_I + 1 + after__byte.length;
+            end__count_i := LENGTH__COUNT_I + 1 + after__byte.capacity();
             start context_auto if (scale__numfmt_scale == AUTO__NUMFMT_SCALE)
                     and (read_byte__byte(text__byte, after__byte, at__count_i)
                     == to_byte("i")) {
@@ -1506,15 +1506,15 @@ procedure conversion__numfmt_conversion(text__byte[], after__byte[],
 procedure trimmed_length__count_i(text__byte[],
         options__numfmt_options) range 0 .. LINE_LIMIT__COUNT_I {
     variable suffix_length__count_i range 0 .. LINE_LIMIT__COUNT_I;
-    return text__byte.length if options__numfmt_options.suffix_at__count_i < 0;
-    suffix_length__count_i := argument(options__numfmt_options.suffix_at__count_i).length
+    return text__byte.capacity() if options__numfmt_options.suffix_at__count_i < 0;
+    suffix_length__count_i := argument(options__numfmt_options.suffix_at__count_i).capacity()
             - options__numfmt_options.suffix_skip__count_i;
-    return text__byte.length if text__byte.length <= suffix_length__count_i;
-    return text__byte.length - suffix_length__count_i if same_bytes__flag(
+    return text__byte.capacity() if text__byte.capacity() <= suffix_length__count_i;
+    return text__byte.capacity() - suffix_length__count_i if same_bytes__flag(
             text__byte[last - (suffix_length__count_i - 1) .. last],
             argument(options__numfmt_options.suffix_at__count_i)[first
             + options__numfmt_options.suffix_skip__count_i .. last]);
-    return text__byte.length;
+    return text__byte.capacity();
 }
 
 // --- Reading options ---
@@ -1523,7 +1523,7 @@ procedure trimmed_length__count_i(text__byte[],
 // reads it with no suffixes: white space, a sign (`-` only when signed),
 // one or more digits, and nothing after them.
 function option_whole__parsed_whole(word__byte[], signed__flag) {
-    constant LENGTH__COUNT_I := word__byte.length;
+    constant LENGTH__COUNT_I := word__byte.capacity();
     constant TEN__WIDE_NUMBER := wide_of__wide_number(DECIMAL_BASE__COUNT_I);
     variable at__count_i range 0 .. LINE_LIMIT__COUNT_I := 0;
     variable negative__flag := false;
@@ -1579,7 +1579,7 @@ function unit_byte__byte(word__byte[], end__count_i range 0 .. LINE_LIMIT__COUNT
 // suffix, `K` 1000 and `Ki` 1024; `KiB` and `KB` are refused): from 1 to
 // 2^64 - 1, or refused.
 function unit_size__parsed_value(word__byte[]) {
-    constant LENGTH__COUNT_I := word__byte.length;
+    constant LENGTH__COUNT_I := word__byte.capacity();
     constant TEN__WIDE_NUMBER := wide_of__wide_number(DECIMAL_BASE__COUNT_I);
     constant INVALID__PARSED_VALUE
             := REFUSED__PARSED_VALUE(INVALID_NUMBER__NUMFMT_PROBLEM, 0);
@@ -1689,13 +1689,13 @@ function unit_size__parsed_value(word__byte[]) {
 // GNU's `set_fields` refuses as too large.
 function too_large__flag(digits__byte[]) {
     variable at__count_i range 0 .. LINE_LIMIT__COUNT_I := 0;
-    start context_zeros if (at__count_i < digits__byte.length)
+    start context_zeros if (at__count_i < digits__byte.capacity())
             and (digits__byte[first + at__count_i] == to_byte("0")) {
         at__count_i := at__count_i + 1;
         restart context_zeros;
     } end context_zeros
-    return true if (digits__byte.length - at__count_i) > UINTMAX_MAX__TEXT.length;
-    return false if (digits__byte.length - at__count_i) < UINTMAX_MAX__TEXT.length;
+    return true if (digits__byte.capacity() - at__count_i) > UINTMAX_MAX__TEXT.capacity();
+    return false if (digits__byte.capacity() - at__count_i) < UINTMAX_MAX__TEXT.capacity();
     start context_compare for symbol__character in UINTMAX_MAX__TEXT {
         constant BYTE__BYTE
                 := digits__byte[first + (at__count_i + context_compare.restarts())];
@@ -1714,7 +1714,7 @@ function too_large__flag(digits__byte[]) {
 // 5 a byte that doesn't belong (from `at__count_i` on), 6 no fields, and
 // 7 more ranges than this numfmt holds.
 function field_list__cut_list(list__byte[]) {
-    constant LENGTH__COUNT_I := list__byte.length;
+    constant LENGTH__COUNT_I := list__byte.capacity();
     variable result__cut_list := Cut_List {
         lows__count_i := NO_RANGES__COUNT_I,
         highs__count_i := NO_RANGES__COUNT_I,
@@ -1897,7 +1897,7 @@ function argmatch__count_i(value__byte[],
     start context_names for symbol__character in names__text {
         constant AT__COUNT_I := context_names.restarts();
         constant NAME_LENGTH__COUNT_I := AT__COUNT_I - start__count_i;
-        variable prefix__flag := value__byte.length <= NAME_LENGTH__COUNT_I;
+        variable prefix__flag := value__byte.capacity() <= NAME_LENGTH__COUNT_I;
         restart context_names if symbol__character != " ";
         start context_compare for byte__byte in value__byte {
             leave context_compare if not prefix__flag;
@@ -1908,7 +1908,7 @@ function argmatch__count_i(value__byte[],
             restart context_compare;
         } end context_compare
         start context_match if prefix__flag {
-            return k__count_i if value__byte.length == NAME_LENGTH__COUNT_I;
+            return k__count_i if value__byte.capacity() == NAME_LENGTH__COUNT_I;
             start context_second if found__count_i != NO_MATCH__COUNT_I {
                 found__count_i := AMBIGUOUS_MATCH__COUNT_I;
                 leave context_match;
@@ -1957,7 +1957,7 @@ function value_follows__flag(word__byte[]) {
     } end context_long
     start context_letters
             for letter__byte in word__byte[first + 1 .. last] {
-        return (context_letters.restarts() + 1 + 1) == word__byte.length
+        return (context_letters.restarts() + 1 + 1) == word__byte.capacity()
                 if letter__byte == to_byte("d");
         restart context_letters;
     } end context_letters
@@ -2114,9 +2114,9 @@ procedure write_failure(failure__numfmt_problem,
             write_error("invalid suffix in input ");
             write_quoted(text__byte);
             write_error(": ");
-            start context_where if at__count_i > text__byte.length {
+            start context_where if at__count_i > text__byte.capacity() {
                 write_quoted(after__byte[first
-                        + (at__count_i - (text__byte.length + 1)) .. last]);
+                        + (at__count_i - (text__byte.capacity() + 1)) .. last]);
                 leave context_where;
             } else {
                 write_quoted(text__byte[first + at__count_i .. last]);
@@ -2155,7 +2155,7 @@ procedure write_failure(failure__numfmt_problem,
 procedure write_spaces(count__count_i range 0 .. INTMAX_MAX__COUNT_I) {
     variable left__count_i range 0 .. INTMAX_MAX__COUNT_I := count__count_i;
     start context_spaces if left__count_i > 0 {
-        constant TAKE__COUNT_I := minimum(left__count_i, SPACES__TEXT.length);
+        constant TAKE__COUNT_I := minimum(left__count_i, SPACES__TEXT.capacity());
         write_output(SPACES__TEXT[first .. first + (TAKE__COUNT_I - 1)]);
         left__count_i := left__count_i - TAKE__COUNT_I;
         restart context_spaces;
@@ -2244,7 +2244,7 @@ procedure field__numfmt_status(text__byte[], after__byte[],
         } end context_padded
         leave context_automatic;
     } end context_automatic
-    start context_trimmed if TRIMMED__COUNT_I < text__byte.length {
+    start context_trimmed if TRIMMED__COUNT_I < text__byte.capacity() {
         // The suffix's first byte became the end: the rest of it follows.
         converted__numfmt_status
                 := number__numfmt_status(text__byte[first .. first + (TRIMMED__COUNT_I - 1)],
@@ -2273,7 +2273,7 @@ function separator__flag(byte__byte) {
 procedure line__numfmt_status(line__byte[], newline__flag, options__numfmt_options,
         fields__cut_list,
         fields_given__flag) {
-    variable length__count_i range 0 .. LINE_LIMIT__COUNT_I := line__byte.length;
+    variable length__count_i range 0 .. LINE_LIMIT__COUNT_I := line__byte.capacity();
     variable at__count_i range 0 .. LINE_LIMIT__COUNT_I := 0;
     variable field__count_i range 0 .. LINE_LIMIT__COUNT_I := 0;
     variable status__numfmt_status := SUCCESS__NUMFMT_STATUS;
@@ -2469,7 +2469,7 @@ procedure numfmt__numfmt_status(void) {
     options__numfmt_options.from_unit__long_double := ONE__LONG_DOUBLE;
     options__numfmt_options.to_unit__long_double := ONE__LONG_DOUBLE;
     start context_options if k__count_i < argument_count() {
-        constant SIZE__COUNT_I := argument(k__count_i).length;
+        constant SIZE__COUNT_I := argument(k__count_i).capacity();
         // An option's value: its argument (-1: none), where it starts, and
         // which option it is for.
         variable holder__count_i range -1 .. 2_147_483_647 := -1;
@@ -2713,13 +2713,13 @@ procedure numfmt__numfmt_status(void) {
                 leave context_option;
             } else if option__count_i == DELIMITER_OPTION__COUNT_I {
                 start context_long
-                        if (argument(holder__count_i).length - skip__count_i) > 1 {
+                        if (argument(holder__count_i).capacity() - skip__count_i) > 1 {
                     write_error("numfmt: the delimiter must be a single character\n");
                     return FAILED__NUMFMT_STATUS;
                 } end context_long
                 options__numfmt_options.delimiter__flag := true;
                 options__numfmt_options.delimiter__byte := 0x00;
-                start context_byte if argument(holder__count_i).length > skip__count_i {
+                start context_byte if argument(holder__count_i).capacity() > skip__count_i {
                     options__numfmt_options.delimiter__byte
                             := argument(holder__count_i)[first + skip__count_i];
                     leave context_byte;
@@ -2801,7 +2801,7 @@ procedure numfmt__numfmt_status(void) {
             ended__flag := true;
             leave context_which;
         } else if (not ended__flag)
-                and (argument(k__count_i).length >= BINARY_BASE__COUNT_I)
+                and (argument(k__count_i).capacity() >= BINARY_BASE__COUNT_I)
                 and starts_with_text__flag(argument(k__count_i), "-") {
             start context_skip if value_follows__flag(argument(k__count_i)) {
                 k__count_i := k__count_i + 1;

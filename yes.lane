@@ -17,7 +17,7 @@ procedure yes__yes_status(void) {
     variable used__count_i range 0 .. BLOCK__COUNT_I := 0;
     variable k__count_i range ? := 0;
     start context_words if k__count_i < argument_count() {
-        start context_long if (length__count_i + argument(k__count_i).length) >= LINE_LIMIT__COUNT_I {
+        start context_long if (length__count_i + argument(k__count_i).capacity()) >= LINE_LIMIT__COUNT_I {
             write_error("yes: the line is longer than 65536 bytes\n");
             return FAILED__YES_STATUS;
         } end context_long

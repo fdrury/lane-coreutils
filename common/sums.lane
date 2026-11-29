@@ -165,7 +165,7 @@ function hex_digit__flag(byte__byte) {
 
 // Whether the bytes are exactly `count__count_i` hex digits.
 function hex_digits__flag(bytes__byte[], count__count_i range 2 .. 128) {
-    return false if bytes__byte.length != count__count_i;
+    return false if bytes__byte.capacity() != count__count_i;
     start context_digits for byte__byte in bytes__byte {
         return false if not hex_digit__flag(byte__byte);
         restart context_digits;
@@ -209,7 +209,7 @@ function unescapable__flag(name__byte[]) {
 // Where the run of blanks from `at__count_i` in the line ends.
 function after_blanks__count_i(line__byte[], at__count_i range 0 .. 65_536) range 0 .. 65_536 {
     variable end__count_i range 0 .. 65_536 := at__count_i;
-    start context_skip if (end__count_i < line__byte.length) and white__flag(line__byte[first + end__count_i]) {
+    start context_skip if (end__count_i < line__byte.capacity()) and white__flag(line__byte[first + end__count_i]) {
         end__count_i := end__count_i + 1;
         restart context_skip;
     } end context_skip
@@ -227,7 +227,7 @@ function c_space__flag(byte__byte) {
 // Whether there is a byte at `at__count_i` in the bytes, and it is
 // `byte__byte`.
 function byte_at__flag(bytes__byte[], at__count_i range 0 .. 65_536, byte__byte) {
-    return (at__count_i < bytes__byte.length)
+    return (at__count_i < bytes__byte.capacity())
             and (bytes__byte[first + at__count_i] == byte__byte);
 }
 
@@ -236,7 +236,7 @@ function after_spaces__count_i(bytes__byte[], at__count_i range 0 .. 65_536)
         range 0 .. 65_536
 {
     variable end__count_i range 0 .. 65_536 := at__count_i;
-    start context_skip if (end__count_i < bytes__byte.length)
+    start context_skip if (end__count_i < bytes__byte.capacity())
             and c_space__flag(bytes__byte[first + end__count_i]) {
         end__count_i := end__count_i + 1;
         restart context_skip;
@@ -262,7 +262,7 @@ function digit_value__count_i(byte__byte) range 0 .. 16 {
 // optional `+`; `0x` starts hex digits, `0` octal ones): it must be a
 // multiple of 8 from 8 to 512. Gives the length and where it ends.
 function tag_bits__tag_bits(line__byte[], from__count_i range 0 .. 65_536)
--- requires line__byte.length <= LINE_LIMIT__COUNT_I;
+-- requires line__byte.capacity() <= LINE_LIMIT__COUNT_I;
 {
     variable at__count_i range 0 .. 65_536 :=
             after_spaces__count_i(line__byte, from__count_i);
@@ -276,7 +276,7 @@ function tag_bits__tag_bits(line__byte[], from__count_i range 0 .. 65_536)
     } end context_plus
     start context_base if byte_at__flag(line__byte, at__count_i, to_byte("0")) {
         base__count_i := OCTAL_BASE__COUNT_I;
-        start context_hex if ((line__byte.length - at__count_i) > HEX_PREFIX__COUNT_I)
+        start context_hex if ((line__byte.capacity() - at__count_i) > HEX_PREFIX__COUNT_I)
                 and (lower__byte(line__byte[first + at__count_i + 1]) == to_byte("x"))
                 and hex_digit__flag(
                 line__byte[first + at__count_i + HEX_PREFIX__COUNT_I]) {
@@ -288,7 +288,7 @@ function tag_bits__tag_bits(line__byte[], from__count_i range 0 .. 65_536)
     } end context_base
     digits_at__count_i := at__count_i;
     // Past the longest length, the value stays one more than it.
-    start context_digits if (at__count_i < line__byte.length)
+    start context_digits if (at__count_i < line__byte.capacity())
             and (digit_value__count_i(line__byte[first + at__count_i]) < base__count_i) {
         value__count_i := minimum((value__count_i * base__count_i)
                 + digit_value__count_i(line__byte[first + at__count_i]),
@@ -310,13 +310,13 @@ function leading_hex__count_i(bytes__byte[]) range 0 .. 129 {
         return MOST_HEX__COUNT_I + 1 if context_count.restarts() == MOST_HEX__COUNT_I;
         restart context_count;
     } end context_count
-    return bytes__byte.length;
+    return bytes__byte.capacity();
 }
 
 // Reads the value of `b2sum -l` as GNU's `xdectoumax` does: blanks, an
 // optional `+`, then decimal digits and nothing else, up to 2^64 - 1.
 function parsed_length__parsed_length(word__byte[]) {
-    constant LENGTH__COUNT_I := word__byte.length;
+    constant LENGTH__COUNT_I := word__byte.capacity();
     variable at__count_i range 0 .. 65_536 := after_spaces__count_i(word__byte, 0);
     variable digits_at__count_i range 0 .. 65_536;
     variable count__count_i range 0 .. 65_536;
@@ -344,8 +344,8 @@ function parsed_length__parsed_length(word__byte[]) {
         restart context_zeros;
     } end context_zeros
     count__count_i := at__count_i - digits_at__count_i;
-    return OVERFLOWED__PARSED_LENGTH if count__count_i > UINTMAX_DIGITS__TEXT.length;
-    start context_largest if count__count_i == UINTMAX_DIGITS__TEXT.length {
+    return OVERFLOWED__PARSED_LENGTH if count__count_i > UINTMAX_DIGITS__TEXT.capacity();
+    start context_largest if count__count_i == UINTMAX_DIGITS__TEXT.capacity() {
         start context_compare for digit__byte in word__byte[first + digits_at__count_i
                 .. first + digits_at__count_i + (count__count_i - 1)] {
             constant DIGIT__COUNT_I := to_count(digit__byte);
@@ -381,9 +381,9 @@ function parsed_length__parsed_length(word__byte[]) {
 // as many as a standard line gives, or "TAG-BITS (NAME) = HASH" says.
 function parsed_sum__parsed_sum(line__byte[], hex_count__count_i range 32 .. 128,
         tag__text[], format__sum_format, stdin__flag, sized__flag)
--- requires line__byte.length <= LINE_LIMIT__COUNT_I;
+-- requires line__byte.capacity() <= LINE_LIMIT__COUNT_I;
 {
-    constant LENGTH__COUNT_I := line__byte.length;
+    constant LENGTH__COUNT_I := line__byte.capacity();
     variable at__count_i range 0 .. 65_536 := after_blanks__count_i(line__byte, 0);
     variable escaped__flag := false;
     variable extra__count_i range 0 .. 1 := 0;
@@ -396,7 +396,7 @@ function parsed_sum__parsed_sum(line__byte[], hex_count__count_i range 32 .. 128
         leave context_escape;
     } end context_escape
     start context_tagged if starts_with_text__flag(line__byte[first + at__count_i .. first + (LENGTH__COUNT_I - 1)], tag__text) {
-        variable open__count_i range 0 .. 65_536 := at__count_i + tag__text.length;
+        variable open__count_i range 0 .. 65_536 := at__count_i + tag__text.capacity();
         variable close__count_i range 0 .. 65_536;
         variable equals__count_i range 0 .. 65_536;
         start context_sized if sized__flag {
@@ -1005,7 +1005,7 @@ procedure check_list__shared_run(tool__text[], tag__text[], kind__digest_kind, n
 
 // Whether the argument `word__byte` is an option, before `--`.
 function option__flag(word__byte[]) {
-    return (word__byte.length >= SHORTEST_OPTION__COUNT_I) and starts_with_text__flag(word__byte, "-");
+    return (word__byte.capacity() >= SHORTEST_OPTION__COUNT_I) and starts_with_text__flag(word__byte, "-");
 }
 
 // Writes a usage error, "TOOL: PROBLEM", and the line after it.
@@ -1033,7 +1033,7 @@ procedure write_only_checking(tool__text[], name__text[]) {
 // as its value, as `b2sum`'s `-l` does when it ends the word (`-bl 256`),
 // and `--length` without `=`.
 function takes_next__flag(word__byte[], sized__flag) {
-    constant SIZE__COUNT_I := word__byte.length;
+    constant SIZE__COUNT_I := word__byte.capacity();
     return false if not sized__flag;
     start context_long if starts_with_text__flag(word__byte, "--") {
         constant MATCH__OPTION_MATCH :=
@@ -1150,7 +1150,7 @@ procedure run_sums__shared_run(tool__text[], tag__text[], kind__digest_kind) {
             } end context_match
             leave context_kind;
         } else {
-            constant SIZE__COUNT_I := argument(k__count_i).length;
+            constant SIZE__COUNT_I := argument(k__count_i).capacity();
             start context_letters for letter__byte in argument(k__count_i)[first + 1
                     .. first + (SIZE__COUNT_I - 1)] {
                 start context_letter if letter__byte == to_byte("b") {
@@ -1194,7 +1194,7 @@ procedure run_sums__shared_run(tool__text[], tag__text[], kind__digest_kind) {
         end context_kind
         start context_value if value__flag {
             constant VALUE_SIZE__COUNT_I :=
-                    argument(value_word__count_i).length - value_from__count_i;
+                    argument(value_word__count_i).capacity() - value_from__count_i;
             constant LENGTH__PARSED_LENGTH := parsed_length__parsed_length(
                     argument(value_word__count_i)[first + value_from__count_i
                     .. first + value_from__count_i + (VALUE_SIZE__COUNT_I - 1)]);

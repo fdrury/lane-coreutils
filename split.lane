@@ -109,7 +109,7 @@ function scaled__count_i(value__count_i range 0 .. COUNT_LIMIT__COUNT_I, factor_
 // suffix. With no digits, a word that starts with a size suffix is 1 of
 // it.
 function size_of__parsed_size(word__byte[], suffixes__flag) {
-    constant LENGTH__COUNT_I := word__byte.length;
+    constant LENGTH__COUNT_I := word__byte.capacity();
     variable at__count_i range 0 .. 65_536 := 0;
     variable negative__flag := false;
     variable digits__flag := false;
@@ -326,7 +326,7 @@ procedure copy__split_status(input__count_i range 0 .. 9_223_372_036_854_775_807
                         return FAILED__SPLIT_STATUS;
                     } end context_advance
                     named__flag := true;
-                    start context_long if (prefix__byte.length + grown__count_i + suffix_length__count_i + additional__byte.length) > NAME_LIMIT__COUNT_I {
+                    start context_long if (prefix__byte.capacity() + grown__count_i + suffix_length__count_i + additional__byte.capacity()) > NAME_LIMIT__COUNT_I {
                         write_error("split: an output file name is longer than 4096 bytes, the most this split holds\n");
                         return FAILED__SPLIT_STATUS;
                     } end context_long
@@ -485,7 +485,7 @@ procedure split__split_status(void) {
     variable prefix_at__count_i range -1 .. 2_147_483_647 := -1;
     variable status__split_status;
     start context_options if k__count_i < argument_count() {
-        constant SIZE__COUNT_I := argument(k__count_i).length;
+        constant SIZE__COUNT_I := argument(k__count_i).capacity();
         // An option's value: its argument (-1: none), where it starts, and
         // which option it is for: `l`, `b`, `a`, or `s` (the additional
         // suffix).
@@ -647,7 +647,7 @@ procedure split__split_status(void) {
         end context_kind
         // The value of `-l`, `-b`, `-a`, or the additional suffix, if any.
         start context_value if holder__count_i >= 0 {
-            constant WORD_LENGTH__COUNT_I := argument(holder__count_i).length - skip__count_i;
+            constant WORD_LENGTH__COUNT_I := argument(holder__count_i).capacity() - skip__count_i;
             start context_for if (for__byte == to_byte("l")) or (for__byte == to_byte("b")) {
                 variable chosen__count_i_n range 1 .. COUNT_LIMIT__COUNT_I;
                 start context_way if way__split_way != UNCHOSEN__SPLIT_WAY {

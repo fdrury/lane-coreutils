@@ -92,7 +92,7 @@ procedure write_header(name__byte[], first__flag) {
 // The number in an option (`N`, `-nN`, or `-N`), `skip__count_i`
 // bytes in, or null if there is none.
 function count_of__count_i_n(word__byte[], skip__count_i range 0 .. 2) range -NUMBER_LIMIT__COUNT_I .. NUMBER_LIMIT__COUNT_I {
-    return null if word__byte.length <= skip__count_i;
+    return null if word__byte.capacity() <= skip__count_i;
     return number__count_i_n(word__byte[first + skip__count_i .. last]);
 }
 
@@ -113,7 +113,7 @@ function digit__flag(byte__byte) {
 
 // What the argument `word__byte` is (`Head_Argument`, coreutils.recipe).
 function argument_kind__head_argument(word__byte[]) {
-    constant SIZE__COUNT_I := word__byte.length;
+    constant SIZE__COUNT_I := word__byte.capacity();
     return FILE__HEAD_ARGUMENT if (SIZE__COUNT_I < OPTION_LENGTH__COUNT_I) or (not starts_with_text__flag(word__byte, "-"));
     return END_OF_OPTIONS__HEAD_ARGUMENT if same_text__flag(word__byte, "--");
     return SEPARATE_NUMBER__HEAD_ARGUMENT if same_text__flag(word__byte, "-n");

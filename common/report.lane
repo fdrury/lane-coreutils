@@ -28,7 +28,7 @@ function unquoted__flag(byte__byte) {
 }
 
 procedure write_name(name__byte[], always__flag) {
-    variable plain__flag := (not always__flag) and (name__byte.length > 0);
+    variable plain__flag := (not always__flag) and (name__byte.capacity() > 0);
     variable apostrophe__flag := false;
     start context_scan for byte__byte in name__byte {
         plain__flag := plain__flag and unquoted__flag(byte__byte);

@@ -11,7 +11,7 @@ use local common.report { write_try_help };
 function folder_length__count_i(path__byte[]) range 0 .. 65_536 {
     variable length__count_i range 0 .. 65_536 := last_part__count_i(path__byte);
     variable root__count_i range 0 .. 1 := 0;
-    start context_absolute if path__byte.length > 0 {
+    start context_absolute if path__byte.capacity() > 0 {
         start context_slash if path__byte[first] == to_byte("/") {
             root__count_i := 1;
             leave context_slash;
