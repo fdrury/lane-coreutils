@@ -1,7 +1,7 @@
 // dirname: write each NAME without its last part and the slashes before
 // it, as GNU `dirname` does: `a/b/` is `a`, `a` is `.`, `/` and `//x/` are
 // `/`. Its option -z is not supported yet.
-// Run: lane run dirname.lane --start dirname__dirname_status -- NAME...
+// Run: lane run dirname.lane --main dirname__dirname_status -- NAME...
 
 use local common.bytes { last_part__count_i };
 use local common.report { write_try_help };

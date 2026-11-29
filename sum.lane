@@ -5,7 +5,7 @@
 // them counts. A file that can't be opened or read is reported on standard
 // error, the others are still summed, and the exit status is 1. Options
 // may come anywhere before `--`.
-// Run: lane run sum.lane --start sum__sum_status -- [-r | -s] [FILE...]
+// Run: lane run sum.lane --main sum__sum_status -- [-r | -s] [FILE...]
 
 use local common.bytes { DASH__BYTE, DECIMAL_BASE__COUNT_I, same_text__flag, starts_with_text__flag };
 use local common.checksums { bsd_sum_after__count_i, sysv_folded__count_i, sysv_sum_after__count_i };

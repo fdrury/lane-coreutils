@@ -7,7 +7,7 @@
 // status is 1. One file at most. Options may come anywhere before `--`.
 // The input is read a chunk at a time, so it may be any length.
 // `--help` and `--version` are not supported yet.
-// Run: lane run base64.lane --start base64__base64_status -- [-d] [-i] [-w N] [FILE]
+// Run: lane run base64.lane --main base64__base64_status -- [-d] [-i] [-w N] [FILE]
 
 use local common.encodings { run_encoding__shared_run };
 

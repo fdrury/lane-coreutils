@@ -19,7 +19,7 @@
 // decimal numbers yet, LN-182), numbers of more than 18 digits, leading
 // blanks, and `--help`, `--version` (LN-185). A width or a precision of
 // 2^31 - 1 or more is GNU's "write error".
-// Run: lane run seq.lane --start seq__seq_status -- [OPTION]... [FIRST [INCREMENT]] LAST
+// Run: lane run seq.lane --main seq__seq_status -- [OPTION]... [FIRST [INCREMENT]] LAST
 
 use local common.bytes { DECIMAL_BASE__COUNT_I, HEX_BASE__COUNT_I, NUMBER_LIMIT__COUNT_I,
         decimal_digit__count_i_n, number__count_i_n, same_text__flag };

@@ -29,7 +29,7 @@
 // to the first header. Columns (`-COLUMN`, `--columns`, `-a`, `-b`,
 // `-m`, `-s`, `-S`, `-J`), `-e`, `-i`, `-W`, page ranges (`+FIRST`,
 // `--pages`), `--help` and `--version` are refused.
-// Run: lane run pr.lane --start pr__pr_status -- [OPTION...] [FILE...]
+// Run: lane run pr.lane --main pr__pr_status -- [OPTION...] [FILE...]
 
 use local common.bytes { DECIMAL_BASE__COUNT_I, DELETE_CODE__COUNT_I, same_text__flag,
         starts_with_text__flag };

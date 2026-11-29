@@ -13,7 +13,7 @@
 // Either way the exit status is 1. Up to 32 files side by side (each
 // keeps a chunk of its own in static memory); any number with `-s`.
 // GNU's `-z` is not supported yet.
-// Run: lane run paste.lane --start paste__paste_status -- [-s] [-d LIST] [FILE...]
+// Run: lane run paste.lane --main paste__paste_status -- [-s] [-d LIST] [FILE...]
 
 use local common.bytes { DASH__BYTE, same_text__flag, starts_with_text__flag };
 use local common.report { write_file_failure, write_invalid_option, write_missing_argument, write_unrecognized_option };

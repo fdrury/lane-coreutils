@@ -25,7 +25,7 @@
 // `--from`), this numfmt reads what GNU finds there, except after the
 // last field of an argument or of an input that ends without a newline,
 // where GNU reads memory it doesn't own: there the number ends.
-// Run: lane run numfmt.lane --start numfmt__numfmt_status -- [--to=si] NUMBER...
+// Run: lane run numfmt.lane --main numfmt__numfmt_status -- [--to=si] NUMBER...
 
 use local common.bytes { DECIMAL_BASE__COUNT_I, same_bytes__flag, same_text__flag,
         starts_with_text__flag };

@@ -7,7 +7,7 @@
 // to three digits), `\xHH` (hex, one or two digits); `\c` ends the output
 // there, newline too. Any other backslash stays as it is.
 // GNU's `--help` and `--version` are not supported yet.
-// Run: lane run echo.lane --start echo__echo_status -- [-neE] WORD...
+// Run: lane run echo.lane --main echo__echo_status -- [-neE] WORD...
 
 use local common.bytes { HEX_BASE__COUNT_I, OCTAL_BASE__COUNT_I, hex_digit__count_i_n,
         octal_digit__count_i_n };

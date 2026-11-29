@@ -1,7 +1,7 @@
 // false: do nothing, unsuccessfully (exit status 1). Like GNU `false`, it
 // ignores its arguments (GNU's `--help` and `--version` are not supported
 // yet).
-// Run: lane run false.lane --start false__false_status
+// Run: lane run false.lane --main false__false_status
 
 procedure false__false_status(void) {
     return FAILED__FALSE_STATUS;

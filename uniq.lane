@@ -11,7 +11,7 @@
 // The line held for comparing is at most 65536 bytes (static memory): a
 // longer line stops uniq with an error, where GNU's has no limit. GNU's
 // other options (-D, -f, -s, -w, -i, -z, --group) are not supported yet.
-// Run: lane run uniq.lane --start uniq__uniq_status -- [-cdu] [INPUT [OUTPUT]]
+// Run: lane run uniq.lane --main uniq__uniq_status -- [-cdu] [INPUT [OUTPUT]]
 
 use local common.bytes { DASH__BYTE, DECIMAL_BASE__COUNT_I, same_bytes__flag, same_text__flag };
 use local common.options { argument_kind__argument_kind, has_value__flag, long_option__option_match, write_ambiguous, write_long_failure, write_unsupported };

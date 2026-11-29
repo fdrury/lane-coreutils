@@ -23,7 +23,7 @@
 // decimal numbers yet, LN-182) and `%q` (quoting for the shell); also
 // `--help` and `--version` (LN-185) and `POSIXLY_CORRECT`. A field of
 // 2^31 - 1 bytes or more is GNU's "write error".
-// Run: lane run printf.lane --start printf__printf_status -- FORMAT [ARGUMENT]...
+// Run: lane run printf.lane --main printf__printf_status -- FORMAT [ARGUMENT]...
 
 use local common.bytes { DECIMAL_BASE__COUNT_I, HEX_BASE__COUNT_I, OCTAL_BASE__COUNT_I,
         decimal_digit__count_i_n, hex_digit__count_i_n, octal_digit__count_i_n,

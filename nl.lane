@@ -13,7 +13,7 @@
 // file that can't be read is reported, and the exit status is 1. GNU's
 // `-b pBRE` (regular expressions), `-d`, `-l`, and long options are not
 // supported yet.
-// Run: lane run nl.lane --start nl__nl_status -- [OPTION...] [FILE...]
+// Run: lane run nl.lane --main nl__nl_status -- [OPTION...] [FILE...]
 
 use local common.bytes { DASH__BYTE, DECIMAL_BASE__COUNT_I, NUMBER_LIMIT__COUNT_I, number__count_i_n, same_text__flag, starts_with_text__flag };
 use local common.report { write_file_failure, write_invalid_option, write_missing_argument, write_name, write_try_help };

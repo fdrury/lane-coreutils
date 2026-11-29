@@ -15,7 +15,7 @@
 // past any of them, tsort writes nothing, says which limit was passed, and
 // exits 1, where GNU's has no limit. GNU's only options, `--help` and
 // `--version`, are not supported yet.
-// Run: lane run tsort.lane --start tsort__tsort_status -- [FILE]
+// Run: lane run tsort.lane --main tsort__tsort_status -- [FILE]
 
 use local common.bytes { DASH__BYTE, same_text__flag };
 use local common.lines { order__byte_order };

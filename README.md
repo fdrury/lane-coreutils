@@ -182,7 +182,7 @@ reversed lines per checklist, where GNU decides once per run.
 - One `.lane` file per tool, each starting at a procedure named after the
   tool that gives its status: `procedure head__head_status(void)` (LN-260),
   named in the tool's `program` block in `lane.bakery`, so `compare.sh`
-  builds each tool with no `--start`. One program per file (LN-665):
+  builds each tool with no `--main`. One program per file (LN-665):
   `[`, which no file can be named, is `bracket.lane` (program `bracket`,
   start `bracket__test_status`), which imports `evaluated__test_status`
   from `test` (`test.liner`); the build names its executable `[`. A
@@ -193,8 +193,8 @@ reversed lines per checklist, where GNU decides once per run.
 ## Build and test
 
 ```
-lane build cat.lane --start cat__cat_status --target linux-x86-64 -o build/linux/cat
-lane run cat.lane --start cat__cat_status -- a.txt -   # the VM, on any system
+lane build cat.lane --main cat__cat_status --target linux-x86-64 -o build/linux/cat
+lane run cat.lane --main cat__cat_status -- a.txt -   # the VM, on any system
 bash tests/compare.sh                          # on Linux, or in WSL
 bash tests/compare.sh -v tr cut                # only some tools, each case
 ```

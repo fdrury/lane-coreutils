@@ -13,7 +13,7 @@
 // input", and the exit status is 1. One file at most. Options may come
 // anywhere before `--`. The input is read a chunk at a time, so it may be
 // any length. `--help` and `--version` are not supported yet.
-// Run: lane run basenc.lane --start basenc__basenc_status -- --base16 [-di] [-w N] [FILE]
+// Run: lane run basenc.lane --main basenc__basenc_status -- --base16 [-di] [-w N] [FILE]
 
 use local common.encodings { run_basenc__shared_run };
 

@@ -6,194 +6,194 @@ project coreutils {
 }
 
 program b2sum {
-    start: b2sum__b2sum_status,
+    main: b2sum__b2sum_status,
 }
 
 program base32 {
-    start: base32__base32_status,
+    main: base32__base32_status,
 }
 
 program base64 {
-    start: base64__base64_status,
+    main: base64__base64_status,
 }
 
 program basename {
-    start: basename__basename_status,
+    main: basename__basename_status,
 }
 
 program basenc {
-    start: basenc__basenc_status,
+    main: basenc__basenc_status,
 }
 
 // `[`, which no file can be named: `bracket.lane`, built as `[`.
 program bracket {
-    start: bracket__test_status,
+    main: bracket__test_status,
 }
 
 program cat {
-    start: cat__cat_status,
+    main: cat__cat_status,
 }
 
 program cksum {
-    start: cksum__cksum_status,
+    main: cksum__cksum_status,
 }
 
 program comm {
-    start: comm__comm_status,
+    main: comm__comm_status,
 }
 
 program cut {
-    start: cut__cut_status,
+    main: cut__cut_status,
 }
 
 program dirname {
-    start: dirname__dirname_status,
+    main: dirname__dirname_status,
 }
 
 program echo {
-    start: echo__echo_status,
+    main: echo__echo_status,
 }
 
 program expand {
-    start: expand__expand_status,
+    main: expand__expand_status,
 }
 
 program expr {
-    start: expr__expr_status,
+    main: expr__expr_status,
 }
 
 program factor {
-    start: factor__factor_status,
+    main: factor__factor_status,
 }
 
 program false {
-    start: false__false_status,
+    main: false__false_status,
 }
 
 program fmt {
-    start: fmt__fmt_status,
+    main: fmt__fmt_status,
 }
 
 program fold {
-    start: fold__fold_status,
+    main: fold__fold_status,
 }
 
 program head {
-    start: head__head_status,
+    main: head__head_status,
 }
 
 program join {
-    start: join__join_status,
+    main: join__join_status,
 }
 
 program md5sum {
-    start: md5sum__md5sum_status,
+    main: md5sum__md5sum_status,
 }
 
 program nl {
-    start: nl__nl_status,
+    main: nl__nl_status,
 }
 
 program numfmt {
-    start: numfmt__numfmt_status,
+    main: numfmt__numfmt_status,
 }
 
 program od {
-    start: od__od_status,
+    main: od__od_status,
 }
 
 program paste {
-    start: paste__paste_status,
+    main: paste__paste_status,
 }
 
 program pr {
-    start: pr__pr_status,
+    main: pr__pr_status,
 }
 
 program printf {
-    start: printf__printf_status,
+    main: printf__printf_status,
 }
 
 program pwd {
-    start: pwd__pwd_status,
+    main: pwd__pwd_status,
 }
 
 program seq {
-    start: seq__seq_status,
+    main: seq__seq_status,
 }
 
 program sha1sum {
-    start: sha1sum__sha1sum_status,
+    main: sha1sum__sha1sum_status,
 }
 
 program sha224sum {
-    start: sha224sum__sha224sum_status,
+    main: sha224sum__sha224sum_status,
 }
 
 program sha256sum {
-    start: sha256sum__sha256sum_status,
+    main: sha256sum__sha256sum_status,
 }
 
 program sha384sum {
-    start: sha384sum__sha384sum_status,
+    main: sha384sum__sha384sum_status,
 }
 
 program sha512sum {
-    start: sha512sum__sha512sum_status,
+    main: sha512sum__sha512sum_status,
 }
 
 program sort {
-    start: sort__sort_status,
+    main: sort__sort_status,
 }
 
 program split {
-    start: split__split_status,
+    main: split__split_status,
 }
 
 program sum {
-    start: sum__sum_status,
+    main: sum__sum_status,
 }
 
 program tac {
-    start: tac__tac_status,
+    main: tac__tac_status,
 }
 
 program tail {
-    start: tail__tail_status,
+    main: tail__tail_status,
 }
 
 program tee {
-    start: tee__tee_status,
+    main: tee__tee_status,
 }
 
 program test {
-    start: test__test_status,
+    main: test__test_status,
 }
 
 program tr {
-    start: tr__tr_status,
+    main: tr__tr_status,
 }
 
 program true {
-    start: true__true_status,
+    main: true__true_status,
 }
 
 program tsort {
-    start: tsort__tsort_status,
+    main: tsort__tsort_status,
 }
 
 program unexpand {
-    start: unexpand__unexpand_status,
+    main: unexpand__unexpand_status,
 }
 
 program uniq {
-    start: uniq__uniq_status,
+    main: uniq__uniq_status,
 }
 
 program wc {
-    start: wc__wc_status,
+    main: wc__wc_status,
 }
 
 program yes {
-    start: yes__yes_status,
+    main: yes__yes_status,
 }

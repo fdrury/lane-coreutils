@@ -12,7 +12,7 @@
 // memory: one longer than 65536 bytes (with its repeats) is refused.
 // Bytes beyond ASCII are bytes, as in the C locale; GNU's hidden `-A` is
 // not supported.
-// Run: lane run tr.lane --start tr__tr_status -- [-cdst] SET1 [SET2]
+// Run: lane run tr.lane --main tr__tr_status -- [-cdst] SET1 [SET2]
 
 use local common.bytes { DECIMAL_BASE__COUNT_I, DELETE_CODE__COUNT_I, same_text__flag, starts_with_text__flag };
 use local common.report { write_invalid_option, write_name, write_reason, write_try_help, write_unrecognized_option };

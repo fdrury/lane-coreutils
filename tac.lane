@@ -11,7 +11,7 @@
 // static memory: a longer input stops tac with an error, where GNU's has
 // no limit. `-r` (`--regex`, regular expressions, LN-180) is refused as
 // not supported yet.
-// Run: lane run tac.lane --start tac__tac_status -- [-b] [-s SEP] [FILE...]
+// Run: lane run tac.lane --main tac__tac_status -- [-b] [-s SEP] [FILE...]
 
 use local common.bytes { DASH__BYTE, same_text__flag, starts_with_text__flag };
 use local common.options { has_value__flag, long_option__option_match, value_at__count_i, write_ambiguous, write_long_failure, write_unsupported };

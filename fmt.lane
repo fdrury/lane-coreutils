@@ -20,7 +20,7 @@
 // GNU's line costs would overflow (they are squares of such widths).
 // Columns count bytes (no UTF-8, LN-170). GNU's `--help` and `--version`
 // are not supported yet.
-// Run: lane run fmt.lane --start fmt__fmt_status -- [-WIDTH] [OPTION]... [FILE]...
+// Run: lane run fmt.lane --main fmt__fmt_status -- [-WIDTH] [OPTION]... [FILE]...
 
 use local common.bytes { DECIMAL_BASE__COUNT_I, DELETE_CODE__COUNT_I, same_text__flag };
 use local common.options { argument_kind__argument_kind, has_value__flag,

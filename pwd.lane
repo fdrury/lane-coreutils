@@ -5,7 +5,7 @@
 // built-ins have no environment yet. Other arguments are ignored, with
 // GNU's warning. A folder that can't be named is reported, and the exit
 // status is 1.
-// Run: lane run pwd.lane --start pwd__pwd_status -- [-L | -P]
+// Run: lane run pwd.lane --main pwd__pwd_status -- [-L | -P]
 
 use local common.bytes { same_text__flag, starts_with_text__flag };
 use local common.report { write_invalid_option, write_reason, write_unrecognized_option };

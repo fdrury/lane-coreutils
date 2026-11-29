@@ -8,7 +8,7 @@
 // `-v`, `-z`, and their long forms) are refused as not supported yet, and
 // a negative N (all but the last N lines) is refused as a bad number; any
 // other option letter is an invalid option, as GNU says.
-// Run: lane run head.lane --start head__head_status -- [-n N] [FILE...]
+// Run: lane run head.lane --main head__head_status -- [-n N] [FILE...]
 
 use local common.bytes { DASH__BYTE, NUMBER_LIMIT__COUNT_I, number__count_i_n, same_text__flag, starts_with_text__flag };
 use local common.options { long_option__option_match, write_ambiguous, write_unsupported };

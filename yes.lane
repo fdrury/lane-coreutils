@@ -4,7 +4,7 @@
 // program (natively on Linux, by the default `SIGPIPE` action; in `lane
 // run`, with L1022). The line may be at most 65536 bytes long. GNU's
 // `--help` and `--version` are not supported yet.
-// Run: lane run yes.lane --start yes__yes_status -- [WORD...]
+// Run: lane run yes.lane --main yes__yes_status -- [WORD...]
 
 // The output is written in blocks of whole lines, as GNU's is.
 constant BLOCK__COUNT_I := 8192;

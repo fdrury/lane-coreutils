@@ -1,6 +1,6 @@
 // true: do nothing, successfully. Like GNU `true`, it ignores its
 // arguments (GNU's `--help` and `--version` are not supported yet).
-// Run: lane run true.lane --start true__true_status
+// Run: lane run true.lane --main true__true_status
 
 procedure true__true_status(void) {
     return SUCCESS__TRUE_STATUS;

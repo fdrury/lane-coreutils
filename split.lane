@@ -17,7 +17,7 @@
 // `--verbose`, a start value for `-d` or `-x`) are refused as not
 // supported yet. Suffixes are at most 4096 symbols, and an output file's
 // name at most 4096 bytes (static memory); GNU has no such limit.
-// Run: lane run split.lane --start split__split_status -- [-l N | -b N] [-a N] [-d] [FILE [PREFIX]]
+// Run: lane run split.lane --main split__split_status -- [-l N | -b N] [-a N] [-d] [FILE [PREFIX]]
 
 use local common.bytes { DASH__BYTE, DECIMAL_BASE__COUNT_I, same_text__flag, starts_with_text__flag };
 use local common.options { has_value__flag, long_option__option_match, value_at__count_i, write_ambiguous, write_long_failure, write_unsupported };

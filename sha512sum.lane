@@ -12,7 +12,7 @@
 // may be any length; a line of a checksum list longer than 65536 bytes
 // stops sha512sum with an error (static memory). `--help` and `--version`
 // are not supported yet.
-// Run: lane run sha512sum.lane --start sha512sum__sha512sum_status -- [OPTION]... [FILE]...
+// Run: lane run sha512sum.lane --main sha512sum__sha512sum_status -- [OPTION]... [FILE]...
 
 use local common.sums { run_sums__shared_run };
 

@@ -17,7 +17,7 @@
 // file from its end; this reads every file from its start. Not supported
 // yet: following (`-f`, `-F`, `--follow`, `--retry`, `--pid`, `-s`), `-z`,
 // size suffixes (`-n 2K`), and a ring longer than static memory allows.
-// Run: lane run tail.lane --start tail__tail_status -- [-n [+]N | -c [+]N] [-q | -v] [FILE...]
+// Run: lane run tail.lane --main tail__tail_status -- [-n [+]N | -c [+]N] [-q | -v] [FILE...]
 
 use local common.bytes { DASH__BYTE, DECIMAL_BASE__COUNT_I, NUMBER_LIMIT__COUNT_I, same_text__flag, starts_with_text__flag };
 use local common.options { has_value__flag, long_option__option_match, value_at__count_i, write_ambiguous, write_long_failure, write_unsupported };

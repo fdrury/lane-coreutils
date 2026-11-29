@@ -18,7 +18,7 @@
 // where GNU's factor takes numbers of any size. A word read from standard
 // input is held in 65536 bytes (static memory): a longer one is an error.
 // `--help` and `--version` are refused as not supported yet.
-// Run: lane run factor.lane --start factor__factor_status -- [-h] [NUMBER...]
+// Run: lane run factor.lane --main factor__factor_status -- [-h] [NUMBER...]
 
 use local common.bytes { DECIMAL_BASE__COUNT_I, same_text__flag, starts_with_text__flag };
 use local common.options { long_option__option_match, write_ambiguous, write_unsupported };

@@ -17,7 +17,7 @@
 // GNU's grammar is recursive; this reads it with a stack (R5), up to
 // 16384 entries deep, with its strings in 4 MiB (static memory limits).
 // `--help` and `--version` are refused as not supported yet (LN-185).
-// Run: lane run expr.lane --start expr__expr_status -- EXPRESSION...
+// Run: lane run expr.lane --main expr__expr_status -- EXPRESSION...
 
 use local common.bytes { DECIMAL_BASE__COUNT_I, NUMBER_LIMIT__COUNT_I, same_text__flag,
         starts_with_text__flag };

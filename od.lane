@@ -19,7 +19,7 @@
 // `--endian`, `--traditional`, and offsets given as operands (`od FILE
 // +8`), all refused. Limit: a line of at most 65536 bytes (`-w`, static
 // memory); more is an error.
-// Run: lane run od.lane --start od__od_status -- [-A RADIX] [-t TYPE] [-cvx] [-w[N]] [FILE...]
+// Run: lane run od.lane --main od__od_status -- [-A RADIX] [-t TYPE] [-cvx] [-w[N]] [FILE...]
 
 use local common.bytes { DECIMAL_BASE__COUNT_I, same_text__flag, starts_with_text__flag };
 use local common.options { has_value__flag, long_option__option_match, value_at__count_i, write_ambiguous, write_long_failure, write_unsupported };

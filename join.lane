@@ -21,7 +21,7 @@
 // has no limit. `-o` (`-o auto`), `-i`, `-z`, `--header`, and the older
 // `-j1 FIELD` form are not supported yet (refused, but `-j1` is read as
 // `-j 1`).
-// Run: lane run join.lane --start join__join_status -- [-t CHAR] [-1 F] [-2 F] FILE1 FILE2
+// Run: lane run join.lane --main join__join_status -- [-t CHAR] [-1 F] [-2 F] FILE1 FILE2
 
 use local common.bytes { same_bytes__flag, same_text__flag, starts_with_text__flag };
 use local common.lines { newline_at__count_i, order__byte_order };

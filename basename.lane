@@ -3,7 +3,7 @@
 // `basename a/b.txt .txt` is `b`; `basename /` is `/`. As GNU `basename`
 // with one or two operands; its options (-a, -s, -z) are not supported
 // yet.
-// Run: lane run basename.lane --start basename__basename_status -- NAME [SUFFIX]
+// Run: lane run basename.lane --main basename__basename_status -- NAME [SUFFIX]
 
 use local common.bytes { last_part__count_i, without_slashes__count_i };
 use local common.report { write_name, write_try_help };

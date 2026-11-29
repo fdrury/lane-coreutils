@@ -28,7 +28,7 @@
 // Not supported yet: `-c`/`-C`, `-m`, `-d`, `-f`, `-g`, `-h`, `-i`, `-M`,
 // `-R`, `-V`, `-z`, `-S`, `-T`, `--parallel`, `--files0-from`, and the
 // same orderings in a key (`-k 2M`); each is refused as not supported.
-// Run: lane run sort.lane --start sort__sort_status -- [-bnrsu] [-t SEP] [-k KEY]... [-o FILE] [FILE...]
+// Run: lane run sort.lane --main sort__sort_status -- [-bnrsu] [-t SEP] [-k KEY]... [-o FILE] [FILE...]
 
 use local common.bytes { DASH__BYTE, DECIMAL_BASE__COUNT_I, same_bytes__flag, same_text__flag, starts_with_text__flag };
 use local common.options { has_value__flag, long_option__option_match, value_at__count_i, write_ambiguous, write_long_failure, write_unsupported };

@@ -15,7 +15,7 @@
 // bytes (static memory): a longer line stops comm with an error, where
 // GNU's has no limit. `-z` (`--zero-terminated`) is refused as not
 // supported yet.
-// Run: lane run comm.lane --start comm__comm_status -- [-123] FILE1 FILE2
+// Run: lane run comm.lane --main comm__comm_status -- [-123] FILE1 FILE2
 
 use local common.bytes { same_bytes__flag, same_text__flag, starts_with_text__flag };
 use local common.lines { newline_at__count_i, order__byte_order };

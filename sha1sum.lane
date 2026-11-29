@@ -12,7 +12,7 @@
 // 1. The input is digested a chunk at a time, so it may be any length;
 // a line of a checksum list longer than 65536 bytes stops sha1sum with an
 // error (static memory). `--help` and `--version` are not supported yet.
-// Run: lane run sha1sum.lane --start sha1sum__sha1sum_status -- [OPTION]... [FILE]...
+// Run: lane run sha1sum.lane --main sha1sum__sha1sum_status -- [OPTION]... [FILE]...
 
 use local common.sums { run_sums__shared_run };
 
