@@ -43,12 +43,12 @@ function digit__flag(byte__byte) {
 
 // Writes the blanks held back: the first one (a space, or a tab that
 // replaced them), then spaces, `pending__count_i` in all.
-procedure write_pending(first__byte, pending__count_i range 1 to COLUMN_LIMIT__COUNT_I) {
-    variable left__count_i range 0 to COLUMN_LIMIT__COUNT_I := pending__count_i - 1;
+procedure write_pending(first__byte, pending__count_i range 1 .. COLUMN_LIMIT__COUNT_I) {
+    variable left__count_i range 0 .. COLUMN_LIMIT__COUNT_I := pending__count_i - 1;
     write_output(first__byte);
     start context_pieces if left__count_i > 0 {
         constant PIECE__COUNT_I := minimum(left__count_i, SPACES__BYTE.length);
-        write_output(SPACES__BYTE[first for PIECE__COUNT_I]);
+        write_output(SPACES__BYTE[first .. first + (PIECE__COUNT_I - 1)]);
         left__count_i := left__count_i - PIECE__COUNT_I;
         restart context_pieces;
     } end context_pieces
@@ -59,7 +59,7 @@ procedure write_pending(first__byte, pending__count_i range 1 to COLUMN_LIMIT__C
 // `inputs__count_i` (none: standard input), as one stream, as GNU's
 // `unexpand` does byte by byte. A file that can't be opened or read is
 // reported and skipped.
-procedure unexpanded__unexpand_status(tabs__tab_stops, all__flag, inputs__count_i[] range 0 to 2_147_483_647, files__count_i range 0 to FILE_LIMIT__COUNT_I) {
+procedure unexpanded__unexpand_status(tabs__tab_stops, all__flag, inputs__count_i[] range 0 .. 2_147_483_647, files__count_i range 0 .. FILE_LIMIT__COUNT_I) {
     variable status__unexpand_status := SUCCESS__UNEXPAND_STATUS;
     // The line's state, as GNU names it: blanks are still changed; the
     // column of the next byte; where to look in the list of stops; the
@@ -67,17 +67,17 @@ procedure unexpanded__unexpand_status(tabs__tab_stops, all__flag, inputs__count_
     // blank; and the blanks held back, of which only the first may be a
     // tab (the others are spaces).
     variable convert__flag := true;
-    variable column__count_i range 0 to COLUMN_LIMIT__COUNT_I := 0;
-    variable index__count_i range 0 to 1024 := 0;
+    variable column__count_i range 0 .. COLUMN_LIMIT__COUNT_I := 0;
+    variable index__count_i range 0 .. 1024 := 0;
     variable one_blank__flag := false;
     variable after_blank__flag := true;
-    variable pending__count_i range 0 to COLUMN_LIMIT__COUNT_I := 0;
+    variable pending__count_i range 0 .. COLUMN_LIMIT__COUNT_I := 0;
     variable first__byte := to_byte(" ");
-    variable k__count_i range 0 to FILE_LIMIT__COUNT_I := 0;
+    variable k__count_i range 0 .. FILE_LIMIT__COUNT_I := 0;
     start context_files if (k__count_i < files__count_i) or ((files__count_i == 0) and (k__count_i == 0)) {
-        variable file__count_i range 0 to 9_223_372_036_854_775_807 := standard_input();
+        variable file__count_i range 0 .. 9_223_372_036_854_775_807 := standard_input();
         variable named__flag := false;
-        variable name_at__count_i range 0 to 2_147_483_647 := 0;
+        variable name_at__count_i range 0 .. 2_147_483_647 := 0;
         variable read__read_result;
         start context_open if files__count_i > 0 {
             variable open__open_result;
@@ -102,13 +102,13 @@ procedure unexpanded__unexpand_status(tabs__tab_stops, all__flag, inputs__count_
         read__read_result := read_chunk(file__count_i);
         start context_read on read__read_result {
             DATA__READ_RESULT {
-                start context_bytes for byte__byte in read__read_result.data__byte[first for read__read_result.size__count_i] {
+                start context_bytes for byte__byte in read__read_result.data__byte[first .. first + (read__read_result.size__count_i - 1)] {
                     constant BLANK__FLAG := (byte__byte == to_byte(" ")) or (byte__byte == to_byte("\t"));
                     // The byte written: the input's, or a tab for blanks.
                     variable out__byte := byte__byte;
                     start context_convert if convert__flag {
                         start context_kind if BLANK__FLAG {
-                            variable next__count_i range 0 to 5_611_686_018_427_387_902 := 0;
+                            variable next__count_i range 0 .. 5_611_686_018_427_387_902 := 0;
                             constant NEXT__NEXT_TAB := next_tab__next_tab(tabs__tab_stops, column__count_i, index__count_i);
                             start context_next on NEXT__NEXT_TAB {
                                 STOP__NEXT_TAB {
@@ -246,17 +246,17 @@ procedure unexpand__unexpand_status(void) {
     variable first_only__flag := false;
     // A stop given by digit options (`-4`, `-1 -2` is 12), not yet added.
     variable have__flag := false;
-    variable stop__count_i range 0 to NUMBER_LIMIT__COUNT_I := 0;
+    variable stop__count_i range 0 .. NUMBER_LIMIT__COUNT_I := 0;
     variable ended__flag := false;
-    variable k__count_i range 0 to 2_147_483_647 := 0;
-    variable inputs__count_i[FILE_LIMIT__COUNT_I] range 0 to 2_147_483_647 := { all := 0 };
-    variable files__count_i range 0 to FILE_LIMIT__COUNT_I := 0;
+    variable k__count_i range 0 .. 2_147_483_647 := 0;
+    variable inputs__count_i[FILE_LIMIT__COUNT_I] range 0 .. 2_147_483_647 := { all := 0 };
+    variable files__count_i range 0 .. FILE_LIMIT__COUNT_I := 0;
     start context_options if k__count_i < argument_count() {
         constant SIZE__COUNT_I := argument(k__count_i).length;
         // The argument holding a list of stops (-1: none), and where it
         // starts there.
-        variable value__count_i range -1 to 2_147_483_647 := -1;
-        variable skip__count_i range 0 to 65_536 := 0;
+        variable value__count_i range -1 .. 2_147_483_647 := -1;
+        variable skip__count_i range 0 .. 65_536 := 0;
         start context_kind if ended__flag or (SIZE__COUNT_I < SHORTEST_OPTION__COUNT_I) or (not starts_with_text__flag(argument(k__count_i), "-")) {
             start context_room if files__count_i == FILE_LIMIT__COUNT_I {
                 write_error("unexpand: too many files (the limit is 1024)\n");
@@ -271,7 +271,7 @@ procedure unexpand__unexpand_status(void) {
         } else if starts_with_text__flag(argument(k__count_i), "--") {
             constant MATCH__OPTION_MATCH := long_option__option_match(argument(k__count_i), LONG_NAMES__TEXT);
             constant VALUE__FLAG := has_value__flag(argument(k__count_i));
-            variable option__count_i range 0 to 64;
+            variable option__count_i range 0 .. 64;
             start context_match on MATCH__OPTION_MATCH {
                 FOUND__OPTION_MATCH {
                     option__count_i := MATCH__OPTION_MATCH.option__count_i;
@@ -317,7 +317,7 @@ procedure unexpand__unexpand_status(void) {
             end context_long
             leave context_kind;
         } else {
-            start context_letters for letter__byte in argument(k__count_i)[first + 1 for SIZE__COUNT_I - 1] {
+            start context_letters for letter__byte in argument(k__count_i)[first + 1 .. first + (SIZE__COUNT_I - 1)] {
                 constant AT__COUNT_I := context_letters.restarts() + 1;
                 start context_letter if letter__byte == to_byte("a") {
                     all__flag := true;
@@ -379,7 +379,7 @@ procedure unexpand__unexpand_status(void) {
         }
         end context_kind
         start context_list if value__count_i >= 0 {
-            got__parsed_tabs := read_tabs__parsed_tabs("unexpand", tabs__tab_stops, argument(value__count_i)[first + skip__count_i for argument(value__count_i).length - skip__count_i]);
+            got__parsed_tabs := read_tabs__parsed_tabs("unexpand", tabs__tab_stops, argument(value__count_i)[first + skip__count_i .. last]);
             start context_parsed on got__parsed_tabs {
                 PARSED__PARSED_TABS {
                     tabs__tab_stops := got__parsed_tabs.tabs__tab_stops;

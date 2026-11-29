@@ -10,7 +10,7 @@ constant NAMES_LIMIT__COUNT_I := 4096;
 constant DASHES__COUNT_I := 2;
 
 // Where the name ends in the word: at the `=`, or at the end.
-function name_end__count_i(word__byte[]) range 0 to 65_536 {
+function name_end__count_i(word__byte[]) range 0 .. 65_536 {
     start context_scan for byte__byte in word__byte {
         return context_scan.restarts() if byte__byte == to_byte("=");
         restart context_scan;
@@ -20,10 +20,10 @@ function name_end__count_i(word__byte[]) range 0 to 65_536 {
 
 // Whether the name in the word (from after `--` to `end__count_i`) is not
 // empty and starts the option name `name__text`.
-function starts_name__flag(word__byte[], end__count_i range 0 to 65_536, name__text[]) {
+function starts_name__flag(word__byte[], end__count_i range 0 .. 65_536, name__text[]) {
     return false if end__count_i <= DASHES__COUNT_I;
     return false if (end__count_i - DASHES__COUNT_I) > name__text.length;
-    start context_compare for byte__byte in word__byte[first + DASHES__COUNT_I for end__count_i - DASHES__COUNT_I] {
+    start context_compare for byte__byte in word__byte[first + DASHES__COUNT_I .. first + (end__count_i - 1)] {
         return false if byte__byte != to_byte(name__text[first + context_compare.restarts()]);
         restart context_compare;
     } end context_compare
@@ -32,16 +32,16 @@ function starts_name__flag(word__byte[], end__count_i range 0 to 65_536, name__t
 
 function long_option__option_match(word__byte[], names__text[]) {
     constant END__COUNT_I := name_end__count_i(word__byte);
-    variable found__count_i range 0 to 64 := 0;
+    variable found__count_i range 0 .. 64 := 0;
     variable found__flag := false;
     variable ambiguous__flag := false;
     // Where the current name starts in the list, and its position.
-    variable start__count_i range 0 to NAMES_LIMIT__COUNT_I := 0;
-    variable k__count_i range 0 to 64 := 0;
+    variable start__count_i range 0 .. NAMES_LIMIT__COUNT_I := 0;
+    variable k__count_i range 0 .. 64 := 0;
     start context_names for symbol__character in names__text {
         constant AT__COUNT_I := context_names.restarts();
         restart context_names if symbol__character != " ";
-        start context_match if starts_name__flag(word__byte, END__COUNT_I, names__text[first + start__count_i for AT__COUNT_I - start__count_i]) {
+        start context_match if starts_name__flag(word__byte, END__COUNT_I, names__text[first + start__count_i .. first + (AT__COUNT_I - 1)]) {
             // A whole name wins, as in glibc: `--base64` is not also
             // the start of `--base64url`.
             return FOUND__OPTION_MATCH(k__count_i)
@@ -71,7 +71,7 @@ function has_value__flag(word__byte[]) {
     return name_end__count_i(word__byte) < word__byte.length;
 }
 
-function value_at__count_i(word__byte[]) range 0 to 65_536 {
+function value_at__count_i(word__byte[]) range 0 .. 65_536 {
     constant END__COUNT_I := name_end__count_i(word__byte);
     return END__COUNT_I if END__COUNT_I == word__byte.length;
     return END__COUNT_I + 1;
@@ -79,7 +79,7 @@ function value_at__count_i(word__byte[]) range 0 to 65_536 {
 
 procedure write_ambiguous(tool__text[], word__byte[], names__text[]) {
     constant END__COUNT_I := name_end__count_i(word__byte);
-    variable start__count_i range 0 to NAMES_LIMIT__COUNT_I := 0;
+    variable start__count_i range 0 .. NAMES_LIMIT__COUNT_I := 0;
     write_error(tool__text);
     write_error(": option '");
     write_error(word__byte);
@@ -87,9 +87,9 @@ procedure write_ambiguous(tool__text[], word__byte[], names__text[]) {
     start context_names for symbol__character in names__text {
         constant AT__COUNT_I := context_names.restarts();
         restart context_names if symbol__character != " ";
-        start context_match if starts_name__flag(word__byte, END__COUNT_I, names__text[first + start__count_i for AT__COUNT_I - start__count_i]) {
+        start context_match if starts_name__flag(word__byte, END__COUNT_I, names__text[first + start__count_i .. first + (AT__COUNT_I - 1)]) {
             write_error(" '--");
-            write_error(names__text[first + start__count_i for AT__COUNT_I - start__count_i]);
+            write_error(names__text[first + start__count_i .. first + (AT__COUNT_I - 1)]);
             write_error("'");
             leave context_match;
         } end context_match
@@ -102,14 +102,14 @@ procedure write_ambiguous(tool__text[], word__byte[], names__text[]) {
 }
 
 // Writes the name of option `option__count_i` of `names__text`.
-procedure write_option_name(names__text[], option__count_i range 0 to 64) {
-    variable start__count_i range 0 to NAMES_LIMIT__COUNT_I := 0;
-    variable k__count_i range 0 to 64 := 0;
+procedure write_option_name(names__text[], option__count_i range 0 .. 64) {
+    variable start__count_i range 0 .. NAMES_LIMIT__COUNT_I := 0;
+    variable k__count_i range 0 .. 64 := 0;
     start context_names for symbol__character in names__text {
         constant AT__COUNT_I := context_names.restarts();
         restart context_names if symbol__character != " ";
         start context_this if k__count_i == option__count_i {
-            write_error(names__text[first + start__count_i for AT__COUNT_I - start__count_i]);
+            write_error(names__text[first + start__count_i .. first + (AT__COUNT_I - 1)]);
             return;
         } end context_this
         start__count_i := AT__COUNT_I + 1;
@@ -119,7 +119,7 @@ procedure write_option_name(names__text[], option__count_i range 0 to 64) {
     return;
 }
 
-procedure write_long_failure(tool__text[], names__text[], option__count_i range 0 to 64, problem__text[]) {
+procedure write_long_failure(tool__text[], names__text[], option__count_i range 0 .. 64, problem__text[]) {
     write_error(tool__text);
     write_error(": option '--");
     write_option_name(names__text, option__count_i);
@@ -130,7 +130,7 @@ procedure write_long_failure(tool__text[], names__text[], option__count_i range 
     return;
 }
 
-procedure write_unsupported(tool__text[], names__text[], option__count_i range 0 to 64) {
+procedure write_unsupported(tool__text[], names__text[], option__count_i range 0 .. 64) {
     write_error(tool__text);
     write_error(": option '--");
     write_option_name(names__text, option__count_i);

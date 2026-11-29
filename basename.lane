@@ -15,7 +15,7 @@ constant OPERANDS_LIMIT__COUNT_I := 2;
 function strips__flag(name__byte[], suffix__byte[]) {
     constant AT__COUNT_I := name__byte.length - suffix__byte.length;
     return false if suffix__byte.length >= name__byte.length;
-    return name__byte[first + AT__COUNT_I for suffix__byte.length] == suffix__byte;
+    return name__byte[first + AT__COUNT_I .. first + AT__COUNT_I + (suffix__byte.length - 1)] == suffix__byte;
 }
 
 procedure basename__basename_status(void) {
@@ -38,22 +38,22 @@ procedure basename__basename_status(void) {
 // Writes the base of the first operand, without the second, if any.
 procedure write_base(void) {
     constant PART__COUNT_I := last_part__count_i(argument(0));
-    constant LENGTH__COUNT_I := without_slashes__count_i(argument(0)[first + PART__COUNT_I for argument(0).length - PART__COUNT_I]);
+    constant LENGTH__COUNT_I := without_slashes__count_i(argument(0)[first + PART__COUNT_I .. last]);
     start context_root if PART__COUNT_I == argument(0).length {
         // No last part: all slashes (one is written), or empty.
-        write_output(argument(0)[first for without_slashes__count_i(argument(0))]);
+        write_output(argument(0)[first .. first + (without_slashes__count_i(argument(0)) - 1)]);
         write_output("\n");
         return;
     } end context_root
     start context_suffix if argument_count() == OPERANDS_LIMIT__COUNT_I {
-        start context_strip if strips__flag(argument(0)[first + PART__COUNT_I for LENGTH__COUNT_I], argument(1)) {
-            write_output(argument(0)[first + PART__COUNT_I for LENGTH__COUNT_I - argument(1).length]);
+        start context_strip if strips__flag(argument(0)[first + PART__COUNT_I .. first + PART__COUNT_I + (LENGTH__COUNT_I - 1)], argument(1)) {
+            write_output(argument(0)[first + PART__COUNT_I .. first + PART__COUNT_I + ((LENGTH__COUNT_I - argument(1).length) - 1)]);
             write_output("\n");
             return;
         } end context_strip
         leave context_suffix;
     } end context_suffix
-    write_output(argument(0)[first + PART__COUNT_I for LENGTH__COUNT_I]);
+    write_output(argument(0)[first + PART__COUNT_I .. first + PART__COUNT_I + (LENGTH__COUNT_I - 1)]);
     write_output("\n");
     return;
 }

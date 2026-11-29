@@ -147,10 +147,10 @@ function plain__flag(byte__byte) {
 // what common.bytes reads is held as TOO_LARGE__COUNT_I, signed. Null if
 // the bytes spell no number.
 function option_number__count_i_n(word__byte[])
-        range -TOO_LARGE__COUNT_I to TOO_LARGE__COUNT_I {
-    variable at__count_i range 0 to 65_536 := 0;
+        range -TOO_LARGE__COUNT_I .. TOO_LARGE__COUNT_I {
+    variable at__count_i range 0 .. 65_536 := 0;
     variable negative__flag := false;
-    variable value__count_i range 0 to TOO_LARGE__COUNT_I := 0;
+    variable value__count_i range 0 .. TOO_LARGE__COUNT_I := 0;
     start context_space if (at__count_i < word__byte.length)
             and space__flag(word__byte[first + at__count_i]) {
         at__count_i := at__count_i + 1;
@@ -164,7 +164,7 @@ function option_number__count_i_n(word__byte[])
         leave context_sign;
     } end context_sign
     return null if at__count_i == word__byte.length;
-    start context_digits for byte__byte in word__byte[first + at__count_i for all] {
+    start context_digits for byte__byte in word__byte[first + at__count_i .. last] {
         return null if not digit__flag(byte__byte);
         start context_add if value__count_i >= LARGE_START__COUNT_I {
             value__count_i := TOO_LARGE__COUNT_I;
@@ -184,9 +184,9 @@ function option_number__count_i_n(word__byte[])
 // Where a page number's digits would start in the bytes, from
 // `from__count_i`, as GNU's `xstrtoumax` reads it: after white space and
 // a `+`.
-function page_digits_at__count_i(word__byte[], from__count_i range 0 to 65_536)
-        range 0 to 65_536 {
-    variable at__count_i range 0 to 65_536 := from__count_i;
+function page_digits_at__count_i(word__byte[], from__count_i range 0 .. 65_536)
+        range 0 .. 65_536 {
+    variable at__count_i range 0 .. 65_536 := from__count_i;
     start context_space if (at__count_i < word__byte.length)
             and space__flag(word__byte[first + at__count_i]) {
         at__count_i := at__count_i + 1;
@@ -201,9 +201,9 @@ function page_digits_at__count_i(word__byte[], from__count_i range 0 to 65_536)
 }
 
 // Where the digits from `from__count_i` end in the bytes.
-function digits_end__count_i(word__byte[], from__count_i range 0 to 65_536)
-        range 0 to 65_536 {
-    variable at__count_i range 0 to 65_536 := from__count_i;
+function digits_end__count_i(word__byte[], from__count_i range 0 .. 65_536)
+        range 0 .. 65_536 {
+    variable at__count_i range 0 .. 65_536 := from__count_i;
     start context_digits if (at__count_i < word__byte.length)
             and digit__flag(word__byte[first + at__count_i]) {
         at__count_i := at__count_i + 1;
@@ -219,12 +219,12 @@ function plus_operand__pr_plus(rest__byte[]) {
     constant FIRST_AT__COUNT_I := page_digits_at__count_i(rest__byte, 0);
     constant FIRST_END__COUNT_I := digits_end__count_i(rest__byte, FIRST_AT__COUNT_I);
     constant FIRST__COUNT_I_N := option_number__count_i_n(rest__byte[first
-            + FIRST_AT__COUNT_I for FIRST_END__COUNT_I - FIRST_AT__COUNT_I]);
+            + FIRST_AT__COUNT_I .. first + (FIRST_END__COUNT_I - 1)]);
     constant LAST_AT__COUNT_I := page_digits_at__count_i(rest__byte,
             minimum(FIRST_END__COUNT_I + 1, rest__byte.length));
     constant LAST_END__COUNT_I := digits_end__count_i(rest__byte, LAST_AT__COUNT_I);
     constant LAST__COUNT_I_N := option_number__count_i_n(rest__byte[first + LAST_AT__COUNT_I
-            for LAST_END__COUNT_I - LAST_AT__COUNT_I]);
+            .. first + (LAST_END__COUNT_I - 1)]);
     start context_first on FIRST__COUNT_I_N {
         null {
             return INVALID__PR_PLUS;
@@ -251,7 +251,7 @@ function plus_operand__pr_plus(rest__byte[]) {
 
 // The columns a byte takes in a header, as GNU's `mbswidth` counts them
 // in the C locale: none for a control byte, else one.
-function byte_columns__count_i(byte__byte) range 0 to 1 {
+function byte_columns__count_i(byte__byte) range 0 .. 1 {
     constant CODE__COUNT_I := to_count(byte__byte);
     return 0 if (CODE__COUNT_I < character_code(" "))
             or (CODE__COUNT_I == DELETE_CODE__COUNT_I);
@@ -259,8 +259,8 @@ function byte_columns__count_i(byte__byte) range 0 to 1 {
 }
 
 // The columns the bytes take in a header.
-function columns__count_i(bytes__byte[]) range 0 to 65_536 {
-    variable total__count_i range 0 to 65_536 := 0;
+function columns__count_i(bytes__byte[]) range 0 .. 65_536 {
+    variable total__count_i range 0 .. 65_536 := 0;
     start context_bytes for byte__byte in bytes__byte {
         total__count_i := total__count_i + byte_columns__count_i(byte__byte);
         restart context_bytes;
@@ -293,8 +293,8 @@ function after_percent__byte(byte__byte) {
 }
 
 // The columns the date of a fixed `-D` format takes.
-function date_columns__count_i(format__byte[]) range 0 to 65_537 {
-    variable total__count_i range 0 to 65_537 := 0;
+function date_columns__count_i(format__byte[]) range 0 .. 65_537 {
+    variable total__count_i range 0 .. 65_537 := 0;
     variable percent__flag := false;
     start context_scan for byte__byte in format__byte {
         start context_kind if percent__flag {
@@ -320,10 +320,10 @@ function date_columns__count_i(format__byte[]) range 0 to 65_537 {
 }
 
 // The number of decimal digits of a whole number.
-function digits__count_i(value__count_i range 0 to PAGE_LIMIT__COUNT_I)
-        range 1 to DIGITS_LIMIT__COUNT_I {
-    variable written__count_i range 1 to DIGITS_LIMIT__COUNT_I := 1;
-    variable rest__count_i range 0 to PAGE_LIMIT__COUNT_I := value__count_i;
+function digits__count_i(value__count_i range 0 .. PAGE_LIMIT__COUNT_I)
+        range 1 .. DIGITS_LIMIT__COUNT_I {
+    variable written__count_i range 1 .. DIGITS_LIMIT__COUNT_I := 1;
+    variable rest__count_i range 0 .. PAGE_LIMIT__COUNT_I := value__count_i;
     start context_digits if rest__count_i >= DECIMAL_BASE__COUNT_I {
         rest__count_i := (rest__count_i / DECIMAL_BASE__COUNT_I).round_toward_zero();
         written__count_i := written__count_i + 1;
@@ -333,7 +333,7 @@ function digits__count_i(value__count_i range 0 to PAGE_LIMIT__COUNT_I)
 }
 
 // Writes `count__count_i` copies of a byte.
-procedure write_run(byte__byte, count__count_i range 0 to ROWS_LIMIT__COUNT_I) {
+procedure write_run(byte__byte, count__count_i range 0 .. ROWS_LIMIT__COUNT_I) {
     start context_run if context_run.restarts() < count__count_i {
         write_output(byte__byte);
         restart context_run;
@@ -371,26 +371,26 @@ procedure write_date(format__byte[]) {
 // `title_at__count_i` from byte `title_skip__count_i`; -1: none) centred
 // in what the page's width leaves (with at least a space each side),
 // `Page N`, then two empty lines. The date format is a fixed one.
-procedure write_header(options__pr_options, title_at__count_i range -1 to 2_147_483_647,
-        title_skip__count_i range 0 to 65_536,
-        page__count_i range 1 to PAGE_LIMIT__COUNT_I) {
+procedure write_header(options__pr_options, title_at__count_i range -1 .. 2_147_483_647,
+        title_skip__count_i range 0 .. 65_536,
+        page__count_i range 1 .. PAGE_LIMIT__COUNT_I) {
     constant DATE_AT__COUNT_I := options__pr_options.date_at__count_i;
     constant DATE_SKIP__COUNT_I := options__pr_options.date_skip__count_i;
     constant MARGIN__COUNT_I := options__pr_options.margin__count_i;
-    variable date__count_i range 0 to 65_537 := 0;
-    variable title__count_i range 0 to 65_536 := 0;
-    variable left__count_i range 0 to 2_147_483_647 := 0;
-    variable right__count_i range 0 to 2_147_483_647 := 0;
+    variable date__count_i range 0 .. 65_537 := 0;
+    variable title__count_i range 0 .. 65_536 := 0;
+    variable left__count_i range 0 .. 2_147_483_647 := 0;
+    variable right__count_i range 0 .. 2_147_483_647 := 0;
     start context_date if DATE_AT__COUNT_I >= 0 {
         date__count_i := date_columns__count_i(argument(DATE_AT__COUNT_I)[first
                 + DATE_SKIP__COUNT_I
-                for argument(DATE_AT__COUNT_I).length - DATE_SKIP__COUNT_I]);
+                .. last]);
         leave context_date;
     } end context_date
     start context_title if title_at__count_i >= 0 {
         title__count_i := columns__count_i(argument(title_at__count_i)[first
                 + title_skip__count_i
-                for argument(title_at__count_i).length - title_skip__count_i]);
+                .. last]);
         leave context_title;
     } end context_title
     start context_room {
@@ -407,13 +407,13 @@ procedure write_header(options__pr_options, title_at__count_i range -1 to 2_147_
     write_run(to_byte(" "), MARGIN__COUNT_I);
     start context_write_date if DATE_AT__COUNT_I >= 0 {
         write_date(argument(DATE_AT__COUNT_I)[first + DATE_SKIP__COUNT_I
-                for argument(DATE_AT__COUNT_I).length - DATE_SKIP__COUNT_I]);
+                .. last]);
         leave context_write_date;
     } end context_write_date
     write_run(to_byte(" "), maximum(left__count_i, 1));
     start context_write_title if title_at__count_i >= 0 {
         write_output(argument(title_at__count_i)[first + title_skip__count_i
-                for argument(title_at__count_i).length - title_skip__count_i]);
+                .. last]);
         leave context_write_title;
     } end context_write_title
     write_run(to_byte(" "), maximum(right__count_i, 1));
@@ -424,14 +424,14 @@ procedure write_header(options__pr_options, title_at__count_i range -1 to 2_147_
 // Writes a line's number as GNU's `add_line_number` does: right-aligned
 // in `width__count_i` columns (C's `%*d`), only its last digits when it
 // is wider, then the separator.
-procedure write_number(number__count_i range INT_LOW__COUNT_I to LINE_LIMIT__COUNT_I,
-        width__count_i range 1 to INT_LIMIT__COUNT_I, separator__byte) {
+procedure write_number(number__count_i range INT_LOW__COUNT_I .. LINE_LIMIT__COUNT_I,
+        width__count_i range 1 .. INT_LIMIT__COUNT_I, separator__byte) {
     constant SIZE__COUNT_I := absolute_value(number__count_i);
     // The digits, the last first.
     variable digits__byte[DIGITS_LIMIT__COUNT_I] := { all := 0x0 };
-    variable count__count_i range 0 to DIGITS_LIMIT__COUNT_I := 0;
-    variable rest__count_i range 0 to LINE_LIMIT__COUNT_I := SIZE__COUNT_I;
-    variable length__count_i range 1 to DIGITS_LIMIT__COUNT_I + 1 := 1;
+    variable count__count_i range 0 .. DIGITS_LIMIT__COUNT_I := 0;
+    variable rest__count_i range 0 .. LINE_LIMIT__COUNT_I := SIZE__COUNT_I;
+    variable length__count_i range 1 .. DIGITS_LIMIT__COUNT_I + 1 := 1;
     start context_digits {
         digits__byte[first + count__count_i] :=
                 to_byte(character_code("0") + (rest__count_i rem DECIMAL_BASE__COUNT_I));
@@ -509,26 +509,26 @@ procedure write_no_clock(void) {
 // `title_skip__count_i` (-1: none). A read failure is reported by
 // argument `name_at__count_i` (-1: standard input), and stops pr, as a
 // header it can't date does: the status is then failed.
-procedure paginated__pr_status(file__count_i range 0 to 9_223_372_036_854_775_807,
-        name_at__count_i range -1 to 2_147_483_647,
-        title_at__count_i range -1 to 2_147_483_647,
-        title_skip__count_i range 0 to 65_536, options__pr_options) {
+procedure paginated__pr_status(file__count_i range 0 .. 9_223_372_036_854_775_807,
+        name_at__count_i range -1 .. 2_147_483_647,
+        title_at__count_i range -1 .. 2_147_483_647,
+        title_skip__count_i range 0 .. 65_536, options__pr_options) {
     constant OMIT__FLAG := options__pr_options.omit_header__flag;
     constant KEEP__FLAG := options__pr_options.keep_form_feeds__flag;
     constant ESCAPES__FLAG := options__pr_options.escapes__flag;
     constant CONTROLS__FLAG := options__pr_options.controls__flag;
     constant SHOWING__FLAG := ESCAPES__FLAG or CONTROLS__FLAG;
     variable chunk__byte[CHUNK__COUNT_I] := { all := 0x0 };
-    variable size__count_i range 0 to CHUNK__COUNT_I := 0;
-    variable at__count_i range 0 to CHUNK__COUNT_I := 0;
+    variable size__count_i range 0 .. CHUNK__COUNT_I := 0;
+    variable at__count_i range 0 .. CHUNK__COUNT_I := 0;
     variable ended__flag := false;
     variable step__pr_step := PAGE_START__PR_STEP;
     // GNU's state of the file: on hold after a form feed, until the next
     // page; closed at the end of the input.
     variable held__flag := false;
     variable closed__flag := false;
-    variable page__count_i range 1 to PAGE_LIMIT__COUNT_I := 1;
-    variable rows_left__count_i range 0 to ROWS_LIMIT__COUNT_I := 0;
+    variable page__count_i range 1 .. PAGE_LIMIT__COUNT_I := 1;
+    variable rows_left__count_i range 0 .. ROWS_LIMIT__COUNT_I := 0;
     // GNU's `print_a_header`, `pad_vertically` (the row wrote a line),
     // `pv` (the page wrote something), `full_page_printed`, and
     // `print_a_FF`.
@@ -537,7 +537,7 @@ procedure paginated__pr_status(file__count_i range 0 to 9_223_372_036_854_775_80
     variable page_written__flag := false;
     variable full_page__flag := false;
     variable form_feed_due__flag := false;
-    variable number__count_i range INT_LOW__COUNT_I to LINE_LIMIT__COUNT_I :=
+    variable number__count_i range INT_LOW__COUNT_I .. LINE_LIMIT__COUNT_I :=
             options__pr_options.first_number__count_i;
     start context_step {
         // The steps that look at the next byte, or at the end.
@@ -703,9 +703,9 @@ procedure paginated__pr_status(file__count_i range 0 to 9_223_372_036_854_775_80
             } else {
                 // The bytes written as they are, up to the line's end or a
                 // byte that `-v` or `-c` shows.
-                variable end__count_i range 0 to CHUNK__COUNT_I := size__count_i;
+                variable end__count_i range 0 .. CHUNK__COUNT_I := size__count_i;
                 start context_find for each__byte in chunk__byte[first + at__count_i
-                        for size__count_i - at__count_i] {
+                        .. first + (size__count_i - 1)] {
                     start context_stop if (each__byte == to_byte("\n"))
                             or (each__byte == to_byte("\f"))
                             or (SHOWING__FLAG and (not plain__flag(each__byte))) {
@@ -716,7 +716,7 @@ procedure paginated__pr_status(file__count_i range 0 to 9_223_372_036_854_775_80
                 } end context_find
                 start context_run if end__count_i > at__count_i {
                     write_output(chunk__byte[first + at__count_i
-                            for end__count_i - at__count_i]);
+                            .. first + (end__count_i - 1)]);
                     at__count_i := end__count_i;
                     leave context_run;
                 } else {
@@ -788,7 +788,7 @@ procedure paginated__pr_status(file__count_i range 0 to 9_223_372_036_854_775_80
 }
 
 // The least value GNU takes for `-l`, `-w`, `-N`, or `-o`.
-function lowest__count_i(letter__byte) range INT_LOW__COUNT_I to 1 {
+function lowest__count_i(letter__byte) range INT_LOW__COUNT_I .. 1 {
     return INT_LOW__COUNT_I if letter__byte == to_byte("N");
     return 0 if letter__byte == to_byte("o");
     return 1;
@@ -797,8 +797,8 @@ function lowest__count_i(letter__byte) range INT_LOW__COUNT_I to 1 {
 // Writes the start of GNU's report of a bad value of `-l`, `-w`, `-N`,
 // or `-o`, and the value (argument `at__count_i` from byte
 // `skip__count_i`).
-procedure write_bad_value(letter__byte, at__count_i range 0 to 2_147_483_647,
-        skip__count_i range 0 to 65_536) {
+procedure write_bad_value(letter__byte, at__count_i range 0 .. 2_147_483_647,
+        skip__count_i range 0 .. 65_536) {
     start context_message if letter__byte == to_byte("l") {
         write_error("pr: '-l PAGE_LENGTH' invalid number of lines: ");
         leave context_message;
@@ -814,7 +814,7 @@ procedure write_bad_value(letter__byte, at__count_i range 0 to 2_147_483_647,
     }
     end context_message
     write_name(argument(at__count_i)[first + skip__count_i
-            for argument(at__count_i).length - skip__count_i], true);
+            .. last], true);
     return;
 }
 
@@ -822,11 +822,11 @@ procedure write_bad_value(letter__byte, at__count_i range 0 to 2_147_483_647,
 // byte `skip__count_i`), as GNU's `getoptnum` reads it: a whole number
 // from `lowest__count_i` to C's `int` limit. Else GNU's report, "pr:
 // MESSAGE: 'VALUE'" and why, and null.
-procedure option_value__count_i_n(letter__byte, at__count_i range 0 to 2_147_483_647,
-        skip__count_i range 0 to 65_536) range INT_LOW__COUNT_I to INT_LIMIT__COUNT_I {
+procedure option_value__count_i_n(letter__byte, at__count_i range 0 .. 2_147_483_647,
+        skip__count_i range 0 .. 65_536) range INT_LOW__COUNT_I .. INT_LIMIT__COUNT_I {
     constant SIZE__COUNT_I := argument(at__count_i).length - skip__count_i;
     constant VALUE__COUNT_I_N := option_number__count_i_n(argument(at__count_i)[first
-            + skip__count_i for SIZE__COUNT_I]);
+            + skip__count_i .. first + skip__count_i + (SIZE__COUNT_I - 1)]);
     start context_valid on VALUE__COUNT_I_N {
         null {
             write_bad_value(letter__byte, at__count_i, skip__count_i);
@@ -857,12 +857,12 @@ procedure pr__pr_status(void) {
     variable options__pr_options := DEFAULT__PR_OPTIONS;
     variable status__pr_status := SUCCESS__PR_STATUS;
     variable ended__flag := false;
-    variable k__count_i range 0 to 2_147_483_647 := 0;
+    variable k__count_i range 0 .. 2_147_483_647 := 0;
     // Where the next option letter is in argument `k__count_i` (0: at
     // none, the argument is read afresh).
-    variable letter_at__count_i range 0 to 65_536 := 0;
-    variable operand__count_i[FILE_LIMIT__COUNT_I] range 0 to 2_147_483_647 := { all := 0 };
-    variable operands__count_i range 0 to FILE_LIMIT__COUNT_I := 0;
+    variable letter_at__count_i range 0 .. 65_536 := 0;
+    variable operand__count_i[FILE_LIMIT__COUNT_I] range 0 .. 2_147_483_647 := { all := 0 };
+    variable operands__count_i range 0 .. FILE_LIMIT__COUNT_I := 0;
     // First the options, wherever they are, as GNU's getopt reads them;
     // each pass finds one option, as a letter with its value, and applies
     // it.
@@ -871,8 +871,8 @@ procedure pr__pr_status(void) {
         variable letter__byte := to_byte(" ");
         // The option's value: argument `holder__count_i` (-1: none) from
         // byte `holder_skip__count_i`.
-        variable holder__count_i range -1 to 2_147_483_647 := -1;
-        variable holder_skip__count_i range 0 to 65_536 := 0;
+        variable holder__count_i range -1 .. 2_147_483_647 := -1;
+        variable holder_skip__count_i range 0 .. 65_536 := 0;
         start context_kind if letter_at__count_i > 0 {
             letter__byte := argument(k__count_i)[first + letter_at__count_i];
             letter_at__count_i := letter_at__count_i + 1;
@@ -920,20 +920,20 @@ procedure pr__pr_status(void) {
             start context_pages if (not ended__flag)
                     and starts_with_text__flag(argument(k__count_i), "+") {
                 constant PLUS__PR_PLUS := plus_operand__pr_plus(argument(k__count_i)[first
-                        + 1 for SIZE__COUNT_I - 1]);
+                        + 1 .. first + (SIZE__COUNT_I - 1)]);
                 start context_plus if PLUS__PR_PLUS == RANGE__PR_PLUS {
                     write_error("pr: page ranges (+FIRST_PAGE[:LAST_PAGE]) "
                             "are not supported yet\n");
                     return FAILED__PR_STATUS;
                 } else if PLUS__PR_PLUS == INVALID__PR_PLUS {
                     write_error("pr: invalid + argument ");
-                    write_name(argument(k__count_i)[first + 1 for SIZE__COUNT_I - 1],
+                    write_name(argument(k__count_i)[first + 1 .. first + (SIZE__COUNT_I - 1)],
                             true);
                     write_error("\n");
                     return FAILED__PR_STATUS;
                 } else if PLUS__PR_PLUS == SUFFIX__PR_PLUS {
                     write_error("pr: invalid suffix in + argument ");
-                    write_name(argument(k__count_i)[first + 1 for SIZE__COUNT_I - 1],
+                    write_name(argument(k__count_i)[first + 1 .. first + (SIZE__COUNT_I - 1)],
                             true);
                     write_error("\n");
                     return FAILED__PR_STATUS;
@@ -960,7 +960,7 @@ procedure pr__pr_status(void) {
             constant MATCH__OPTION_MATCH :=
                     long_option__option_match(argument(k__count_i), LONG_NAMES__TEXT);
             constant VALUE__FLAG := has_value__flag(argument(k__count_i));
-            variable option__count_i range 0 to 64;
+            variable option__count_i range 0 .. 64;
             start context_match on MATCH__OPTION_MATCH {
                 FOUND__OPTION_MATCH {
                     option__count_i := MATCH__OPTION_MATCH.option__count_i;
@@ -1055,7 +1055,7 @@ procedure pr__pr_status(void) {
                     holder__count_i, holder_skip__count_i);
             // Natively, a field can't take a nullable proven present, a
             // variable can (LN-408).
-            variable value__count_i range INT_LOW__COUNT_I to INT_LIMIT__COUNT_I := 0;
+            variable value__count_i range INT_LOW__COUNT_I .. INT_LIMIT__COUNT_I := 0;
             start context_set on VALUE__COUNT_I_N {
                 null {
                     return FAILED__PR_STATUS;
@@ -1087,7 +1087,7 @@ procedure pr__pr_status(void) {
             leave context_apply if holder__count_i < 0;
             start context_value {
                 constant END__COUNT_I := argument(holder__count_i).length;
-                variable digits_at__count_i range 0 to 65_536 := holder_skip__count_i;
+                variable digits_at__count_i range 0 .. 65_536 := holder_skip__count_i;
                 start context_empty if holder_skip__count_i == END__COUNT_I {
                     write_error("pr: '-n': Invalid argument: ''\n");
                     write_try_help("pr");
@@ -1104,11 +1104,11 @@ procedure pr__pr_status(void) {
                 start context_digits {
                     constant DIGITS__COUNT_I_N :=
                             option_number__count_i_n(argument(holder__count_i)[first
-                            + digits_at__count_i for END__COUNT_I - digits_at__count_i]);
+                            + digits_at__count_i .. first + (END__COUNT_I - 1)]);
                     // The digits' value, 0 for none (natively, a field can't
                     // take a nullable proven present, a variable can: LN-408).
                     variable width__count_i
-                            range -TOO_LARGE__COUNT_I to TOO_LARGE__COUNT_I := 0;
+                            range -TOO_LARGE__COUNT_I .. TOO_LARGE__COUNT_I := 0;
                     start context_valid on DIGITS__COUNT_I_N {
                         null {
                             leave context_valid;
@@ -1126,7 +1126,7 @@ procedure pr__pr_status(void) {
                     write_error("pr: '-n' extra characters or invalid number "
                             "in the argument: ");
                     write_name(argument(holder__count_i)[first + digits_at__count_i
-                            for END__COUNT_I - digits_at__count_i], true);
+                            .. first + (END__COUNT_I - 1)], true);
                     start context_large if width__count_i > INT_LIMIT__COUNT_I {
                         write_error(": Value too large for defined data type");
                         leave context_large;
@@ -1181,7 +1181,7 @@ procedure pr__pr_status(void) {
             constant SKIP__COUNT_I := options__pr_options.date_skip__count_i;
             options__pr_options.fixed_date__flag :=
                     fixed_date__flag(argument(AT__COUNT_I)[first + SKIP__COUNT_I
-                    for argument(AT__COUNT_I).length - SKIP__COUNT_I]);
+                    .. last]);
             leave context_date;
         } end context_date
         leave context_layout;
@@ -1191,12 +1191,12 @@ procedure pr__pr_status(void) {
                 options__pr_options.header_at__count_i,
                 options__pr_options.header_skip__count_i, options__pr_options);
     } end context_none
-    start context_files for at__count_i in operand__count_i[first for operands__count_i] {
+    start context_files for at__count_i in operand__count_i[first .. first + (operands__count_i - 1)] {
         variable printed__pr_status := SUCCESS__PR_STATUS;
         // The title: `-h`'s, else the file's name (none for `-`).
-        variable title_at__count_i range -1 to 2_147_483_647 :=
+        variable title_at__count_i range -1 .. 2_147_483_647 :=
                 options__pr_options.header_at__count_i;
-        variable title_skip__count_i range 0 to 65_536 :=
+        variable title_skip__count_i range 0 .. 65_536 :=
                 options__pr_options.header_skip__count_i;
         start context_which if same_text__flag(argument(at__count_i), "-") {
             printed__pr_status := paginated__pr_status(standard_input(), -1,

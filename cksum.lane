@@ -22,14 +22,14 @@ function worse__cksum_status(a__cksum_status, b__cksum_status) {
 // Sums the open file and writes its line: the CRC, the size, and the name
 // if `named__flag`. A failure to read is reported by `name__byte`,
 // and gives the exit status 1.
-procedure sum_file__cksum_status(file__count_i range 0 to 9_223_372_036_854_775_807, name__byte[], named__flag) {
+procedure sum_file__cksum_status(file__count_i range 0 .. 9_223_372_036_854_775_807, name__byte[], named__flag) {
     variable crc__bits32 := 0x0000_0000;
-    variable size__count_i range 0 to SIZE_LIMIT__COUNT_I := 0;
+    variable size__count_i range 0 .. SIZE_LIMIT__COUNT_I := 0;
     variable read__read_result := read_chunk(file__count_i);
     start context_read on read__read_result {
         DATA__READ_RESULT {
             constant CHUNK_SIZE__COUNT_I := read__read_result.size__count_i;
-            crc__bits32 := crc_after__bits32(crc__bits32, read__read_result.data__byte[first for CHUNK_SIZE__COUNT_I]);
+            crc__bits32 := crc_after__bits32(crc__bits32, read__read_result.data__byte[first .. first + (CHUNK_SIZE__COUNT_I - 1)]);
             size__count_i := size__count_i + CHUNK_SIZE__COUNT_I;
             read__read_result := read_chunk(file__count_i);
             restart context_read;
@@ -61,8 +61,8 @@ function option__flag(word__byte[]) {
 
 procedure cksum__cksum_status(void) {
     variable ended__flag := false;
-    variable files__count_i range 0 to 2_147_483_647 := 0;
-    variable k__count_i range 0 to 2_147_483_647 := 0;
+    variable files__count_i range 0 .. 2_147_483_647 := 0;
+    variable k__count_i range 0 .. 2_147_483_647 := 0;
     variable status__cksum_status := SUCCESS__CKSUM_STATUS;
     // First the options: `--` only, so far.
     start context_options if k__count_i < argument_count() {

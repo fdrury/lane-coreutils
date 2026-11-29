@@ -12,9 +12,9 @@ constant LINE_LIMIT__COUNT_I := 65_536;
 
 procedure yes__yes_status(void) {
     variable line__byte[LINE_LIMIT__COUNT_I] := { all := 0x0 };
-    variable length__count_i range 0 to LINE_LIMIT__COUNT_I := 0;
+    variable length__count_i range 0 .. LINE_LIMIT__COUNT_I := 0;
     variable block__byte[BLOCK__COUNT_I] := { all := 0x0 };
-    variable used__count_i range 0 to BLOCK__COUNT_I := 0;
+    variable used__count_i range 0 .. BLOCK__COUNT_I := 0;
     variable k__count_i range ? := 0;
     start context_words if k__count_i < argument_count() {
         start context_long if (length__count_i + argument(k__count_i).length) >= LINE_LIMIT__COUNT_I {
@@ -43,7 +43,7 @@ procedure yes__yes_status(void) {
     length__count_i := length__count_i + 1;
     // As many whole lines as fit in a block; a longer line is written alone.
     start context_fill if (used__count_i + length__count_i) <= BLOCK__COUNT_I {
-        start context_line for byte__byte in line__byte[first for length__count_i] {
+        start context_line for byte__byte in line__byte[first .. first + (length__count_i - 1)] {
             block__byte[first + used__count_i] := byte__byte;
             used__count_i := used__count_i + 1;
             restart context_line;
@@ -51,11 +51,11 @@ procedure yes__yes_status(void) {
         restart context_fill;
     } end context_fill
     start context_alone if used__count_i == 0 {
-        write_output(line__byte[first for length__count_i]);
+        write_output(line__byte[first .. first + (length__count_i - 1)]);
         restart context_alone;
     } end context_alone
     start context_blocks if used__count_i > 0 {
-        write_output(block__byte[first for used__count_i]);
+        write_output(block__byte[first .. first + (used__count_i - 1)]);
         restart context_blocks;
     } end context_blocks
     return SUCCESS__YES_STATUS;

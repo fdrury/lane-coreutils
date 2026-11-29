@@ -8,9 +8,9 @@ use local common.report { write_try_help };
 
 // The length of the folder part of a path: up to its last part, without
 // the slashes before it, but keeping a leading slash (the root).
-function folder_length__count_i(path__byte[]) range 0 to 65_536 {
-    variable length__count_i range 0 to 65_536 := last_part__count_i(path__byte);
-    variable root__count_i range 0 to 1 := 0;
+function folder_length__count_i(path__byte[]) range 0 .. 65_536 {
+    variable length__count_i range 0 .. 65_536 := last_part__count_i(path__byte);
+    variable root__count_i range 0 .. 1 := 0;
     start context_absolute if path__byte.length > 0 {
         start context_slash if path__byte[first] == to_byte("/") {
             root__count_i := 1;
@@ -39,7 +39,7 @@ procedure dirname__dirname_status(void) {
             write_output(".");
             leave context_write;
         } else {
-            write_output(argument(k__count_i)[first for LENGTH__COUNT_I]);
+            write_output(argument(k__count_i)[first .. first + (LENGTH__COUNT_I - 1)]);
             leave context_write;
         }
         end context_write

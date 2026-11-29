@@ -736,7 +736,7 @@ function little_words__bits32(block__byte[])
 // The first 16 words of a block, each from 4 bytes, high byte first
 // (SHA-1, SHA-256), in an array of `size__count_i` words (80 for
 // SHA-1, 64 for SHA-256) whose later words are 0.
-function big_words__bits32(block__byte[], size__count_i range 16 to 80)
+function big_words__bits32(block__byte[], size__count_i range 16 .. 80)
 -- requires block__byte.length == BLOCK_BYTES__COUNT_I;
 {
     variable words__bits32[80] := { all := 0x0000_0000 };
@@ -761,7 +761,7 @@ function md5_block__bits32(state__bits32[], block__byte[])
     start context_round if context_round.restarts() < MD5_ROUNDS__COUNT_I {
         constant ROUND__COUNT_I := context_round.restarts();
         variable mix__bits32;
-        variable word__count_i range 0 to 15;
+        variable word__count_i range 0 .. 15;
         variable sum__bits32;
         start context_mix if ROUND__COUNT_I < G_PASS_START__COUNT_I {
             mix__bits32 := (b__bits32 and c__bits32) or ((not b__bits32) and d__bits32);
@@ -916,7 +916,7 @@ function wide_words__bits64(block__byte[], little__flag)
         variable word__bits64 := 0x0;
         // The word's bytes from its high byte down.
         start context_byte if context_byte.restarts() < WIDE_WORD_BYTES__COUNT_I {
-            variable place__count_i range 0 to 7 := context_byte.restarts();
+            variable place__count_i range 0 .. 7 := context_byte.restarts();
             start context_order if little__flag {
                 place__count_i := WIDE_LAST_BYTE__COUNT_I - place__count_i;
                 leave context_order;
@@ -1004,15 +1004,15 @@ function sha512_block__bits64(state__bits64[], block__byte[])
 // 3.2), `counter__count_i` the bytes of input so far, this block's
 // included, and `last__flag` whether it is the last block.
 function blake2b_block__bits64(state__bits64[], block__byte[],
-        counter__count_i range 0 to COUNTER_LIMIT__COUNT_I, last__flag)
+        counter__count_i range 0 .. COUNTER_LIMIT__COUNT_I, last__flag)
 -- requires (state__bits64.length == STATE_WORDS__COUNT_I)
 --         and (block__byte.length == WIDE_BLOCK_BYTES__COUNT_I);
 {
     constant WORDS__BITS64 := wide_words__bits64(block__byte, true);
     variable work__bits64[16] := { all := 0x0000_0000_0000_0000 };
     variable next__bits64[8] := state__bits64;
-    work__bits64[first for STATE_WORDS__COUNT_I] := state__bits64;
-    work__bits64[first + STATE_WORDS__COUNT_I for STATE_WORDS__COUNT_I] :=
+    work__bits64[first .. first + (STATE_WORDS__COUNT_I - 1)] := state__bits64;
+    work__bits64[first + STATE_WORDS__COUNT_I .. first + STATE_WORDS__COUNT_I + (STATE_WORDS__COUNT_I - 1)] :=
             SHA512_START__BITS64;
     work__bits64[first + COUNTER_WORD__COUNT_I] :=
             work__bits64[first + COUNTER_WORD__COUNT_I] xor to_bits64(counter__count_i);
@@ -1087,7 +1087,7 @@ function wide_kind__flag(kind__digest_kind)
 }
 
 // The bytes of a block for the kind of digest: 64, or 128 if wide.
-function block_size__count_i(kind__digest_kind) range 64 to 128
+function block_size__count_i(kind__digest_kind) range 64 .. 128
 -- ensures (not wide_kind__flag(kind__digest_kind))
 --         or (block_size__count_i == WIDE_BLOCK_BYTES__COUNT_I);
 -- ensures wide_kind__flag(kind__digest_kind) or (block_size__count_i == BLOCK_BYTES__COUNT_I);
@@ -1100,7 +1100,7 @@ function block_size__count_i(kind__digest_kind) range 64 to 128
 // `counter__count_i` counts the input's bytes so far, this block's
 // included, and `last__flag` says it is the last; the others ignore them.
 function compressed__digest_state(state__digest_state, kind__digest_kind, block__byte[],
-        counter__count_i range 0 to COUNTER_LIMIT__COUNT_I, last__flag)
+        counter__count_i range 0 .. COUNTER_LIMIT__COUNT_I, last__flag)
 -- requires block__byte.length == block_size__count_i(kind__digest_kind);
 {
     variable next__digest_state := state__digest_state;
@@ -1135,7 +1135,7 @@ function compressed__digest_state(state__digest_state, kind__digest_kind, block_
     return next__digest_state;
 }
 
-function digest_start__digest_state(kind__digest_kind, size__count_i range 1 to 64)
+function digest_start__digest_state(kind__digest_kind, size__count_i range 1 .. 64)
 -- requires (kind__digest_kind == BLAKE2B__DIGEST_KIND)
 --         or ((size__count_i + size__count_i) == hex_length__count_i(kind__digest_kind));
 {
@@ -1186,15 +1186,15 @@ function digest_after__digest_state(state__digest_state, kind__digest_kind, byte
     // block is compressed differently; the others compress it at once.
     constant KEEP__FLAG := kind__digest_kind == BLAKE2B__DIGEST_KIND;
     variable next__digest_state := state__digest_state;
-    variable held__count_i range 0 to 128 := state__digest_state.pending_count__count_i;
-    variable at__count_i range 0 to DIGEST_CHUNK_LIMIT__COUNT_I := 0;
+    variable held__count_i range 0 .. 128 := state__digest_state.pending_count__count_i;
+    variable at__count_i range 0 .. DIGEST_CHUNK_LIMIT__COUNT_I := 0;
     // First the block begun before, until it is full.
     start context_fill if (held__count_i > 0) and (at__count_i < SIZE__COUNT_I) {
         start context_kept if held__count_i == BLOCK__COUNT_I {
             // A full block kept, and more input after it.
             next__digest_state := compressed__digest_state(next__digest_state,
                     kind__digest_kind,
-                    next__digest_state.pending__byte[first for BLOCK__COUNT_I],
+                    next__digest_state.pending__byte[first .. first + (BLOCK__COUNT_I - 1)],
                     BEFORE__COUNT_I + at__count_i, false);
             held__count_i := 0;
             leave context_fill;
@@ -1206,7 +1206,7 @@ function digest_after__digest_state(state__digest_state, kind__digest_kind, byte
         start context_full if (held__count_i == BLOCK__COUNT_I) and (not KEEP__FLAG) {
             next__digest_state := compressed__digest_state(next__digest_state,
                     kind__digest_kind,
-                    next__digest_state.pending__byte[first for BLOCK__COUNT_I], 0, false);
+                    next__digest_state.pending__byte[first .. first + (BLOCK__COUNT_I - 1)], 0, false);
             held__count_i := 0;
             leave context_full;
         } end context_full
@@ -1216,7 +1216,7 @@ function digest_after__digest_state(state__digest_state, kind__digest_kind, byte
     start context_blocks if ((SIZE__COUNT_I - at__count_i) > BLOCK__COUNT_I)
             or (((SIZE__COUNT_I - at__count_i) == BLOCK__COUNT_I) and (not KEEP__FLAG)) {
         next__digest_state := compressed__digest_state(next__digest_state,
-                kind__digest_kind, bytes__byte[first + at__count_i for BLOCK__COUNT_I],
+                kind__digest_kind, bytes__byte[first + at__count_i .. first + at__count_i + (BLOCK__COUNT_I - 1)],
                 BEFORE__COUNT_I + at__count_i + BLOCK__COUNT_I, false);
         at__count_i := at__count_i + BLOCK__COUNT_I;
         restart context_blocks;
@@ -1236,11 +1236,11 @@ function digest_after__digest_state(state__digest_state, kind__digest_kind, byte
 
 // The 8 bytes of the input's length in bits, low byte first for MD5,
 // high byte first for the others.
-function length_bytes__byte(length__count_i range 0 to 4_611_686_018_427_387_903, kind__digest_kind) {
+function length_bytes__byte(length__count_i range 0 .. 4_611_686_018_427_387_903, kind__digest_kind) {
     variable bytes__byte[8] := { all := 0x00 };
     // The low and the high 32 bits of the length in bits.
-    variable low__count_i range 0 to HALF_VALUES__COUNT_I := (length__count_i rem LOW_HALF_BYTES__COUNT_I) * BYTE_BITS__COUNT_I;
-    variable high__count_i range 0 to HALF_VALUES__COUNT_I := (length__count_i / LOW_HALF_BYTES__COUNT_I).round_toward_zero() rem HALF_VALUES__COUNT_I;
+    variable low__count_i range 0 .. HALF_VALUES__COUNT_I := (length__count_i rem LOW_HALF_BYTES__COUNT_I) * BYTE_BITS__COUNT_I;
+    variable high__count_i range 0 .. HALF_VALUES__COUNT_I := (length__count_i / LOW_HALF_BYTES__COUNT_I).round_toward_zero() rem HALF_VALUES__COUNT_I;
     constant LITTLE__FLAG := kind__digest_kind == MD5__DIGEST_KIND;
     start context_bytes if context_bytes.restarts() < BYTE_BITS__COUNT_I {
         constant K__COUNT_I := context_bytes.restarts();
@@ -1268,7 +1268,7 @@ function length_bytes__byte(length__count_i range 0 to 4_611_686_018_427_387_903
     return bytes__byte;
 }
 
-function hex_length__count_i(kind__digest_kind) range 32 to 128
+function hex_length__count_i(kind__digest_kind) range 32 .. 128
 -- ensures (hex_length__count_i rem HEX_PER_BYTE__COUNT_I) == 0;
 {
     start context_kind on kind__digest_kind {
@@ -1301,21 +1301,21 @@ function digest_hex__byte(state__digest_state, kind__digest_kind) {
             or (kind__digest_kind == BLAKE2B__DIGEST_KIND);
     constant WIDE__FLAG := wide_kind__flag(kind__digest_kind);
     variable last__digest_state := state__digest_state;
-    variable field_at__count_i range 56 to 112 := LENGTH_AT__COUNT_I;
+    variable field_at__count_i range 56 .. 112 := LENGTH_AT__COUNT_I;
     variable tail__byte[TAIL_LIMIT__COUNT_I] := { all := 0x00 };
-    variable tail_size__count_i range 64 to 256 := BLOCK__COUNT_I;
+    variable tail_size__count_i range 64 .. 256 := BLOCK__COUNT_I;
     // Where the length's low 8 bytes start in the tail.
-    variable low_at__count_i range 56 to 248;
+    variable low_at__count_i range 56 .. 248;
     variable hex__byte[128] := { all := SPACE__BYTE };
     start context_held for byte__byte in state__digest_state.pending__byte[first
-            for HELD__COUNT_I] {
+            .. first + (HELD__COUNT_I - 1)] {
         tail__byte[first + context_held.restarts()] := byte__byte;
         restart context_held;
     } end context_held
     start context_end if kind__digest_kind == BLAKE2B__DIGEST_KIND {
         // The bytes held, zeros after them, as the last block.
         last__digest_state := compressed__digest_state(last__digest_state,
-                kind__digest_kind, tail__byte[first for BLOCK__COUNT_I], LENGTH__COUNT_I,
+                kind__digest_kind, tail__byte[first .. first + (BLOCK__COUNT_I - 1)], LENGTH__COUNT_I,
                 true);
         leave context_end;
     } else {
@@ -1331,7 +1331,7 @@ function digest_hex__byte(state__digest_state, kind__digest_kind) {
             leave context_two;
         } end context_two
         low_at__count_i := tail_size__count_i - BYTE_BITS__COUNT_I;
-        tail__byte[first + low_at__count_i for BYTE_BITS__COUNT_I] :=
+        tail__byte[first + low_at__count_i .. first + low_at__count_i + (BYTE_BITS__COUNT_I - 1)] :=
                 length_bytes__byte(LENGTH__COUNT_I, kind__digest_kind);
         start context_high if WIDE__FLAG {
             // The length's bits past the 64th, in the byte before.
@@ -1340,11 +1340,11 @@ function digest_hex__byte(state__digest_state, kind__digest_kind) {
             leave context_high;
         } end context_high
         last__digest_state := compressed__digest_state(last__digest_state,
-                kind__digest_kind, tail__byte[first for BLOCK__COUNT_I], 0, false);
+                kind__digest_kind, tail__byte[first .. first + (BLOCK__COUNT_I - 1)], 0, false);
         start context_second if tail_size__count_i > BLOCK__COUNT_I {
             last__digest_state := compressed__digest_state(last__digest_state,
                     kind__digest_kind,
-                    tail__byte[first + BLOCK__COUNT_I for BLOCK__COUNT_I], 0, false);
+                    tail__byte[first + BLOCK__COUNT_I .. first + BLOCK__COUNT_I + (BLOCK__COUNT_I - 1)], 0, false);
             leave context_second;
         } end context_second
         leave context_end;
@@ -1355,11 +1355,11 @@ function digest_hex__byte(state__digest_state, kind__digest_kind) {
     start context_digits if context_digits.restarts()
             < state__digest_state.size__count_i {
         constant BYTE_AT__COUNT_I := context_digits.restarts();
-        variable value__count_i range 0 to 255;
+        variable value__count_i range 0 .. 255;
         start context_width if WIDE__FLAG {
             constant WORD__BITS64 := last__digest_state.wide__bits64[first
                     + (BYTE_AT__COUNT_I / WIDE_WORD_BYTES__COUNT_I).round_toward_zero()];
-            variable place__count_i range 0 to 7 :=
+            variable place__count_i range 0 .. 7 :=
                     BYTE_AT__COUNT_I rem WIDE_WORD_BYTES__COUNT_I;
             start context_order if not LITTLE__FLAG {
                 place__count_i := WIDE_LAST_BYTE__COUNT_I - place__count_i;
@@ -1371,7 +1371,7 @@ function digest_hex__byte(state__digest_state, kind__digest_kind) {
         } else {
             constant WORD__BITS32 := last__digest_state.words__bits32[first
                     + (BYTE_AT__COUNT_I / WORD_BYTES__COUNT_I).round_toward_zero()];
-            variable place__count_i range 0 to 3 :=
+            variable place__count_i range 0 .. 3 :=
                     BYTE_AT__COUNT_I rem WORD_BYTES__COUNT_I;
             start context_order if not LITTLE__FLAG {
                 place__count_i := FOURTH_BYTE__COUNT_I - place__count_i;

@@ -9,4 +9,4 @@ constant ARGUMENT_LIMIT__COUNT_I := 2_147_483_647;
 // least; for `[`, the arguments before its `]`), as GNU's test does, and
 // gives its status, reporting a failure as "TOOL: ...".
 procedure evaluated__test_status(tool__text[],
-        count__count_i range 1 to ARGUMENT_LIMIT__COUNT_I);
+        count__count_i range 1 .. ARGUMENT_LIMIT__COUNT_I);

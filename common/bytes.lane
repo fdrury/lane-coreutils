@@ -24,9 +24,9 @@ function starts_with_text__flag(bytes__byte[], text__text[]) {
     return true;
 }
 
-function number__count_i_n(bytes__byte[]) range -NUMBER_LIMIT__COUNT_I to NUMBER_LIMIT__COUNT_I {
-    variable value__count_i range 0 to NUMBER_LIMIT__COUNT_I := 0;
-    variable at__count_i range 0 to 1 := 0;
+function number__count_i_n(bytes__byte[]) range -NUMBER_LIMIT__COUNT_I .. NUMBER_LIMIT__COUNT_I {
+    variable value__count_i range 0 .. NUMBER_LIMIT__COUNT_I := 0;
+    variable at__count_i range 0 .. 1 := 0;
     variable negative__flag := false;
     return null if bytes__byte.length == 0;
     start context_sign if (bytes__byte[first] == to_byte("-")) or (bytes__byte[first] == to_byte("+")) {
@@ -35,7 +35,7 @@ function number__count_i_n(bytes__byte[]) range -NUMBER_LIMIT__COUNT_I to NUMBER
         leave context_sign;
     } end context_sign
     return null if at__count_i == bytes__byte.length;
-    start context_digits for byte__byte in bytes__byte[first + at__count_i for all] {
+    start context_digits for byte__byte in bytes__byte[first + at__count_i .. last] {
         constant DIGIT__COUNT_I := to_count(byte__byte) - character_code("0");
         return null if (DIGIT__COUNT_I < 0) or (DIGIT__COUNT_I >= DECIMAL_BASE__COUNT_I);
         // One digit more would pass the limit: refuse it, never wrap.
@@ -47,13 +47,13 @@ function number__count_i_n(bytes__byte[]) range -NUMBER_LIMIT__COUNT_I to NUMBER
     return value__count_i;
 }
 
-function decimal_digit__count_i_n(byte__byte) range 0 to 9 {
+function decimal_digit__count_i_n(byte__byte) range 0 .. 9 {
     constant CODE__COUNT_I := to_count(byte__byte);
     return null if (CODE__COUNT_I < character_code("0")) or (CODE__COUNT_I > character_code("9"));
     return CODE__COUNT_I - character_code("0");
 }
 
-function hex_digit__count_i_n(byte__byte) range 0 to 15 {
+function hex_digit__count_i_n(byte__byte) range 0 .. 15 {
     constant CODE__COUNT_I := to_count(byte__byte);
     constant SMALL__FLAG := (CODE__COUNT_I >= character_code("a"))
             and (CODE__COUNT_I <= character_code("f"));
@@ -64,14 +64,14 @@ function hex_digit__count_i_n(byte__byte) range 0 to 15 {
     return (CODE__COUNT_I - character_code("A")) + HEX_A_VALUE__COUNT_I;
 }
 
-function octal_digit__count_i_n(byte__byte) range 0 to 7 {
+function octal_digit__count_i_n(byte__byte) range 0 .. 7 {
     constant CODE__COUNT_I := to_count(byte__byte);
     return null if (CODE__COUNT_I < character_code("0")) or (CODE__COUNT_I > character_code("7"));
     return CODE__COUNT_I - character_code("0");
 }
 
-function last_part__count_i(path__byte[]) range 0 to 65_536 {
-    variable base__count_i range 0 to 65_536 := 0;
+function last_part__count_i(path__byte[]) range 0 .. 65_536 {
+    variable base__count_i range 0 .. 65_536 := 0;
     variable after_slash__flag := false;
     variable part__flag := false;
     start context_scan for byte__byte in path__byte {
@@ -96,8 +96,8 @@ function last_part__count_i(path__byte[]) range 0 to 65_536 {
     return base__count_i;
 }
 
-function without_slashes__count_i(path__byte[]) range 0 to 65_536 {
-    variable length__count_i range 0 to 65_536 := path__byte.length;
+function without_slashes__count_i(path__byte[]) range 0 .. 65_536 {
+    variable length__count_i range 0 .. 65_536 := path__byte.length;
     start context_trim if (length__count_i > 1) and (path__byte[first + (length__count_i - 1)] == to_byte("/")) {
         length__count_i := length__count_i - 1;
         restart context_trim;

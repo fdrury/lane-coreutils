@@ -202,11 +202,11 @@ function with_letter__fmt_options(options__fmt_options, letter__byte) {
 // its length but not of its full length. A procedure: it reads the
 // argument (LN-015).
 procedure with_prefix__fmt_options(options__fmt_options,
-        at__count_i range 0 to 2_147_483_647, skip__count_i range 0 to 65_536) {
+        at__count_i range 0 .. 2_147_483_647, skip__count_i range 0 .. 65_536) {
     constant SIZE__COUNT_I := argument(at__count_i).length;
     variable result__fmt_options := options__fmt_options;
-    variable lead__count_i range 0 to 65_536 := 0;
-    variable length__count_i range 0 to 65_536;
+    variable lead__count_i range 0 .. 65_536 := 0;
+    variable length__count_i range 0 .. 65_536;
     start context_lead if (skip__count_i + lead__count_i) < SIZE__COUNT_I {
         leave context_lead if argument(at__count_i)[first + skip__count_i + lead__count_i]
                 != to_byte(" ");
@@ -233,11 +233,11 @@ procedure with_prefix__fmt_options(options__fmt_options,
 // allowed: white space, an optional `+`, decimal digits, and nothing
 // more.
 function parsed_width__parsed_width(word__byte[],
-        most__count_i range 0 to WIDTH_LIMIT__COUNT_I) {
-    variable at__count_i range 0 to 65_536 := 0;
-    variable digits__count_i range 0 to 65_536 := 0;
+        most__count_i range 0 .. WIDTH_LIMIT__COUNT_I) {
+    variable at__count_i range 0 .. 65_536 := 0;
+    variable digits__count_i range 0 .. 65_536 := 0;
     // Held at one past INT_HALF beyond it.
-    variable value__count_i range 0 to INT_HALF__COUNT_I + 1 := 0;
+    variable value__count_i range 0 .. INT_HALF__COUNT_I + 1 := 0;
     start context_white if at__count_i < word__byte.length {
         leave context_white if not white__flag(word__byte[first + at__count_i]);
         at__count_i := at__count_i + 1;
@@ -273,10 +273,10 @@ function parsed_width__parsed_width(word__byte[],
 // next could belong to the paragraph, and `in_column__count_i` is its
 // indent (or, while a paragraph is written in part, the column reached).
 function next_other_indent__count_i(same__flag,
-        in_column__count_i range 0 to COLUMN_LIMIT__COUNT_I,
-        first_indent__count_i range 0 to WIDE_LIMIT__COUNT_I,
-        other_indent__count_i range 0 to WIDE_LIMIT__COUNT_I, options__fmt_options)
-        range 0 to COLUMN_LIMIT__COUNT_I {
+        in_column__count_i range 0 .. COLUMN_LIMIT__COUNT_I,
+        first_indent__count_i range 0 .. WIDE_LIMIT__COUNT_I,
+        other_indent__count_i range 0 .. WIDE_LIMIT__COUNT_I, options__fmt_options)
+        range 0 .. COLUMN_LIMIT__COUNT_I {
     return first_indent__count_i if options__fmt_options.split__flag;
     start context_crown if options__fmt_options.crown__flag {
         return in_column__count_i if same__flag;
@@ -293,24 +293,24 @@ function next_other_indent__count_i(same__flag,
 }
 
 // GNU's SHORT_COST: a line `n__count_i` columns from the goal.
-function short_cost__count_i(n__count_i range -GAP_LIMIT__COUNT_I to GAP_LIMIT__COUNT_I)
-        range 0 to COST_LIMIT__COUNT_I {
+function short_cost__count_i(n__count_i range -GAP_LIMIT__COUNT_I .. GAP_LIMIT__COUNT_I)
+        range 0 .. COST_LIMIT__COUNT_I {
     constant TENTHS__COUNT_I := n__count_i * SHORT_TENTHS__COUNT_I;
     return TENTHS__COUNT_I * TENTHS__COUNT_I;
 }
 
 // GNU's RAGGED_COST: a line `n__count_i` columns longer or shorter than
 // the next.
-function ragged_cost__count_i(n__count_i range -GAP_LIMIT__COUNT_I to GAP_LIMIT__COUNT_I)
-        range 0 to COST_LIMIT__COUNT_I {
+function ragged_cost__count_i(n__count_i range -GAP_LIMIT__COUNT_I .. GAP_LIMIT__COUNT_I)
+        range 0 .. COST_LIMIT__COUNT_I {
     return (short_cost__count_i(n__count_i) / RAGGED_SHARES__COUNT_I).round_toward_zero();
 }
 
 // GNU's `base_cost`: what breaking before word `this__count_i` costs,
 // whatever the line's length.
-function base_cost__count_i(held__fmt_paragraph, this__count_i range 0 to 999)
-        range 0 to COST_LIMIT__COUNT_I {
-    variable cost__count_i range 0 to COST_LIMIT__COUNT_I := LINE_COST__COUNT_I;
+function base_cost__count_i(held__fmt_paragraph, this__count_i range 0 .. 999)
+        range 0 .. COST_LIMIT__COUNT_I {
+    variable cost__count_i range 0 .. COST_LIMIT__COUNT_I := LINE_COST__COUNT_I;
     start context_before if this__count_i > 0 {
         constant BEFORE__COUNT_I := this__count_i - 1;
         start context_kind if held__fmt_paragraph.periods__flag[first + BEFORE__COUNT_I] {
@@ -359,10 +359,10 @@ function base_cost__count_i(held__fmt_paragraph, this__count_i range 0 to 999)
 
 // GNU's `line_cost`: what a line of `length__count_i` columns ending
 // before word `next__count_i` costs (`count__count_i` words in all).
-function cost_of_line__count_i(breaks__fmt_breaks, next__count_i range 0 to 999,
-        count__count_i range 0 to 999, length__count_i range 0 to LINE_LIMIT__COUNT_I,
-        goal__count_i range 0 to WIDTH_LIMIT__COUNT_I) range 0 to COST_LIMIT__COUNT_I {
-    variable cost__count_i range 0 to COST_LIMIT__COUNT_I;
+function cost_of_line__count_i(breaks__fmt_breaks, next__count_i range 0 .. 999,
+        count__count_i range 0 .. 999, length__count_i range 0 .. LINE_LIMIT__COUNT_I,
+        goal__count_i range 0 .. WIDTH_LIMIT__COUNT_I) range 0 .. COST_LIMIT__COUNT_I {
+    variable cost__count_i range 0 .. COST_LIMIT__COUNT_I;
     return 0 if next__count_i == count__count_i;
     cost__count_i := short_cost__count_i(goal__count_i - length__count_i);
     start context_ragged if breaks__fmt_breaks.next_breaks__count_i[first + next__count_i]
@@ -377,17 +377,17 @@ function cost_of_line__count_i(breaks__fmt_breaks, next__count_i range 0 to 999,
 // GNU's `fmt_paragraph`: the best lines for the paragraph's words, found
 // for each word from the last to the first.
 function formatted__fmt_breaks(held__fmt_paragraph,
-        first_indent__count_i range 0 to WIDE_LIMIT__COUNT_I,
-        other_indent__count_i range 0 to WIDE_LIMIT__COUNT_I,
-        width__count_i range 0 to WIDTH_LIMIT__COUNT_I,
-        goal__count_i range 0 to WIDTH_LIMIT__COUNT_I) {
+        first_indent__count_i range 0 .. WIDE_LIMIT__COUNT_I,
+        other_indent__count_i range 0 .. WIDE_LIMIT__COUNT_I,
+        width__count_i range 0 .. WIDTH_LIMIT__COUNT_I,
+        goal__count_i range 0 .. WIDTH_LIMIT__COUNT_I) {
     constant COUNT__COUNT_I := held__fmt_paragraph.count__count_i;
     variable breaks__fmt_breaks := NO__FMT_BREAKS;
     start context_starts if context_starts.restarts() < COUNT__COUNT_I {
         constant START__COUNT_I := COUNT__COUNT_I - (context_starts.restarts() + 1);
-        variable best__count_i range 0 to COST_LIMIT__COUNT_I := COST_LIMIT__COUNT_I;
-        variable length__count_i range 0 to LINE_LIMIT__COUNT_I := other_indent__count_i;
-        variable w__count_i range 0 to 999 := START__COUNT_I;
+        variable best__count_i range 0 .. COST_LIMIT__COUNT_I := COST_LIMIT__COUNT_I;
+        variable length__count_i range 0 .. LINE_LIMIT__COUNT_I := other_indent__count_i;
+        variable w__count_i range 0 .. 999 := START__COUNT_I;
         start context_first if START__COUNT_I == 0 {
             length__count_i := first_indent__count_i;
             leave context_first;
@@ -396,7 +396,7 @@ function formatted__fmt_breaks(held__fmt_paragraph,
                 + held__fmt_paragraph.lengths__count_i[first + START__COUNT_I];
         // At least one word, however long, in the line.
         start context_breaks {
-            variable cost__count_i range 0 to COST_LIMIT__COUNT_I;
+            variable cost__count_i range 0 .. COST_LIMIT__COUNT_I;
             w__count_i := w__count_i + 1;
             cost__count_i := cost_of_line__count_i(breaks__fmt_breaks, w__count_i,
                     COUNT__COUNT_I, length__count_i, goal__count_i)
@@ -432,11 +432,11 @@ function formatted__fmt_breaks(held__fmt_paragraph,
 // GNU's `put_space`: writes blanks from column `out__count_i` to
 // `space__count_i` columns further, with tabs where the input had any,
 // and gives the column reached.
-procedure put_space__count_i(out__count_i range 0 to COLUMN_LIMIT__COUNT_I,
-        space__count_i range -COLUMN_LIMIT__COUNT_I to COLUMN_LIMIT__COUNT_I, tabs__flag)
-        range 0 to COLUMN_LIMIT__COUNT_I {
+procedure put_space__count_i(out__count_i range 0 .. COLUMN_LIMIT__COUNT_I,
+        space__count_i range -COLUMN_LIMIT__COUNT_I .. COLUMN_LIMIT__COUNT_I, tabs__flag)
+        range 0 .. COLUMN_LIMIT__COUNT_I {
     constant TARGET__COUNT_I := out__count_i + space__count_i;
-    variable column__count_i range 0 to COLUMN_LIMIT__COUNT_I := out__count_i;
+    variable column__count_i range 0 .. COLUMN_LIMIT__COUNT_I := out__count_i;
     start context_tabs if tabs__flag {
         constant TAB_TARGET__COUNT_I :=
                 (TARGET__COUNT_I / TAB_WIDTH__COUNT_I).round_toward_zero()
@@ -464,18 +464,18 @@ procedure put_space__count_i(out__count_i range 0 to COLUMN_LIMIT__COUNT_I,
 // GNU's `put_line`: writes the line starting at word `w__count_i`, at
 // column `indent__count_i`, after the prefix, and gives its length.
 procedure put_line__count_i(held__fmt_paragraph, breaks__fmt_breaks,
-        w__count_i range 0 to 999, indent__count_i range 0 to WIDE_LIMIT__COUNT_I,
-        prefix_indent__count_i range 0 to COLUMN_LIMIT__COUNT_I, tabs__flag,
-        options__fmt_options) range 0 to COLUMN_LIMIT__COUNT_I {
+        w__count_i range 0 .. 999, indent__count_i range 0 .. WIDE_LIMIT__COUNT_I,
+        prefix_indent__count_i range 0 .. COLUMN_LIMIT__COUNT_I, tabs__flag,
+        options__fmt_options) range 0 .. COLUMN_LIMIT__COUNT_I {
     constant LAST__COUNT_I :=
             breaks__fmt_breaks.next_breaks__count_i[first + w__count_i] - 1;
-    variable column__count_i range 0 to COLUMN_LIMIT__COUNT_I := 0;
+    variable column__count_i range 0 .. COLUMN_LIMIT__COUNT_I := 0;
     column__count_i := put_space__count_i(column__count_i, prefix_indent__count_i,
             tabs__flag);
     start context_prefix if options__fmt_options.prefix_length__count_i > 0 {
         write_output(argument(options__fmt_options.prefix_at__count_i)[first
                 + options__fmt_options.prefix_from__count_i
-                for options__fmt_options.prefix_length__count_i]);
+                .. first + options__fmt_options.prefix_from__count_i + (options__fmt_options.prefix_length__count_i - 1)]);
         leave context_prefix;
     } end context_prefix
     column__count_i := column__count_i + options__fmt_options.prefix_length__count_i;
@@ -487,7 +487,7 @@ procedure put_line__count_i(held__fmt_paragraph, breaks__fmt_breaks,
                 held__fmt_paragraph.lengths__count_i[first + AT__COUNT_I];
         write_output(held__fmt_paragraph.text__byte[first
                 + held__fmt_paragraph.starts__count_i[first + AT__COUNT_I]
-                for LENGTH__COUNT_I]);
+                .. first + held__fmt_paragraph.starts__count_i[first + AT__COUNT_I] + (LENGTH__COUNT_I - 1)]);
         column__count_i := put_space__count_i(column__count_i + LENGTH__COUNT_I,
                 held__fmt_paragraph.spaces__count_i[first + AT__COUNT_I],
                 tabs__flag);
@@ -495,7 +495,7 @@ procedure put_line__count_i(held__fmt_paragraph, breaks__fmt_breaks,
     } end context_words
     write_output(held__fmt_paragraph.text__byte[first
             + held__fmt_paragraph.starts__count_i[first + LAST__COUNT_I]
-            for held__fmt_paragraph.lengths__count_i[first + LAST__COUNT_I]]);
+            .. first + held__fmt_paragraph.starts__count_i[first + LAST__COUNT_I] + (held__fmt_paragraph.lengths__count_i[first + LAST__COUNT_I] - 1)]);
     column__count_i := column__count_i
             + held__fmt_paragraph.lengths__count_i[first + LAST__COUNT_I];
     write_output("\n");
@@ -505,13 +505,13 @@ procedure put_line__count_i(held__fmt_paragraph, breaks__fmt_breaks,
 // GNU's `put_paragraph`: writes the lines from the first word up to word
 // `finish__count_i`, and gives the last one's length.
 procedure put_paragraph__count_i(held__fmt_paragraph, breaks__fmt_breaks,
-        finish__count_i range 0 to 999,
-        first_indent__count_i range 0 to WIDE_LIMIT__COUNT_I,
-        other_indent__count_i range 0 to WIDE_LIMIT__COUNT_I,
-        prefix_indent__count_i range 0 to COLUMN_LIMIT__COUNT_I, tabs__flag,
-        options__fmt_options) range 0 to COLUMN_LIMIT__COUNT_I {
-    variable last__count_i range 0 to COLUMN_LIMIT__COUNT_I;
-    variable w__count_i range 0 to 999 := breaks__fmt_breaks.next_breaks__count_i[first];
+        finish__count_i range 0 .. 999,
+        first_indent__count_i range 0 .. WIDE_LIMIT__COUNT_I,
+        other_indent__count_i range 0 .. WIDE_LIMIT__COUNT_I,
+        prefix_indent__count_i range 0 .. COLUMN_LIMIT__COUNT_I, tabs__flag,
+        options__fmt_options) range 0 .. COLUMN_LIMIT__COUNT_I {
+    variable last__count_i range 0 .. COLUMN_LIMIT__COUNT_I;
+    variable w__count_i range 0 .. 999 := breaks__fmt_breaks.next_breaks__count_i[first];
     last__count_i := put_line__count_i(held__fmt_paragraph, breaks__fmt_breaks, 0,
             first_indent__count_i, prefix_indent__count_i, tabs__flag,
             options__fmt_options);
@@ -529,21 +529,21 @@ procedure put_paragraph__count_i(held__fmt_paragraph, breaks__fmt_breaks,
 // one word is written as it is; otherwise the lines up to a cheap break
 // near the end are written, and the words after it start the paragraph.
 procedure flushed__fmt_paragraph(held__fmt_paragraph,
-        first_indent__count_i range 0 to WIDE_LIMIT__COUNT_I,
-        other_indent__count_i range 0 to WIDE_LIMIT__COUNT_I,
-        prefix_indent__count_i range 0 to COLUMN_LIMIT__COUNT_I, tabs__flag,
+        first_indent__count_i range 0 .. WIDE_LIMIT__COUNT_I,
+        other_indent__count_i range 0 .. WIDE_LIMIT__COUNT_I,
+        prefix_indent__count_i range 0 .. COLUMN_LIMIT__COUNT_I, tabs__flag,
         options__fmt_options) {
     constant COUNT__COUNT_I := held__fmt_paragraph.count__count_i;
     variable result__fmt_paragraph := held__fmt_paragraph;
     variable breaks__fmt_breaks;
-    variable split__count_i range 0 to 999 := COUNT__COUNT_I;
-    variable best__count_i range -COST_LIMIT__COUNT_I to COST_LIMIT__COUNT_I
+    variable split__count_i range 0 .. 999 := COUNT__COUNT_I;
+    variable best__count_i range -COST_LIMIT__COUNT_I .. COST_LIMIT__COUNT_I
             := COST_LIMIT__COUNT_I;
-    variable w__count_i range 0 to 999;
-    variable shift__count_i range 0 to TEXT_LIMIT__COUNT_I;
+    variable w__count_i range 0 .. 999;
+    variable shift__count_i range 0 .. TEXT_LIMIT__COUNT_I;
     start context_one if COUNT__COUNT_I == 0 {
         write_output(held__fmt_paragraph.text__byte[first
-                for held__fmt_paragraph.used__count_i]);
+                .. first + (held__fmt_paragraph.used__count_i - 1)]);
         result__fmt_paragraph.used__count_i := 0;
         return result__fmt_paragraph;
     } end context_one
@@ -617,10 +617,10 @@ procedure flushed__fmt_paragraph(held__fmt_paragraph,
 // paragraph (blank, or without the prefix): the blanks and the part of
 // the prefix read, as they were. `newline__flag` and `end__flag` say what
 // came after them.
-procedure write_copied_start(in_column__count_i range 0 to COLUMN_LIMIT__COUNT_I,
-        next_prefix_indent__count_i range 0 to COLUMN_LIMIT__COUNT_I, newline__flag,
+procedure write_copied_start(in_column__count_i range 0 .. COLUMN_LIMIT__COUNT_I,
+        next_prefix_indent__count_i range 0 .. COLUMN_LIMIT__COUNT_I, newline__flag,
         end__flag, tabs__flag, options__fmt_options) {
-    variable column__count_i range 0 to COLUMN_LIMIT__COUNT_I := 0;
+    variable column__count_i range 0 .. COLUMN_LIMIT__COUNT_I := 0;
     start context_any if (in_column__count_i > next_prefix_indent__count_i)
             or ((not newline__flag) and (not end__flag)) {
         column__count_i := put_space__count_i(column__count_i,
@@ -662,7 +662,7 @@ procedure too_wide__fmt_status(void) {
 // (read again as often as GNU reads it), is given to the state that place
 // is. A byte is taken (the machine left) or looked at again by the next
 // state (the machine restarted).
-procedure formatted_file__fmt_status(file__count_i range 0 to 9_223_372_036_854_775_807,
+procedure formatted_file__fmt_status(file__count_i range 0 .. 9_223_372_036_854_775_807,
         options__fmt_options) {
     variable held__fmt_paragraph := EMPTY__FMT_PARAGRAPH;
     variable breaks__fmt_breaks;
@@ -671,15 +671,15 @@ procedure formatted_file__fmt_status(file__count_i range 0 to 9_223_372_036_854_
     // GNU's `in_column`, `next_prefix_indent`, `tabs`, `prefix_indent`,
     // `first_indent`, and `other_indent`; the bytes of the prefix matched;
     // the column where the blanks after a word started.
-    variable in_column__count_i range 0 to COLUMN_LIMIT__COUNT_I := 0;
-    variable next_prefix_indent__count_i range 0 to COLUMN_LIMIT__COUNT_I := 0;
+    variable in_column__count_i range 0 .. COLUMN_LIMIT__COUNT_I := 0;
+    variable next_prefix_indent__count_i range 0 .. COLUMN_LIMIT__COUNT_I := 0;
     variable tabs__flag := false;
-    variable prefix_indent__count_i range 0 to COLUMN_LIMIT__COUNT_I := 0;
-    variable first_indent__count_i range 0 to WIDE_LIMIT__COUNT_I := 0;
-    variable other_indent__count_i range 0 to WIDE_LIMIT__COUNT_I := 0;
-    variable matched__count_i range 0 to 65_536 := 0;
-    variable space_start__count_i range 0 to COLUMN_LIMIT__COUNT_I := 0;
-    variable at__count_i range 0 to 65_536 := 0;
+    variable prefix_indent__count_i range 0 .. COLUMN_LIMIT__COUNT_I := 0;
+    variable first_indent__count_i range 0 .. WIDE_LIMIT__COUNT_I := 0;
+    variable other_indent__count_i range 0 .. WIDE_LIMIT__COUNT_I := 0;
+    variable matched__count_i range 0 .. 65_536 := 0;
+    variable space_start__count_i range 0 .. COLUMN_LIMIT__COUNT_I := 0;
+    variable at__count_i range 0 .. 65_536 := 0;
     variable failed__flag := false;
     variable read__read_result := read_chunk(file__count_i);
     start context_symbols {
@@ -898,7 +898,7 @@ procedure formatted_file__fmt_status(file__count_i range 0 to 9_223_372_036_854_
                         held__fmt_paragraph.starts__count_i[first + COUNT__COUNT_I];
                 constant LENGTH__COUNT_I :=
                         held__fmt_paragraph.used__count_i - START__COUNT_I;
-                variable finish__count_i range 0 to TEXT_LIMIT__COUNT_I :=
+                variable finish__count_i range 0 .. TEXT_LIMIT__COUNT_I :=
                         START__COUNT_I + (LENGTH__COUNT_I - 1);
                 held__fmt_paragraph.lengths__count_i[first + COUNT__COUNT_I] :=
                         LENGTH__COUNT_I;
@@ -929,7 +929,7 @@ procedure formatted_file__fmt_status(file__count_i range 0 to 9_223_372_036_854_
                 constant FINAL__FLAG := end__flag
                         or (held__fmt_paragraph.periods__flag[first + COUNT__COUNT_I]
                         and (NEWLINE__FLAG or (READ_SPACE__COUNT_I > 1)));
-                variable space__count_i range 0 to COLUMN_LIMIT__COUNT_I :=
+                variable space__count_i range 0 .. COLUMN_LIMIT__COUNT_I :=
                         READ_SPACE__COUNT_I;
                 start context_chosen if NEWLINE__FLAG or end__flag
                         or options__fmt_options.uniform__flag {
@@ -1017,14 +1017,14 @@ procedure fmt__fmt_status(void) {
     variable options__fmt_options := DEFAULT__FMT_OPTIONS;
     // The widths of `-w` and `-g`: their argument (-1: none) and where in
     // it they start.
-    variable width_at__count_i range -1 to 2_147_483_647 := -1;
-    variable width_from__count_i range 0 to 65_536 := 0;
-    variable goal_at__count_i range -1 to 2_147_483_647 := -1;
-    variable goal_from__count_i range 0 to 65_536 := 0;
+    variable width_at__count_i range -1 .. 2_147_483_647 := -1;
+    variable width_from__count_i range 0 .. 65_536 := 0;
+    variable goal_at__count_i range -1 .. 2_147_483_647 := -1;
+    variable goal_from__count_i range 0 .. 65_536 := 0;
     variable ended__flag := false;
-    variable k__count_i range 0 to 2_147_483_647 := 0;
-    variable operand__count_i[FILE_LIMIT__COUNT_I] range 0 to 2_147_483_647 := { all := 0 };
-    variable operands__count_i range 0 to FILE_LIMIT__COUNT_I := 0;
+    variable k__count_i range 0 .. 2_147_483_647 := 0;
+    variable operand__count_i[FILE_LIMIT__COUNT_I] range 0 .. 2_147_483_647 := { all := 0 };
+    variable operands__count_i range 0 .. FILE_LIMIT__COUNT_I := 0;
     variable status__fmt_status := SUCCESS__FMT_STATUS;
     // GNU's older `-WIDTH`, only as the first argument.
     start context_old if argument_count() > 0 {
@@ -1041,8 +1041,8 @@ procedure fmt__fmt_status(void) {
         constant KIND__ARGUMENT_KIND := argument_kind__argument_kind(argument(k__count_i));
         // An option's value: its argument (-1: none), where it starts, and
         // the option letter it is for (`w`, `g`, or `p`).
-        variable holder__count_i range -1 to 2_147_483_647 := -1;
-        variable skip__count_i range 0 to 65_536 := 0;
+        variable holder__count_i range -1 .. 2_147_483_647 := -1;
+        variable skip__count_i range 0 .. 65_536 := 0;
         variable for__byte := to_byte("w");
         start context_kind if ended__flag
                 or (KIND__ARGUMENT_KIND == OPERAND__ARGUMENT_KIND) {
@@ -1060,7 +1060,7 @@ procedure fmt__fmt_status(void) {
             constant MATCH__OPTION_MATCH := long_option__option_match(
                     argument(k__count_i), LONG_NAMES__TEXT);
             constant VALUE__FLAG := has_value__flag(argument(k__count_i));
-            variable option__count_i range 0 to 64;
+            variable option__count_i range 0 .. 64;
             variable letter__byte;
             start context_match on MATCH__OPTION_MATCH {
                 FOUND__OPTION_MATCH {
@@ -1113,7 +1113,7 @@ procedure fmt__fmt_status(void) {
             leave context_kind;
         } else {
             start context_letters for letter__byte
-                    in argument(k__count_i)[first + 1 for SIZE__COUNT_I - 1] {
+                    in argument(k__count_i)[first + 1 .. first + (SIZE__COUNT_I - 1)] {
                 constant AT__COUNT_I := context_letters.restarts() + 1;
                 start context_letter if (letter__byte == to_byte("c"))
                         or (letter__byte == to_byte("s"))
@@ -1181,7 +1181,7 @@ procedure fmt__fmt_status(void) {
     start context_width if width_at__count_i >= 0 {
         constant PARSED__PARSED_WIDTH := parsed_width__parsed_width(
                 argument(width_at__count_i)[first + width_from__count_i
-                for argument(width_at__count_i).length - width_from__count_i],
+                .. last],
                 WIDTH_LIMIT__COUNT_I);
         start context_parsed on PARSED__PARSED_WIDTH {
             WIDTH__PARSED_WIDTH {
@@ -1192,7 +1192,7 @@ procedure fmt__fmt_status(void) {
             INVALID__PARSED_WIDTH, OUT_OF_RANGE__PARSED_WIDTH, TOO_LARGE__PARSED_WIDTH {
                 return refused_width__fmt_status(argument(width_at__count_i)[
                         first + width_from__count_i
-                        for argument(width_at__count_i).length - width_from__count_i],
+                        .. last],
                         PARSED__PARSED_WIDTH);
             }
         } end context_parsed
@@ -1201,7 +1201,7 @@ procedure fmt__fmt_status(void) {
     start context_goal if goal_at__count_i >= 0 {
         constant PARSED__PARSED_WIDTH := parsed_width__parsed_width(
                 argument(goal_at__count_i)[first + goal_from__count_i
-                for argument(goal_at__count_i).length - goal_from__count_i],
+                .. last],
                 options__fmt_options.width__count_i);
         start context_parsed on PARSED__PARSED_WIDTH {
             WIDTH__PARSED_WIDTH {
@@ -1211,7 +1211,7 @@ procedure fmt__fmt_status(void) {
             INVALID__PARSED_WIDTH, OUT_OF_RANGE__PARSED_WIDTH, TOO_LARGE__PARSED_WIDTH {
                 return refused_width__fmt_status(argument(goal_at__count_i)[
                         first + goal_from__count_i
-                        for argument(goal_at__count_i).length - goal_from__count_i],
+                        .. last],
                         PARSED__PARSED_WIDTH);
             }
         } end context_parsed
@@ -1230,7 +1230,7 @@ procedure fmt__fmt_status(void) {
     start context_none if operands__count_i == 0 {
         return formatted_file__fmt_status(standard_input(), options__fmt_options);
     } end context_none
-    start context_files for at__count_i in operand__count_i[first for operands__count_i] {
+    start context_files for at__count_i in operand__count_i[first .. first + (operands__count_i - 1)] {
         variable formatted__fmt_status := SUCCESS__FMT_STATUS;
         start context_which if same_text__flag(argument(at__count_i), "-") {
             formatted__fmt_status := formatted_file__fmt_status(standard_input(),

@@ -74,8 +74,8 @@ function dash_letter__flag(word__byte[]) {
 
 // Where the blanks that start at `from__count_i` end.
 function blanks_end__count_i(word__byte[],
-        from__count_i range 0 to 65_536) range 0 to 65_536 {
-    variable at__count_i range 0 to 65_536 := from__count_i;
+        from__count_i range 0 .. 65_536) range 0 .. 65_536 {
+    variable at__count_i range 0 .. 65_536 := from__count_i;
     start context_scan if (at__count_i < word__byte.length)
             and blank__flag(word__byte[first + at__count_i]) {
         at__count_i := at__count_i + 1;
@@ -86,7 +86,7 @@ function blanks_end__count_i(word__byte[],
 
 // Where the number in the word starts, as GNU's `find_int` finds it:
 // after any blanks and a `+`, or at its `-`.
-function integer_start__count_i(word__byte[]) range 0 to 65_536 {
+function integer_start__count_i(word__byte[]) range 0 .. 65_536 {
     constant AT__COUNT_I := blanks_end__count_i(word__byte, 0);
     return AT__COUNT_I if AT__COUNT_I == word__byte.length;
     return AT__COUNT_I + 1 if word__byte[first + AT__COUNT_I] == to_byte("+");
@@ -96,7 +96,7 @@ function integer_start__count_i(word__byte[]) range 0 to 65_536 {
 // Whether the word is a whole number as GNU's `find_int` takes one:
 // blanks, a `+` or a `-`, one or more digits, and blanks.
 function integer__flag(word__byte[]) {
-    variable at__count_i range 0 to 65_536 := integer_start__count_i(word__byte);
+    variable at__count_i range 0 .. 65_536 := integer_start__count_i(word__byte);
     variable digits__flag := false;
     start context_sign if (at__count_i < word__byte.length)
             and (word__byte[first + at__count_i] == to_byte("-")) {
@@ -137,7 +137,7 @@ function negated__test_step(given__test_step) {
 // A term's value as a step, its value negated or not, and the argument
 // after it moved on by `skipped__count_i` (a closing parenthesis).
 function as_step__test_step(read__test_value, negate__flag,
-        skipped__count_i range 0 to 1) {
+        skipped__count_i range 0 .. 1) {
     start context_step on read__test_value {
         VALUE__TEST_VALUE {
             return VALUE__TEST_STEP(read__test_value.value__flag xor negate__flag,
@@ -162,7 +162,7 @@ procedure write_failure(tool__text[], before__text[], word__byte[], after__text[
 }
 
 // Writes GNU's `beyond`: "missing argument after" the last operand.
-procedure write_beyond(tool__text[], count__count_i range 1 to ARGUMENT_LIMIT__COUNT_I) {
+procedure write_beyond(tool__text[], count__count_i range 1 .. ARGUMENT_LIMIT__COUNT_I) {
     write_failure(tool__text, "missing argument after ", argument(count__count_i - 1),
             "");
     return;
@@ -170,8 +170,8 @@ procedure write_beyond(tool__text[], count__count_i range 1 to ARGUMENT_LIMIT__C
 
 // GNU's `unary_operator` on argument `at__count_i` (a `-` and a letter),
 // of the `count__count_i` operands.
-procedure unary__test_value(tool__text[], at__count_i range 0 to ARGUMENT_LIMIT__COUNT_I,
-        count__count_i range 1 to ARGUMENT_LIMIT__COUNT_I) {
+procedure unary__test_value(tool__text[], at__count_i range 0 .. ARGUMENT_LIMIT__COUNT_I,
+        count__count_i range 1 .. ARGUMENT_LIMIT__COUNT_I) {
     constant LETTER__BYTE := argument(at__count_i)[first + 1];
     constant NEXT__COUNT_I := at__count_i + TWO__COUNT_I;
     variable file__flag := false;
@@ -212,10 +212,10 @@ procedure unary__test_value(tool__text[], at__count_i range 0 to ARGUMENT_LIMIT_
 // GNU's `binary_operator` from argument `at__count_i`, of the
 // `count__count_i` operands; `left_length__flag`: the left operand is
 // `-l STRING`.
-procedure binary__test_value(tool__text[], at__count_i range 0 to ARGUMENT_LIMIT__COUNT_I,
-        count__count_i range 1 to ARGUMENT_LIMIT__COUNT_I, left_length__flag) {
-    variable position__count_i range 0 to ARGUMENT_LIMIT__COUNT_I := at__count_i;
-    variable operator__count_i range 0 to ARGUMENT_LIMIT__COUNT_I;
+procedure binary__test_value(tool__text[], at__count_i range 0 .. ARGUMENT_LIMIT__COUNT_I,
+        count__count_i range 1 .. ARGUMENT_LIMIT__COUNT_I, left_length__flag) {
+    variable position__count_i range 0 .. ARGUMENT_LIMIT__COUNT_I := at__count_i;
+    variable operator__count_i range 0 .. ARGUMENT_LIMIT__COUNT_I;
     variable right_length__flag := false;
     variable equal__flag;
     start context_left if left_length__flag {
@@ -273,11 +273,11 @@ procedure binary__test_value(tool__text[], at__count_i range 0 to ARGUMENT_LIMIT
 
 // How a length compares with the whole number in the bytes, as GNU's
 // `strintcmp` compares the length's digits with them.
-function length_order__byte_order(length__count_i range 0 to 65_536, bytes__byte[]) {
+function length_order__byte_order(length__count_i range 0 .. 65_536, bytes__byte[]) {
     constant DIGITS__DECIMAL_TEXT := decimal__decimal_text(length__count_i);
     constant DIGITS__COUNT_I := DIGITS__DECIMAL_TEXT.length__count_i;
     return integer_order__byte_order(
-            DIGITS__DECIMAL_TEXT.digits__byte[first for DIGITS__COUNT_I], bytes__byte);
+            DIGITS__DECIMAL_TEXT.digits__byte[first .. first + (DIGITS__COUNT_I - 1)], bytes__byte);
 }
 
 // The order turned around: what is before is after.
@@ -291,7 +291,7 @@ function reversed__byte_order(given__byte_order) {
 // `operator__count_i` compare: each the number in its argument, or (`-l`)
 // the length of the argument after the `-l`. A procedure: it reads the
 // arguments (LN-015).
-procedure order__byte_order(operator__count_i range 1 to ARGUMENT_LIMIT__COUNT_I,
+procedure order__byte_order(operator__count_i range 1 .. ARGUMENT_LIMIT__COUNT_I,
         left_length__flag, right_length__flag) {
     constant LEFT__COUNT_I := operator__count_i - 1;
     constant RIGHT__COUNT_I := operator__count_i + 1;
@@ -304,20 +304,20 @@ procedure order__byte_order(operator__count_i range 1 to ARGUMENT_LIMIT__COUNT_I
     } else if left_length__flag {
         constant RIGHT_AT__COUNT_I := integer_start__count_i(argument(RIGHT__COUNT_I));
         return length_order__byte_order(argument(LEFT__COUNT_I).length,
-                argument(RIGHT__COUNT_I)[first + RIGHT_AT__COUNT_I for all]);
+                argument(RIGHT__COUNT_I)[first + RIGHT_AT__COUNT_I .. last]);
     } else if right_length__flag {
         constant LEFT_AT__COUNT_I := integer_start__count_i(argument(LEFT__COUNT_I));
         constant FOUND__BYTE_ORDER := length_order__byte_order(
                 argument(RIGHT__COUNT_I + 1).length,
-                argument(LEFT__COUNT_I)[first + LEFT_AT__COUNT_I for all]);
+                argument(LEFT__COUNT_I)[first + LEFT_AT__COUNT_I .. last]);
         return reversed__byte_order(FOUND__BYTE_ORDER);
     } else {
         // Both are numbers written out.
         constant LEFT_AT__COUNT_I := integer_start__count_i(argument(LEFT__COUNT_I));
         constant RIGHT_AT__COUNT_I := integer_start__count_i(argument(RIGHT__COUNT_I));
         return integer_order__byte_order(
-                argument(LEFT__COUNT_I)[first + LEFT_AT__COUNT_I for all],
-                argument(RIGHT__COUNT_I)[first + RIGHT_AT__COUNT_I for all]);
+                argument(LEFT__COUNT_I)[first + LEFT_AT__COUNT_I .. last],
+                argument(RIGHT__COUNT_I)[first + RIGHT_AT__COUNT_I .. last]);
     }
     end context_lengths
 }
@@ -339,8 +339,8 @@ function holds__flag(operator__byte[], found__byte_order) {
 }
 
 // GNU's `two_arguments` from argument `at__count_i`.
-procedure two__test_value(tool__text[], at__count_i range 0 to ARGUMENT_LIMIT__COUNT_I,
-        count__count_i range 1 to ARGUMENT_LIMIT__COUNT_I) {
+procedure two__test_value(tool__text[], at__count_i range 0 .. ARGUMENT_LIMIT__COUNT_I,
+        count__count_i range 1 .. ARGUMENT_LIMIT__COUNT_I) {
     return VALUE__TEST_VALUE(argument(at__count_i + 1).length == 0,
             at__count_i + TWO__COUNT_I) if same_text__flag(argument(at__count_i), "!");
     return unary__test_value(tool__text, at__count_i, count__count_i)
@@ -350,8 +350,8 @@ procedure two__test_value(tool__text[], at__count_i range 0 to ARGUMENT_LIMIT__C
 }
 
 // GNU's `three_arguments` from argument `at__count_i`.
-procedure three__test_step(tool__text[], at__count_i range 0 to ARGUMENT_LIMIT__COUNT_I,
-        count__count_i range 1 to ARGUMENT_LIMIT__COUNT_I) {
+procedure three__test_step(tool__text[], at__count_i range 0 .. ARGUMENT_LIMIT__COUNT_I,
+        count__count_i range 1 .. ARGUMENT_LIMIT__COUNT_I) {
     start context_binary if binary__flag(argument(at__count_i + 1)) {
         constant BINARY_READ__TEST_VALUE :=
                 binary__test_value(tool__text, at__count_i, count__count_i, false);
@@ -375,9 +375,9 @@ procedure three__test_step(tool__text[], at__count_i range 0 to ARGUMENT_LIMIT__
 
 // GNU's `posixtest` on the `arguments__count_i` arguments from
 // `at__count_i`.
-procedure posix__test_step(tool__text[], at__count_i range 0 to ARGUMENT_LIMIT__COUNT_I,
-        arguments__count_i range 1 to ARGUMENT_LIMIT__COUNT_I,
-        count__count_i range 1 to ARGUMENT_LIMIT__COUNT_I) {
+procedure posix__test_step(tool__text[], at__count_i range 0 .. ARGUMENT_LIMIT__COUNT_I,
+        arguments__count_i range 1 .. ARGUMENT_LIMIT__COUNT_I,
+        count__count_i range 1 .. ARGUMENT_LIMIT__COUNT_I) {
     return VALUE__TEST_STEP(argument(at__count_i).length > 0, at__count_i + 1)
             if arguments__count_i == 1;
     start context_two if arguments__count_i == TWO__COUNT_I {
@@ -407,8 +407,8 @@ procedure posix__test_step(tool__text[], at__count_i range 0 to ARGUMENT_LIMIT__
 // A term that isn't in parentheses, from argument `at__count_i`, as
 // GNU's `term` reads it after any `!`: a binary operator (with `-l` on
 // the left), a unary one, or a string.
-procedure term__test_value(tool__text[], at__count_i range 0 to ARGUMENT_LIMIT__COUNT_I,
-        count__count_i range 1 to ARGUMENT_LIMIT__COUNT_I) {
+procedure term__test_value(tool__text[], at__count_i range 0 .. ARGUMENT_LIMIT__COUNT_I,
+        count__count_i range 1 .. ARGUMENT_LIMIT__COUNT_I) {
     constant LEFT__COUNT_I := count__count_i - at__count_i;
     start context_left_length if LEFT__COUNT_I >= FOUR__COUNT_I {
         return binary__test_value(tool__text, at__count_i, count__count_i, true)
@@ -429,10 +429,10 @@ procedure term__test_value(tool__text[], at__count_i range 0 to ARGUMENT_LIMIT__
 // How many arguments from `at__count_i` GNU's `term` gives to posixtest
 // after a `(`: up to the first `)` among the next four, or all the rest.
 // A procedure: it reads the arguments (LN-015).
-procedure inside__count_i(at__count_i range 0 to ARGUMENT_LIMIT__COUNT_I,
-        count__count_i range 1 to ARGUMENT_LIMIT__COUNT_I)
-        range 1 to ARGUMENT_LIMIT__COUNT_I {
-    variable arguments__count_i range 1 to ARGUMENT_LIMIT__COUNT_I := 1;
+procedure inside__count_i(at__count_i range 0 .. ARGUMENT_LIMIT__COUNT_I,
+        count__count_i range 1 .. ARGUMENT_LIMIT__COUNT_I)
+        range 1 .. ARGUMENT_LIMIT__COUNT_I {
+    variable arguments__count_i range 1 .. ARGUMENT_LIMIT__COUNT_I := 1;
     start context_count if ((at__count_i + arguments__count_i) < count__count_i)
             and (not same_text__flag(argument(at__count_i + arguments__count_i), ")")) {
         return count__count_i - at__count_i if arguments__count_i == FOUR__COUNT_I;
@@ -446,12 +446,12 @@ procedure inside__count_i(at__count_i range 0 to ARGUMENT_LIMIT__COUNT_I,
 // arguments before its `]`), as GNU's test does, reporting a failure as
 // "TOOL: ...".
 procedure evaluated__test_status(tool__text[],
-        count__count_i range 1 to ARGUMENT_LIMIT__COUNT_I) {
+        count__count_i range 1 .. ARGUMENT_LIMIT__COUNT_I) {
     constant FIRST__TEST_STEP :=
             posix__test_step(tool__text, 0, count__count_i, count__count_i);
     variable frames__test_frame[FRAME_LIMIT__COUNT_I] := { all := NEW__TEST_FRAME };
-    variable depth__count_i range 0 to FRAME_LIMIT__COUNT_I := 0;
-    variable at__count_i range 0 to ARGUMENT_LIMIT__COUNT_I := 0;
+    variable depth__count_i range 0 .. FRAME_LIMIT__COUNT_I := 0;
+    variable at__count_i range 0 .. ARGUMENT_LIMIT__COUNT_I := 0;
     variable state__test_state := ENDED__TEST_STATE;
     // The value of the term or the expression just read.
     variable value__flag := false;
@@ -490,7 +490,7 @@ procedure evaluated__test_status(tool__text[],
             frames__test_frame[first + TOP__COUNT_I].negated__flag := negated__flag;
             start context_term if same_text__flag(argument(at__count_i), "(") {
                 variable inside__test_step;
-                variable arguments_inside__count_i range 1 to ARGUMENT_LIMIT__COUNT_I;
+                variable arguments_inside__count_i range 1 .. ARGUMENT_LIMIT__COUNT_I;
                 start context_empty if (at__count_i + 1) >= count__count_i {
                     write_beyond(tool__text, count__count_i);
                     return FAILED__TEST_STATUS;

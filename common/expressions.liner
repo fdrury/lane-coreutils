@@ -13,4 +13,4 @@ function integer_order__byte_order(left__byte[], right__byte[]);
 // The decimal digits of a whole number, with a `-` before them if it is
 // negative (`Decimal_Text`, coreutils.recipe).
 function decimal__decimal_text(
-        value__count_i range -999_999_999_999_999_999 to 999_999_999_999_999_999);
+        value__count_i range -999_999_999_999_999_999 .. 999_999_999_999_999_999);

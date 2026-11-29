@@ -86,7 +86,7 @@ constant SHORTEST_OPTION__COUNT_I := 2;
 constant PAD__BYTE := 0x3d;
 
 // The bytes in a group.
-function bytes_per_group__count_i(kind__encoding_kind) range 1 to 5 {
+function bytes_per_group__count_i(kind__encoding_kind) range 1 .. 5 {
     start context_kind on kind__encoding_kind {
         BASE64__ENCODING_KIND, BASE64URL__ENCODING_KIND {
             return BASE64_BYTES__COUNT_I;
@@ -104,7 +104,7 @@ function bytes_per_group__count_i(kind__encoding_kind) range 1 to 5 {
 }
 
 // The characters in a group.
-function characters_per_group__count_i(kind__encoding_kind) range 2 to 8
+function characters_per_group__count_i(kind__encoding_kind) range 2 .. 8
 -- ensures (kind__encoding_kind != Z85__ENCODING_KIND)
 --         or (characters_per_group__count_i == Z85_CHARACTERS__COUNT_I);
 {
@@ -128,7 +128,7 @@ function characters_per_group__count_i(kind__encoding_kind) range 2 to 8
 }
 
 // How many values a character stands for.
-function radix_of__count_i(kind__encoding_kind) range 2 to 85 {
+function radix_of__count_i(kind__encoding_kind) range 2 .. 85 {
     start context_kind on kind__encoding_kind {
         BASE64__ENCODING_KIND, BASE64URL__ENCODING_KIND {
             return BASE64_RADIX__COUNT_I;
@@ -149,7 +149,7 @@ function radix_of__count_i(kind__encoding_kind) range 2 to 85 {
 }
 
 // The character that stands for a value.
-function character_of__byte(value__count_i range 0 to 84, kind__encoding_kind) {
+function character_of__byte(value__count_i range 0 .. 84, kind__encoding_kind) {
     constant SIXTY_FOUR__COUNT_I := value__count_i rem BASE64_RADIX__COUNT_I;
     constant THIRTY_TWO__COUNT_I := value__count_i rem BASE32_RADIX__COUNT_I;
     constant SIXTEEN__COUNT_I := value__count_i rem BASE16_RADIX__COUNT_I;
@@ -183,7 +183,7 @@ function character_of__byte(value__count_i range 0 to 84, kind__encoding_kind) {
 // or fewer for the last): the bytes missing count as 0, the characters
 // they alone make are `=`. Base2 with the least significant bit first
 // writes its 8 characters the other way round.
-function encoded_group__byte(bytes__byte[], count__count_i range 1 to 5,
+function encoded_group__byte(bytes__byte[], count__count_i range 1 .. 5,
         kind__encoding_kind) {
     constant GROUP_BYTES__COUNT_I := bytes_per_group__count_i(kind__encoding_kind);
     constant CHARACTERS__COUNT_I := characters_per_group__count_i(kind__encoding_kind);
@@ -194,10 +194,10 @@ function encoded_group__byte(bytes__byte[], count__count_i range 1 to 5,
     constant USED__COUNT_I :=
             ((((count__count_i * BYTE_BITS__COUNT_I * CHARACTERS__COUNT_I)
             + GROUP_BITS__COUNT_I) - 1) / GROUP_BITS__COUNT_I).round_toward_zero();
-    variable value__count_i range 0 to 1_099_511_627_775 := 0;
+    variable value__count_i range 0 .. 1_099_511_627_775 := 0;
     variable characters__byte[8] := { all := PAD__BYTE };
     start context_bytes if context_bytes.restarts() < GROUP_BYTES__COUNT_I {
-        variable byte__count_i range 0 to 255 := 0;
+        variable byte__count_i range 0 .. 255 := 0;
         start context_given if context_bytes.restarts() < count__count_i {
             byte__count_i := to_count(bytes__byte[first + context_bytes.restarts()]);
             leave context_given;
@@ -206,7 +206,7 @@ function encoded_group__byte(bytes__byte[], count__count_i range 1 to 5,
         restart context_bytes;
     } end context_bytes
     start context_characters if context_characters.restarts() < CHARACTERS__COUNT_I {
-        variable at__count_i range 0 to 7 :=
+        variable at__count_i range 0 .. 7 :=
                 CHARACTERS__COUNT_I - (context_characters.restarts() + 1);
         start context_reversed if kind__encoding_kind == BASE2LSBF__ENCODING_KIND {
             at__count_i := context_characters.restarts();
@@ -224,9 +224,9 @@ function encoded_group__byte(bytes__byte[], count__count_i range 1 to 5,
 }
 
 // 2 to the power given.
-function power_of_two__count_i(exponent__count_i range 0 to 40)
-        range 1 to 1_099_511_627_776 {
-    variable value__count_i range 1 to 1_099_511_627_776 := 1;
+function power_of_two__count_i(exponent__count_i range 0 .. 40)
+        range 1 .. 1_099_511_627_776 {
+    variable value__count_i range 1 .. 1_099_511_627_776 := 1;
     start context_double if context_double.restarts() < exponent__count_i {
         value__count_i := value__count_i * BINARY_BASE__COUNT_I;
         restart context_double;
@@ -238,11 +238,11 @@ function power_of_two__count_i(exponent__count_i range 0 to 40)
 // going on from column `column__count_i`: a newline is written only when
 // more bytes follow it, as GNU's output is seen to end. Gives the column
 // after them.
-procedure wrapped__count_i(bytes__byte[], wrap__count_i range 0 to NUMBER_LIMIT__COUNT_I,
-        column__count_i range 0 to NUMBER_LIMIT__COUNT_I)
-        range 0 to NUMBER_LIMIT__COUNT_I {
-    variable written__count_i range 0 to ENCODED_LIMIT__COUNT_I := 0;
-    variable column_now__count_i range 0 to NUMBER_LIMIT__COUNT_I := column__count_i;
+procedure wrapped__count_i(bytes__byte[], wrap__count_i range 0 .. NUMBER_LIMIT__COUNT_I,
+        column__count_i range 0 .. NUMBER_LIMIT__COUNT_I)
+        range 0 .. NUMBER_LIMIT__COUNT_I {
+    variable written__count_i range 0 .. ENCODED_LIMIT__COUNT_I := 0;
+    variable column_now__count_i range 0 .. NUMBER_LIMIT__COUNT_I := column__count_i;
     start context_plain if wrap__count_i == 0 {
         write_output(bytes__byte);
         return column__count_i;
@@ -255,7 +255,7 @@ procedure wrapped__count_i(bytes__byte[], wrap__count_i range 0 to NUMBER_LIMIT_
             column_now__count_i := 0;
             leave context_piece;
         } else {
-            write_output(bytes__byte[first + written__count_i for PIECE__COUNT_I]);
+            write_output(bytes__byte[first + written__count_i .. first + written__count_i + (PIECE__COUNT_I - 1)]);
             column_now__count_i := column_now__count_i + PIECE__COUNT_I;
             written__count_i := written__count_i + PIECE__COUNT_I;
             leave context_piece;
@@ -288,8 +288,8 @@ procedure write_invalid_input(tool__text[]) {
 // whole groups only: its characters are written a block (ENCODE_BLOCK)
 // at a time, and a last block that isn't whole groups is not written.
 procedure encode__shared_run(tool__text[],
-        file__count_i range 0 to 9_223_372_036_854_775_807, kind__encoding_kind,
-        wrap__count_i range 0 to NUMBER_LIMIT__COUNT_I) {
+        file__count_i range 0 .. 9_223_372_036_854_775_807, kind__encoding_kind,
+        wrap__count_i range 0 .. NUMBER_LIMIT__COUNT_I) {
     constant GROUP_BYTES__COUNT_I := bytes_per_group__count_i(kind__encoding_kind);
     constant CHARACTERS__COUNT_I := characters_per_group__count_i(kind__encoding_kind);
     constant BLOCKS__FLAG := kind__encoding_kind == Z85__ENCODING_KIND;
@@ -297,29 +297,29 @@ procedure encode__shared_run(tool__text[],
     // byte); never so for Z85, whose block is 38400 characters.
     constant FULL__COUNT_I := ENCODED_LIMIT__COUNT_I - GROUP_CHARACTERS_LIMIT__COUNT_I;
     variable held__byte[5] := { all := 0x00 };
-    variable held__count_i range 0 to 5 := 0;
+    variable held__count_i range 0 .. 5 := 0;
     variable encoded__byte[ENCODED_LIMIT__COUNT_I] := { all := 0x00 };
-    variable size__count_i range 0 to ENCODED_LIMIT__COUNT_I := 0;
+    variable size__count_i range 0 .. ENCODED_LIMIT__COUNT_I := 0;
     // The bytes of the block read so far (Z85 only).
-    variable block__count_i range 0 to ENCODE_BLOCK__COUNT_I := 0;
-    variable column__count_i range 0 to NUMBER_LIMIT__COUNT_I := 0;
+    variable block__count_i range 0 .. ENCODE_BLOCK__COUNT_I := 0;
+    variable column__count_i range 0 .. NUMBER_LIMIT__COUNT_I := 0;
     variable read__read_result := read_chunk(file__count_i);
     start context_read on read__read_result {
         DATA__READ_RESULT {
             start context_bytes for byte__byte in
                     read__read_result.data__byte[
-                    first for read__read_result.size__count_i] {
+                    first .. first + (read__read_result.size__count_i - 1)] {
                 held__byte[first + held__count_i] := byte__byte;
                 held__count_i := held__count_i + 1;
                 start context_whole if held__count_i == GROUP_BYTES__COUNT_I {
-                    encoded__byte[first + size__count_i for CHARACTERS__COUNT_I] :=
+                    encoded__byte[first + size__count_i .. first + size__count_i + (CHARACTERS__COUNT_I - 1)] :=
                             encoded_group__byte(held__byte, GROUP_BYTES__COUNT_I,
-                            kind__encoding_kind)[first for CHARACTERS__COUNT_I];
+                            kind__encoding_kind)[first .. first + (CHARACTERS__COUNT_I - 1)];
                     size__count_i := size__count_i + CHARACTERS__COUNT_I;
                     held__count_i := 0;
                     start context_full if size__count_i > FULL__COUNT_I {
                         column__count_i := wrapped__count_i(
-                                encoded__byte[first for size__count_i], wrap__count_i,
+                                encoded__byte[first .. first + (size__count_i - 1)], wrap__count_i,
                                 column__count_i);
                         size__count_i := 0;
                         leave context_full;
@@ -330,7 +330,7 @@ procedure encode__shared_run(tool__text[],
                     block__count_i := block__count_i + 1;
                     start context_end if block__count_i == ENCODE_BLOCK__COUNT_I {
                         column__count_i := wrapped__count_i(
-                                encoded__byte[first for size__count_i], wrap__count_i,
+                                encoded__byte[first .. first + (size__count_i - 1)], wrap__count_i,
                                 column__count_i);
                         size__count_i := 0;
                         block__count_i := 0;
@@ -342,7 +342,7 @@ procedure encode__shared_run(tool__text[],
             } end context_bytes
             start context_chunk if not BLOCKS__FLAG {
                 column__count_i := wrapped__count_i(
-                        encoded__byte[first for size__count_i], wrap__count_i,
+                        encoded__byte[first .. first + (size__count_i - 1)], wrap__count_i,
                         column__count_i);
                 size__count_i := 0;
                 leave context_chunk;
@@ -358,13 +358,13 @@ procedure encode__shared_run(tool__text[],
                 return FAILED__SHARED_RUN;
             } end context_part
             start context_last if held__count_i > 0 {
-                encoded__byte[first + size__count_i for CHARACTERS__COUNT_I] :=
+                encoded__byte[first + size__count_i .. first + size__count_i + (CHARACTERS__COUNT_I - 1)] :=
                         encoded_group__byte(held__byte, held__count_i,
-                        kind__encoding_kind)[first for CHARACTERS__COUNT_I];
+                        kind__encoding_kind)[first .. first + (CHARACTERS__COUNT_I - 1)];
                 size__count_i := size__count_i + CHARACTERS__COUNT_I;
                 leave context_last;
             } end context_last
-            column__count_i := wrapped__count_i(encoded__byte[first for size__count_i],
+            column__count_i := wrapped__count_i(encoded__byte[first .. first + (size__count_i - 1)],
                     wrap__count_i, column__count_i);
             start context_newline if (wrap__count_i > 0) and (column__count_i > 0) {
                 write_output("\n");
@@ -429,7 +429,7 @@ function pads__flag(kind__encoding_kind) {
 
 // The bits a character carries in the encodings that are bit strings
 // (all but Z85, whose characters are digits of a number in base 85).
-function bits_per_character__count_i(kind__encoding_kind) range 1 to 6 {
+function bits_per_character__count_i(kind__encoding_kind) range 1 .. 6 {
     start context_kind on kind__encoding_kind {
         BASE64__ENCODING_KIND, BASE64URL__ENCODING_KIND {
             return BASE64_BITS__COUNT_I;
@@ -447,8 +447,8 @@ function bits_per_character__count_i(kind__encoding_kind) range 1 to 6 {
 }
 
 // Whether every character from `from__count_i` on is `=`.
-function only_padding_from__flag(characters__byte[], from__count_i range 0 to 8) {
-    start context_rest for byte__byte in characters__byte[first + from__count_i for all] {
+function only_padding_from__flag(characters__byte[], from__count_i range 0 .. 8) {
+    start context_rest for byte__byte in characters__byte[first + from__count_i .. last] {
         return false if byte__byte != PAD__BYTE;
         restart context_rest;
     } end context_rest
@@ -466,8 +466,8 @@ function only_padding_from__flag(characters__byte[], from__count_i range 0 to 8)
 // carries are left over; the rest of the group must then be `=` too, and
 // the group full length (`full__count_i` characters). A group shorter
 // than that is unsound, after the bytes it makes.
-function bit_group__group_bytes(characters__byte[], values__count_i[] range -1 to 84,
-        kind__encoding_kind, full__count_i range 2 to 8)
+function bit_group__group_bytes(characters__byte[], values__count_i[] range -1 .. 84,
+        kind__encoding_kind, full__count_i range 2 .. 8)
 -- requires characters__byte.length <= full__count_i;
 {
     constant BITS__COUNT_I := bits_per_character__count_i(kind__encoding_kind);
@@ -479,8 +479,8 @@ function bit_group__group_bytes(characters__byte[], values__count_i[] range -1 t
     };
     // The bits read but not yet made into a byte, as a number, and how
     // many there are (fewer than 8 between characters).
-    variable pending__count_i range 0 to 8191 := 0;
-    variable pending_bits__count_i range 0 to 13 := 0;
+    variable pending__count_i range 0 .. 8191 := 0;
+    variable pending_bits__count_i range 0 .. 13 := 0;
     start context_characters for byte__byte in characters__byte {
         constant AT__COUNT_I := context_characters.restarts();
         constant VALUE__COUNT_I := values__count_i[first + to_count(byte__byte)];
@@ -537,7 +537,7 @@ function bit_group__group_bytes(characters__byte[], values__count_i[] range -1 t
 // 85, the first the most significant, which is 4 bytes, the first the
 // most significant. A character outside the alphabet, or a number too
 // big for 4 bytes, makes the group unsound, with no bytes.
-function z85_group__group_bytes(characters__byte[], values__count_i[] range -1 to 84)
+function z85_group__group_bytes(characters__byte[], values__count_i[] range -1 .. 84)
 -- requires characters__byte.length == Z85_CHARACTERS__COUNT_I;
 {
     variable result__group_bytes := Group_Bytes {
@@ -545,8 +545,8 @@ function z85_group__group_bytes(characters__byte[], values__count_i[] range -1 t
         made__count_i := 0,
         sound__flag := false,
     };
-    variable number__count_i range 0 to 4_437_053_124 := 0;
-    variable rest__count_i range 0 to LARGEST_FOUR_BYTES__COUNT_I;
+    variable number__count_i range 0 .. 4_437_053_124 := 0;
+    variable rest__count_i range 0 .. LARGEST_FOUR_BYTES__COUNT_I;
     start context_digits for byte__byte in characters__byte {
         constant VALUE__COUNT_I := values__count_i[first + to_count(byte__byte)];
         return result__group_bytes if VALUE__COUNT_I == NOT_IN_ALPHABET__COUNT_I;
@@ -572,7 +572,7 @@ function z85_group__group_bytes(characters__byte[], values__count_i[] range -1 t
 // the start of one. GNU's base32 is seen to make nothing of a group cut
 // short, where its base64 makes what bytes it can; the encodings whose
 // group is one byte, or Z85's 4, make nothing of one either way.
-function group__group_bytes(characters__byte[], values__count_i[] range -1 to 84,
+function group__group_bytes(characters__byte[], values__count_i[] range -1 .. 84,
         kind__encoding_kind)
 -- requires characters__byte.length <= characters_per_group__count_i(kind__encoding_kind);
 {
@@ -607,25 +607,25 @@ function group__group_bytes(characters__byte[], values__count_i[] range -1 to 84
 // base64url's block (URL_BLOCK); a group that goes wrong writes what it
 // made, then the failure is reported.
 procedure decode__shared_run(tool__text[],
-        file__count_i range 0 to 9_223_372_036_854_775_807, kind__encoding_kind,
+        file__count_i range 0 .. 9_223_372_036_854_775_807, kind__encoding_kind,
         ignore__flag) {
     constant FULL__COUNT_I := characters_per_group__count_i(kind__encoding_kind);
     constant BLOCKS__FLAG := (kind__encoding_kind == BASE64URL__ENCODING_KIND)
             and (not ignore__flag);
     // Each byte's value, and whether `-i` lets it through.
-    variable values__count_i[BYTE_VALUES__COUNT_I] range -1 to 84 :=
+    variable values__count_i[BYTE_VALUES__COUNT_I] range -1 .. 84 :=
             { all := NOT_IN_ALPHABET__COUNT_I };
     variable allowed__flag[BYTE_VALUES__COUNT_I] := { all := false };
     // The characters of the group being gathered.
     variable group__byte[GROUP_CHARACTERS_LIMIT__COUNT_I] := { all := 0x00 };
-    variable gathered__count_i range 0 to GROUP_CHARACTERS_LIMIT__COUNT_I := 0;
+    variable gathered__count_i range 0 .. GROUP_CHARACTERS_LIMIT__COUNT_I := 0;
     // The bytes decoded and not yet written.
     variable held__byte[DECODED_HELD__COUNT_I] := { all := 0x00 };
-    variable held__count_i range 0 to DECODED_HELD__COUNT_I := 0;
+    variable held__count_i range 0 .. DECODED_HELD__COUNT_I := 0;
     // Whether a group went wrong; base64url's block: the bytes of it seen,
     // and whether one was `+` or `/`.
     variable failed__flag := false;
-    variable block_seen__count_i range 0 to URL_BLOCK__COUNT_I := 0;
+    variable block_seen__count_i range 0 .. URL_BLOCK__COUNT_I := 0;
     variable block_spoiled__flag := false;
     variable read__read_result;
     start context_alphabet
@@ -654,7 +654,7 @@ procedure decode__shared_run(tool__text[],
     start context_read on read__read_result {
         DATA__READ_RESULT {
             start context_bytes for byte__byte in
-                    read__read_result.data__byte[first for read__read_result.size__count_i] {
+                    read__read_result.data__byte[first .. first + (read__read_result.size__count_i - 1)] {
                 start context_take {
                     leave context_take if byte__byte == to_byte("\n");
                     leave context_take
@@ -670,11 +670,11 @@ procedure decode__shared_run(tool__text[],
                     leave context_take if gathered__count_i < FULL__COUNT_I;
                     start context_decode {
                         constant MADE__GROUP_BYTES := group__group_bytes(
-                                group__byte[first for FULL__COUNT_I], values__count_i,
+                                group__byte[first .. first + (FULL__COUNT_I - 1)], values__count_i,
                                 kind__encoding_kind);
                         constant MADE__COUNT_I := MADE__GROUP_BYTES.made__count_i;
-                        held__byte[first + held__count_i for MADE__COUNT_I] :=
-                                MADE__GROUP_BYTES.made__byte[first for MADE__COUNT_I];
+                        held__byte[first + held__count_i .. first + held__count_i + (MADE__COUNT_I - 1)] :=
+                                MADE__GROUP_BYTES.made__byte[first .. first + (MADE__COUNT_I - 1)];
                         held__count_i := held__count_i + MADE__COUNT_I;
                         gathered__count_i := 0;
                         failed__flag := not MADE__GROUP_BYTES.sound__flag;
@@ -682,7 +682,7 @@ procedure decode__shared_run(tool__text[],
                     } end context_decode
                     // Without blocks to wait for, a failure is reported now.
                     start context_now if failed__flag and (not BLOCKS__FLAG) {
-                        write_output(held__byte[first for held__count_i]);
+                        write_output(held__byte[first .. first + (held__count_i - 1)]);
                         write_invalid_input(tool__text);
                         return FAILED__SHARED_RUN;
                     } end context_now
@@ -695,7 +695,7 @@ procedure decode__shared_run(tool__text[],
                         write_invalid_input(tool__text);
                         return FAILED__SHARED_RUN;
                     } end context_spoiled
-                    write_output(held__byte[first for held__count_i]);
+                    write_output(held__byte[first .. first + (held__count_i - 1)]);
                     held__count_i := 0;
                     block_seen__count_i := 0;
                     start context_failed if failed__flag {
@@ -707,7 +707,7 @@ procedure decode__shared_run(tool__text[],
                 restart context_bytes;
             } end context_bytes
             start context_chunk if not BLOCKS__FLAG {
-                write_output(held__byte[first for held__count_i]);
+                write_output(held__byte[first .. first + (held__count_i - 1)]);
                 held__count_i := 0;
                 leave context_chunk;
             } end context_chunk
@@ -723,11 +723,11 @@ procedure decode__shared_run(tool__text[],
             start context_short if (gathered__count_i > 0) and (not failed__flag)
                     and (gathered__count_i <= FULL__COUNT_I) {
                 constant MADE__GROUP_BYTES := group__group_bytes(
-                        group__byte[first for gathered__count_i], values__count_i,
+                        group__byte[first .. first + (gathered__count_i - 1)], values__count_i,
                         kind__encoding_kind);
                 constant MADE__COUNT_I := MADE__GROUP_BYTES.made__count_i;
-                held__byte[first + held__count_i for MADE__COUNT_I] :=
-                        MADE__GROUP_BYTES.made__byte[first for MADE__COUNT_I];
+                held__byte[first + held__count_i .. first + held__count_i + (MADE__COUNT_I - 1)] :=
+                        MADE__GROUP_BYTES.made__byte[first .. first + (MADE__COUNT_I - 1)];
                 held__count_i := held__count_i + MADE__COUNT_I;
                 failed__flag := true;
                 leave context_short;
@@ -736,7 +736,7 @@ procedure decode__shared_run(tool__text[],
                 write_invalid_input(tool__text);
                 return FAILED__SHARED_RUN;
             } end context_spoiled
-            write_output(held__byte[first for held__count_i]);
+            write_output(held__byte[first .. first + (held__count_i - 1)]);
             start context_failed if failed__flag {
                 write_invalid_input(tool__text);
                 return FAILED__SHARED_RUN;
@@ -763,10 +763,10 @@ function space__flag(byte__byte) {
 // read it: white space, an optional sign, then decimal digits and nothing
 // else. A number too big for 18 digits wraps no line (0), as GNU's does
 // with a number past its largest; null if it is no number, or below 0.
-function wrap_of__count_i_n(word__byte[]) range 0 to NUMBER_LIMIT__COUNT_I {
-    variable at__count_i range 0 to 65_536 := 0;
+function wrap_of__count_i_n(word__byte[]) range 0 .. NUMBER_LIMIT__COUNT_I {
+    variable at__count_i range 0 .. 65_536 := 0;
     variable negative__flag := false;
-    variable value__count_i range 0 to NUMBER_LIMIT__COUNT_I := 0;
+    variable value__count_i range 0 .. NUMBER_LIMIT__COUNT_I := 0;
     variable huge__flag := false;
     start context_space if (at__count_i < word__byte.length)
             and space__flag(word__byte[first + at__count_i]) {
@@ -782,7 +782,7 @@ function wrap_of__count_i_n(word__byte[]) range 0 to NUMBER_LIMIT__COUNT_I {
     } end context_sign
     return null if at__count_i == word__byte.length;
     start context_digits for byte__byte in
-            word__byte[first + at__count_i for word__byte.length - at__count_i] {
+            word__byte[first + at__count_i .. last] {
         constant DIGIT__COUNT_I := to_count(byte__byte) - character_code("0");
         return null if (DIGIT__COUNT_I < 0) or (DIGIT__COUNT_I >= DECIMAL_BASE__COUNT_I);
         start context_room if huge__flag or (value__count_i
@@ -857,20 +857,20 @@ procedure run_options__shared_run(tool__text[], kind__encoding_kind, choose__fla
     variable chosen__flag := not choose__flag;
     variable decode__flag := false;
     variable ignore__flag := false;
-    variable wrap__count_i range 0 to NUMBER_LIMIT__COUNT_I := DEFAULT_WRAP__COUNT_I;
+    variable wrap__count_i range 0 .. NUMBER_LIMIT__COUNT_I := DEFAULT_WRAP__COUNT_I;
     variable ended__flag := false;
-    variable k__count_i range 0 to 2_147_483_647 := 0;
+    variable k__count_i range 0 .. 2_147_483_647 := 0;
     // The file operand (the first), and how many there are.
-    variable file_at__count_i range 0 to 2_147_483_647 := 0;
-    variable second_at__count_i range 0 to 2_147_483_647 := 0;
-    variable files__count_i range 0 to 2_147_483_647 := 0;
+    variable file_at__count_i range 0 .. 2_147_483_647 := 0;
+    variable second_at__count_i range 0 .. 2_147_483_647 := 0;
+    variable files__count_i range 0 .. 2_147_483_647 := 0;
     variable status__shared_run := SUCCEEDED__SHARED_RUN;
     variable open__open_result;
     // First the options, wherever they are before `--`.
     start context_options if k__count_i < argument_count() {
         // Where a `-w` value is: its argument, and the bytes before it.
-        variable holder__count_i range -1 to 2_147_483_647 := -1;
-        variable skip__count_i range 0 to 65_536 := 0;
+        variable holder__count_i range -1 .. 2_147_483_647 := -1;
+        variable skip__count_i range 0 .. 65_536 := 0;
         start context_kind if ended__flag or (not option__flag(argument(k__count_i))) {
             start context_first if files__count_i == 0 {
                 file_at__count_i := k__count_i;
@@ -957,7 +957,7 @@ procedure run_options__shared_run(tool__text[], kind__encoding_kind, choose__fla
             leave context_kind;
         } else {
             start context_letters for letter__byte in
-                    argument(k__count_i)[first + 1 for argument(k__count_i).length - 1] {
+                    argument(k__count_i)[first + 1 .. last] {
                 constant AT__COUNT_I := context_letters.restarts() + 1;
                 start context_letter if letter__byte == to_byte("d") {
                     decode__flag := true;
@@ -996,12 +996,12 @@ procedure run_options__shared_run(tool__text[], kind__encoding_kind, choose__fla
             constant VALUE_LENGTH__COUNT_I :=
                     argument(holder__count_i).length - skip__count_i;
             constant WRAP__COUNT_I_N := wrap_of__count_i_n(argument(holder__count_i)[
-                    first + skip__count_i for VALUE_LENGTH__COUNT_I]);
+                    first + skip__count_i .. first + skip__count_i + (VALUE_LENGTH__COUNT_I - 1)]);
             start context_valid on WRAP__COUNT_I_N {
                 null {
                     write_bad_wrap(tool__text,
                             argument(holder__count_i)[first + skip__count_i
-                            for VALUE_LENGTH__COUNT_I]);
+                            .. first + skip__count_i + (VALUE_LENGTH__COUNT_I - 1)]);
                     return FAILED__SHARED_RUN;
                 }
                 not null {

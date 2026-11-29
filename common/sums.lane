@@ -170,7 +170,7 @@ function hex_digit__flag(byte__byte) {
 }
 
 // Whether the bytes are exactly `count__count_i` hex digits.
-function hex_digits__flag(bytes__byte[], count__count_i range 2 to 128) {
+function hex_digits__flag(bytes__byte[], count__count_i range 2 .. 128) {
     return false if bytes__byte.length != count__count_i;
     start context_digits for byte__byte in bytes__byte {
         return false if not hex_digit__flag(byte__byte);
@@ -213,8 +213,8 @@ function unescapable__flag(name__byte[]) {
 }
 
 // Where the run of blanks from `at__count_i` in the line ends.
-function after_blanks__count_i(line__byte[], at__count_i range 0 to 65_536) range 0 to 65_536 {
-    variable end__count_i range 0 to 65_536 := at__count_i;
+function after_blanks__count_i(line__byte[], at__count_i range 0 .. 65_536) range 0 .. 65_536 {
+    variable end__count_i range 0 .. 65_536 := at__count_i;
     start context_skip if (end__count_i < line__byte.length) and white__flag(line__byte[first + end__count_i]) {
         end__count_i := end__count_i + 1;
         restart context_skip;
@@ -232,16 +232,16 @@ function c_space__flag(byte__byte) {
 
 // Whether there is a byte at `at__count_i` in the bytes, and it is
 // `byte__byte`.
-function byte_at__flag(bytes__byte[], at__count_i range 0 to 65_536, byte__byte) {
+function byte_at__flag(bytes__byte[], at__count_i range 0 .. 65_536, byte__byte) {
     return (at__count_i < bytes__byte.length)
             and (bytes__byte[first + at__count_i] == byte__byte);
 }
 
 // Where the run of C's white space from `at__count_i` in the bytes ends.
-function after_spaces__count_i(bytes__byte[], at__count_i range 0 to 65_536)
-        range 0 to 65_536
+function after_spaces__count_i(bytes__byte[], at__count_i range 0 .. 65_536)
+        range 0 .. 65_536
 {
-    variable end__count_i range 0 to 65_536 := at__count_i;
+    variable end__count_i range 0 .. 65_536 := at__count_i;
     start context_skip if (end__count_i < bytes__byte.length)
             and c_space__flag(bytes__byte[first + end__count_i]) {
         end__count_i := end__count_i + 1;
@@ -252,7 +252,7 @@ function after_spaces__count_i(bytes__byte[], at__count_i range 0 to 65_536)
 
 // The value of a digit in either case (`a` to `f` are 10 to 15), or 16
 // for a byte that is no hex digit.
-function digit_value__count_i(byte__byte) range 0 to 16 {
+function digit_value__count_i(byte__byte) range 0 .. 16 {
     constant CODE__COUNT_I := to_count(lower__byte(byte__byte));
     return CODE__COUNT_I - character_code("0")
             if (CODE__COUNT_I >= character_code("0"))
@@ -267,14 +267,14 @@ function digit_value__count_i(byte__byte) range 0 to 16 {
 // GNU's `split_3` does with C's `strtoumax` in base 0 (blanks first, an
 // optional `+`; `0x` starts hex digits, `0` octal ones): it must be a
 // multiple of 8 from 8 to 512. Gives the length and where it ends.
-function tag_bits__tag_bits(line__byte[], from__count_i range 0 to 65_536)
+function tag_bits__tag_bits(line__byte[], from__count_i range 0 .. 65_536)
 -- requires line__byte.length <= LINE_LIMIT__COUNT_I;
 {
-    variable at__count_i range 0 to 65_536 :=
+    variable at__count_i range 0 .. 65_536 :=
             after_spaces__count_i(line__byte, from__count_i);
-    variable base__count_i range 8 to 16 := DECIMAL_BASE__COUNT_I;
-    variable value__count_i range 0 to 513 := 0;
-    variable digits_at__count_i range 0 to 65_536;
+    variable base__count_i range 8 .. 16 := DECIMAL_BASE__COUNT_I;
+    variable value__count_i range 0 .. 513 := 0;
+    variable digits_at__count_i range 0 .. 65_536;
     return BAD__TAG_BITS if byte_at__flag(line__byte, at__count_i, DASH__BYTE[first]);
     start context_plus if byte_at__flag(line__byte, at__count_i, to_byte("+")) {
         at__count_i := at__count_i + 1;
@@ -310,7 +310,7 @@ function tag_bits__tag_bits(line__byte[], from__count_i range 0 to 65_536)
 
 // How many hex digits the bytes start with, counting no further than one
 // past the most a digest has.
-function leading_hex__count_i(bytes__byte[]) range 0 to 129 {
+function leading_hex__count_i(bytes__byte[]) range 0 .. 129 {
     start context_count for byte__byte in bytes__byte {
         return context_count.restarts() if not hex_digit__flag(byte__byte);
         return MOST_HEX__COUNT_I + 1 if context_count.restarts() == MOST_HEX__COUNT_I;
@@ -323,11 +323,11 @@ function leading_hex__count_i(bytes__byte[]) range 0 to 129 {
 // optional `+`, then decimal digits and nothing else, up to 2^64 - 1.
 function parsed_length__parsed_length(word__byte[]) {
     constant LENGTH__COUNT_I := word__byte.length;
-    variable at__count_i range 0 to 65_536 := after_spaces__count_i(word__byte, 0);
-    variable digits_at__count_i range 0 to 65_536;
-    variable count__count_i range 0 to 65_536;
-    variable last__count_i range 0 to 3;
-    variable value__count_i range 0 to 999 := 0;
+    variable at__count_i range 0 .. 65_536 := after_spaces__count_i(word__byte, 0);
+    variable digits_at__count_i range 0 .. 65_536;
+    variable count__count_i range 0 .. 65_536;
+    variable last__count_i range 0 .. 3;
+    variable value__count_i range 0 .. 999 := 0;
     return INVALID__PARSED_LENGTH
             if byte_at__flag(word__byte, at__count_i, DASH__BYTE[first]);
     start context_plus if byte_at__flag(word__byte, at__count_i, to_byte("+")) {
@@ -353,7 +353,7 @@ function parsed_length__parsed_length(word__byte[]) {
     return OVERFLOWED__PARSED_LENGTH if count__count_i > UINTMAX_DIGITS__TEXT.length;
     start context_largest if count__count_i == UINTMAX_DIGITS__TEXT.length {
         start context_compare for digit__byte in word__byte[first + digits_at__count_i
-                for count__count_i] {
+                .. first + digits_at__count_i + (count__count_i - 1)] {
             constant DIGIT__COUNT_I := to_count(digit__byte);
             constant MOST__COUNT_I := character_code(
                     UINTMAX_DIGITS__TEXT[first + context_compare.restarts()]);
@@ -365,7 +365,7 @@ function parsed_length__parsed_length(word__byte[]) {
     } end context_largest
     last__count_i := minimum(count__count_i, LAST_DIGITS__COUNT_I);
     start context_last for digit__byte in word__byte[first + (at__count_i - last__count_i)
-            for last__count_i] {
+            .. first + (at__count_i - 1)] {
         value__count_i := (value__count_i * DECIMAL_BASE__COUNT_I)
                 + digit_value__count_i(digit__byte);
         restart context_last;
@@ -385,26 +385,26 @@ function parsed_length__parsed_length(word__byte[]) {
 // checksum file read from standard input. With `sized__flag` (`b2sum`),
 // the digest has any even number of hex digits up to `hex_count__count_i`:
 // as many as a standard line gives, or "TAG-BITS (NAME) = HASH" says.
-function parsed_sum__parsed_sum(line__byte[], hex_count__count_i range 32 to 128,
+function parsed_sum__parsed_sum(line__byte[], hex_count__count_i range 32 .. 128,
         tag__text[], format__sum_format, stdin__flag, sized__flag)
 -- requires line__byte.length <= LINE_LIMIT__COUNT_I;
 {
     constant LENGTH__COUNT_I := line__byte.length;
-    variable at__count_i range 0 to 65_536 := after_blanks__count_i(line__byte, 0);
+    variable at__count_i range 0 .. 65_536 := after_blanks__count_i(line__byte, 0);
     variable escaped__flag := false;
-    variable extra__count_i range 0 to 1 := 0;
-    variable hex_at__count_i range 0 to 65_536;
-    variable count__count_i range 2 to 128 := hex_count__count_i;
+    variable extra__count_i range 0 .. 1 := 0;
+    variable hex_at__count_i range 0 .. 65_536;
+    variable count__count_i range 2 .. 128 := hex_count__count_i;
     variable next__sum_format := format__sum_format;
     start context_escape if (at__count_i < LENGTH__COUNT_I) and (line__byte[first + at__count_i] == to_byte("\\")) {
         at__count_i := at__count_i + 1;
         escaped__flag := true;
         leave context_escape;
     } end context_escape
-    start context_tagged if starts_with_text__flag(line__byte[first + at__count_i for LENGTH__COUNT_I - at__count_i], tag__text) {
-        variable open__count_i range 0 to 65_536 := at__count_i + tag__text.length;
-        variable close__count_i range 0 to 65_536;
-        variable equals__count_i range 0 to 65_536;
+    start context_tagged if starts_with_text__flag(line__byte[first + at__count_i .. first + (LENGTH__COUNT_I - 1)], tag__text) {
+        variable open__count_i range 0 .. 65_536 := at__count_i + tag__text.length;
+        variable close__count_i range 0 .. 65_536;
+        variable equals__count_i range 0 .. 65_536;
         start context_sized if sized__flag {
             // `-BITS` after the tag, else any one byte but `(`, passed over.
             return MALFORMED__PARSED_SUM if open__count_i >= LENGTH__COUNT_I;
@@ -448,14 +448,14 @@ function parsed_sum__parsed_sum(line__byte[], hex_count__count_i range 32 to 128
             restart context_close;
         } end context_close
         return MALFORMED__PARSED_SUM if line__byte[first + close__count_i] != to_byte(")");
-        return MALFORMED__PARSED_SUM if escaped__flag and (not unescapable__flag(line__byte[first + open__count_i for close__count_i - open__count_i]));
+        return MALFORMED__PARSED_SUM if escaped__flag and (not unescapable__flag(line__byte[first + open__count_i .. first + (close__count_i - 1)]));
         equals__count_i := after_blanks__count_i(line__byte, close__count_i + 1);
         return MALFORMED__PARSED_SUM if (equals__count_i >= LENGTH__COUNT_I) or (line__byte[first + equals__count_i] != to_byte("="));
         hex_at__count_i := after_blanks__count_i(line__byte, equals__count_i + 1);
         return MALFORMED__PARSED_SUM if not hex_digits__flag(
-                line__byte[first + hex_at__count_i for LENGTH__COUNT_I - hex_at__count_i],
+                line__byte[first + hex_at__count_i .. first + (LENGTH__COUNT_I - 1)],
                 count__count_i);
-        return MALFORMED__PARSED_SUM if stdin__flag and same_text__flag(line__byte[first + open__count_i for close__count_i - open__count_i], "-");
+        return MALFORMED__PARSED_SUM if stdin__flag and same_text__flag(line__byte[first + open__count_i .. first + (close__count_i - 1)], "-");
         return SUM__PARSED_SUM(hex_at__count_i, open__count_i, close__count_i,
                 escaped__flag, format__sum_format, count__count_i);
     } end context_tagged
@@ -466,7 +466,7 @@ function parsed_sum__parsed_sum(line__byte[], hex_count__count_i range 32 to 128
     start context_least if sized__flag {
         // As many hex digits as the line starts with, an even number.
         constant HEX__COUNT_I := leading_hex__count_i(
-                line__byte[first + at__count_i for LENGTH__COUNT_I - at__count_i]);
+                line__byte[first + at__count_i .. first + (LENGTH__COUNT_I - 1)]);
         return MALFORMED__PARSED_SUM if (LENGTH__COUNT_I - at__count_i)
                 < (SIZED_LINE_LEAST__COUNT_I + extra__count_i);
         return MALFORMED__PARSED_SUM if (HEX__COUNT_I < FEWEST_HEX__COUNT_I)
@@ -485,7 +485,7 @@ function parsed_sum__parsed_sum(line__byte[], hex_count__count_i range 32 to 128
     at__count_i := at__count_i + count__count_i;
     return MALFORMED__PARSED_SUM if not white__flag(line__byte[first + at__count_i]);
     return MALFORMED__PARSED_SUM if not hex_digits__flag(
-            line__byte[first + hex_at__count_i for count__count_i], count__count_i);
+            line__byte[first + hex_at__count_i .. first + hex_at__count_i + (count__count_i - 1)], count__count_i);
     at__count_i := at__count_i + 1;
     // (Only a `b2sum` line can end at its blank: then its name is empty.)
     start context_form if ((LENGTH__COUNT_I - at__count_i) <= 1)
@@ -505,8 +505,8 @@ function parsed_sum__parsed_sum(line__byte[], hex_count__count_i range 32 to 128
         leave context_form;
     }
     end context_form
-    return MALFORMED__PARSED_SUM if escaped__flag and (not unescapable__flag(line__byte[first + at__count_i for LENGTH__COUNT_I - at__count_i]));
-    return MALFORMED__PARSED_SUM if stdin__flag and same_text__flag(line__byte[first + at__count_i for LENGTH__COUNT_I - at__count_i], "-");
+    return MALFORMED__PARSED_SUM if escaped__flag and (not unescapable__flag(line__byte[first + at__count_i .. first + (LENGTH__COUNT_I - 1)]));
+    return MALFORMED__PARSED_SUM if stdin__flag and same_text__flag(line__byte[first + at__count_i .. first + (LENGTH__COUNT_I - 1)], "-");
     return SUM__PARSED_SUM(hex_at__count_i, at__count_i, LENGTH__COUNT_I, escaped__flag,
             next__sum_format, count__count_i);
 }
@@ -540,8 +540,8 @@ procedure write_escaped(name__byte[], escape__flag) {
 
 // Digests the open file, a chunk at a time, into a digest of
 // `size__count_i` bytes.
-procedure digest_open__file_digest(file__count_i range 0 to 9_223_372_036_854_775_807,
-        kind__digest_kind, size__count_i range 1 to 64)
+procedure digest_open__file_digest(file__count_i range 0 .. 9_223_372_036_854_775_807,
+        kind__digest_kind, size__count_i range 1 .. 64)
 {
     variable state__digest_state;
     variable read__read_result := read_chunk(file__count_i);
@@ -559,7 +559,7 @@ procedure digest_open__file_digest(file__count_i range 0 to 9_223_372_036_854_77
     } end context_start
     start context_read on read__read_result {
         DATA__READ_RESULT {
-            state__digest_state := digest_after__digest_state(state__digest_state, kind__digest_kind, read__read_result.data__byte[first for read__read_result.size__count_i]);
+            state__digest_state := digest_after__digest_state(state__digest_state, kind__digest_kind, read__read_result.data__byte[first .. first + (read__read_result.size__count_i - 1)]);
             read__read_result := read_chunk(file__count_i);
             restart context_read;
         }
@@ -576,7 +576,7 @@ procedure digest_open__file_digest(file__count_i range 0 to 9_223_372_036_854_77
 // Digests the file named (`-` is standard input) into a digest of
 // `size__count_i` bytes.
 procedure digest_named__file_digest(name__byte[], kind__digest_kind,
-        size__count_i range 1 to 64)
+        size__count_i range 1 .. 64)
 {
     variable result__file_digest;
     start context_which if same_text__flag(name__byte, "-") {
@@ -609,7 +609,7 @@ procedure digest_named__file_digest(name__byte[], kind__digest_kind,
 // needs escaping starts with a backslash, unless lines end in byte 0
 // (`-z`).
 procedure sum_named__shared_run(tool__text[], tag__text[], kind__digest_kind,
-        size__count_i range 1 to 64, name__byte[], flags__sum_flags)
+        size__count_i range 1 .. 64, name__byte[], flags__sum_flags)
 {
     constant DIGEST__FILE_DIGEST :=
             digest_named__file_digest(name__byte, kind__digest_kind, size__count_i);
@@ -632,10 +632,10 @@ procedure sum_named__shared_run(tool__text[], tag__text[], kind__digest_kind,
                 write_output(" (");
                 write_escaped(name__byte, ESCAPE__FLAG);
                 write_output(") = ");
-                write_output(DIGEST__FILE_DIGEST.hex__byte[first for HEX__COUNT_I]);
+                write_output(DIGEST__FILE_DIGEST.hex__byte[first .. first + (HEX__COUNT_I - 1)]);
                 leave context_form;
             } else {
-                write_output(DIGEST__FILE_DIGEST.hex__byte[first for HEX__COUNT_I]);
+                write_output(DIGEST__FILE_DIGEST.hex__byte[first .. first + (HEX__COUNT_I - 1)]);
                 write_output(" ");
                 start context_mode if flags__sum_flags.binary__flag {
                     write_output("*");
@@ -691,7 +691,7 @@ procedure write_verdict(name__byte[], verdict__text[], flags__sum_flags) {
 // flags allow (`--quiet` keeps the first, `--status` all of them). The
 // expected digest has two hex digits for each of `size__count_i` bytes.
 procedure check_one__check_result(tool__text[], kind__digest_kind,
-        size__count_i range 1 to 64, name__byte[], expected__byte[], flags__sum_flags)
+        size__count_i range 1 .. 64, name__byte[], expected__byte[], flags__sum_flags)
 {
     constant DIGEST__FILE_DIGEST :=
             digest_named__file_digest(name__byte, kind__digest_kind, size__count_i);
@@ -749,7 +749,7 @@ procedure write_list_name(name__byte[], stdin__flag) {
 
 // Writes one of GNU's closing warnings, "TOOL: WARNING: N ONE" for one,
 // or "... N MANY" for more.
-procedure write_warning(tool__text[], count__count_i range 0 to COUNT_LIMIT__COUNT_I, one__text[], many__text[]) {
+procedure write_warning(tool__text[], count__count_i range 0 .. COUNT_LIMIT__COUNT_I, one__text[], many__text[]) {
     write_error(tool__text);
     write_error(": WARNING: ");
     write_error(count__count_i);
@@ -771,19 +771,19 @@ procedure write_warning(tool__text[], count__count_i range 0 to COUNT_LIMIT__COU
 procedure check_list__shared_run(tool__text[], tag__text[], kind__digest_kind, name__byte[], flags__sum_flags) {
     constant HEX_COUNT__COUNT_I := hex_length__count_i(kind__digest_kind);
     constant STDIN__FLAG := same_text__flag(name__byte, "-");
-    variable file__count_i range 0 to 9_223_372_036_854_775_807 := standard_input();
+    variable file__count_i range 0 .. 9_223_372_036_854_775_807 := standard_input();
     variable chunk__byte[CHUNK__COUNT_I] := { all := 0x00 };
-    variable size__count_i range 0 to CHUNK__COUNT_I := 0;
-    variable at__count_i range 0 to CHUNK__COUNT_I := 0;
+    variable size__count_i range 0 .. CHUNK__COUNT_I := 0;
+    variable at__count_i range 0 .. CHUNK__COUNT_I := 0;
     variable ended__flag := false;
     variable failed_read__flag := false;
     variable line__byte[LINE_LIMIT__COUNT_I] := { all := 0x00 };
     variable unescaped__byte[LINE_LIMIT__COUNT_I] := { all := 0x00 };
-    variable line_length__count_i range 0 to LINE_LIMIT__COUNT_I := 0;
-    variable line_number__count_i range 0 to COUNT_LIMIT__COUNT_I := 0;
-    variable misformatted__count_i range 0 to COUNT_LIMIT__COUNT_I := 0;
-    variable unreadable__count_i range 0 to COUNT_LIMIT__COUNT_I := 0;
-    variable mismatched__count_i range 0 to COUNT_LIMIT__COUNT_I := 0;
+    variable line_length__count_i range 0 .. LINE_LIMIT__COUNT_I := 0;
+    variable line_number__count_i range 0 .. COUNT_LIMIT__COUNT_I := 0;
+    variable misformatted__count_i range 0 .. COUNT_LIMIT__COUNT_I := 0;
+    variable unreadable__count_i range 0 .. COUNT_LIMIT__COUNT_I := 0;
+    variable mismatched__count_i range 0 .. COUNT_LIMIT__COUNT_I := 0;
     variable properly__flag := false;
     variable matched__flag := false;
     variable format__sum_format := UNKNOWN__SUM_FORMAT;
@@ -803,12 +803,12 @@ procedure check_list__shared_run(tool__text[], tag__text[], kind__digest_kind, n
     } end context_open
     // Each pass takes in one line, then checks it.
     start context_lines {
-        variable length__count_i range 0 to LINE_LIMIT__COUNT_I;
+        variable length__count_i range 0 .. LINE_LIMIT__COUNT_I;
         variable parsed__parsed_sum;
         line_length__count_i := 0;
         start context_gather {
-            variable newline_at__count_i range 0 to CHUNK__COUNT_I := size__count_i;
-            variable piece__count_i range 0 to CHUNK__COUNT_I;
+            variable newline_at__count_i range 0 .. CHUNK__COUNT_I := size__count_i;
+            variable piece__count_i range 0 .. CHUNK__COUNT_I;
             start context_more if at__count_i == size__count_i {
                 variable read__read_result;
                 // The end: the last line may lack its newline.
@@ -833,7 +833,7 @@ procedure check_list__shared_run(tool__text[], tag__text[], kind__digest_kind, n
                 } end context_read
                 restart context_gather;
             } end context_more
-            start context_find for byte__byte in chunk__byte[first + at__count_i for size__count_i - at__count_i] {
+            start context_find for byte__byte in chunk__byte[first + at__count_i .. first + (size__count_i - 1)] {
                 start context_newline if byte__byte == to_byte("\n") {
                     newline_at__count_i := at__count_i + context_find.restarts();
                     leave context_find;
@@ -850,7 +850,7 @@ procedure check_list__shared_run(tool__text[], tag__text[], kind__digest_kind, n
                 write_error(" holds (a static memory limit)\n");
                 return FAILED__SHARED_RUN;
             } end context_long
-            line__byte[first + line_length__count_i for piece__count_i] := chunk__byte[first + at__count_i for piece__count_i];
+            line__byte[first + line_length__count_i .. first + line_length__count_i + (piece__count_i - 1)] := chunk__byte[first + at__count_i .. first + at__count_i + (piece__count_i - 1)];
             line_length__count_i := line_length__count_i + piece__count_i;
             start context_end if newline_at__count_i < size__count_i {
                 at__count_i := newline_at__count_i + 1;
@@ -869,7 +869,7 @@ procedure check_list__shared_run(tool__text[], tag__text[], kind__digest_kind, n
         } end context_return
         restart context_lines if length__count_i == 0;
         parsed__parsed_sum := parsed_sum__parsed_sum(
-                line__byte[first for length__count_i], HEX_COUNT__COUNT_I, tag__text,
+                line__byte[first .. first + (length__count_i - 1)], HEX_COUNT__COUNT_I, tag__text,
                 format__sum_format, STDIN__FLAG,
                 kind__digest_kind == BLAKE2B__DIGEST_KIND);
         start context_parsed on parsed__parsed_sum {
@@ -881,12 +881,12 @@ procedure check_list__shared_run(tool__text[], tag__text[], kind__digest_kind, n
                 constant DIGEST_SIZE__COUNT_I := (DIGITS__COUNT_I / HEX_PER_BYTE__COUNT_I)
                         .round_toward_zero();
                 variable result__check_result;
-                variable unescaped_length__count_i range 0 to LINE_LIMIT__COUNT_I := 0;
+                variable unescaped_length__count_i range 0 .. LINE_LIMIT__COUNT_I := 0;
                 variable after_backslash__flag := false;
                 format__sum_format := parsed__parsed_sum.format__sum_format;
                 properly__flag := true;
                 start context_escaped if parsed__parsed_sum.escaped__flag {
-                    start context_unescape for byte__byte in line__byte[first + NAME_AT__COUNT_I for NAME_END__COUNT_I - NAME_AT__COUNT_I] {
+                    start context_unescape for byte__byte in line__byte[first + NAME_AT__COUNT_I .. first + (NAME_END__COUNT_I - 1)] {
                         variable value__byte := byte__byte;
                         start context_kind if after_backslash__flag {
                             after_backslash__flag := false;
@@ -916,16 +916,16 @@ procedure check_list__shared_run(tool__text[], tag__text[], kind__digest_kind, n
                     } end context_unescape
                     result__check_result := check_one__check_result(tool__text,
                             kind__digest_kind, DIGEST_SIZE__COUNT_I,
-                            unescaped__byte[first for unescaped_length__count_i],
-                            line__byte[first + HEX_AT__COUNT_I for DIGITS__COUNT_I],
+                            unescaped__byte[first .. first + (unescaped_length__count_i - 1)],
+                            line__byte[first + HEX_AT__COUNT_I .. first + HEX_AT__COUNT_I + (DIGITS__COUNT_I - 1)],
                             flags__sum_flags);
                     leave context_escaped;
                 } else {
                     result__check_result := check_one__check_result(tool__text,
                             kind__digest_kind, DIGEST_SIZE__COUNT_I,
                             line__byte[first + NAME_AT__COUNT_I
-                            for NAME_END__COUNT_I - NAME_AT__COUNT_I],
-                            line__byte[first + HEX_AT__COUNT_I for DIGITS__COUNT_I],
+                            .. first + (NAME_END__COUNT_I - 1)],
+                            line__byte[first + HEX_AT__COUNT_I .. first + HEX_AT__COUNT_I + (DIGITS__COUNT_I - 1)],
                             flags__sum_flags);
                     leave context_escaped;
                 }
@@ -1061,7 +1061,7 @@ function takes_next__flag(word__byte[], sized__flag) {
         } end context_match
     } end context_long
     start context_letters for letter__byte in word__byte[first + 1
-            for SIZE__COUNT_I - 1] {
+            .. first + (SIZE__COUNT_I - 1)] {
         return (context_letters.restarts() + SHORTEST_OPTION__COUNT_I) == SIZE__COUNT_I
                 if letter__byte == to_byte("l");
         restart context_letters;
@@ -1084,24 +1084,24 @@ procedure run_sums__shared_run(tool__text[], tag__text[], kind__digest_kind) {
     constant SIZED__FLAG := kind__digest_kind == BLAKE2B__DIGEST_KIND;
     variable flags__sum_flags := NO_FLAGS__SUM_FLAGS;
     variable ended__flag := false;
-    variable files__count_i range 0 to 2_147_483_647 := 0;
-    variable k__count_i range 0 to 2_147_483_647 := 0;
+    variable files__count_i range 0 .. 2_147_483_647 := 0;
+    variable k__count_i range 0 .. 2_147_483_647 := 0;
     variable status__shared_run := SUCCEEDED__SHARED_RUN;
     // `b2sum -l`: the length in bits (0 for the longest), or where the
     // last value too long is (argument `length_word__count_i`, from byte
     // `length_from__count_i`), which GNU refuses after reading every
     // option.
-    variable bits__count_i range 0 to 512 := 0;
+    variable bits__count_i range 0 .. 512 := 0;
     variable too_long__flag := false;
-    variable length_word__count_i range 0 to 2_147_483_647 := 0;
-    variable length_from__count_i range 0 to 65_536 := 0;
-    variable digest_size__count_i range 1 to 64;
+    variable length_word__count_i range 0 .. 2_147_483_647 := 0;
+    variable length_from__count_i range 0 .. 65_536 := 0;
+    variable digest_size__count_i range 1 .. 64;
     // First the options, wherever they are before `--`.
     start context_options if k__count_i < argument_count() {
         // Where a `-l` value is, if one came.
         variable value__flag := false;
-        variable value_word__count_i range 0 to 2_147_483_647 := k__count_i;
-        variable value_from__count_i range 0 to 65_536 := 0;
+        variable value_word__count_i range 0 .. 2_147_483_647 := k__count_i;
+        variable value_from__count_i range 0 .. 65_536 := 0;
         start context_kind if ended__flag or (not option__flag(argument(k__count_i))) {
             files__count_i := files__count_i + 1;
             leave context_kind;
@@ -1162,7 +1162,7 @@ procedure run_sums__shared_run(tool__text[], tag__text[], kind__digest_kind) {
         } else {
             constant SIZE__COUNT_I := argument(k__count_i).length;
             start context_letters for letter__byte in argument(k__count_i)[first + 1
-                    for SIZE__COUNT_I - 1] {
+                    .. first + (SIZE__COUNT_I - 1)] {
                 start context_letter if letter__byte == to_byte("b") {
                     flags__sum_flags := with_option__sum_flags(flags__sum_flags, BINARY__SUM_OPTION);
                     leave context_letter;
@@ -1207,7 +1207,7 @@ procedure run_sums__shared_run(tool__text[], tag__text[], kind__digest_kind) {
                     argument(value_word__count_i).length - value_from__count_i;
             constant LENGTH__PARSED_LENGTH := parsed_length__parsed_length(
                     argument(value_word__count_i)[first + value_from__count_i
-                    for VALUE_SIZE__COUNT_I]);
+                    .. first + value_from__count_i + (VALUE_SIZE__COUNT_I - 1)]);
             start context_parsed on LENGTH__PARSED_LENGTH {
                 BITS__PARSED_LENGTH {
                     bits__count_i := LENGTH__PARSED_LENGTH.bits__count_i;
@@ -1223,7 +1223,7 @@ procedure run_sums__shared_run(tool__text[], tag__text[], kind__digest_kind) {
                 UNEVEN__PARSED_LENGTH {
                     write_invalid_length(tool__text,
                             argument(value_word__count_i)[first + value_from__count_i
-                            for VALUE_SIZE__COUNT_I], "");
+                            .. first + value_from__count_i + (VALUE_SIZE__COUNT_I - 1)], "");
                     write_error(tool__text);
                     write_error(": length is not a multiple of 8\n");
                     return FAILED__SHARED_RUN;
@@ -1231,14 +1231,14 @@ procedure run_sums__shared_run(tool__text[], tag__text[], kind__digest_kind) {
                 OVERFLOWED__PARSED_LENGTH {
                     write_invalid_length(tool__text,
                             argument(value_word__count_i)[first + value_from__count_i
-                            for VALUE_SIZE__COUNT_I],
+                            .. first + value_from__count_i + (VALUE_SIZE__COUNT_I - 1)],
                             ": Value too large for defined data type");
                     return FAILED__SHARED_RUN;
                 }
                 INVALID__PARSED_LENGTH {
                     write_invalid_length(tool__text,
                             argument(value_word__count_i)[first + value_from__count_i
-                            for VALUE_SIZE__COUNT_I], "");
+                            .. first + value_from__count_i + (VALUE_SIZE__COUNT_I - 1)], "");
                     return FAILED__SHARED_RUN;
                 }
             } end context_parsed
@@ -1252,7 +1252,7 @@ procedure run_sums__shared_run(tool__text[], tag__text[], kind__digest_kind) {
     start context_long if too_long__flag {
         write_invalid_length(tool__text,
                 argument(length_word__count_i)[first + length_from__count_i
-                for argument(length_word__count_i).length - length_from__count_i], "");
+                .. last], "");
         write_error(tool__text);
         write_error(": maximum digest length for 'BLAKE2b' is 512 bits\n");
         return FAILED__SHARED_RUN;

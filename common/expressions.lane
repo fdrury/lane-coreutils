@@ -16,8 +16,8 @@ function digit__flag(byte__byte) {
 // Where the digits that start at `from__count_i` end: at the first byte
 // that isn't a digit, or at the end.
 function digits_end__count_i(bytes__byte[],
-        from__count_i range 0 to 65_536) range 0 to 65_536 {
-    variable at__count_i range 0 to 65_536 := from__count_i;
+        from__count_i range 0 .. 65_536) range 0 .. 65_536 {
+    variable at__count_i range 0 .. 65_536 := from__count_i;
     start context_scan if (at__count_i < bytes__byte.length)
             and digit__flag(bytes__byte[first + at__count_i]) {
         at__count_i := at__count_i + 1;
@@ -27,9 +27,9 @@ function digits_end__count_i(bytes__byte[],
 }
 
 // Where the zeros that start at `from__count_i` end, before `end__count_i`.
-function zeros_end__count_i(bytes__byte[], from__count_i range 0 to 65_536,
-        end__count_i range 0 to 65_536) range 0 to 65_536 {
-    variable at__count_i range 0 to 65_536 := from__count_i;
+function zeros_end__count_i(bytes__byte[], from__count_i range 0 .. 65_536,
+        end__count_i range 0 .. 65_536) range 0 .. 65_536 {
+    variable at__count_i range 0 .. 65_536 := from__count_i;
     start context_scan if (at__count_i < end__count_i)
             and (bytes__byte[first + at__count_i] == to_byte("0")) {
         at__count_i := at__count_i + 1;
@@ -53,7 +53,7 @@ function magnitude_order__byte_order(left__byte[], right__byte[]) {
 }
 
 // 1 if the bytes start with a `-`, else 0.
-function sign_length__count_i(bytes__byte[]) range 0 to 1 {
+function sign_length__count_i(bytes__byte[]) range 0 .. 1 {
     return 1 if (bytes__byte.length > 0) and (bytes__byte[first] == to_byte("-"));
     return 0;
 }
@@ -61,10 +61,10 @@ function sign_length__count_i(bytes__byte[]) range 0 to 1 {
 function integer_order__byte_order(left__byte[], right__byte[]) {
     constant LEFT_FROM__COUNT_I := sign_length__count_i(left__byte);
     constant RIGHT_FROM__COUNT_I := sign_length__count_i(right__byte);
-    variable left_end__count_i range 0 to 65_536;
-    variable right_end__count_i range 0 to 65_536;
-    variable left_start__count_i range 0 to 65_536;
-    variable right_start__count_i range 0 to 65_536;
+    variable left_end__count_i range 0 .. 65_536;
+    variable right_end__count_i range 0 .. 65_536;
+    variable left_start__count_i range 0 .. 65_536;
+    variable right_start__count_i range 0 .. 65_536;
     variable left_negative__flag;
     variable right_negative__flag;
     variable magnitude__byte_order;
@@ -83,9 +83,9 @@ function integer_order__byte_order(left__byte[], right__byte[]) {
     return AFTER__BYTE_ORDER if right_negative__flag and (not left_negative__flag);
     magnitude__byte_order := magnitude_order__byte_order(
             left__byte[first + left_start__count_i
-                    for left_end__count_i - left_start__count_i],
+                    .. first + (left_end__count_i - 1)],
             right__byte[first + right_start__count_i
-                    for right_end__count_i - right_start__count_i]);
+                    .. first + (right_end__count_i - 1)]);
     start context_reverse if left_negative__flag {
         return AFTER__BYTE_ORDER if magnitude__byte_order == BEFORE__BYTE_ORDER;
         return BEFORE__BYTE_ORDER if magnitude__byte_order == AFTER__BYTE_ORDER;
@@ -95,11 +95,11 @@ function integer_order__byte_order(left__byte[], right__byte[]) {
 }
 
 function decimal__decimal_text(
-        value__count_i range -999_999_999_999_999_999 to 999_999_999_999_999_999) {
+        value__count_i range -999_999_999_999_999_999 .. 999_999_999_999_999_999) {
     variable reversed__byte[DECIMAL_LIMIT__COUNT_I] := { all := 0x0 };
     variable digits__byte[DECIMAL_LIMIT__COUNT_I] := { all := 0x0 };
-    variable count__count_i range 0 to DECIMAL_LIMIT__COUNT_I := 0;
-    variable rest__count_i range 0 to NUMBER_LIMIT__COUNT_I :=
+    variable count__count_i range 0 .. DECIMAL_LIMIT__COUNT_I := 0;
+    variable rest__count_i range 0 .. NUMBER_LIMIT__COUNT_I :=
             maximum(value__count_i, 0 - value__count_i);
     start context_digits {
         constant DIGIT__COUNT_I := rest__count_i rem DECIMAL_BASE__COUNT_I;

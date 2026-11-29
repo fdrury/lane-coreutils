@@ -16,7 +16,7 @@ constant SHORTEST_OPTION__COUNT_I := 2;
 // Whether the option word `word__byte` (`-` and letters) is all `L` and
 // `P`; if not, the first other letter is reported, as GNU does.
 procedure letters_known__flag(word__byte[]) {
-    start context_letters for letter__byte in word__byte[first + 1 for word__byte.length - 1] {
+    start context_letters for letter__byte in word__byte[first + 1 .. last] {
         restart context_letters if (letter__byte == to_byte("L")) or (letter__byte == to_byte("P"));
         write_invalid_option("pwd", letter__byte);
         return false;
@@ -27,7 +27,7 @@ procedure letters_known__flag(word__byte[]) {
 procedure pwd__pwd_status(void) {
     variable ended__flag := false;
     variable ignored__flag := false;
-    variable k__count_i range 0 to 2_147_483_647 := 0;
+    variable k__count_i range 0 .. 2_147_483_647 := 0;
     variable here__folder_result := current_folder();
     start context_options if k__count_i < argument_count() {
         variable known__flag := true;
@@ -57,7 +57,7 @@ procedure pwd__pwd_status(void) {
     } end context_ignored
     start context_here on here__folder_result {
         FOUND__FOLDER_RESULT {
-            write_output(here__folder_result.folder__byte[first for here__folder_result.folder_size__count_i]);
+            write_output(here__folder_result.folder__byte[first .. first + (here__folder_result.folder_size__count_i - 1)]);
             write_output("\n");
             leave context_here;
         }

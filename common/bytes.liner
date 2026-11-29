@@ -39,25 +39,25 @@ function starts_with_text__flag(bytes__byte[], text__text[]);
 // The whole number the bytes spell: an optional `-` or `+`, then one or
 // more digits, and nothing else. Null if they spell no number or one
 // beyond the limit.
-function number__count_i_n(bytes__byte[]) range -NUMBER_LIMIT__COUNT_I to NUMBER_LIMIT__COUNT_I;
+function number__count_i_n(bytes__byte[]) range -NUMBER_LIMIT__COUNT_I .. NUMBER_LIMIT__COUNT_I;
 
 // The value of the byte as a decimal digit (`0`-`9`), or null if it is
 // none.
-function decimal_digit__count_i_n(byte__byte) range 0 to 9;
+function decimal_digit__count_i_n(byte__byte) range 0 .. 9;
 
 // The value of the byte as a hex digit (`0`-`9`, `a`-`f`, `A`-`F`), or
 // null if it is none.
-function hex_digit__count_i_n(byte__byte) range 0 to 15;
+function hex_digit__count_i_n(byte__byte) range 0 .. 15;
 
 // The value of the byte as an octal digit (`0`-`7`), or null if it is
 // none.
-function octal_digit__count_i_n(byte__byte) range 0 to 7;
+function octal_digit__count_i_n(byte__byte) range 0 .. 7;
 
 // Where the last part of a path starts, as GNU's `last_component` finds
 // it: after the last run of slashes that something follows, so the last
 // part of "a/b/" is "b/". At the end if the path is all slashes, or empty.
-function last_part__count_i(path__byte[]) range 0 to 65_536;
+function last_part__count_i(path__byte[]) range 0 .. 65_536;
 
 // The length of the bytes without their trailing slashes, keeping one
 // byte: "a//" is 1 long, "//" is 1 long too ("/").
-function without_slashes__count_i(path__byte[]) range 0 to 65_536;
+function without_slashes__count_i(path__byte[]) range 0 .. 65_536;

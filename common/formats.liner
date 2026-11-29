@@ -12,20 +12,20 @@ constant FIELD_LIMIT__COUNT_I := 2_147_483_647;
 // `low__count_i` (so up to 2^64 - 1) in the base, 8, 10, or 16, hex
 // digits in capitals if `upper__flag`: a `Digits` record
 // (coreutils.recipe), the last digit at the end. Zero is one digit, `0`.
-function base_digits__digits(high__count_i range 0 to 4_294_967_295,
-        low__count_i range 0 to 4_294_967_295, base__count_i range 8 to 16, upper__flag);
+function base_digits__digits(high__count_i range 0 .. 4_294_967_295,
+        low__count_i range 0 .. 4_294_967_295, base__count_i range 8 .. 16, upper__flag);
 
 // Writes a field: `prefix__byte` (a sign, `0x`), `zeros__count_i`
 // zeros, `head__byte` (the digits), `tail__count_i` zeros more, and
 // `suffix__byte` (an exponent). Shorter than `width__count_i`, it is
 // padded with spaces in front, or after it if `left__flag` (C's `-`
 // flag), or else with zeros after the prefix if `zero_pad__flag`.
-procedure write_field(prefix__byte[], zeros__count_i range 0 to FIELD_LIMIT__COUNT_I,
-        head__byte[], tail__count_i range 0 to FIELD_LIMIT__COUNT_I, suffix__byte[],
-        width__count_i range 0 to FIELD_LIMIT__COUNT_I, left__flag, zero_pad__flag);
+procedure write_field(prefix__byte[], zeros__count_i range 0 .. FIELD_LIMIT__COUNT_I,
+        head__byte[], tail__count_i range 0 .. FIELD_LIMIT__COUNT_I, suffix__byte[],
+        width__count_i range 0 .. FIELD_LIMIT__COUNT_I, left__flag, zero_pad__flag);
 
 // Writes `count__count_i` spaces.
-procedure write_spaces(count__count_i range 0 to FIELD_LIMIT__COUNT_I);
+procedure write_spaces(count__count_i range 0 .. FIELD_LIMIT__COUNT_I);
 
 // Writes `count__count_i` zeros (the digit `0`).
-procedure write_zeros(count__count_i range 0 to FIELD_LIMIT__COUNT_I);
+procedure write_zeros(count__count_i range 0 .. FIELD_LIMIT__COUNT_I);

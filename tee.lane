@@ -23,12 +23,12 @@ constant OTHER_LONG_OPTION__COUNT_I := 4;
 // What the argument `word__byte` is: 0 a file, 1 options (`-a`), 2
 // `--`, which makes every argument after it a file, 3 `--append`, 4
 // another long option.
-function argument_kind__count_i(word__byte[]) range 0 to 4 {
+function argument_kind__count_i(word__byte[]) range 0 .. 4 {
     constant SIZE__COUNT_I := word__byte.length;
-    return 0 if (SIZE__COUNT_I < SHORTEST_OPTION__COUNT_I) or (not starts_with_text__flag(word__byte[first for SIZE__COUNT_I], "-"));
-    return END_OF_OPTIONS__COUNT_I if same_text__flag(word__byte[first for SIZE__COUNT_I], "--");
-    return APPEND_OPTION__COUNT_I if same_text__flag(word__byte[first for SIZE__COUNT_I], "--append");
-    return OTHER_LONG_OPTION__COUNT_I if starts_with_text__flag(word__byte[first for SIZE__COUNT_I], "--");
+    return 0 if (SIZE__COUNT_I < SHORTEST_OPTION__COUNT_I) or (not starts_with_text__flag(word__byte[first .. first + (SIZE__COUNT_I - 1)], "-"));
+    return END_OF_OPTIONS__COUNT_I if same_text__flag(word__byte[first .. first + (SIZE__COUNT_I - 1)], "--");
+    return APPEND_OPTION__COUNT_I if same_text__flag(word__byte[first .. first + (SIZE__COUNT_I - 1)], "--append");
+    return OTHER_LONG_OPTION__COUNT_I if starts_with_text__flag(word__byte[first .. first + (SIZE__COUNT_I - 1)], "--");
     return 1;
 }
 
@@ -36,13 +36,13 @@ procedure tee__tee_status(void) {
     variable status__tee_status := SUCCESS__TEE_STATUS;
     variable append__flag := false;
     variable ended__flag := false;
-    variable k__count_i range 0 to 2_147_483_647 := 0;
+    variable k__count_i range 0 .. 2_147_483_647 := 0;
     // Each file: its argument, its file number, and whether it is still
     // written (not after it failed).
-    variable argument__count_i[FILE_LIMIT__COUNT_I] range 0 to 2_147_483_647 := { all := 0 };
-    variable number__count_i[FILE_LIMIT__COUNT_I] range 0 to 9_223_372_036_854_775_807 := { all := 0 };
+    variable argument__count_i[FILE_LIMIT__COUNT_I] range 0 .. 2_147_483_647 := { all := 0 };
+    variable number__count_i[FILE_LIMIT__COUNT_I] range 0 .. 9_223_372_036_854_775_807 := { all := 0 };
     variable open__flag[FILE_LIMIT__COUNT_I] := { all := false };
-    variable files__count_i range 0 to FILE_LIMIT__COUNT_I := 0;
+    variable files__count_i range 0 .. FILE_LIMIT__COUNT_I := 0;
     // First the options, wherever they are.
     start context_options if k__count_i < argument_count() {
         constant KIND__COUNT_I := argument_kind__count_i(argument(k__count_i));
@@ -66,7 +66,7 @@ procedure tee__tee_status(void) {
             status__tee_status := FAILED__TEE_STATUS;
             return status__tee_status;
         } else {
-            start context_letters for letter__byte in argument(k__count_i)[first + 1 for argument(k__count_i).length - 1] {
+            start context_letters for letter__byte in argument(k__count_i)[first + 1 .. last] {
                 start context_letter if letter__byte == to_byte("a") {
                     append__flag := true;
                     leave context_letter;
@@ -85,7 +85,7 @@ procedure tee__tee_status(void) {
         restart context_options;
     } end context_options
     // Then the files, in order: emptied, or added to.
-    start context_open for at__count_i in argument__count_i[first for files__count_i] {
+    start context_open for at__count_i in argument__count_i[first .. first + (files__count_i - 1)] {
         // Assigned by one of the two arms below (R112).
         variable open__open_result;
         start context_how if append__flag {
@@ -116,12 +116,12 @@ procedure tee__tee_status(void) {
         start context_read on read__read_result {
             DATA__READ_RESULT {
                 constant SIZE__COUNT_I := read__read_result.size__count_i;
-                write_output(read__read_result.data__byte[first for SIZE__COUNT_I]);
-                start context_files for each__count_i in number__count_i[first for files__count_i] {
+                write_output(read__read_result.data__byte[first .. first + (SIZE__COUNT_I - 1)]);
+                start context_files for each__count_i in number__count_i[first .. first + (files__count_i - 1)] {
                     constant INDEX__COUNT_I := context_files.restarts();
                     restart context_files if not open__flag[first + INDEX__COUNT_I];
                     start context_write {
-                        constant WRITE__WRITE_RESULT := write_file(each__count_i, read__read_result.data__byte[first for SIZE__COUNT_I]);
+                        constant WRITE__WRITE_RESULT := write_file(each__count_i, read__read_result.data__byte[first .. first + (SIZE__COUNT_I - 1)]);
                         start context_written on WRITE__WRITE_RESULT {
                             WRITTEN__WRITE_RESULT {
                                 leave context_written;
@@ -154,7 +154,7 @@ procedure tee__tee_status(void) {
         } end context_read
         leave context_copy;
     } end context_copy
-    start context_close for each__count_i in number__count_i[first for files__count_i] {
+    start context_close for each__count_i in number__count_i[first .. first + (files__count_i - 1)] {
         start context_shut if open__flag[first + context_close.restarts()] {
             close_file(each__count_i);
             leave context_shut;

@@ -11,15 +11,15 @@ constant BLOCK__COUNT_I := 64;
 constant SPACES__BYTE[64] := { all := 0x20 };
 constant ZEROS__BYTE[64] := { all := 0x30 };
 
-function base_digits__digits(high__count_i range 0 to 4_294_967_295,
-        low__count_i range 0 to 4_294_967_295, base__count_i range 8 to 16, upper__flag) {
+function base_digits__digits(high__count_i range 0 .. 4_294_967_295,
+        low__count_i range 0 .. 4_294_967_295, base__count_i range 8 .. 16, upper__flag) {
     variable result__digits := Digits {
         bytes__byte := { all := 0x0 },
         length__count_i := 1,
     };
-    variable high_left__count_i range 0 to 4_294_967_295 := high__count_i;
-    variable low_left__count_i range 0 to 4_294_967_295 := low__count_i;
-    variable length__count_i range 0 to 24 := 0;
+    variable high_left__count_i range 0 .. 4_294_967_295 := high__count_i;
+    variable low_left__count_i range 0 .. 4_294_967_295 := low__count_i;
+    variable length__count_i range 0 .. 24 := 0;
     // Digits from the last, dividing both halves by the base.
     start context_digits {
         constant TOP__COUNT_I :=
@@ -46,13 +46,13 @@ function base_digits__digits(high__count_i range 0 to 4_294_967_295,
     return result__digits;
 }
 
-procedure write_field(prefix__byte[], zeros__count_i range 0 to FIELD_LIMIT__COUNT_I,
-        head__byte[], tail__count_i range 0 to FIELD_LIMIT__COUNT_I, suffix__byte[],
-        width__count_i range 0 to FIELD_LIMIT__COUNT_I, left__flag, zero_pad__flag) {
+procedure write_field(prefix__byte[], zeros__count_i range 0 .. FIELD_LIMIT__COUNT_I,
+        head__byte[], tail__count_i range 0 .. FIELD_LIMIT__COUNT_I, suffix__byte[],
+        width__count_i range 0 .. FIELD_LIMIT__COUNT_I, left__flag, zero_pad__flag) {
     constant LENGTH__COUNT_I :=
             prefix__byte.length + zeros__count_i + head__byte.length + tail__count_i
             + suffix__byte.length;
-    variable pad__count_i range 0 to FIELD_LIMIT__COUNT_I := 0;
+    variable pad__count_i range 0 .. FIELD_LIMIT__COUNT_I := 0;
     start context_short if width__count_i > LENGTH__COUNT_I {
         pad__count_i := width__count_i - LENGTH__COUNT_I;
         leave context_short;
@@ -77,22 +77,22 @@ procedure write_field(prefix__byte[], zeros__count_i range 0 to FIELD_LIMIT__COU
     return;
 }
 
-procedure write_spaces(count__count_i range 0 to FIELD_LIMIT__COUNT_I) {
-    variable left__count_i range 0 to FIELD_LIMIT__COUNT_I := count__count_i;
+procedure write_spaces(count__count_i range 0 .. FIELD_LIMIT__COUNT_I) {
+    variable left__count_i range 0 .. FIELD_LIMIT__COUNT_I := count__count_i;
     start context_blocks if left__count_i > 0 {
         constant SIZE__COUNT_I := minimum(left__count_i, BLOCK__COUNT_I);
-        write_output(SPACES__BYTE[first for SIZE__COUNT_I]);
+        write_output(SPACES__BYTE[first .. first + (SIZE__COUNT_I - 1)]);
         left__count_i := left__count_i - SIZE__COUNT_I;
         restart context_blocks;
     } end context_blocks
     return;
 }
 
-procedure write_zeros(count__count_i range 0 to FIELD_LIMIT__COUNT_I) {
-    variable left__count_i range 0 to FIELD_LIMIT__COUNT_I := count__count_i;
+procedure write_zeros(count__count_i range 0 .. FIELD_LIMIT__COUNT_I) {
+    variable left__count_i range 0 .. FIELD_LIMIT__COUNT_I := count__count_i;
     start context_blocks if left__count_i > 0 {
         constant SIZE__COUNT_I := minimum(left__count_i, BLOCK__COUNT_I);
-        write_output(ZEROS__BYTE[first for SIZE__COUNT_I]);
+        write_output(ZEROS__BYTE[first .. first + (SIZE__COUNT_I - 1)]);
         left__count_i := left__count_i - SIZE__COUNT_I;
         restart context_blocks;
     } end context_blocks

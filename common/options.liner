@@ -23,7 +23,7 @@ function argument_kind__argument_kind(word__byte[]);
 function has_value__flag(word__byte[]);
 
 // Where the value starts in the word: after the `=`, or at the end.
-function value_at__count_i(word__byte[]) range 0 to 65_536;
+function value_at__count_i(word__byte[]) range 0 .. 65_536;
 
 // Writes GNU's report of an ambiguous name: "TOOL: option '--c' is
 // ambiguous; possibilities: '--characters' '--complement'", then the line
@@ -33,8 +33,8 @@ procedure write_ambiguous(tool__text[], word__byte[], names__text[]);
 // Writes "TOOL: option '--NAME' PROBLEM" for option `option__count_i` of
 // `names__text`, then the line `write_try_help` writes. GNU's problems
 // are "requires an argument" and "doesn't allow an argument".
-procedure write_long_failure(tool__text[], names__text[], option__count_i range 0 to 64, problem__text[]);
+procedure write_long_failure(tool__text[], names__text[], option__count_i range 0 .. 64, problem__text[]);
 
 // Writes "TOOL: option '--NAME' is not supported yet", for an option of
 // GNU's that the tool lacks.
-procedure write_unsupported(tool__text[], names__text[], option__count_i range 0 to 64);
+procedure write_unsupported(tool__text[], names__text[], option__count_i range 0 .. 64);
