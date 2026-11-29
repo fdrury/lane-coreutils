@@ -396,7 +396,7 @@ procedure cut_fields__cut_status(file__count_i range 0 to 9_223_372_036_854_775_
     constant FIRST__FLAG := list__cut_list.lows__count_i[first] == 1;
     // Hold the first field: either way, a line with no delimiter is
     // treated differently from one whose first field is chosen.
-    constant HOLD__FLAG := only_delimited__flag != (not FIRST__FLAG);
+    constant HOLD__FLAG := only_delimited__flag xor (not FIRST__FLAG);
     variable held__byte[HOLD_LIMIT__COUNT_I] := { all 0x0 };
     variable held__count_i range 0 to HOLD_LIMIT__COUNT_I := 0;
     variable field__count_i range 1 to ENDLESS__COUNT_I := 1;

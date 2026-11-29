@@ -253,7 +253,7 @@ procedure number_all__nl_status(operand__count_i[] range 0 to 2_147_483_647, ope
                 leave context_step if end_of_input__flag;
                 at__count_i := at__count_i + 1;
                 restart context_step;
-            } else if deciding__flag and (pending__count_i < DELIMITER_LIMIT__COUNT_I) and (((pending__count_i rem DELIMITER_PAIR__COUNT_I) == 0) == (byte__byte == to_byte("\\"))) and (((pending__count_i rem DELIMITER_PAIR__COUNT_I) == 1) == (byte__byte == to_byte(":"))) {
+            } else if deciding__flag and (pending__count_i < DELIMITER_LIMIT__COUNT_I) and (not (((pending__count_i rem DELIMITER_PAIR__COUNT_I) == 0) xor (byte__byte == to_byte("\\")))) and (not (((pending__count_i rem DELIMITER_PAIR__COUNT_I) == 1) xor (byte__byte == to_byte(":")))) {
                 // Still like a delimiter: held.
                 pending__byte[first + pending__count_i] := byte__byte;
                 pending__count_i := pending__count_i + 1;

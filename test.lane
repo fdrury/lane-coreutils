@@ -140,7 +140,7 @@ function as_step__test_step(read__test_value, negate__flag,
         skipped__count_i range 0 to 1) {
     start context_step on read__test_value {
         VALUE__TEST_VALUE {
-            return VALUE__TEST_STEP(read__test_value.value__flag != negate__flag,
+            return VALUE__TEST_STEP(read__test_value.value__flag xor negate__flag,
                     read__test_value.next__count_i + skipped__count_i);
         }
         FAILED__TEST_VALUE {
@@ -531,7 +531,7 @@ procedure evaluated__test_status(tool__text[],
                         term__test_value(tool__text, at__count_i, count__count_i);
                 start context_value on READ__TEST_VALUE {
                     VALUE__TEST_VALUE {
-                        value__flag := READ__TEST_VALUE.value__flag != negated__flag;
+                        value__flag := READ__TEST_VALUE.value__flag xor negated__flag;
                         at__count_i := READ__TEST_VALUE.next__count_i;
                         state__test_state := AFTER_TERM__TEST_STATE;
                         leave context_value;
@@ -565,7 +565,7 @@ procedure evaluated__test_status(tool__text[],
                 leave context_state;
             } end context_or
             value__flag := frames__test_frame[first + TOP__COUNT_I].or_value__flag
-                    != frames__test_frame[first + TOP__COUNT_I].negate_result__flag;
+                    xor frames__test_frame[first + TOP__COUNT_I].negate_result__flag;
             depth__count_i := TOP__COUNT_I;
             state__test_state := ENDED__TEST_STATE;
             leave context_state;
@@ -584,7 +584,7 @@ procedure evaluated__test_status(tool__text[],
             } end context_found
             at__count_i := at__count_i + 1;
             value__flag := value__flag
-                    != frames__test_frame[first + (depth__count_i - 1)].negated__flag;
+                    xor frames__test_frame[first + (depth__count_i - 1)].negated__flag;
             state__test_state := AFTER_TERM__TEST_STATE;
             leave context_state;
         }

@@ -662,7 +662,7 @@ procedure run__tr_status(at__count_i range 0 to 2_147_483_647, second__flag, com
         leave context_tables;
     } else if delete__flag {
         start context_codes for in__flag in in_first__flag {
-            deleted__flag[first + context_codes.restarts()] := in__flag != complement__flag;
+            deleted__flag[first + context_codes.restarts()] := in__flag xor complement__flag;
             restart context_codes;
         } end context_codes
         start context_squeeze if squeeze__flag {
@@ -673,7 +673,7 @@ procedure run__tr_status(at__count_i range 0 to 2_147_483_647, second__flag, com
     } else {
         // `-s` alone: squeeze SET1.
         start context_codes for in__flag in in_first__flag {
-            squeezed__flag[first + context_codes.restarts()] := in__flag != complement__flag;
+            squeezed__flag[first + context_codes.restarts()] := in__flag xor complement__flag;
             restart context_codes;
         } end context_codes
         leave context_tables;
@@ -794,7 +794,7 @@ procedure tr__tr_status(void) {
     // How many sets: two to translate, or to delete and squeeze; one to
     // delete, or to squeeze; one or two to squeeze.
     operands__count_i := argument_count() - k__count_i;
-    start context_least if delete__flag == squeeze__flag {
+    start context_least if not (delete__flag xor squeeze__flag) {
         least__count_i := BOTH_SETS__COUNT_I;
         leave context_least;
     } end context_least
