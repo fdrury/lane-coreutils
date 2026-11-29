@@ -713,13 +713,13 @@ procedure split__split_status(void) {
             status__split_status := run__split_status(input_at__count_i, prefix_at__count_i, argument(additional_at__count_i)[first + additional_skip__count_i .. last], way__split_way != BYTES__SPLIT_WAY, minimum(units__count_i, COUNT_LIMIT__COUNT_I), alphabet__suffix_alphabet, DEFAULT_SUFFIX__COUNT_I, true);
             return status__split_status;
         } end context_additional
-        status__split_status := run__split_status(input_at__count_i, prefix_at__count_i, DASH__BYTE[first .. first - 1], way__split_way != BYTES__SPLIT_WAY, minimum(units__count_i, COUNT_LIMIT__COUNT_I), alphabet__suffix_alphabet, DEFAULT_SUFFIX__COUNT_I, true);
+        status__split_status := run__split_status(input_at__count_i, prefix_at__count_i, "", way__split_way != BYTES__SPLIT_WAY, minimum(units__count_i, COUNT_LIMIT__COUNT_I), alphabet__suffix_alphabet, DEFAULT_SUFFIX__COUNT_I, true);
         return status__split_status;
     } end context_auto
     start context_additional if additional_at__count_i >= 0 {
         status__split_status := run__split_status(input_at__count_i, prefix_at__count_i, argument(additional_at__count_i)[first + additional_skip__count_i .. last], way__split_way != BYTES__SPLIT_WAY, minimum(units__count_i, COUNT_LIMIT__COUNT_I), alphabet__suffix_alphabet, length__count_i, false);
         return status__split_status;
     } end context_additional
-    status__split_status := run__split_status(input_at__count_i, prefix_at__count_i, DASH__BYTE[first .. first - 1], way__split_way != BYTES__SPLIT_WAY, minimum(units__count_i, COUNT_LIMIT__COUNT_I), alphabet__suffix_alphabet, length__count_i, false);
+    status__split_status := run__split_status(input_at__count_i, prefix_at__count_i, "", way__split_way != BYTES__SPLIT_WAY, minimum(units__count_i, COUNT_LIMIT__COUNT_I), alphabet__suffix_alphabet, length__count_i, false);
     return status__split_status;
 }
