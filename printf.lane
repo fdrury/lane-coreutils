@@ -26,7 +26,7 @@
 // Run: lane run printf.lane --start printf__printf_status -- FORMAT [ARGUMENT]...
 
 use local common.bytes { DECIMAL_BASE__COUNT_I, HEX_BASE__COUNT_I, OCTAL_BASE__COUNT_I,
-        decimal_digit__count_ni, hex_digit__count_ni, octal_digit__count_ni,
+        decimal_digit__count_i_n, hex_digit__count_i_n, octal_digit__count_i_n,
         same_text__flag };
 use local common.formats { FIELD_LIMIT__COUNT_I, base_digits__digits, write_field };
 use local common.options { write_unsupported };
@@ -162,23 +162,23 @@ function read_number__printf_number(word__byte[], signed__flag) {
         leave context_base if (word__byte[first + (at__count_i + 1)] != to_byte("x"))
                 and (word__byte[first + (at__count_i + 1)] != to_byte("X"));
         leave context_base
-                if hex_digit__count_ni(word__byte[first
+                if hex_digit__count_i_n(word__byte[first
                 + (at__count_i + HEX_PREFIX__COUNT_I)]) is null;
         base__count_i := HEX_BASE__COUNT_I;
         at__count_i := at__count_i + HEX_PREFIX__COUNT_I;
         leave context_base;
     } end context_base
     start context_digits if at__count_i < word__byte.length {
-        constant DIGIT__COUNT_NI := hex_digit__count_ni(word__byte[first + at__count_i]);
-        leave context_digits if DIGIT__COUNT_NI is null;
-        leave context_digits if DIGIT__COUNT_NI >= base__count_i;
+        constant DIGIT__COUNT_I_N := hex_digit__count_i_n(word__byte[first + at__count_i]);
+        leave context_digits if DIGIT__COUNT_I_N is null;
+        leave context_digits if DIGIT__COUNT_I_N >= base__count_i;
         digits__flag := true;
         at__count_i := at__count_i + 1;
         // Past 2^64 - 1 the digits are still read, but the value is held.
         restart context_digits if overflow__flag;
         start context_shift {
             constant NEXT_LOW__COUNT_I :=
-                    (low__count_i * base__count_i) + DIGIT__COUNT_NI;
+                    (low__count_i * base__count_i) + DIGIT__COUNT_I_N;
             constant CARRY__COUNT_I :=
                     (NEXT_LOW__COUNT_I / HALF_MODULUS__COUNT_I).round_toward_zero();
             constant NEXT_HIGH__COUNT_I :=
@@ -347,12 +347,12 @@ function directive_at__format_directive(format__byte[], at__count_i range 0 to 6
         leave context_width;
     } else {
         start context_digits if position__count_i < format__byte.length {
-            constant DIGIT__COUNT_NI :=
-                    decimal_digit__count_ni(format__byte[first + position__count_i]);
-            leave context_digits if DIGIT__COUNT_NI is null;
+            constant DIGIT__COUNT_I_N :=
+                    decimal_digit__count_i_n(format__byte[first + position__count_i]);
+            leave context_digits if DIGIT__COUNT_I_N is null;
             out__format_directive.width__count_i := minimum(
                     (out__format_directive.width__count_i * DECIMAL_BASE__COUNT_I)
-                    + DIGIT__COUNT_NI,
+                    + DIGIT__COUNT_I_N,
                     INT_LIMIT__COUNT_I);
             position__count_i := position__count_i + 1;
             restart context_digits;
@@ -372,12 +372,12 @@ function directive_at__format_directive(format__byte[], at__count_i range 0 to 6
         } end context_star
         leave context_precision if out__format_directive.precision_star__flag;
         start context_digits if position__count_i < format__byte.length {
-            constant DIGIT__COUNT_NI :=
-                    decimal_digit__count_ni(format__byte[first + position__count_i]);
-            leave context_digits if DIGIT__COUNT_NI is null;
+            constant DIGIT__COUNT_I_N :=
+                    decimal_digit__count_i_n(format__byte[first + position__count_i]);
+            leave context_digits if DIGIT__COUNT_I_N is null;
             out__format_directive.precision__count_i := minimum(
                     (out__format_directive.precision__count_i * DECIMAL_BASE__COUNT_I)
-                        + DIGIT__COUNT_NI,
+                        + DIGIT__COUNT_I_N,
                     INT_LIMIT__COUNT_I);
             position__count_i := position__count_i + 1;
             restart context_digits;
@@ -419,7 +419,7 @@ function valid__flag(spec__format_directive) {
 // The code point of the Unicode escape (`u` and 4 hex digits, or `U` and
 // 8) whose backslash is at `at__count_i`, or null if its digits are
 // missing.
-function unicode_code__count_ni(text__byte[], at__count_i range 0 to 65_535)
+function unicode_code__count_i_n(text__byte[], at__count_i range 0 to 65_535)
         range 0 to 4_294_967_295 {
     variable digits__count_i range 4 to 8 := SHORT_UNICODE_DIGITS__COUNT_I;
     variable code__count_i range 0 to 4_294_967_295 := 0;
@@ -432,9 +432,9 @@ function unicode_code__count_ni(text__byte[], at__count_i range 0 to 65_535)
     start context_digits
             for digit__byte in text__byte[first + (at__count_i + LETTER_ESCAPE__COUNT_I)
             for digits__count_i] {
-        constant DIGIT__COUNT_NI := hex_digit__count_ni(digit__byte);
-        return null if DIGIT__COUNT_NI is null;
-        code__count_i := (code__count_i * HEX_BASE__COUNT_I) + DIGIT__COUNT_NI;
+        constant DIGIT__COUNT_I_N := hex_digit__count_i_n(digit__byte);
+        return null if DIGIT__COUNT_I_N is null;
+        code__count_i := (code__count_i * HEX_BASE__COUNT_I) + DIGIT__COUNT_I_N;
         restart context_digits;
     } end context_digits
     return code__count_i;
@@ -448,15 +448,15 @@ function stops__flag(text__byte[], at__count_i range 0 to 65_535) {
     return true if LETTER__BYTE == to_byte("c");
     start context_hex if LETTER__BYTE == to_byte("x") {
         return true if (at__count_i + LETTER_ESCAPE__COUNT_I) >= text__byte.length;
-        return hex_digit__count_ni(text__byte[first
+        return hex_digit__count_i_n(text__byte[first
                 + (at__count_i + LETTER_ESCAPE__COUNT_I)]) is null;
     } end context_hex
     start context_unicode if (LETTER__BYTE == to_byte("u"))
             or (LETTER__BYTE == to_byte("U")) {
-        constant CODE__COUNT_NI := unicode_code__count_ni(text__byte, at__count_i);
-        return true if CODE__COUNT_NI is null;
-        return (CODE__COUNT_NI >= SURROGATE_FIRST__COUNT_I)
-                and (CODE__COUNT_NI <= SURROGATE_LAST__COUNT_I);
+        constant CODE__COUNT_I_N := unicode_code__count_i_n(text__byte, at__count_i);
+        return true if CODE__COUNT_I_N is null;
+        return (CODE__COUNT_I_N >= SURROGATE_FIRST__COUNT_I)
+                and (CODE__COUNT_I_N <= SURROGATE_LAST__COUNT_I);
     } end context_unicode
     return false;
 }
@@ -464,7 +464,7 @@ function stops__flag(text__byte[], at__count_i range 0 to 65_535) {
 // Where the format first holds a directive this printf refuses (`%q`, or
 // floating point), before anything GNU's would stop at first (`\c`, an
 // escape or a directive it refuses); null if it holds none.
-function unsupported_at__count_ni(format__byte[]) range 0 to 65_535 {
+function unsupported_at__count_i_n(format__byte[]) range 0 to 65_535 {
     variable at__count_i range 0 to 65_536 := 0;
     start context_scan if at__count_i < format__byte.length {
         start context_kind if (at__count_i + 1) == format__byte.length {
@@ -587,10 +587,10 @@ procedure escaped__escape_step(text__byte[], at__count_i range 0 to 65_535,
         end__count_i := end__count_i + 1;
         start context_digits if (digits__count_i < HEX_ESCAPE_DIGITS__COUNT_I)
                 and (end__count_i < text__byte.length) {
-            constant DIGIT__COUNT_NI :=
-                    hex_digit__count_ni(text__byte[first + end__count_i]);
-            leave context_digits if DIGIT__COUNT_NI is null;
-            code__count_i := (code__count_i * HEX_BASE__COUNT_I) + DIGIT__COUNT_NI;
+            constant DIGIT__COUNT_I_N :=
+                    hex_digit__count_i_n(text__byte[first + end__count_i]);
+            leave context_digits if DIGIT__COUNT_I_N is null;
+            code__count_i := (code__count_i * HEX_BASE__COUNT_I) + DIGIT__COUNT_I_N;
             end__count_i := end__count_i + 1;
             digits__count_i := digits__count_i + 1;
             restart context_digits;
@@ -601,7 +601,7 @@ procedure escaped__escape_step(text__byte[], at__count_i range 0 to 65_535,
         } end context_none
         write_output(to_byte(code__count_i));
         leave context_kind;
-    } else if octal_digit__count_ni(text__byte[first + end__count_i]) is not null {
+    } else if octal_digit__count_i_n(text__byte[first + end__count_i]) is not null {
         start context_zero if octal_zero__flag
                 and (text__byte[first + end__count_i] == to_byte("0")) {
             end__count_i := end__count_i + 1;
@@ -609,10 +609,10 @@ procedure escaped__escape_step(text__byte[], at__count_i range 0 to 65_535,
         } end context_zero
         start context_digits if (digits__count_i < OCTAL_ESCAPE_DIGITS__COUNT_I)
                 and (end__count_i < text__byte.length) {
-            constant DIGIT__COUNT_NI :=
-                    octal_digit__count_ni(text__byte[first + end__count_i]);
-            leave context_digits if DIGIT__COUNT_NI is null;
-            code__count_i := (code__count_i * OCTAL_BASE__COUNT_I) + DIGIT__COUNT_NI;
+            constant DIGIT__COUNT_I_N :=
+                    octal_digit__count_i_n(text__byte[first + end__count_i]);
+            leave context_digits if DIGIT__COUNT_I_N is null;
+            code__count_i := (code__count_i * OCTAL_BASE__COUNT_I) + DIGIT__COUNT_I_N;
             end__count_i := end__count_i + 1;
             digits__count_i := digits__count_i + 1;
             restart context_digits;
@@ -630,38 +630,38 @@ procedure escaped__escape_step(text__byte[], at__count_i range 0 to 65_535,
     } else if (text__byte[first + end__count_i] == to_byte("u"))
             or (text__byte[first + end__count_i] == to_byte("U")) {
         constant LETTER__BYTE := text__byte[first + end__count_i];
-        constant CODE__COUNT_NI := unicode_code__count_ni(text__byte, at__count_i);
+        constant CODE__COUNT_I_N := unicode_code__count_i_n(text__byte, at__count_i);
         variable width__count_i range 4 to 8 := SHORT_UNICODE_DIGITS__COUNT_I;
         start context_long if LETTER__BYTE == to_byte("U") {
             width__count_i := LONG_UNICODE_DIGITS__COUNT_I;
             leave context_long;
         } end context_long
-        start context_code on CODE__COUNT_NI {
+        start context_code on CODE__COUNT_I_N {
             null {
                 write_error("printf: missing hexadecimal number in escape\n");
                 return FAILED__ESCAPE_STEP;
             }
             not null {
-                start context_surrogate if (CODE__COUNT_NI >= SURROGATE_FIRST__COUNT_I)
-                        and (CODE__COUNT_NI <= SURROGATE_LAST__COUNT_I) {
+                start context_surrogate if (CODE__COUNT_I_N >= SURROGATE_FIRST__COUNT_I)
+                        and (CODE__COUNT_I_N <= SURROGATE_LAST__COUNT_I) {
                     write_error("printf: invalid universal character name \\");
                     write_error(LETTER__BYTE);
-                    write_hex(CODE__COUNT_NI, width__count_i, false, true);
+                    write_hex(CODE__COUNT_I_N, width__count_i, false, true);
                     write_error("\n");
                     return FAILED__ESCAPE_STEP;
                 } end context_surrogate
                 // The C locale writes ASCII; any other character stays an
                 // escape, in capitals, 4 digits below 2^16.
-                start context_write if CODE__COUNT_NI < ASCII_LIMIT__COUNT_I {
-                    write_output(to_byte(CODE__COUNT_NI));
+                start context_write if CODE__COUNT_I_N < ASCII_LIMIT__COUNT_I {
+                    write_output(to_byte(CODE__COUNT_I_N));
                     leave context_write;
-                } else if CODE__COUNT_NI < PLANE_LIMIT__COUNT_I {
+                } else if CODE__COUNT_I_N < PLANE_LIMIT__COUNT_I {
                     write_output("\\u");
-                    write_hex(CODE__COUNT_NI, SHORT_UNICODE_DIGITS__COUNT_I, true, false);
+                    write_hex(CODE__COUNT_I_N, SHORT_UNICODE_DIGITS__COUNT_I, true, false);
                     leave context_write;
                 } else {
                     write_output("\\U");
-                    write_hex(CODE__COUNT_NI, LONG_UNICODE_DIGITS__COUNT_I, true, false);
+                    write_hex(CODE__COUNT_I_N, LONG_UNICODE_DIGITS__COUNT_I, true, false);
                     leave context_write;
                 }
                 end context_write
@@ -1063,7 +1063,7 @@ procedure run_pass__printf_pass(format__byte[], next__count_i range 0 to 2_147_4
 procedure printf__printf_status(void) {
     variable format_at__count_i range 0 to 1 := 0;
     variable next__count_i range 0 to 2_147_483_647 := 0;
-    variable unsupported__count_ni range 0 to 65_535 := null;
+    variable unsupported__count_i_n range 0 to 65_535 := null;
     variable warned__flag := false;
     variable write_failed__flag := false;
     // GNU's printf reads `--help` and `--version` only as its one argument.
@@ -1091,13 +1091,13 @@ procedure printf__printf_status(void) {
         write_try_help("printf");
         return FAILED__PRINTF_STATUS;
     } end context_missing
-    unsupported__count_ni := unsupported_at__count_ni(argument(format_at__count_i));
-    start context_unsupported on unsupported__count_ni {
+    unsupported__count_i_n := unsupported_at__count_i_n(argument(format_at__count_i));
+    start context_unsupported on unsupported__count_i_n {
         null {
             leave context_unsupported;
         }
         not null {
-            refuse(argument(format_at__count_i), unsupported__count_ni);
+            refuse(argument(format_at__count_i), unsupported__count_i_n);
             return FAILED__PRINTF_STATUS;
         }
     } end context_unsupported

@@ -67,7 +67,7 @@ function blank__flag(byte__byte) {
 
 // Where the line's first field starts, or null if it has none (an empty
 // line, or one of blanks only when fields are split at blanks).
-function first_start__count_ni(line__byte[], fields__join_fields) range 0 to LINE_LIMIT__COUNT_I {
+function first_start__count_i_n(line__byte[], fields__join_fields) range 0 to LINE_LIMIT__COUNT_I {
     return null if line__byte.length == 0;
     return 0 if fields__join_fields != BLANKS__JOIN_FIELDS;
     start context_skip for byte__byte in line__byte {
@@ -91,7 +91,7 @@ function field_end__count_i(line__byte[], start__count_i range 0 to LINE_LIMIT__
 // Where the field after the one that ends at `end__count_i` starts, or
 // null if that was the last. A line ending in blanks has an empty last
 // field, as GNU's join reads it.
-function next_start__count_ni(line__byte[], end__count_i range 0 to LINE_LIMIT__COUNT_I, fields__join_fields) range 0 to LINE_LIMIT__COUNT_I {
+function next_start__count_i_n(line__byte[], end__count_i range 0 to LINE_LIMIT__COUNT_I, fields__join_fields) range 0 to LINE_LIMIT__COUNT_I {
     variable at__count_i range 0 to LINE_LIMIT__COUNT_I := end__count_i + 1;
     return null if (fields__join_fields == WHOLE_LINE__JOIN_FIELDS) or (end__count_i == line__byte.length);
     return at__count_i if fields__join_fields == CHARACTER__JOIN_FIELDS;
@@ -104,32 +104,32 @@ function next_start__count_ni(line__byte[], end__count_i range 0 to LINE_LIMIT__
 
 // Where field `field__count_i` (from 0) of the line starts, or null if
 // the line has fewer fields.
-function field_start__count_ni(line__byte[], field__count_i range 0 to FIELD_LIMIT__COUNT_I, fields__join_fields, tab__byte) range 0 to LINE_LIMIT__COUNT_I {
-    variable start__count_ni range 0 to LINE_LIMIT__COUNT_I := first_start__count_ni(line__byte, fields__join_fields);
+function field_start__count_i_n(line__byte[], field__count_i range 0 to FIELD_LIMIT__COUNT_I, fields__join_fields, tab__byte) range 0 to LINE_LIMIT__COUNT_I {
+    variable start__count_i_n range 0 to LINE_LIMIT__COUNT_I := first_start__count_i_n(line__byte, fields__join_fields);
     variable k__count_i range 0 to FIELD_LIMIT__COUNT_I := 0;
     start context_walk if k__count_i < field__count_i {
-        return null if start__count_ni is null;
-        start__count_ni := next_start__count_ni(line__byte, field_end__count_i(line__byte, start__count_ni, fields__join_fields, tab__byte), fields__join_fields);
+        return null if start__count_i_n is null;
+        start__count_i_n := next_start__count_i_n(line__byte, field_end__count_i(line__byte, start__count_i_n, fields__join_fields, tab__byte), fields__join_fields);
         k__count_i := k__count_i + 1;
         restart context_walk;
     } end context_walk
-    return start__count_ni;
+    return start__count_i_n;
 }
 
 // Where the key, field `field__count_i` of the line, starts: at the end
 // if the line has no such field (an empty key).
 function key_start__count_i(line__byte[], field__count_i range 0 to FIELD_LIMIT__COUNT_I, fields__join_fields, tab__byte) range 0 to LINE_LIMIT__COUNT_I {
-    constant START__COUNT_NI := field_start__count_ni(line__byte, field__count_i, fields__join_fields, tab__byte);
-    return line__byte.length if START__COUNT_NI is null;
-    return START__COUNT_NI;
+    constant START__COUNT_I_N := field_start__count_i_n(line__byte, field__count_i, fields__join_fields, tab__byte);
+    return line__byte.length if START__COUNT_I_N is null;
+    return START__COUNT_I_N;
 }
 
 // How long the key, field `field__count_i` of the line, is: 0 if the
 // line has no such field.
 function key_length__count_i(line__byte[], field__count_i range 0 to FIELD_LIMIT__COUNT_I, fields__join_fields, tab__byte) range 0 to LINE_LIMIT__COUNT_I {
-    constant START__COUNT_NI := field_start__count_ni(line__byte, field__count_i, fields__join_fields, tab__byte);
-    return 0 if START__COUNT_NI is null;
-    return field_end__count_i(line__byte, START__COUNT_NI, fields__join_fields, tab__byte) - START__COUNT_NI;
+    constant START__COUNT_I_N := field_start__count_i_n(line__byte, field__count_i, fields__join_fields, tab__byte);
+    return 0 if START__COUNT_I_N is null;
+    return field_end__count_i(line__byte, START__COUNT_I_N, fields__join_fields, tab__byte) - START__COUNT_I_N;
 }
 
 // How the keys of two lines compare, as GNU's `keycmp` compares them: a
@@ -146,21 +146,21 @@ function same_key__flag(left__byte[], left_field__count_i range 0 to FIELD_LIMIT
     return KEYS__BYTE_ORDER == SAME__BYTE_ORDER;
 }
 
-// Writes the field that starts at `start__count_ni` (null: missing), or
+// Writes the field that starts at `start__count_i_n` (null: missing), or
 // the filler if it is missing or empty.
-procedure write_field(line__byte[], start__count_ni range 0 to LINE_LIMIT__COUNT_I, fields__join_fields, tab__byte, filler__byte[]) {
-    start context_field on start__count_ni {
+procedure write_field(line__byte[], start__count_i_n range 0 to LINE_LIMIT__COUNT_I, fields__join_fields, tab__byte, filler__byte[]) {
+    start context_field on start__count_i_n {
         null {
             write_output(filler__byte);
             leave context_field;
         }
         not null {
-            constant END__COUNT_I := field_end__count_i(line__byte, start__count_ni, fields__join_fields, tab__byte);
-            start context_empty if END__COUNT_I == start__count_ni {
+            constant END__COUNT_I := field_end__count_i(line__byte, start__count_i_n, fields__join_fields, tab__byte);
+            start context_empty if END__COUNT_I == start__count_i_n {
                 write_output(filler__byte);
                 leave context_empty;
             } else {
-                write_output(line__byte[first + start__count_ni for END__COUNT_I - start__count_ni]);
+                write_output(line__byte[first + start__count_i_n for END__COUNT_I - start__count_i_n]);
                 leave context_empty;
             }
             end context_empty
@@ -173,15 +173,15 @@ procedure write_field(line__byte[], start__count_ni range 0 to LINE_LIMIT__COUNT
 // Writes every field of the line but the join field, each after the
 // separator.
 procedure write_others(line__byte[], join_field__count_i range 0 to FIELD_LIMIT__COUNT_I, fields__join_fields, tab__byte, separator__byte, filler__byte[]) {
-    variable start__count_ni range 0 to LINE_LIMIT__COUNT_I := first_start__count_ni(line__byte, fields__join_fields);
+    variable start__count_i_n range 0 to LINE_LIMIT__COUNT_I := first_start__count_i_n(line__byte, fields__join_fields);
     variable k__count_i range 0 to FIELD_LIMIT__COUNT_I := 0;
-    start context_fields if start__count_ni is not null {
+    start context_fields if start__count_i_n is not null {
         start context_other if k__count_i != join_field__count_i {
             write_output(separator__byte);
-            write_field(line__byte, start__count_ni, fields__join_fields, tab__byte, filler__byte);
+            write_field(line__byte, start__count_i_n, fields__join_fields, tab__byte, filler__byte);
             leave context_other;
         } end context_other
-        start__count_ni := next_start__count_ni(line__byte, field_end__count_i(line__byte, start__count_ni, fields__join_fields, tab__byte), fields__join_fields);
+        start__count_i_n := next_start__count_i_n(line__byte, field_end__count_i(line__byte, start__count_i_n, fields__join_fields, tab__byte), fields__join_fields);
         k__count_i := k__count_i + 1;
         restart context_fields;
     } end context_fields
@@ -199,11 +199,11 @@ procedure write_joined(first__byte[], first__flag, second__byte[], second__flag,
         leave context_separator;
     } end context_separator
     start context_key if first__flag {
-        write_field(first__byte, field_start__count_ni(first__byte, join_fields__count_i[first], fields__join_fields, tab__byte), fields__join_fields, tab__byte, filler__byte);
+        write_field(first__byte, field_start__count_i_n(first__byte, join_fields__count_i[first], fields__join_fields, tab__byte), fields__join_fields, tab__byte, filler__byte);
         write_others(first__byte, join_fields__count_i[first], fields__join_fields, tab__byte, separator__byte, filler__byte);
         leave context_key;
     } else {
-        write_field(second__byte, field_start__count_ni(second__byte, join_fields__count_i[last], fields__join_fields, tab__byte), fields__join_fields, tab__byte, filler__byte);
+        write_field(second__byte, field_start__count_i_n(second__byte, join_fields__count_i[last], fields__join_fields, tab__byte), fields__join_fields, tab__byte, filler__byte);
         leave context_key;
     }
     end context_key
@@ -602,7 +602,7 @@ procedure joined__join_status(files__count_i[] range 0 to 9_223_372_036_854_775_
 // The field number in the bytes (`-1 F`, `-j F`), from 0: GNU's reading
 // of a whole number, an optional `+` then digits; a number too large
 // names a field no line has. Null if the bytes are no such number, or 0.
-function field_number__count_ni(bytes__byte[]) range 0 to FIELD_LIMIT__COUNT_I {
+function field_number__count_i_n(bytes__byte[]) range 0 to FIELD_LIMIT__COUNT_I {
     variable value__count_i range 0 to FIELD_LIMIT__COUNT_I := 0;
     variable at__count_i range 0 to 1 := 0;
     variable digits__flag := false;
@@ -795,8 +795,8 @@ procedure join__join_status(void) {
                         leave context_letter;
                     } else {
                         // `-1`, `-2`, or `-j`: a join field.
-                        constant FIELD__COUNT_NI := field_number__count_ni(argument(holder__count_i)[first + skip__count_i for LENGTH__COUNT_I]);
-                        start context_valid if FIELD__COUNT_NI is null {
+                        constant FIELD__COUNT_I_N := field_number__count_i_n(argument(holder__count_i)[first + skip__count_i for LENGTH__COUNT_I]);
+                        start context_valid if FIELD__COUNT_I_N is null {
                             refuse_field(argument(holder__count_i)[first + skip__count_i for LENGTH__COUNT_I]);
                             return FAILED__JOIN_STATUS;
                         } end context_valid
@@ -804,15 +804,15 @@ procedure join__join_status(void) {
                             constant SIDE__COUNT_I := context_sides.restarts();
                             constant NAMED__FLAG := (letter__byte == to_byte("j")) or ((SIDE__COUNT_I == 0) and (letter__byte == to_byte("1"))) or ((SIDE__COUNT_I == 1) and (letter__byte == to_byte("2")));
                             start context_set if NAMED__FLAG {
-                                start context_incompatible if field_given__flag[first + SIDE__COUNT_I] and (join_fields__count_i[first + SIDE__COUNT_I] != FIELD__COUNT_NI) {
+                                start context_incompatible if field_given__flag[first + SIDE__COUNT_I] and (join_fields__count_i[first + SIDE__COUNT_I] != FIELD__COUNT_I_N) {
                                     write_error("join: incompatible join fields ");
                                     write_error(join_fields__count_i[first + SIDE__COUNT_I]);
                                     write_error(", ");
-                                    write_error(FIELD__COUNT_NI);
+                                    write_error(FIELD__COUNT_I_N);
                                     write_error("\n");
                                     return FAILED__JOIN_STATUS;
                                 } end context_incompatible
-                                join_fields__count_i[first + SIDE__COUNT_I] := FIELD__COUNT_NI;
+                                join_fields__count_i[first + SIDE__COUNT_I] := FIELD__COUNT_I_N;
                                 field_given__flag[first + SIDE__COUNT_I] := true;
                                 leave context_set;
                             } end context_set

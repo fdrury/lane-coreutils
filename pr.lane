@@ -146,7 +146,7 @@ function plain__flag(byte__byte) {
 // space, an optional sign, then digits and nothing else. A number past
 // what common.bytes reads is held as TOO_LARGE__COUNT_I, signed. Null if
 // the bytes spell no number.
-function option_number__count_ni(word__byte[])
+function option_number__count_i_n(word__byte[])
         range -TOO_LARGE__COUNT_I to TOO_LARGE__COUNT_I {
     variable at__count_i range 0 to 65_536 := 0;
     variable negative__flag := false;
@@ -218,30 +218,30 @@ function digits_end__count_i(word__byte[], from__count_i range 0 to 65_536)
 function plus_operand__pr_plus(rest__byte[]) {
     constant FIRST_AT__COUNT_I := page_digits_at__count_i(rest__byte, 0);
     constant FIRST_END__COUNT_I := digits_end__count_i(rest__byte, FIRST_AT__COUNT_I);
-    constant FIRST__COUNT_NI := option_number__count_ni(rest__byte[first
+    constant FIRST__COUNT_I_N := option_number__count_i_n(rest__byte[first
             + FIRST_AT__COUNT_I for FIRST_END__COUNT_I - FIRST_AT__COUNT_I]);
     constant LAST_AT__COUNT_I := page_digits_at__count_i(rest__byte,
             minimum(FIRST_END__COUNT_I + 1, rest__byte.length));
     constant LAST_END__COUNT_I := digits_end__count_i(rest__byte, LAST_AT__COUNT_I);
-    constant LAST__COUNT_NI := option_number__count_ni(rest__byte[first + LAST_AT__COUNT_I
+    constant LAST__COUNT_I_N := option_number__count_i_n(rest__byte[first + LAST_AT__COUNT_I
             for LAST_END__COUNT_I - LAST_AT__COUNT_I]);
-    start context_first on FIRST__COUNT_NI {
+    start context_first on FIRST__COUNT_I_N {
         null {
             return INVALID__PR_PLUS;
         }
         not null {
-            return FILE__PR_PLUS if FIRST__COUNT_NI == 0;
+            return FILE__PR_PLUS if FIRST__COUNT_I_N == 0;
             return RANGE__PR_PLUS if FIRST_END__COUNT_I == rest__byte.length;
             return FILE__PR_PLUS
                     if rest__byte[first + FIRST_END__COUNT_I] != to_byte(":");
             return SUFFIX__PR_PLUS if (LAST_END__COUNT_I > LAST_AT__COUNT_I)
                     and (LAST_END__COUNT_I < rest__byte.length);
-            start context_last on LAST__COUNT_NI {
+            start context_last on LAST__COUNT_I_N {
                 null {
                     return INVALID__PR_PLUS;
                 }
                 not null {
-                    return FILE__PR_PLUS if LAST__COUNT_NI < FIRST__COUNT_NI;
+                    return FILE__PR_PLUS if LAST__COUNT_I_N < FIRST__COUNT_I_N;
                     return RANGE__PR_PLUS;
                 }
             } end context_last
@@ -822,25 +822,25 @@ procedure write_bad_value(letter__byte, at__count_i range 0 to 2_147_483_647,
 // byte `skip__count_i`), as GNU's `getoptnum` reads it: a whole number
 // from `lowest__count_i` to C's `int` limit. Else GNU's report, "pr:
 // MESSAGE: 'VALUE'" and why, and null.
-procedure option_value__count_ni(letter__byte, at__count_i range 0 to 2_147_483_647,
+procedure option_value__count_i_n(letter__byte, at__count_i range 0 to 2_147_483_647,
         skip__count_i range 0 to 65_536) range INT_LOW__COUNT_I to INT_LIMIT__COUNT_I {
     constant SIZE__COUNT_I := argument(at__count_i).length - skip__count_i;
-    constant VALUE__COUNT_NI := option_number__count_ni(argument(at__count_i)[first
+    constant VALUE__COUNT_I_N := option_number__count_i_n(argument(at__count_i)[first
             + skip__count_i for SIZE__COUNT_I]);
-    start context_valid on VALUE__COUNT_NI {
+    start context_valid on VALUE__COUNT_I_N {
         null {
             write_bad_value(letter__byte, at__count_i, skip__count_i);
             write_error("\n");
             return null;
         }
         not null {
-            start context_range if (VALUE__COUNT_NI >= lowest__count_i(letter__byte))
-                    and (VALUE__COUNT_NI <= INT_LIMIT__COUNT_I) {
-                return VALUE__COUNT_NI;
+            start context_range if (VALUE__COUNT_I_N >= lowest__count_i(letter__byte))
+                    and (VALUE__COUNT_I_N <= INT_LIMIT__COUNT_I) {
+                return VALUE__COUNT_I_N;
             } end context_range
             write_bad_value(letter__byte, at__count_i, skip__count_i);
-            start context_why if (VALUE__COUNT_NI > HALF_INT__COUNT_I)
-                    or (VALUE__COUNT_NI < HALF_INT_LOW__COUNT_I) {
+            start context_why if (VALUE__COUNT_I_N > HALF_INT__COUNT_I)
+                    or (VALUE__COUNT_I_N < HALF_INT_LOW__COUNT_I) {
                 write_error(": Value too large for defined data type\n");
                 leave context_why;
             } else {
@@ -1051,17 +1051,17 @@ procedure pr__pr_status(void) {
             Options__Pr_Options.header_skip__count_i := holder_skip__count_i;
             leave context_apply;
         } else if listed__flag(letter__byte, "lwNo") and (holder__count_i >= 0) {
-            constant VALUE__COUNT_NI := option_value__count_ni(letter__byte,
+            constant VALUE__COUNT_I_N := option_value__count_i_n(letter__byte,
                     holder__count_i, holder_skip__count_i);
             // Natively, a field can't take a nullable proven present, a
             // variable can (LN-408).
             variable value__count_i range INT_LOW__COUNT_I to INT_LIMIT__COUNT_I := 0;
-            start context_set on VALUE__COUNT_NI {
+            start context_set on VALUE__COUNT_I_N {
                 null {
                     return FAILED__PR_STATUS;
                 }
                 not null {
-                    value__count_i := VALUE__COUNT_NI;
+                    value__count_i := VALUE__COUNT_I_N;
                     leave context_set;
                 }
             } end context_set
@@ -1102,19 +1102,19 @@ procedure pr__pr_status(void) {
                 } end context_separator
                 leave context_value if digits_at__count_i == END__COUNT_I;
                 start context_digits {
-                    constant DIGITS__COUNT_NI :=
-                            option_number__count_ni(argument(holder__count_i)[first
+                    constant DIGITS__COUNT_I_N :=
+                            option_number__count_i_n(argument(holder__count_i)[first
                             + digits_at__count_i for END__COUNT_I - digits_at__count_i]);
                     // The digits' value, 0 for none (natively, a field can't
                     // take a nullable proven present, a variable can: LN-408).
                     variable width__count_i
                             range -TOO_LARGE__COUNT_I to TOO_LARGE__COUNT_I := 0;
-                    start context_valid on DIGITS__COUNT_NI {
+                    start context_valid on DIGITS__COUNT_I_N {
                         null {
                             leave context_valid;
                         }
                         not null {
-                            width__count_i := DIGITS__COUNT_NI;
+                            width__count_i := DIGITS__COUNT_I_N;
                             leave context_valid;
                         }
                     } end context_valid

@@ -876,7 +876,7 @@ procedure address_radix__od_address_n(value__byte[]) {
 
 // The width a `-w` value gives, or null after GNU's report of a bad one
 // (`option__text` names the option, `-w` or `--width`).
-procedure width__count_ni(value__byte[], option__text[]) range 0 to INTMAX_LIMIT__COUNT_I {
+procedure width__count_i_n(value__byte[], option__text[]) range 0 to INTMAX_LIMIT__COUNT_I {
     variable width__count_i range 0 to INTMAX_LIMIT__COUNT_I := 0;
     variable digits__count_i range 0 to 65_536 := 0;
     start context_digits if (digits__count_i < value__byte.length) and digit__flag(value__byte[first + digits__count_i]) {
@@ -1114,17 +1114,17 @@ procedure od__od_status(void) {
             width_given__flag := true;
             width__count_i := BARE_WIDTH__COUNT_I;
             start context_given if value__count_i >= 0 {
-                variable given__count_ni range 0 to INTMAX_LIMIT__COUNT_I;
+                variable given__count_i_n range 0 to INTMAX_LIMIT__COUNT_I;
                 start context_name if long__flag {
-                    given__count_ni := width__count_ni(argument(value__count_i)[first + skip__count_i for argument(value__count_i).length - skip__count_i], "--width");
+                    given__count_i_n := width__count_i_n(argument(value__count_i)[first + skip__count_i for argument(value__count_i).length - skip__count_i], "--width");
                     leave context_name;
                 } else {
-                    given__count_ni := width__count_ni(argument(value__count_i)[first + skip__count_i for argument(value__count_i).length - skip__count_i], "-w");
+                    given__count_i_n := width__count_i_n(argument(value__count_i)[first + skip__count_i for argument(value__count_i).length - skip__count_i], "-w");
                     leave context_name;
                 }
                 end context_name
-                return FAILED__OD_STATUS if given__count_ni is null;
-                width__count_i := given__count_ni;
+                return FAILED__OD_STATUS if given__count_i_n is null;
+                width__count_i := given__count_i_n;
                 leave context_given;
             } end context_given
             leave context_value;

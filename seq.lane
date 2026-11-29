@@ -22,7 +22,7 @@
 // Run: lane run seq.lane --start seq__seq_status -- [OPTION]... [FIRST [INCREMENT]] LAST
 
 use local common.bytes { DECIMAL_BASE__COUNT_I, HEX_BASE__COUNT_I, NUMBER_LIMIT__COUNT_I,
-        decimal_digit__count_ni, number__count_ni, same_text__flag };
+        decimal_digit__count_i_n, number__count_i_n, same_text__flag };
 use local common.formats { FIELD_LIMIT__COUNT_I, base_digits__digits, write_field };
 use local common.options { has_value__flag, long_option__option_match, value_at__count_i,
         write_ambiguous, write_long_failure, write_unsupported };
@@ -184,12 +184,12 @@ procedure checked_format__seq_format(format__byte[]) {
         restart context_flags;
     } end context_flags
     start context_width if at__count_i < format__byte.length {
-        constant DIGIT__COUNT_NI :=
-                decimal_digit__count_ni(format__byte[first + at__count_i]);
-        leave context_width if DIGIT__COUNT_NI is null;
+        constant DIGIT__COUNT_I_N :=
+                decimal_digit__count_i_n(format__byte[first + at__count_i]);
+        leave context_width if DIGIT__COUNT_I_N is null;
         out__format_directive.width__count_i := minimum(
                 (out__format_directive.width__count_i * DECIMAL_BASE__COUNT_I)
-                + DIGIT__COUNT_NI,
+                + DIGIT__COUNT_I_N,
                 FIELD_LIMIT__COUNT_I);
         at__count_i := at__count_i + 1;
         restart context_width;
@@ -199,12 +199,12 @@ procedure checked_format__seq_format(format__byte[]) {
         out__format_directive.precision__flag := true;
         at__count_i := at__count_i + 1;
         start context_precision if at__count_i < format__byte.length {
-            constant DIGIT__COUNT_NI :=
-                    decimal_digit__count_ni(format__byte[first + at__count_i]);
-            leave context_precision if DIGIT__COUNT_NI is null;
+            constant DIGIT__COUNT_I_N :=
+                    decimal_digit__count_i_n(format__byte[first + at__count_i]);
+            leave context_precision if DIGIT__COUNT_I_N is null;
             out__format_directive.precision__count_i := minimum(
                     (out__format_directive.precision__count_i * DECIMAL_BASE__COUNT_I)
-                        + DIGIT__COUNT_NI,
+                        + DIGIT__COUNT_I_N,
                     FIELD_LIMIT__COUNT_I);
             at__count_i := at__count_i + 1;
             restart context_precision;
@@ -625,10 +625,10 @@ procedure write_number(spec__format_directive, negative__flag,
 
 // The operand at the position as a whole number, or null after GNU's
 // report of a word that is no number.
-procedure scanned__count_ni(position__count_i range 0 to 2_147_483_647)
+procedure scanned__count_i_n(position__count_i range 0 to 2_147_483_647)
         range -NUMBER_LIMIT__COUNT_I to NUMBER_LIMIT__COUNT_I {
-    constant VALUE__COUNT_NI := number__count_ni(argument(position__count_i));
-    start context_number on VALUE__COUNT_NI {
+    constant VALUE__COUNT_I_N := number__count_i_n(argument(position__count_i));
+    start context_number on VALUE__COUNT_I_N {
         null {
             write_error("seq: invalid floating point argument: ");
             write_quoted(argument(position__count_i));
@@ -637,7 +637,7 @@ procedure scanned__count_ni(position__count_i range 0 to 2_147_483_647)
             return null;
         }
         not null {
-            return VALUE__COUNT_NI;
+            return VALUE__COUNT_I_N;
         }
     } end context_number
 }
@@ -656,7 +656,7 @@ function negative_number__flag(word__byte[]) {
     return false if (word__byte.length < SHORTEST_OPTION__COUNT_I)
             or (word__byte[first] != to_byte("-"));
     return (word__byte[first + 1] == to_byte("."))
-            or (decimal_digit__count_ni(word__byte[first + 1]) is not null);
+            or (decimal_digit__count_i_n(word__byte[first + 1]) is not null);
 }
 
 procedure seq__seq_status(void) {
@@ -673,7 +673,7 @@ procedure seq__seq_status(void) {
     variable directive_at__count_i range 0 to 65_536 := 0;
     variable first__count_i range -NUMBER_LIMIT__COUNT_I to NUMBER_LIMIT__COUNT_I := 1;
     variable step__count_i range -NUMBER_LIMIT__COUNT_I to NUMBER_LIMIT__COUNT_I := 1;
-    variable last__count_ni range -NUMBER_LIMIT__COUNT_I to NUMBER_LIMIT__COUNT_I := null;
+    variable last__count_i_n range -NUMBER_LIMIT__COUNT_I to NUMBER_LIMIT__COUNT_I := null;
     variable last__count_i range -NUMBER_LIMIT__COUNT_I to NUMBER_LIMIT__COUNT_I := 0;
     variable negative_zero__flag := false;
     variable first_width__count_i range 0 to 65_536 := 1;
@@ -835,17 +835,17 @@ procedure seq__seq_status(void) {
     } end context_format
     // The operands in GNU's order: a zero increment is refused before LAST
     // is read.
-    last__count_ni := scanned__count_ni(k__count_i);
-    return FAILED__SEQ_STATUS if last__count_ni is null;
-    last__count_i := last__count_ni;
+    last__count_i_n := scanned__count_i_n(k__count_i);
+    return FAILED__SEQ_STATUS if last__count_i_n is null;
+    last__count_i := last__count_i_n;
     start context_first if operands__count_i > 1 {
-        constant SECOND__COUNT_NI := scanned__count_ni(k__count_i + 1);
-        return FAILED__SEQ_STATUS if SECOND__COUNT_NI is null;
+        constant SECOND__COUNT_I_N := scanned__count_i_n(k__count_i + 1);
+        return FAILED__SEQ_STATUS if SECOND__COUNT_I_N is null;
         first__count_i := last__count_i;
         first_width__count_i := operand_width__count_i(argument(k__count_i));
         negative_zero__flag :=
                 (first__count_i == 0) and (argument(k__count_i)[first] == to_byte("-"));
-        last__count_i := SECOND__COUNT_NI;
+        last__count_i := SECOND__COUNT_I_N;
         leave context_first;
     } end context_first
     start context_step if operands__count_i == OPERANDS_LIMIT__COUNT_I {
@@ -858,9 +858,9 @@ procedure seq__seq_status(void) {
             return FAILED__SEQ_STATUS;
         } end context_zero
         start context_third {
-            constant THIRD__COUNT_NI := scanned__count_ni(k__count_i + PAIR__COUNT_I);
-            return FAILED__SEQ_STATUS if THIRD__COUNT_NI is null;
-            last__count_i := THIRD__COUNT_NI;
+            constant THIRD__COUNT_I_N := scanned__count_i_n(k__count_i + PAIR__COUNT_I);
+            return FAILED__SEQ_STATUS if THIRD__COUNT_I_N is null;
+            last__count_i := THIRD__COUNT_I_N;
             leave context_third;
         } end context_third
         leave context_step;

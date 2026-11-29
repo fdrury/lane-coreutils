@@ -763,7 +763,7 @@ function space__flag(byte__byte) {
 // read it: white space, an optional sign, then decimal digits and nothing
 // else. A number too big for 18 digits wraps no line (0), as GNU's does
 // with a number past its largest; null if it is no number, or below 0.
-function wrap_of__count_ni(word__byte[]) range 0 to NUMBER_LIMIT__COUNT_I {
+function wrap_of__count_i_n(word__byte[]) range 0 to NUMBER_LIMIT__COUNT_I {
     variable at__count_i range 0 to 65_536 := 0;
     variable negative__flag := false;
     variable value__count_i range 0 to NUMBER_LIMIT__COUNT_I := 0;
@@ -995,9 +995,9 @@ procedure run_options__shared_run(tool__text[], kind__encoding_kind, choose__fla
         start context_wrap if holder__count_i >= 0 {
             constant VALUE_LENGTH__COUNT_I :=
                     argument(holder__count_i).length - skip__count_i;
-            constant WRAP__COUNT_NI := wrap_of__count_ni(argument(holder__count_i)[
+            constant WRAP__COUNT_I_N := wrap_of__count_i_n(argument(holder__count_i)[
                     first + skip__count_i for VALUE_LENGTH__COUNT_I]);
-            start context_valid on WRAP__COUNT_NI {
+            start context_valid on WRAP__COUNT_I_N {
                 null {
                     write_bad_wrap(tool__text,
                             argument(holder__count_i)[first + skip__count_i
@@ -1005,7 +1005,7 @@ procedure run_options__shared_run(tool__text[], kind__encoding_kind, choose__fla
                     return FAILED__SHARED_RUN;
                 }
                 not null {
-                    wrap__count_i := WRAP__COUNT_NI;
+                    wrap__count_i := WRAP__COUNT_I_N;
                     leave context_valid;
                 }
             } end context_valid

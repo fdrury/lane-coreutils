@@ -81,7 +81,7 @@ function space__flag(byte__byte) {
 
 // The power of 1000 or 1024 a size suffix letter stands for, or null if
 // it is none (`b` is not a power).
-function power_of__count_ni(letter__byte) range 1 to 10 {
+function power_of__count_i_n(letter__byte) range 1 to 10 {
     return KILO_POWER__COUNT_I if letter__byte == to_byte("k");
     return MEGA_POWER__COUNT_I if letter__byte == to_byte("m");
     start context_letters for symbol__character in POWER_LETTERS__TEXT {
@@ -93,7 +93,7 @@ function power_of__count_ni(letter__byte) range 1 to 10 {
 
 // Whether the byte may stand alone for a size (`-b K` is 1024 bytes).
 function size_letter__flag(letter__byte) {
-    return (letter__byte == to_byte("b")) or (power_of__count_ni(letter__byte) is not null);
+    return (letter__byte == to_byte("b")) or (power_of__count_i_n(letter__byte) is not null);
 }
 
 // `value__count_i` times `factor__count_i`, held at the largest count.
@@ -151,14 +151,14 @@ function size_of__parsed_size(word__byte[], suffixes__flag) {
     } end context_none
     start context_suffix if at__count_i < LENGTH__COUNT_I {
         constant LETTER__BYTE := word__byte[first + at__count_i];
-        constant POWER__COUNT_NI := power_of__count_ni(LETTER__BYTE);
+        constant POWER__COUNT_I_N := power_of__count_i_n(LETTER__BYTE);
         return INVALID__PARSED_SIZE(overflowed__flag) if not suffixes__flag;
         at__count_i := at__count_i + 1;
         start context_kind if LETTER__BYTE == to_byte("b") {
             block__flag := true;
             leave context_kind;
-        } else if POWER__COUNT_NI is not null {
-            power__count_i := POWER__COUNT_NI;
+        } else if POWER__COUNT_I_N is not null {
+            power__count_i := POWER__COUNT_I_N;
             start context_second if (at__count_i < LENGTH__COUNT_I) and (word__byte[first + at__count_i] == to_byte("i")) and ((at__count_i + 1) < LENGTH__COUNT_I) and (word__byte[first + (at__count_i + 1)] == to_byte("B")) {
                 at__count_i := at__count_i + 1 + 1;
                 leave context_second;
@@ -206,7 +206,7 @@ procedure refuse_number(what__text[], word__byte[], reason__text[]) {
 
 // The number of lines or bytes in each file that the word gives, or null
 // if it gives none (it is then reported, as GNU reports it).
-procedure units_of__count_ni(word__byte[], bytes__flag) range 1 to COUNT_LIMIT__COUNT_I {
+procedure units_of__count_i_n(word__byte[], bytes__flag) range 1 to COUNT_LIMIT__COUNT_I {
     constant PARSED__PARSED_SIZE := size_of__parsed_size(word__byte, bytes__flag);
     variable what__text[23] := "invalid number of lines";
     variable overflowed__flag;
@@ -235,7 +235,7 @@ procedure units_of__count_ni(word__byte[], bytes__flag) range 1 to COUNT_LIMIT__
 
 // The suffix length the word gives (0: the default), or null if it
 // gives none (it is then reported, as GNU's `xdectoimax` reports it).
-procedure suffix_length_of__count_ni(word__byte[]) range 0 to SUFFIX_LIMIT__COUNT_I {
+procedure suffix_length_of__count_i_n(word__byte[]) range 0 to SUFFIX_LIMIT__COUNT_I {
     constant PARSED__PARSED_SIZE := size_of__parsed_size(word__byte, false);
     start context_size on PARSED__PARSED_SIZE {
         SIZE__PARSED_SIZE {
@@ -649,7 +649,7 @@ procedure split__split_status(void) {
         start context_value if holder__count_i >= 0 {
             constant WORD_LENGTH__COUNT_I := argument(holder__count_i).length - skip__count_i;
             start context_for if (for__byte == to_byte("l")) or (for__byte == to_byte("b")) {
-                variable chosen__count_ni range 1 to COUNT_LIMIT__COUNT_I;
+                variable chosen__count_i_n range 1 to COUNT_LIMIT__COUNT_I;
                 start context_way if way__split_way != UNCHOSEN__SPLIT_WAY {
                     refuse_second_way();
                     return FAILED__SPLIT_STATUS;
@@ -659,15 +659,15 @@ procedure split__split_status(void) {
                     way__split_way := BYTES__SPLIT_WAY;
                     leave context_bytes;
                 } end context_bytes
-                chosen__count_ni := units_of__count_ni(argument(holder__count_i)[first + skip__count_i for WORD_LENGTH__COUNT_I], for__byte == to_byte("b"));
-                return FAILED__SPLIT_STATUS if chosen__count_ni is null;
-                units__count_i := chosen__count_ni;
+                chosen__count_i_n := units_of__count_i_n(argument(holder__count_i)[first + skip__count_i for WORD_LENGTH__COUNT_I], for__byte == to_byte("b"));
+                return FAILED__SPLIT_STATUS if chosen__count_i_n is null;
+                units__count_i := chosen__count_i_n;
                 leave context_for;
             } else if for__byte == to_byte("a") {
-                variable suffix__count_ni range 0 to SUFFIX_LIMIT__COUNT_I;
-                suffix__count_ni := suffix_length_of__count_ni(argument(holder__count_i)[first + skip__count_i for WORD_LENGTH__COUNT_I]);
-                return FAILED__SPLIT_STATUS if suffix__count_ni is null;
-                length__count_i := suffix__count_ni;
+                variable suffix__count_i_n range 0 to SUFFIX_LIMIT__COUNT_I;
+                suffix__count_i_n := suffix_length_of__count_i_n(argument(holder__count_i)[first + skip__count_i for WORD_LENGTH__COUNT_I]);
+                return FAILED__SPLIT_STATUS if suffix__count_i_n is null;
+                length__count_i := suffix__count_i_n;
                 leave context_for;
             } else {
                 // The additional suffix: no slash, as GNU requires.

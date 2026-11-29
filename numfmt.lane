@@ -1254,14 +1254,14 @@ function space__flag(byte__byte) {
 }
 
 // The value of a decimal digit, or null for another byte.
-function digit__count_ni(byte__byte) range 0 to 9 {
+function digit__count_i_n(byte__byte) range 0 to 9 {
     constant DIGIT__COUNT_I := to_count(byte__byte) - character_code("0");
     return null if (DIGIT__COUNT_I < 0) or (DIGIT__COUNT_I >= DECIMAL_BASE__COUNT_I);
     return DIGIT__COUNT_I;
 }
 
 // The power a suffix letter stands for (`K` 1 to `Q` 10), or null.
-function suffix_power__count_ni(byte__byte) range 1 to LAST_POWER__COUNT_I {
+function suffix_power__count_i_n(byte__byte) range 1 to LAST_POWER__COUNT_I {
     start context_letters for letter__character in SUFFIX_LETTERS__TEXT {
         return context_letters.restarts() + 1 if byte__byte == to_byte(letter__character);
         restart context_letters;
@@ -1311,12 +1311,12 @@ function parsed_value__parsed_value(text__byte[], after__byte[], scale__numfmt_s
         leave context_sign;
     } end context_sign
     start context_digits if at__count_i < LENGTH__COUNT_I {
-        constant DIGIT_VALUE__COUNT_NI
-                := digit__count_ni(text__byte[first + at__count_i]);
-        leave context_digits if DIGIT_VALUE__COUNT_NI is null;
+        constant DIGIT_VALUE__COUNT_I_N
+                := digit__count_i_n(text__byte[first + at__count_i]);
+        leave context_digits if DIGIT_VALUE__COUNT_I_N is null;
         found__flag := true;
         start context_significant if big__flag or (small__count_i > 0)
-                or (DIGIT_VALUE__COUNT_NI > 0) {
+                or (DIGIT_VALUE__COUNT_I_N > 0) {
             return REFUSED__PARSED_VALUE(TOO_MANY_DIGITS__NUMFMT_PROBLEM, 0)
                     if digits__count_i == ACCEPTABLE_DIGITS__COUNT_I;
             digits__count_i := digits__count_i + 1;
@@ -1324,7 +1324,7 @@ function parsed_value__parsed_value(text__byte[], after__byte[], scale__numfmt_s
         } end context_significant
         start context_add if (not big__flag) and (small__count_i < SMALL_LIMIT__COUNT_I) {
             small__count_i
-                    := (small__count_i * DECIMAL_BASE__COUNT_I) + DIGIT_VALUE__COUNT_NI;
+                    := (small__count_i * DECIMAL_BASE__COUNT_I) + DIGIT_VALUE__COUNT_I_N;
             leave context_add;
         } else {
             start context_switch if not big__flag {
@@ -1335,7 +1335,7 @@ function parsed_value__parsed_value(text__byte[], after__byte[], scale__numfmt_s
             Value__Long_Double
                     := sum__long_double(product__long_double(Value__Long_Double,
                     TEN__LONG_DOUBLE),
-                            long_double_of__long_double(DIGIT_VALUE__COUNT_NI));
+                            long_double_of__long_double(DIGIT_VALUE__COUNT_I_N));
             leave context_add;
         }
         end context_add
@@ -1365,11 +1365,11 @@ function parsed_value__parsed_value(text__byte[], after__byte[], scale__numfmt_s
             leave context_minus;
         } end context_minus
         start context_fraction if at__count_i < LENGTH__COUNT_I {
-            constant DIGIT_VALUE__COUNT_NI
-                    := digit__count_ni(text__byte[first + at__count_i]);
-            leave context_fraction if DIGIT_VALUE__COUNT_NI is null;
+            constant DIGIT_VALUE__COUNT_I_N
+                    := digit__count_i_n(text__byte[first + at__count_i]);
+            leave context_fraction if DIGIT_VALUE__COUNT_I_N is null;
             start context_significant if (fraction_digits__count_i > 0)
-                    or (DIGIT_VALUE__COUNT_NI > 0) {
+                    or (DIGIT_VALUE__COUNT_I_N > 0) {
                 return REFUSED__PARSED_VALUE(TOO_MANY_DIGITS__NUMFMT_PROBLEM, 0)
                         if fraction_digits__count_i == ACCEPTABLE_DIGITS__COUNT_I;
                 fraction_digits__count_i := fraction_digits__count_i + 1;
@@ -1388,7 +1388,7 @@ function parsed_value__parsed_value(text__byte[], after__byte[], scale__numfmt_s
         leave context_point;
     } end context_point
     start context_suffix if at__count_i < LENGTH__COUNT_I {
-        variable power__count_ni range 1 to LAST_POWER__COUNT_I;
+        variable power__count_i_n range 1 to LAST_POWER__COUNT_I;
         start context_blanks if (at__count_i < LENGTH__COUNT_I)
                 and blank__flag(text__byte[first + at__count_i]) {
             at__count_i := at__count_i + 1;
@@ -1410,12 +1410,12 @@ function parsed_value__parsed_value(text__byte[], after__byte[], scale__numfmt_s
             } end context_auto
             leave context_suffix;
         } end context_end
-        power__count_ni := suffix_power__count_ni(text__byte[first + at__count_i]);
+        power__count_i_n := suffix_power__count_i_n(text__byte[first + at__count_i]);
         return REFUSED__PARSED_VALUE(INVALID_SUFFIX__NUMFMT_PROBLEM, 0)
-                if power__count_ni is null;
+                if power__count_i_n is null;
         return REFUSED__PARSED_VALUE(FORBIDDEN_SUFFIX__NUMFMT_PROBLEM, 0)
                 if scale__numfmt_scale == NONE__NUMFMT_SCALE;
-        power__count_i := power__count_ni;
+        power__count_i := power__count_i_n;
         at__count_i := at__count_i + 1;
         start context_auto if (scale__numfmt_scale == AUTO__NUMFMT_SCALE)
                 and (at__count_i < LENGTH__COUNT_I)
@@ -1543,14 +1543,14 @@ function option_whole__parsed_whole(word__byte[], signed__flag) {
         leave context_sign;
     } end context_sign
     start context_digits if at__count_i < LENGTH__COUNT_I {
-        constant DIGIT_VALUE__COUNT_NI
-                := digit__count_ni(word__byte[first + at__count_i]);
-        leave context_digits if DIGIT_VALUE__COUNT_NI is null;
+        constant DIGIT_VALUE__COUNT_I_N
+                := digit__count_i_n(word__byte[first + at__count_i]);
+        leave context_digits if DIGIT_VALUE__COUNT_I_N is null;
         digits__flag := true;
         at__count_i := at__count_i + 1;
         restart context_digits if overflowed__flag;
         Value__Wide_Number := sum__wide_number(product__wide_number(Value__Wide_Number,
-                TEN__WIDE_NUMBER), wide_of__wide_number(DIGIT_VALUE__COUNT_NI));
+                TEN__WIDE_NUMBER), wide_of__wide_number(DIGIT_VALUE__COUNT_I_N));
         overflowed__flag
                 := bit_length__count_i(Value__Wide_Number) > MANTISSA_BITS__COUNT_I;
         restart context_digits;
@@ -1591,10 +1591,10 @@ function unit_size__parsed_value(word__byte[]) {
     // A last byte that is no digit: an `i` after a byte that is no digit
     // is dropped; else GNU adds `B`, so that `K` means 1000.
     start context_last if (LENGTH__COUNT_I > 0)
-            and (digit__count_ni(word__byte[last]) is null) {
+            and (digit__count_i_n(word__byte[last]) is null) {
         start context_i if (word__byte[last] == to_byte("i"))
                 and (LENGTH__COUNT_I >= BINARY_BASE__COUNT_I)
-                and (digit__count_ni(word__byte[last - 1]) is null) {
+                and (digit__count_i_n(word__byte[last - 1]) is null) {
             end__count_i := LENGTH__COUNT_I - 1;
             leave context_last;
         } end context_i
@@ -1622,36 +1622,36 @@ function unit_size__parsed_value(word__byte[]) {
         leave context_plus;
     } end context_plus
     start context_digits if at__count_i < size__count_i {
-        constant DIGIT_VALUE__COUNT_NI
-                := digit__count_ni(unit_byte__byte(word__byte, end__count_i,
+        constant DIGIT_VALUE__COUNT_I_N
+                := digit__count_i_n(unit_byte__byte(word__byte, end__count_i,
                 added__flag, at__count_i));
-        leave context_digits if DIGIT_VALUE__COUNT_NI is null;
+        leave context_digits if DIGIT_VALUE__COUNT_I_N is null;
         digits__flag := true;
         at__count_i := at__count_i + 1;
         return INVALID__PARSED_VALUE
                 if bit_length__count_i(Value__Wide_Number) > MANTISSA_BITS__COUNT_I;
         Value__Wide_Number := sum__wide_number(product__wide_number(Value__Wide_Number,
-                TEN__WIDE_NUMBER), wide_of__wide_number(DIGIT_VALUE__COUNT_NI));
+                TEN__WIDE_NUMBER), wide_of__wide_number(DIGIT_VALUE__COUNT_I_N));
         restart context_digits;
     } end context_digits
     start context_none if not digits__flag {
         // No digits: a suffix letter at the very start stands for 1.
-        return INVALID__PARSED_VALUE if suffix_power__count_ni(unit_byte__byte(word__byte,
+        return INVALID__PARSED_VALUE if suffix_power__count_i_n(unit_byte__byte(word__byte,
                 end__count_i, added__flag, 0)) is null;
         at__count_i := 0;
         Value__Wide_Number := wide_of__wide_number(1);
         leave context_none;
     } end context_none
     start context_suffix if at__count_i < size__count_i {
-        constant POWER__COUNT_NI
-                := suffix_power__count_ni(unit_byte__byte(word__byte, end__count_i,
+        constant POWER__COUNT_I_N
+                := suffix_power__count_i_n(unit_byte__byte(word__byte, end__count_i,
                 added__flag, at__count_i));
         constant SECOND__BYTE
                 := unit_byte__byte(word__byte, end__count_i, added__flag,
                 at__count_i + 1);
         variable base__count_i range 2 to KIBI__COUNT_I := KIBI__COUNT_I;
         variable letters__count_i range 1 to 3 := 1;
-        return INVALID__PARSED_VALUE if POWER__COUNT_NI is null;
+        return INVALID__PARSED_VALUE if POWER__COUNT_I_N is null;
         start context_second if added__flag and (SECOND__BYTE == to_byte("i"))
                 and (unit_byte__byte(
                 word__byte, end__count_i, added__flag, at__count_i + 1 + 1)
@@ -1668,7 +1668,7 @@ function unit_size__parsed_value(word__byte[]) {
             leave context_second;
         }
         end context_second
-        start context_scale if context_scale.restarts() < POWER__COUNT_NI {
+        start context_scale if context_scale.restarts() < POWER__COUNT_I_N {
             Value__Wide_Number := product__wide_number(Value__Wide_Number,
                     wide_of__wide_number(base__count_i));
             return INVALID__PARSED_VALUE
@@ -1739,7 +1739,7 @@ function field_list__cut_list(list__byte[]) {
     start context_list {
         variable low__count_i range 1 to FIELD_END__COUNT_I;
         variable high__count_i range 1 to FIELD_END__COUNT_I;
-        variable digit_value__count_ni range 0 to 9;
+        variable digit_value__count_i_n range 0 to 9;
         start context_kind if (at__count_i < LENGTH__COUNT_I)
                 and (list__byte[first + at__count_i] == to_byte("-")) {
             in_digits__flag := false;
@@ -1812,8 +1812,8 @@ function field_list__cut_list(list__byte[]) {
             right__flag := false;
             restart context_list;
         } else {
-            digit_value__count_ni := digit__count_ni(list__byte[first + at__count_i]);
-            start context_bad if digit_value__count_ni is null {
+            digit_value__count_i_n := digit__count_i_n(list__byte[first + at__count_i]);
+            start context_bad if digit_value__count_i_n is null {
                 Result__Cut_List.failure__count_i := FIELD_BAD__COUNT_I;
                 Result__Cut_List.at__count_i := at__count_i;
                 return Result__Cut_List;
@@ -1821,7 +1821,7 @@ function field_list__cut_list(list__byte[]) {
             start context_first if not in_digits__flag {
                 variable run__count_i range 0 to LINE_LIMIT__COUNT_I := 0;
                 start context_run if ((at__count_i + run__count_i) < LENGTH__COUNT_I)
-                        and (digit__count_ni(list__byte[first
+                        and (digit__count_i_n(list__byte[first
                         + (at__count_i + run__count_i)]) is not null) {
                     run__count_i := run__count_i + 1;
                     restart context_run;
@@ -1849,7 +1849,7 @@ function field_list__cut_list(list__byte[]) {
             start context_add if value__count_i <= FIELD_GROWTH__COUNT_I {
                 value__count_i
                         := (value__count_i * DECIMAL_BASE__COUNT_I)
-                        + digit_value__count_ni;
+                        + digit_value__count_i_n;
                 leave context_add;
             } else {
                 value__count_i := FIELD_END__COUNT_I;

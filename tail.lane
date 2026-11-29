@@ -83,7 +83,7 @@ function digits_at__count_i(value__byte[]) range 0 to 65_536 {
 // The count the digits from `at__count_i` on spell, capped at the limit
 // (a count that large is as good as all of them); null if they are not
 // all digits, or there are none.
-function count_of__count_ni(value__byte[], at__count_i range 0 to 65_536) range 0 to NUMBER_LIMIT__COUNT_I {
+function count_of__count_i_n(value__byte[], at__count_i range 0 to 65_536) range 0 to NUMBER_LIMIT__COUNT_I {
     variable count__count_i range 0 to NUMBER_LIMIT__COUNT_I := 0;
     return null if at__count_i >= value__byte.length;
     start context_digits for byte__byte in value__byte[first + at__count_i for all] {
@@ -456,15 +456,15 @@ procedure run_older__tail_status(void) {
         leave context_unit;
     } end context_unit
     start context_count if digits__count_i > 0 {
-        constant COUNT__COUNT_NI := count_of__count_ni(argument(0)[first for 1 + digits__count_i], 1);
+        constant COUNT__COUNT_I_N := count_of__count_i_n(argument(0)[first for 1 + digits__count_i], 1);
         start context_large if too_large__flag(argument(0)[first for 1 + digits__count_i], 1) {
             write_error("tail: invalid number: ");
             write_name(argument(0)[first for SIZE__COUNT_I], true);
             write_error(": Numerical result out of range\n");
             return FAILED__TAIL_STATUS;
         } end context_large
-        leave context_count if COUNT__COUNT_NI is null;
-        count__count_i := COUNT__COUNT_NI;
+        leave context_count if COUNT__COUNT_I_N is null;
+        count__count_i := COUNT__COUNT_I_N;
         leave context_count;
     } end context_count
     start context_blocks if unit__byte == to_byte("b") {
@@ -636,8 +636,8 @@ procedure tail__tail_status(void) {
             } end context_sign
             start context_valid {
                 constant DIGITS__COUNT_I := skip__count_i + digits_at__count_i(argument(value__count_i)[first + skip__count_i for argument(value__count_i).length - skip__count_i]);
-                constant COUNT__COUNT_NI := count_of__count_ni(argument(value__count_i), DIGITS__COUNT_I);
-                start context_number on COUNT__COUNT_NI {
+                constant COUNT__COUNT_I_N := count_of__count_i_n(argument(value__count_i), DIGITS__COUNT_I);
+                start context_number on COUNT__COUNT_I_N {
                     null {
                         refuse(value__count_i, skip__count_i, lines__flag, false);
                         return FAILED__TAIL_STATUS;
@@ -647,7 +647,7 @@ procedure tail__tail_status(void) {
                             refuse(value__count_i, skip__count_i, lines__flag, true);
                             return FAILED__TAIL_STATUS;
                         } end context_large
-                        count__count_i := COUNT__COUNT_NI;
+                        count__count_i := COUNT__COUNT_I_N;
                         leave context_number;
                     }
                 } end context_number

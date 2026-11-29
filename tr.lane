@@ -88,7 +88,7 @@ function escape_code__count_i(byte__byte) range 0 to 255 {
 }
 
 // The value of an octal digit, or null if the byte is none.
-function octal__count_ni(byte__byte) range 0 to 7 {
+function octal__count_i_n(byte__byte) range 0 to 7 {
     constant CODE__COUNT_I := to_count(byte__byte);
     return null if (CODE__COUNT_I < character_code("0")) or (CODE__COUNT_I > character_code("7"));
     return CODE__COUNT_I - character_code("0");
@@ -117,32 +117,32 @@ function unescaped__unescaped(word__byte[]) {
             leave context_kind;
         } else {
             constant NEXT__BYTE := word__byte[first + (at__count_i + 1)];
-            constant DIGIT__COUNT_NI := octal__count_ni(NEXT__BYTE);
+            constant DIGIT__COUNT_I_N := octal__count_i_n(NEXT__BYTE);
             variable code__count_i range 0 to 255 := escape_code__count_i(NEXT__BYTE);
             variable used__count_i range 2 to 4 := LETTER_ESCAPE_LENGTH__COUNT_I;
-            start context_octal on DIGIT__COUNT_NI {
+            start context_octal on DIGIT__COUNT_I_N {
                 null {
                     leave context_octal;
                 }
                 not null {
-                    code__count_i := DIGIT__COUNT_NI;
+                    code__count_i := DIGIT__COUNT_I_N;
                     leave context_octal if (at__count_i + SECOND_DIGIT_AT__COUNT_I) == word__byte.length;
                     start context_second {
-                        constant SECOND__COUNT_NI := octal__count_ni(word__byte[first + (at__count_i + SECOND_DIGIT_AT__COUNT_I)]);
-                        leave context_octal if SECOND__COUNT_NI is null;
-                        code__count_i := (code__count_i * OCTAL_BASE__COUNT_I) + SECOND__COUNT_NI;
+                        constant SECOND__COUNT_I_N := octal__count_i_n(word__byte[first + (at__count_i + SECOND_DIGIT_AT__COUNT_I)]);
+                        leave context_octal if SECOND__COUNT_I_N is null;
+                        code__count_i := (code__count_i * OCTAL_BASE__COUNT_I) + SECOND__COUNT_I_N;
                         used__count_i := TWO_DIGIT_ESCAPE_LENGTH__COUNT_I;
                         leave context_octal if (at__count_i + THIRD_DIGIT_AT__COUNT_I) == word__byte.length;
                         leave context_second;
                     } end context_second
                     start context_third {
-                        constant THIRD__COUNT_NI := octal__count_ni(word__byte[first + (at__count_i + THIRD_DIGIT_AT__COUNT_I)]);
-                        leave context_octal if THIRD__COUNT_NI is null;
-                        start context_fits if ((code__count_i * OCTAL_BASE__COUNT_I) + THIRD__COUNT_NI) > LAST_BYTE_CODE__COUNT_I {
+                        constant THIRD__COUNT_I_N := octal__count_i_n(word__byte[first + (at__count_i + THIRD_DIGIT_AT__COUNT_I)]);
+                        leave context_octal if THIRD__COUNT_I_N is null;
+                        start context_fits if ((code__count_i * OCTAL_BASE__COUNT_I) + THIRD__COUNT_I_N) > LAST_BYTE_CODE__COUNT_I {
                             ambiguous__flag[first + length__count_i] := true;
                             leave context_octal;
                         } end context_fits
-                        code__count_i := (code__count_i * OCTAL_BASE__COUNT_I) + THIRD__COUNT_NI;
+                        code__count_i := (code__count_i * OCTAL_BASE__COUNT_I) + THIRD__COUNT_I_N;
                         used__count_i := THREE_DIGIT_ESCAPE_LENGTH__COUNT_I;
                         leave context_third;
                     } end context_third
@@ -229,7 +229,7 @@ function star_digits__flag(word__unescaped, at__count_i range 0 to 65_537) {
 // The count of a repeat, `n` in `[c*n]`: decimal, or octal if it starts
 // with 0; 0 when it is empty (`[c*]`, a fill). Counts beyond the longest
 // set are all OVERLONG_COUNT__COUNT_I. Null if it is no count.
-function repeat_count__count_ni(digits__byte[]) range 0 to 65_537 {
+function repeat_count__count_i_n(digits__byte[]) range 0 to 65_537 {
     variable value__count_i range 0 to 65_537 := 0;
     variable base__count_i range 8 to 10 := DECIMAL_BASE__COUNT_I;
     start context_octal if (digits__byte.length > 0) and (digits__byte[first] == to_byte("0")) {
@@ -343,12 +343,12 @@ function parsed__set_bytes(word__unescaped, fill__count_i range 0 to 65_536) {
             } end context_find
             leave context_repeat if not plain__flag(word__unescaped, close__count_i, "]");
             start context_count {
-                constant COUNT__COUNT_NI := repeat_count__count_ni(word__unescaped.bytes__byte[first + (at__count_i + REPEAT_COUNT_AT__COUNT_I) for close__count_i - (at__count_i + REPEAT_COUNT_AT__COUNT_I)]);
-                return refused__set_bytes(BAD_REPEAT__COUNT_I, at__count_i + REPEAT_COUNT_AT__COUNT_I, close__count_i - (at__count_i + REPEAT_COUNT_AT__COUNT_I)) if COUNT__COUNT_NI is null;
+                constant COUNT__COUNT_I_N := repeat_count__count_i_n(word__unescaped.bytes__byte[first + (at__count_i + REPEAT_COUNT_AT__COUNT_I) for close__count_i - (at__count_i + REPEAT_COUNT_AT__COUNT_I)]);
+                return refused__set_bytes(BAD_REPEAT__COUNT_I, at__count_i + REPEAT_COUNT_AT__COUNT_I, close__count_i - (at__count_i + REPEAT_COUNT_AT__COUNT_I)) if COUNT__COUNT_I_N is null;
                 low__count_i := to_count(word__unescaped.bytes__byte[first + (at__count_i + 1)]);
                 high__count_i := low__count_i;
-                times__count_i := COUNT__COUNT_NI;
-                start context_fill if COUNT__COUNT_NI == 0 {
+                times__count_i := COUNT__COUNT_I_N;
+                start context_fill if COUNT__COUNT_I_N == 0 {
                     times__count_i := fill__count_i;
                     fills__count_i := fills__count_i + 1;
                     leave context_fill;

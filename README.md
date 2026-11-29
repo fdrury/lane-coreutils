@@ -320,8 +320,8 @@ around silently.
     `md5sum -c` copies `uniq`'s line loop. Suggested fix: the in-place
     rule for `x := x.f(...)` on user procedures, or library streams.
 11. **A guard doesn't prove its own statement's value.** (LN-401)
-    `return FAILED__PARSED_KEY(..., at__count_i + unsupported__count_ni)
-    if unsupported__count_ni is not null;` is L0815. Suggested fix: the
+    `return FAILED__PARSED_KEY(..., at__count_i + unsupported__count_i_n)
+    if unsupported__count_i_n is not null;` is L0815. Suggested fix: the
     guard proves its condition inside the statement it ends.
 12. **Case-insensitive clashes don't name the other side.** (LN-402)
     `function key_limit__count_i` clashes with `constant
@@ -345,7 +345,7 @@ around silently.
     compare a `Byte_Order` choice with a `Byte_Order` choice"); a
     constant holding the result compares fine.
 18. **Natively, a nullable proven present can't be stored.** (LN-408)
-    `constant SIDE__COUNT_I := read__count_ni;` inside `if read__count_ni
+    `constant SIDE__COUNT_I := read__count_i_n;` inside `if read__count_i_n
     is not null` passes `lane check` and the VM, but is L0701 natively.
 19. **Long-option names are written twice.** (LN-409) A text of names
     for `common.options` and a table of choice members (or letters) in

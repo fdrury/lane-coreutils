@@ -24,7 +24,7 @@ function starts_with_text__flag(bytes__byte[], text__text[]) {
     return true;
 }
 
-function number__count_ni(bytes__byte[]) range -NUMBER_LIMIT__COUNT_I to NUMBER_LIMIT__COUNT_I {
+function number__count_i_n(bytes__byte[]) range -NUMBER_LIMIT__COUNT_I to NUMBER_LIMIT__COUNT_I {
     variable value__count_i range 0 to NUMBER_LIMIT__COUNT_I := 0;
     variable at__count_i range 0 to 1 := 0;
     variable negative__flag := false;
@@ -47,24 +47,24 @@ function number__count_ni(bytes__byte[]) range -NUMBER_LIMIT__COUNT_I to NUMBER_
     return value__count_i;
 }
 
-function decimal_digit__count_ni(byte__byte) range 0 to 9 {
+function decimal_digit__count_i_n(byte__byte) range 0 to 9 {
     constant CODE__COUNT_I := to_count(byte__byte);
     return null if (CODE__COUNT_I < character_code("0")) or (CODE__COUNT_I > character_code("9"));
     return CODE__COUNT_I - character_code("0");
 }
 
-function hex_digit__count_ni(byte__byte) range 0 to 15 {
+function hex_digit__count_i_n(byte__byte) range 0 to 15 {
     constant CODE__COUNT_I := to_count(byte__byte);
     constant SMALL__FLAG := (CODE__COUNT_I >= character_code("a"))
             and (CODE__COUNT_I <= character_code("f"));
     constant CAPITAL__FLAG := (CODE__COUNT_I >= character_code("A"))
             and (CODE__COUNT_I <= character_code("F"));
-    return decimal_digit__count_ni(byte__byte) if not (SMALL__FLAG or CAPITAL__FLAG);
+    return decimal_digit__count_i_n(byte__byte) if not (SMALL__FLAG or CAPITAL__FLAG);
     return (CODE__COUNT_I - character_code("a")) + HEX_A_VALUE__COUNT_I if SMALL__FLAG;
     return (CODE__COUNT_I - character_code("A")) + HEX_A_VALUE__COUNT_I;
 }
 
-function octal_digit__count_ni(byte__byte) range 0 to 7 {
+function octal_digit__count_i_n(byte__byte) range 0 to 7 {
     constant CODE__COUNT_I := to_count(byte__byte);
     return null if (CODE__COUNT_I < character_code("0")) or (CODE__COUNT_I > character_code("7"));
     return CODE__COUNT_I - character_code("0");

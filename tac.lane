@@ -42,7 +42,7 @@ function worse__tac_status(a__tac_status, b__tac_status) {
 // in the input, or null if there is none. The search runs from the end,
 // as GNU's does, so overlapping copies (`aa` in `aaa`) match from the
 // right.
-function last_match__count_ni(input__byte[], end__count_i range 0 to INPUT_LIMIT__COUNT_I, separator__byte[]) range 0 to INPUT_LIMIT__COUNT_I {
+function last_match__count_i_n(input__byte[], end__count_i range 0 to INPUT_LIMIT__COUNT_I, separator__byte[]) range 0 to INPUT_LIMIT__COUNT_I {
     variable at__count_i range -1 to INPUT_LIMIT__COUNT_I := end__count_i - separator__byte.length;
     start context_search if at__count_i >= 0 {
         variable same__flag := true;
@@ -72,21 +72,21 @@ procedure write_reversed(input__byte[], separator__byte[], before__flag) {
         return;
     } end context_whole
     start context_records {
-        constant MATCH__COUNT_NI := last_match__count_ni(input__byte, search_end__count_i, separator__byte);
-        start context_found on MATCH__COUNT_NI {
+        constant MATCH__COUNT_I_N := last_match__count_i_n(input__byte, search_end__count_i, separator__byte);
+        start context_found on MATCH__COUNT_I_N {
             null {
                 write_output(input__byte[first for record_end__count_i]);
                 leave context_records;
             }
             not null {
-                variable start__count_i range 0 to INPUT_LIMIT__COUNT_I := MATCH__COUNT_NI + separator__byte.length;
+                variable start__count_i range 0 to INPUT_LIMIT__COUNT_I := MATCH__COUNT_I_N + separator__byte.length;
                 start context_where if before__flag {
-                    start__count_i := MATCH__COUNT_NI;
+                    start__count_i := MATCH__COUNT_I_N;
                     leave context_where;
                 } end context_where
                 write_output(input__byte[first + start__count_i for record_end__count_i - start__count_i]);
                 record_end__count_i := start__count_i;
-                search_end__count_i := MATCH__COUNT_NI;
+                search_end__count_i := MATCH__COUNT_I_N;
                 leave context_found;
             }
         } end context_found
@@ -187,7 +187,7 @@ procedure tac__tac_status(void) {
         constant SIZE__COUNT_I := argument(k__count_i).length;
         // The argument holding a separator (null: none), and the bytes
         // before it there.
-        variable value__count_ni range 0 to 2_147_483_647 := null;
+        variable value__count_i_n range 0 to 2_147_483_647 := null;
         variable skip__count_i range 0 to 65_536 := 0;
         start context_kind if ended__flag or (SIZE__COUNT_I < SHORTEST_OPTION__COUNT_I) or (not starts_with_text__flag(argument(k__count_i), "-")) {
             start context_room if files__count_i == FILE_LIMIT__COUNT_I {
@@ -227,12 +227,12 @@ procedure tac__tac_status(void) {
                 leave context_long;
             } else if option__count_i == SEPARATOR_OPTION__COUNT_I {
                 start context_where if VALUE__FLAG {
-                    value__count_ni := k__count_i;
+                    value__count_i_n := k__count_i;
                     skip__count_i := value_at__count_i(argument(k__count_i));
                     leave context_where;
                 } else if (k__count_i + 1) < argument_count() {
                     k__count_i := k__count_i + 1;
-                    value__count_ni := k__count_i;
+                    value__count_i_n := k__count_i;
                     leave context_where;
                 } else {
                     write_long_failure("tac", LONG_NAMES__TEXT, option__count_i, "requires an argument");
@@ -255,12 +255,12 @@ procedure tac__tac_status(void) {
                 } else if letter__byte == to_byte("s") {
                     // The separator: the rest of the word, or the next argument.
                     start context_where if (AT__COUNT_I + 1) < SIZE__COUNT_I {
-                        value__count_ni := k__count_i;
+                        value__count_i_n := k__count_i;
                         skip__count_i := AT__COUNT_I + 1;
                         leave context_where;
                     } else if (k__count_i + 1) < argument_count() {
                         k__count_i := k__count_i + 1;
-                        value__count_ni := k__count_i;
+                        value__count_i_n := k__count_i;
                         leave context_where;
                     } else {
                         write_missing_argument("tac", letter__byte);
@@ -281,9 +281,9 @@ procedure tac__tac_status(void) {
             leave context_kind;
         }
         end context_kind
-        start context_separator if value__count_ni is not null {
-            separator_length__count_i := argument(value__count_ni).length - skip__count_i;
-            separator__byte[first for separator_length__count_i] := argument(value__count_ni)[first + skip__count_i for separator_length__count_i];
+        start context_separator if value__count_i_n is not null {
+            separator_length__count_i := argument(value__count_i_n).length - skip__count_i;
+            separator__byte[first for separator_length__count_i] := argument(value__count_i_n)[first + skip__count_i for separator_length__count_i];
             leave context_separator;
         } end context_separator
         k__count_i := k__count_i + 1;

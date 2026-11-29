@@ -9,8 +9,8 @@
 // GNU's `--help` and `--version` are not supported yet.
 // Run: lane run echo.lane --start echo__echo_status -- [-neE] WORD...
 
-use local common.bytes { HEX_BASE__COUNT_I, OCTAL_BASE__COUNT_I, hex_digit__count_ni,
-        octal_digit__count_ni };
+use local common.bytes { HEX_BASE__COUNT_I, OCTAL_BASE__COUNT_I, hex_digit__count_i_n,
+        octal_digit__count_i_n };
 
 // How many values a byte holds.
 constant BYTE_VALUES__COUNT_I := 256;
@@ -45,7 +45,7 @@ function option__flag(word__byte[]) {
 
 // Where `\c` stops the output in the word, or null if it doesn't. A
 // backslash always takes the byte after it, so `\\c` is no stop.
-function stop_position__count_ni(word__byte[]) range 0 to 65_536 {
+function stop_position__count_i_n(word__byte[]) range 0 to 65_536 {
     variable at__count_i range 0 to 65_537 := 0;
     start context_scan if (at__count_i + 1) < word__byte.length {
         start context_escape if word__byte[first + at__count_i] == to_byte("\\") {
@@ -63,7 +63,7 @@ function stop_position__count_ni(word__byte[]) range 0 to 65_536 {
 // GNU's echo reads it.
 function escape_at__escape(word__byte[], at__count_i range 0 to 65_534) {
     constant LETTER__BYTE := word__byte[first + (at__count_i + 1)];
-    constant OCTAL__COUNT_NI := octal_digit__count_ni(LETTER__BYTE);
+    constant OCTAL__COUNT_I_N := octal_digit__count_i_n(LETTER__BYTE);
     constant SIMPLE__COUNT_I := escape_code__count_i(LETTER__BYTE);
     variable code__count_i range 0 to 511;
     variable length__count_i range 2 to 5 := LETTER_ESCAPE_LENGTH__COUNT_I;
@@ -73,15 +73,15 @@ function escape_at__escape(word__byte[], at__count_i range 0 to 65_534) {
         length__count_i := LETTER_ESCAPE_LENGTH__COUNT_I,
     } if SIMPLE__COUNT_I < NO_ESCAPE__COUNT_I;
     start context_hex if (LETTER__BYTE == to_byte("x")) and ((at__count_i + HIGH_HEX_AT__COUNT_I) < word__byte.length) {
-        constant HIGH__COUNT_NI := hex_digit__count_ni(word__byte[first + (at__count_i + HIGH_HEX_AT__COUNT_I)]);
+        constant HIGH__COUNT_I_N := hex_digit__count_i_n(word__byte[first + (at__count_i + HIGH_HEX_AT__COUNT_I)]);
         // `\x` with no hex digit after it is no escape.
-        leave context_hex if HIGH__COUNT_NI is null;
-        code__count_i := HIGH__COUNT_NI;
+        leave context_hex if HIGH__COUNT_I_N is null;
+        code__count_i := HIGH__COUNT_I_N;
         length__count_i := ONE_HEX_LENGTH__COUNT_I;
         start context_low if (at__count_i + LOW_HEX_AT__COUNT_I) < word__byte.length {
-            constant LOW__COUNT_NI := hex_digit__count_ni(word__byte[first + (at__count_i + LOW_HEX_AT__COUNT_I)]);
-            leave context_low if LOW__COUNT_NI is null;
-            code__count_i := (code__count_i * HEX_BASE__COUNT_I) + LOW__COUNT_NI;
+            constant LOW__COUNT_I_N := hex_digit__count_i_n(word__byte[first + (at__count_i + LOW_HEX_AT__COUNT_I)]);
+            leave context_low if LOW__COUNT_I_N is null;
+            code__count_i := (code__count_i * HEX_BASE__COUNT_I) + LOW__COUNT_I_N;
             length__count_i := TWO_HEX_LENGTH__COUNT_I;
             leave context_low;
         } end context_low
@@ -90,21 +90,21 @@ function escape_at__escape(word__byte[], at__count_i range 0 to 65_534) {
             length__count_i := length__count_i,
         };
     } end context_hex
-    start context_octal on OCTAL__COUNT_NI {
+    start context_octal on OCTAL__COUNT_I_N {
         null {
             leave context_octal;
         }
         not null {
             // `\0` takes up to three more octal digits, `\1` to `\7` two.
-            code__count_i := OCTAL__COUNT_NI;
-            start context_one if OCTAL__COUNT_NI > 0 {
+            code__count_i := OCTAL__COUNT_I_N;
+            start context_one if OCTAL__COUNT_I_N > 0 {
                 digits__count_i := AFTER_DIGIT_DIGITS__COUNT_I;
                 leave context_one;
             } end context_one
             start context_more if (digits__count_i > 0) and ((at__count_i + length__count_i) < word__byte.length) {
-                constant DIGIT__COUNT_NI := octal_digit__count_ni(word__byte[first + (at__count_i + length__count_i)]);
-                leave context_more if DIGIT__COUNT_NI is null;
-                code__count_i := (code__count_i * OCTAL_BASE__COUNT_I) + DIGIT__COUNT_NI;
+                constant DIGIT__COUNT_I_N := octal_digit__count_i_n(word__byte[first + (at__count_i + length__count_i)]);
+                leave context_more if DIGIT__COUNT_I_N is null;
+                code__count_i := (code__count_i * OCTAL_BASE__COUNT_I) + DIGIT__COUNT_I_N;
                 length__count_i := length__count_i + 1;
                 digits__count_i := digits__count_i - 1;
                 restart context_more;
@@ -181,19 +181,19 @@ procedure echo__echo_status(void) {
         restart context_options;
     } end context_options
     start context_words if k__count_i < argument_count() {
-        constant STOP__COUNT_NI := stop_position__count_ni(argument(k__count_i));
+        constant STOP__COUNT_I_N := stop_position__count_i_n(argument(k__count_i));
         start context_write if not escapes__flag {
             write_output(argument(k__count_i));
             leave context_write;
         } else {
-            start context_escapes on STOP__COUNT_NI {
+            start context_escapes on STOP__COUNT_I_N {
                 null {
                     write_escaped(argument(k__count_i));
                     leave context_escapes;
                 }
                 not null {
                     // `\c`: the output ends here, with no newline.
-                    write_escaped(argument(k__count_i)[first for STOP__COUNT_NI]);
+                    write_escaped(argument(k__count_i)[first for STOP__COUNT_I_N]);
                     return SUCCESS__ECHO_STATUS;
                 }
             } end context_escapes

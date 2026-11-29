@@ -91,7 +91,7 @@ procedure compare__comm_status(files__count_i[] range 0 to 9_223_372_036_854_775
             variable length__count_i range 0 to LINE_LIMIT__COUNT_I := 0;
             variable got__flag := false;
             // The lines to check for order: null when there are none.
-            variable earlier__count_ni range 0 to LINE_SLOTS_LIMIT__COUNT_I := null;
+            variable earlier__count_i_n range 0 to LINE_SLOTS_LIMIT__COUNT_I := null;
             variable later__count_i range 0 to LINE_SLOTS_LIMIT__COUNT_I := 0;
             variable earlier_length__count_i range 0 to LINE_LIMIT__COUNT_I := 0;
             variable later_length__count_i range 0 to LINE_LIMIT__COUNT_I := 0;
@@ -172,7 +172,7 @@ procedure compare__comm_status(files__count_i[] range 0 to 9_223_372_036_854_775
             } else if got__flag {
                 constant LAST_SLOT__COUNT_I := roles__count_i[first + (side__count_i * SLOTS__COUNT_I) + 1];
                 constant THIS_SLOT__COUNT_I := roles__count_i[first + (side__count_i * SLOTS__COUNT_I)];
-                earlier__count_ni := slot_base__count_i(side__count_i, LAST_SLOT__COUNT_I);
+                earlier__count_i_n := slot_base__count_i(side__count_i, LAST_SLOT__COUNT_I);
                 earlier_length__count_i := lengths__count_i[first + (side__count_i * SLOTS__COUNT_I) + LAST_SLOT__COUNT_I];
                 later__count_i := slot_base__count_i(side__count_i, THIS_SLOT__COUNT_I);
                 later_length__count_i := length__count_i;
@@ -180,7 +180,7 @@ procedure compare__comm_status(files__count_i[] range 0 to 9_223_372_036_854_775
             } else if filled__flag[first + (side__count_i * SLOTS__COUNT_I) + roles__count_i[first + (side__count_i * SLOTS__COUNT_I) + BEFORE_LAST_ROLE__COUNT_I]] {
                 constant BEFORE_SLOT__COUNT_I := roles__count_i[first + (side__count_i * SLOTS__COUNT_I) + BEFORE_LAST_ROLE__COUNT_I];
                 constant LAST_SLOT__COUNT_I := roles__count_i[first + (side__count_i * SLOTS__COUNT_I) + 1];
-                earlier__count_ni := slot_base__count_i(side__count_i, BEFORE_SLOT__COUNT_I);
+                earlier__count_i_n := slot_base__count_i(side__count_i, BEFORE_SLOT__COUNT_I);
                 earlier_length__count_i := lengths__count_i[first + (side__count_i * SLOTS__COUNT_I) + BEFORE_SLOT__COUNT_I];
                 later__count_i := slot_base__count_i(side__count_i, LAST_SLOT__COUNT_I);
                 later_length__count_i := lengths__count_i[first + (side__count_i * SLOTS__COUNT_I) + LAST_SLOT__COUNT_I];
@@ -190,8 +190,8 @@ procedure compare__comm_status(files__count_i[] range 0 to 9_223_372_036_854_775
                 leave context_pair;
             }
             end context_pair
-            start context_check if (earlier__count_ni is not null) and (check__order_check != DISABLED__ORDER_CHECK) and ((check__order_check == ENABLED__ORDER_CHECK) or seen_unpairable__flag) and (not warned__flag[first + side__count_i]) {
-                constant PAIR__BYTE_ORDER := order__byte_order(lines__byte[first + earlier__count_ni for earlier_length__count_i], lines__byte[first + later__count_i for later_length__count_i]);
+            start context_check if (earlier__count_i_n is not null) and (check__order_check != DISABLED__ORDER_CHECK) and ((check__order_check == ENABLED__ORDER_CHECK) or seen_unpairable__flag) and (not warned__flag[first + side__count_i]) {
+                constant PAIR__BYTE_ORDER := order__byte_order(lines__byte[first + earlier__count_i_n for earlier_length__count_i], lines__byte[first + later__count_i for later_length__count_i]);
                 start context_disorder if PAIR__BYTE_ORDER == AFTER__BYTE_ORDER {
                     write_error("comm: file ");
                     write_error(side__count_i + 1);
