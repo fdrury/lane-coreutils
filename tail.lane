@@ -338,26 +338,27 @@ procedure refuse(at__count_i range 0 .. 2_147_483_647, skip__count_i range 0 .. 
 // procedure: it reads the arguments (LN-015).
 procedure older_form__flag(void) {
     constant COUNT__COUNT_I := argument_count();
-    constant SIZE__COUNT_I := argument(0).length;
+    variable size__count_i range 0 .. 2_147_483_647;
     variable at__count_i range 1 .. 65_536 := 1;
     return false if COUNT__COUNT_I == 0;
+    size__count_i := argument(0).length;
     start context_rest if COUNT__COUNT_I >= WORD_AND_FILE__COUNT_I {
         constant DASHES__FLAG := same_text__flag(argument(1), "--");
         return false if (COUNT__COUNT_I > WORD_DASHES_FILE__COUNT_I) or ((COUNT__COUNT_I == WORD_DASHES_FILE__COUNT_I) and (not DASHES__FLAG));
         return false if (not DASHES__FLAG) and (argument(1).length > 1) and starts_with_text__flag(argument(1), "-");
         leave context_rest;
     } end context_rest
-    return false if SIZE__COUNT_I < LETTER_OPTION_LENGTH__COUNT_I;
+    return false if size__count_i < LETTER_OPTION_LENGTH__COUNT_I;
     return false if (argument(0)[first] != to_byte("-")) and (argument(0)[first] != to_byte("+"));
     // `-c` alone is the option that takes a count.
-    return false if (SIZE__COUNT_I == LETTER_OPTION_LENGTH__COUNT_I) and (argument(0)[first] == to_byte("-")) and (argument(0)[first + 1] == to_byte("c"));
-    start context_digits if (at__count_i < SIZE__COUNT_I) {
+    return false if (size__count_i == LETTER_OPTION_LENGTH__COUNT_I) and (argument(0)[first] == to_byte("-")) and (argument(0)[first + 1] == to_byte("c"));
+    start context_digits if (at__count_i < size__count_i) {
         constant CODE__COUNT_I := to_count(argument(0)[first + at__count_i]);
         leave context_digits if (CODE__COUNT_I < character_code("0")) or (CODE__COUNT_I > character_code("9"));
         at__count_i := at__count_i + 1;
         restart context_digits;
     } end context_digits
-    start context_unit if at__count_i < SIZE__COUNT_I {
+    start context_unit if at__count_i < size__count_i {
         constant UNIT__BYTE := argument(0)[first + at__count_i];
         start context_known if (UNIT__BYTE == to_byte("b")) or (UNIT__BYTE == to_byte("c")) or (UNIT__BYTE == to_byte("l")) {
             at__count_i := at__count_i + 1;
@@ -366,14 +367,14 @@ procedure older_form__flag(void) {
         leave context_unit;
     } end context_unit
     // `f` (follow) may end it too; it is refused later.
-    start context_follow if at__count_i < SIZE__COUNT_I {
+    start context_follow if at__count_i < size__count_i {
         start context_f if argument(0)[first + at__count_i] == to_byte("f") {
             at__count_i := at__count_i + 1;
             leave context_f;
         } end context_f
         leave context_follow;
     } end context_follow
-    return at__count_i == SIZE__COUNT_I;
+    return at__count_i == size__count_i;
 }
 
 // Runs tail on the inputs: the arguments at `inputs__count_i` (none:

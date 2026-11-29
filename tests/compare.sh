@@ -584,6 +584,7 @@ run tail_files      $none tail -n 2 a.txt twelve.txt partial.txt
 run tail_quiet      $none tail -q -n 1 a.txt twelve.txt
 run tail_verbose    $none tail -v -n 1 a.txt
 run tail_stdin      twelve.txt tail -n 4
+run tail_no_arguments twelve.txt tail
 run tail_dash       twelve.txt tail -n 1 a.txt - a.txt
 run tail_big        $none tail -n 25000 big.txt
 run tail_big_stdin  big.txt tail -n 20000
