@@ -282,22 +282,22 @@ function size__count_i(value__expr_value, pool__byte[]) range -1 to FAR__COUNT_I
 // the C locale: LENGTH bytes of the string from byte POS (counting from
 // 1), or as many as there are; empty if POS or LENGTH is not a whole
 // number, if POS is 0 or past the end, or if LENGTH is 0 or negative.
-function substring__expr_value(String__Expr_Value, Start__Expr_Value, Length__Expr_Value,
+function substring__expr_value(string__expr_value, start__expr_value, length__expr_value,
         pool__byte[]) {
-    constant TOTAL__COUNT_I := String__Expr_Value.length__count_i;
+    constant TOTAL__COUNT_I := string__expr_value.length__count_i;
     variable start__count_i range -1 to FAR__COUNT_I;
     variable length__count_i range -1 to FAR__COUNT_I;
     return EMPTY__EXPR_VALUE
-            if not (integer__flag(Start__Expr_Value, pool__byte)
-            and integer__flag(Length__Expr_Value, pool__byte));
-    start__count_i := size__count_i(Start__Expr_Value, pool__byte);
-    length__count_i := size__count_i(Length__Expr_Value, pool__byte);
+            if not (integer__flag(start__expr_value, pool__byte)
+            and integer__flag(length__expr_value, pool__byte));
+    start__count_i := size__count_i(start__expr_value, pool__byte);
+    length__count_i := size__count_i(length__expr_value, pool__byte);
     return EMPTY__EXPR_VALUE if (start__count_i < 1) or (start__count_i > TOTAL__COUNT_I)
             or (length__count_i < 1);
     return Expr_Value {
         number__flag := false,
         number__count_i := 0,
-        from__count_i := String__Expr_Value.from__count_i + (start__count_i - 1),
+        from__count_i := string__expr_value.from__count_i + (start__count_i - 1),
         length__count_i :=
                 minimum(length__count_i, (TOTAL__COUNT_I - start__count_i) + 1),
     };
@@ -317,28 +317,28 @@ function index__count_i(string__byte[], bytes__byte[]) range 0 to 65_536 {
 }
 
 // `index` on two values.
-function index_of__count_i(String__Expr_Value, Bytes__Expr_Value, pool__byte[])
+function index_of__count_i(string__expr_value, bytes__expr_value, pool__byte[])
         range 0 to 65_536 {
-    constant STRING_AT__COUNT_I := String__Expr_Value.from__count_i;
-    constant BYTES_AT__COUNT_I := Bytes__Expr_Value.from__count_i;
+    constant STRING_AT__COUNT_I := string__expr_value.from__count_i;
+    constant BYTES_AT__COUNT_I := bytes__expr_value.from__count_i;
     return index__count_i(
-            pool__byte[first + STRING_AT__COUNT_I for String__Expr_Value.length__count_i],
-            pool__byte[first + BYTES_AT__COUNT_I for Bytes__Expr_Value.length__count_i]);
+            pool__byte[first + STRING_AT__COUNT_I for string__expr_value.length__count_i],
+            pool__byte[first + BYTES_AT__COUNT_I for bytes__expr_value.length__count_i]);
 }
 
 // Whether a comparison holds for two values, as GNU's `eval2` compares
 // them: as whole numbers if both look like whole numbers, of any length
 // (`strintcmp`), else byte by byte (`strcoll` in the C locale).
-function compared__flag(mark__expr_mark, Left__Expr_Value, Right__Expr_Value,
+function compared__flag(mark__expr_mark, left__expr_value, right__expr_value,
         pool__byte[]) {
-    constant LEFT_AT__COUNT_I := Left__Expr_Value.from__count_i;
-    constant LEFT_LENGTH__COUNT_I := Left__Expr_Value.length__count_i;
-    constant RIGHT_AT__COUNT_I := Right__Expr_Value.from__count_i;
-    constant RIGHT_LENGTH__COUNT_I := Right__Expr_Value.length__count_i;
+    constant LEFT_AT__COUNT_I := left__expr_value.from__count_i;
+    constant LEFT_LENGTH__COUNT_I := left__expr_value.length__count_i;
+    constant RIGHT_AT__COUNT_I := right__expr_value.from__count_i;
+    constant RIGHT_LENGTH__COUNT_I := right__expr_value.length__count_i;
     variable found__byte_order := SAME__BYTE_ORDER;
     // A number's text is a whole number, as GNU's `tostring` writes it.
-    start context_kind if integer__flag(Left__Expr_Value, pool__byte)
-            and integer__flag(Right__Expr_Value, pool__byte) {
+    start context_kind if integer__flag(left__expr_value, pool__byte)
+            and integer__flag(right__expr_value, pool__byte) {
         found__byte_order := integer_order__byte_order(
                 pool__byte[first + LEFT_AT__COUNT_I for LEFT_LENGTH__COUNT_I],
                 pool__byte[first + RIGHT_AT__COUNT_I for RIGHT_LENGTH__COUNT_I]);
@@ -390,32 +390,32 @@ procedure write_large(value__expr_value, pool__byte[]) {
 
 // GNU's `eval3` and `eval4`, applying `+`, `-`, `*`, `/`, or `%` to two
 // values, with its "non-integer argument" and "division by zero".
-procedure arithmetic__expr_step(mark__expr_mark, Left__Expr_Value, Right__Expr_Value,
+procedure arithmetic__expr_step(mark__expr_mark, left__expr_value, right__expr_value,
         pool__byte[]) {
     variable left__count_i range -NUMBER_LIMIT__COUNT_I to NUMBER_LIMIT__COUNT_I;
     variable right__count_i range -NUMBER_LIMIT__COUNT_I to NUMBER_LIMIT__COUNT_I;
     variable result__count_i range -SUM_LIMIT__COUNT_I to SUM_LIMIT__COUNT_I;
     constant DIVISION__FLAG := (mark__expr_mark == DIVIDE__EXPR_MARK)
             or (mark__expr_mark == REMAINDER__EXPR_MARK);
-    start context_integers if not (integer__flag(Left__Expr_Value, pool__byte)
-            and integer__flag(Right__Expr_Value, pool__byte)) {
+    start context_integers if not (integer__flag(left__expr_value, pool__byte)
+            and integer__flag(right__expr_value, pool__byte)) {
         write_error("expr: non-integer argument\n");
         return INVALID__EXPR_STEP;
     } end context_integers
-    start context_zero if DIVISION__FLAG and null__flag(Right__Expr_Value, pool__byte) {
+    start context_zero if DIVISION__FLAG and null__flag(right__expr_value, pool__byte) {
         write_error("expr: division by zero\n");
         return INVALID__EXPR_STEP;
     } end context_zero
-    start context_left if not within__flag(Left__Expr_Value, pool__byte) {
-        write_large(Left__Expr_Value, pool__byte);
+    start context_left if not within__flag(left__expr_value, pool__byte) {
+        write_large(left__expr_value, pool__byte);
         return FAILED__EXPR_STEP;
     } end context_left
-    start context_right if not within__flag(Right__Expr_Value, pool__byte) {
-        write_large(Right__Expr_Value, pool__byte);
+    start context_right if not within__flag(right__expr_value, pool__byte) {
+        write_large(right__expr_value, pool__byte);
         return FAILED__EXPR_STEP;
     } end context_right
-    left__count_i := whole__count_i(Left__Expr_Value, pool__byte);
-    right__count_i := whole__count_i(Right__Expr_Value, pool__byte);
+    left__count_i := whole__count_i(left__expr_value, pool__byte);
+    right__count_i := whole__count_i(right__expr_value, pool__byte);
     start context_operator if mark__expr_mark == PLUS__EXPR_MARK {
         result__count_i := left__count_i + right__count_i;
         leave context_operator;
@@ -460,44 +460,44 @@ procedure arithmetic__expr_step(mark__expr_mark, Left__Expr_Value, Right__Expr_V
 // as many as it takes, the last in `Right`), as GNU's `eval` to `eval6`
 // do. `evaluate__flag`: GNU's `evaluate`, false on the side of a `|` or
 // `&` that its left operand decides, where only the grammar matters.
-procedure applied__expr_step(mark__expr_mark, Left__Expr_Value, Middle__Expr_Value,
-        Right__Expr_Value, evaluate__flag, pool__byte[]) {
+procedure applied__expr_step(mark__expr_mark, left__expr_value, middle__expr_value,
+        right__expr_value, evaluate__flag, pool__byte[]) {
     start context_mark if mark__expr_mark == LENGTH__EXPR_MARK {
-        return VALUE__EXPR_STEP(number__expr_value(Right__Expr_Value.length__count_i));
+        return VALUE__EXPR_STEP(number__expr_value(right__expr_value.length__count_i));
     } else if mark__expr_mark == INDEX__EXPR_MARK {
         return VALUE__EXPR_STEP(number__expr_value(
-                index_of__count_i(Left__Expr_Value, Right__Expr_Value, pool__byte)));
+                index_of__count_i(left__expr_value, right__expr_value, pool__byte)));
     } else if mark__expr_mark == SUBSTR__EXPR_MARK {
         return VALUE__EXPR_STEP(
-                substring__expr_value(Left__Expr_Value, Middle__Expr_Value,
-                Right__Expr_Value, pool__byte));
+                substring__expr_value(left__expr_value, middle__expr_value,
+                right__expr_value, pool__byte));
     } else if (mark__expr_mark == COLON__EXPR_MARK)
             or (mark__expr_mark == MATCH__EXPR_MARK) {
-        return VALUE__EXPR_STEP(Left__Expr_Value) if not evaluate__flag;
+        return VALUE__EXPR_STEP(left__expr_value) if not evaluate__flag;
         write_error("expr: regular expressions (':' and 'match')"
                 " are not supported yet\n");
         return FAILED__EXPR_STEP;
     } else if mark__expr_mark == OR__EXPR_MARK {
-        return VALUE__EXPR_STEP(Left__Expr_Value)
-                if not null__flag(Left__Expr_Value, pool__byte);
+        return VALUE__EXPR_STEP(left__expr_value)
+                if not null__flag(left__expr_value, pool__byte);
         return VALUE__EXPR_STEP(number__expr_value(0))
-                if null__flag(Right__Expr_Value, pool__byte);
-        return VALUE__EXPR_STEP(Right__Expr_Value);
+                if null__flag(right__expr_value, pool__byte);
+        return VALUE__EXPR_STEP(right__expr_value);
     } else if mark__expr_mark == AND__EXPR_MARK {
         return VALUE__EXPR_STEP(number__expr_value(0))
-                if null__flag(Left__Expr_Value, pool__byte)
-                or null__flag(Right__Expr_Value, pool__byte);
-        return VALUE__EXPR_STEP(Left__Expr_Value);
+                if null__flag(left__expr_value, pool__byte)
+                or null__flag(right__expr_value, pool__byte);
+        return VALUE__EXPR_STEP(left__expr_value);
     } else if (level__count_i(mark__expr_mark) == ADD_LEVEL__COUNT_I)
             or (level__count_i(mark__expr_mark) == MULTIPLY_LEVEL__COUNT_I) {
-        return VALUE__EXPR_STEP(Left__Expr_Value) if not evaluate__flag;
-        return arithmetic__expr_step(mark__expr_mark, Left__Expr_Value, Right__Expr_Value,
+        return VALUE__EXPR_STEP(left__expr_value) if not evaluate__flag;
+        return arithmetic__expr_step(mark__expr_mark, left__expr_value, right__expr_value,
                 pool__byte);
     } else {
         // A comparison, the last kind applied (parentheses never are).
         return VALUE__EXPR_STEP(number__expr_value(0)) if not evaluate__flag;
         return VALUE__EXPR_STEP(number__expr_value(1))
-                if compared__flag(mark__expr_mark, Left__Expr_Value, Right__Expr_Value,
+                if compared__flag(mark__expr_mark, left__expr_value, right__expr_value,
                 pool__byte);
         return VALUE__EXPR_STEP(number__expr_value(0));
     }
@@ -535,7 +535,7 @@ procedure expr__expr_status(void) {
     variable at__count_i range 0 to ARGUMENT_LIMIT__COUNT_I := 0;
     variable state__expr_state := OPERAND__EXPR_STATE;
     // The value of the operand, or the operation, read last.
-    variable Current__Expr_Value := EMPTY__EXPR_VALUE;
+    variable current__expr_value := EMPTY__EXPR_VALUE;
     start context_option if (argument_count() == 1)
             and starts_with_text__flag(argument(0), "--")
             and (not has_value__flag(argument(0))) {
@@ -568,10 +568,10 @@ procedure expr__expr_status(void) {
     } end context_missing
     start context_run {
         // A number the last operation made is written out in the pool.
-        start context_text if Current__Expr_Value.number__flag
-                and (Current__Expr_Value.length__count_i == 0) {
+        start context_text if current__expr_value.number__flag
+                and (current__expr_value.length__count_i == 0) {
             constant TEXT__DECIMAL_TEXT :=
-                    decimal__decimal_text(Current__Expr_Value.number__count_i);
+                    decimal__decimal_text(current__expr_value.number__count_i);
             constant WRITTEN__COUNT_I := TEXT__DECIMAL_TEXT.length__count_i;
             start context_room if (used__count_i + WRITTEN__COUNT_I)
                     > POOL_LIMIT__COUNT_I {
@@ -581,8 +581,8 @@ procedure expr__expr_status(void) {
             } end context_room
             pool__byte[first + used__count_i for WRITTEN__COUNT_I] :=
                     TEXT__DECIMAL_TEXT.digits__byte[first for WRITTEN__COUNT_I];
-            Current__Expr_Value.from__count_i := used__count_i;
-            Current__Expr_Value.length__count_i := WRITTEN__COUNT_I;
+            current__expr_value.from__count_i := used__count_i;
+            current__expr_value.length__count_i := WRITTEN__COUNT_I;
             used__count_i := used__count_i + WRITTEN__COUNT_I;
             leave context_text;
         } end context_text
@@ -638,7 +638,7 @@ procedure expr__expr_status(void) {
             } end context_room
             pool__byte[first + used__count_i for argument(token__count_i).length] :=
                     argument(token__count_i);
-            Current__Expr_Value := Expr_Value {
+            current__expr_value := Expr_Value {
                 number__flag := false,
                 number__count_i := 0,
                 from__count_i := used__count_i,
@@ -659,12 +659,12 @@ procedure expr__expr_status(void) {
                         < arity__count_i(TOP__EXPR_ENTRY.mark__expr_mark) {
                     start context_slot if TOP__EXPR_ENTRY.operands__count_i == 0 {
                         stack__expr_entry[first + TOP__COUNT_I].left__expr_value :=
-                                Current__Expr_Value;
+                                current__expr_value;
                         leave context_slot;
                     } else {
                         // The second of `substr`'s three.
                         stack__expr_entry[first + TOP__COUNT_I].middle__expr_value :=
-                                Current__Expr_Value;
+                                current__expr_value;
                         leave context_slot;
                     }
                     end context_slot
@@ -678,11 +678,11 @@ procedure expr__expr_status(void) {
                             applied__expr_step(TOP__EXPR_ENTRY.mark__expr_mark,
                             TOP__EXPR_ENTRY.left__expr_value,
                             TOP__EXPR_ENTRY.middle__expr_value,
-                            Current__Expr_Value, TOP__EXPR_ENTRY.evaluate__flag,
+                            current__expr_value, TOP__EXPR_ENTRY.evaluate__flag,
                             pool__byte[first for used__count_i]);
                     start context_applied on RESULT__EXPR_STEP {
                         VALUE__EXPR_STEP {
-                            Current__Expr_Value := RESULT__EXPR_STEP.value__expr_value;
+                            current__expr_value := RESULT__EXPR_STEP.value__expr_value;
                             depth__count_i := depth__count_i - 1;
                             leave context_state;
                         }
@@ -718,12 +718,12 @@ procedure expr__expr_status(void) {
                     constant RESULT__EXPR_STEP :=
                             applied__expr_step(TOP__EXPR_ENTRY.mark__expr_mark,
                             TOP__EXPR_ENTRY.left__expr_value, EMPTY__EXPR_VALUE,
-                            Current__Expr_Value,
+                            current__expr_value,
                             TOP__EXPR_ENTRY.evaluate__flag,
                             pool__byte[first for used__count_i]);
                     start context_applied on RESULT__EXPR_STEP {
                         VALUE__EXPR_STEP {
-                            Current__Expr_Value := RESULT__EXPR_STEP.value__expr_value;
+                            current__expr_value := RESULT__EXPR_STEP.value__expr_value;
                             depth__count_i := depth__count_i - 1;
                             leave context_state;
                         }
@@ -746,12 +746,12 @@ procedure expr__expr_status(void) {
                 } end context_full
                 start context_logic if next__expr_mark == OR__EXPR_MARK {
                     right_evaluate__flag := EVALUATED__FLAG
-                            and null__flag(Current__Expr_Value,
+                            and null__flag(current__expr_value,
                             pool__byte[first for used__count_i]);
                     leave context_logic;
                 } else if next__expr_mark == AND__EXPR_MARK {
                     right_evaluate__flag := EVALUATED__FLAG
-                            and (not null__flag(Current__Expr_Value,
+                            and (not null__flag(current__expr_value,
                             pool__byte[first for used__count_i]));
                     leave context_logic;
                 } else {
@@ -761,7 +761,7 @@ procedure expr__expr_status(void) {
                 end context_logic
                 stack__expr_entry[first + depth__count_i] := Expr_Entry {
                     mark__expr_mark := next__expr_mark,
-                    left__expr_value := Current__Expr_Value,
+                    left__expr_value := current__expr_value,
                     middle__expr_value := EMPTY__EXPR_VALUE,
                     operands__count_i := 0,
                     evaluate__flag := EVALUATED__FLAG,
@@ -798,8 +798,8 @@ procedure expr__expr_status(void) {
         end context_state
         restart context_run;
     } end context_run
-    write_value(Current__Expr_Value, pool__byte[first for used__count_i]);
+    write_value(current__expr_value, pool__byte[first for used__count_i]);
     return NULL_VALUE__EXPR_STATUS
-            if null__flag(Current__Expr_Value, pool__byte[first for used__count_i]);
+            if null__flag(current__expr_value, pool__byte[first for used__count_i]);
     return SUCCESS__EXPR_STATUS;
 }
