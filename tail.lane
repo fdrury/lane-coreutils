@@ -334,8 +334,9 @@ procedure refuse(at__count_i range 0 to 2_147_483_647, skip__count_i range 0 to 
 }
 
 // Whether the arguments are GNU's older form: one option word (`-3`,
-// `+3`, `-3c`, `-l`) and at most one file, which is not an option.
-function older_form__flag(void) {
+// `+3`, `-3c`, `-l`) and at most one file, which is not an option. A
+// procedure: it reads the arguments (LN-015).
+procedure older_form__flag(void) {
     constant COUNT__COUNT_I := argument_count();
     constant SIZE__COUNT_I := argument(0).length;
     variable at__count_i range 1 to 65_536 := 1;
@@ -500,7 +501,8 @@ procedure tail__tail_status(void) {
     variable k__count_i range 0 to 2_147_483_647 := 0;
     variable inputs__count_i[FILE_LIMIT__COUNT_I] range 0 to 2_147_483_647 := { all 0 };
     variable files__count_i range 0 to FILE_LIMIT__COUNT_I := 0;
-    start context_older if older_form__flag() {
+    constant OLDER__FLAG := older_form__flag();
+    start context_older if OLDER__FLAG {
         return run_older__tail_status();
     } end context_older
     start context_options if k__count_i < argument_count() {

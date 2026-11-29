@@ -230,7 +230,7 @@ procedure uniq__uniq_status(void) {
     // First the options, wherever they are.
     start context_options if k__count_i < argument_count() {
         constant SIZE__COUNT_I := argument(k__count_i).length;
-        constant KIND__ARGUMENT_KIND := argument_kind__argument_kind(k__count_i);
+        constant KIND__ARGUMENT_KIND := argument_kind__argument_kind(argument(k__count_i));
         start context_kind if ended__flag or (KIND__ARGUMENT_KIND == OPERAND__ARGUMENT_KIND) {
             start context_room if operands__count_i < OPERANDS_HELD__COUNT_I {
                 operand__count_i[first + operands__count_i] := k__count_i;

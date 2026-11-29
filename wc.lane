@@ -195,8 +195,9 @@ procedure write_counts(counts__counts, chosen__flag[], width__count_i range 1 to
 }
 
 // Whether argument `position__count_i` is `-` (standard input); -1 is
-// standard input with no file named.
-function dash__flag(position__count_i range -1 to 2_147_483_647) {
+// standard input with no file named. A procedure: it reads the argument
+// (LN-015).
+procedure dash__flag(position__count_i range -1 to 2_147_483_647) {
     start context_named if position__count_i >= 0 {
         return same_text__flag(argument(position__count_i), "-");
     } end context_named
@@ -289,8 +290,9 @@ procedure wc__wc_status(void) {
         variable file__count_i range 0 to 9_223_372_036_854_775_807 := standard_input();
         variable input__counts := NONE__COUNTS;
         variable opened__flag := true;
-        variable regular_input__flag := not dash__flag(at__count_i);
-        start context_open if not dash__flag(at__count_i) {
+        constant STANDARD_INPUT__FLAG := dash__flag(at__count_i);
+        variable regular_input__flag := not STANDARD_INPUT__FLAG;
+        start context_open if not STANDARD_INPUT__FLAG {
             variable open__open_result := open_file(argument(at__count_i));
             start context_opened on open__open_result {
                 OPENED__OPEN_RESULT {
@@ -326,7 +328,7 @@ procedure wc__wc_status(void) {
                     leave context_chunks;
                 }
             } end context_chunks
-            start context_close if not dash__flag(at__count_i) {
+            start context_close if not STANDARD_INPUT__FLAG {
                 close_file(file__count_i);
                 leave context_close;
             } end context_close

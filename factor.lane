@@ -350,10 +350,10 @@ procedure factor_input__factor_status(exponents__flag) {
     return status__factor_status;
 }
 
-// Whether argument `position__count_i` is an option, before `--`: it
+// Whether the argument `word__byte` is an option, before `--`: it
 // starts with `-` and is longer than `-`.
-function option__flag(position__count_i range 0 to 2_147_483_647) {
-    return (argument(position__count_i).length > 1) and starts_with_text__flag(argument(position__count_i), "-");
+function option__flag(word__byte[]) {
+    return (word__byte.length > 1) and starts_with_text__flag(word__byte, "-");
 }
 
 procedure factor__factor_status(void) {
@@ -364,7 +364,7 @@ procedure factor__factor_status(void) {
     variable status__factor_status := SUCCESS__FACTOR_STATUS;
     // First the options, wherever they are.
     start context_options if k__count_i < argument_count() {
-        start context_kind if ended__flag or (not option__flag(k__count_i)) {
+        start context_kind if ended__flag or (not option__flag(argument(k__count_i))) {
             numbers__count_i := numbers__count_i + 1;
             leave context_kind;
         } else if same_text__flag(argument(k__count_i), "--") {
@@ -418,7 +418,7 @@ procedure factor__factor_status(void) {
         start context_which if (not ended__flag) and same_text__flag(argument(k__count_i), "--") {
             ended__flag := true;
             leave context_which;
-        } else if (not ended__flag) and option__flag(k__count_i) {
+        } else if (not ended__flag) and option__flag(argument(k__count_i)) {
             // An option, read above.
             leave context_which;
         } else {

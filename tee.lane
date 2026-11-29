@@ -20,15 +20,15 @@ constant END_OF_OPTIONS__COUNT_I := 2;
 constant APPEND_OPTION__COUNT_I := 3;
 constant OTHER_LONG_OPTION__COUNT_I := 4;
 
-// What argument `position__count_i` is: 0 a file, 1 options (`-a`), 2
+// What the argument `word__byte` is: 0 a file, 1 options (`-a`), 2
 // `--`, which makes every argument after it a file, 3 `--append`, 4
 // another long option.
-function argument_kind__count_i(position__count_i range 0 to 2_147_483_647) range 0 to 4 {
-    constant SIZE__COUNT_I := argument(position__count_i).length;
-    return 0 if (SIZE__COUNT_I < SHORTEST_OPTION__COUNT_I) or (not starts_with_text__flag(argument(position__count_i)[first for SIZE__COUNT_I], "-"));
-    return END_OF_OPTIONS__COUNT_I if same_text__flag(argument(position__count_i)[first for SIZE__COUNT_I], "--");
-    return APPEND_OPTION__COUNT_I if same_text__flag(argument(position__count_i)[first for SIZE__COUNT_I], "--append");
-    return OTHER_LONG_OPTION__COUNT_I if starts_with_text__flag(argument(position__count_i)[first for SIZE__COUNT_I], "--");
+function argument_kind__count_i(word__byte[]) range 0 to 4 {
+    constant SIZE__COUNT_I := word__byte.length;
+    return 0 if (SIZE__COUNT_I < SHORTEST_OPTION__COUNT_I) or (not starts_with_text__flag(word__byte[first for SIZE__COUNT_I], "-"));
+    return END_OF_OPTIONS__COUNT_I if same_text__flag(word__byte[first for SIZE__COUNT_I], "--");
+    return APPEND_OPTION__COUNT_I if same_text__flag(word__byte[first for SIZE__COUNT_I], "--append");
+    return OTHER_LONG_OPTION__COUNT_I if starts_with_text__flag(word__byte[first for SIZE__COUNT_I], "--");
     return 1;
 }
 
@@ -45,7 +45,7 @@ procedure tee__tee_status(void) {
     variable files__count_i range 0 to FILE_LIMIT__COUNT_I := 0;
     // First the options, wherever they are.
     start context_options if k__count_i < argument_count() {
-        constant KIND__COUNT_I := argument_kind__count_i(k__count_i);
+        constant KIND__COUNT_I := argument_kind__count_i(argument(k__count_i));
         start context_kind if ended__flag or (KIND__COUNT_I == 0) {
             start context_room if files__count_i == FILE_LIMIT__COUNT_I {
                 write_error("tee: too many files (the limit is 1024)\n");

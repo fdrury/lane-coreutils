@@ -109,15 +109,15 @@ procedure sum_file__sum_status(file__count_i range 0 to 9_223_372_036_854_775_80
     return SUCCESS__SUM_STATUS;
 }
 
-// What argument `position__count_i` is: 0 a file, 1 options (`-rs`), 2
+// What the argument `word__byte` is: 0 a file, 1 options (`-rs`), 2
 // `--`, which makes every argument after it a file, 3 `--sysv`, 4 another
 // long option.
-function argument_kind__count_i(position__count_i range 0 to 2_147_483_647) range 0 to 4 {
-    constant SIZE__COUNT_I := argument(position__count_i).length;
-    return 0 if (SIZE__COUNT_I < SHORTEST_OPTION__COUNT_I) or (not starts_with_text__flag(argument(position__count_i), "-"));
-    return END_OF_OPTIONS__COUNT_I if same_text__flag(argument(position__count_i), "--");
-    return SYSV_OPTION__COUNT_I if same_text__flag(argument(position__count_i), "--sysv");
-    return OTHER_LONG_OPTION__COUNT_I if starts_with_text__flag(argument(position__count_i), "--");
+function argument_kind__count_i(word__byte[]) range 0 to 4 {
+    constant SIZE__COUNT_I := word__byte.length;
+    return 0 if (SIZE__COUNT_I < SHORTEST_OPTION__COUNT_I) or (not starts_with_text__flag(word__byte, "-"));
+    return END_OF_OPTIONS__COUNT_I if same_text__flag(word__byte, "--");
+    return SYSV_OPTION__COUNT_I if same_text__flag(word__byte, "--sysv");
+    return OTHER_LONG_OPTION__COUNT_I if starts_with_text__flag(word__byte, "--");
     return 1;
 }
 
@@ -129,7 +129,7 @@ procedure sum__sum_status(void) {
     variable status__sum_status := SUCCESS__SUM_STATUS;
     // First the options, wherever they are; the last one counts.
     start context_options if k__count_i < argument_count() {
-        constant KIND__COUNT_I := argument_kind__count_i(k__count_i);
+        constant KIND__COUNT_I := argument_kind__count_i(argument(k__count_i));
         start context_kind if ended__flag or (KIND__COUNT_I == 0) {
             files__count_i := files__count_i + 1;
             leave context_kind;
@@ -172,7 +172,7 @@ procedure sum__sum_status(void) {
     ended__flag := false;
     start context_files if k__count_i < argument_count() {
         variable summed__sum_status := SUCCESS__SUM_STATUS;
-        constant KIND__COUNT_I := argument_kind__count_i(k__count_i);
+        constant KIND__COUNT_I := argument_kind__count_i(argument(k__count_i));
         start context_which if (not ended__flag) and (KIND__COUNT_I != 0) {
             ended__flag := KIND__COUNT_I == END_OF_OPTIONS__COUNT_I;
             leave context_which;

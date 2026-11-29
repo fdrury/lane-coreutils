@@ -584,7 +584,7 @@ procedure tsort__tsort_status(void) {
     // option anywhere before `--` is the only one looked at, and every
     // option here is refused.
     start context_options if k__count_i < argument_count() {
-        constant KIND__ARGUMENT_KIND := argument_kind__argument_kind(k__count_i);
+        constant KIND__ARGUMENT_KIND := argument_kind__argument_kind(argument(k__count_i));
         start context_kind if ended__flag
                 or (KIND__ARGUMENT_KIND == OPERAND__ARGUMENT_KIND) {
             start context_room if operands__count_i < OPERANDS_HELD__COUNT_I {

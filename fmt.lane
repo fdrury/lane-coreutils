@@ -199,8 +199,9 @@ function with_letter__fmt_options(options__fmt_options, letter__byte) {
 // The options with the prefix of `-p`, from byte `skip__count_i` of
 // argument `at__count_i`, as GNU's `set_prefix` keeps it: the spaces
 // before it counted and left out, and the spaces after it left out of
-// its length but not of its full length.
-function with_prefix__fmt_options(options__fmt_options,
+// its length but not of its full length. A procedure: it reads the
+// argument (LN-015).
+procedure with_prefix__fmt_options(options__fmt_options,
         at__count_i range 0 to 2_147_483_647, skip__count_i range 0 to 65_536) {
     constant SIZE__COUNT_I := argument(at__count_i).length;
     variable result__fmt_options := options__fmt_options;
@@ -1037,7 +1038,7 @@ procedure fmt__fmt_status(void) {
     } end context_old
     start context_options if k__count_i < argument_count() {
         constant SIZE__COUNT_I := argument(k__count_i).length;
-        constant KIND__ARGUMENT_KIND := argument_kind__argument_kind(k__count_i);
+        constant KIND__ARGUMENT_KIND := argument_kind__argument_kind(argument(k__count_i));
         // An option's value: its argument (-1: none), where it starts, and
         // the option letter it is for (`w`, `g`, or `p`).
         variable holder__count_i range -1 to 2_147_483_647 := -1;

@@ -808,10 +808,10 @@ procedure write_bad_wrap(tool__text[], value__byte[]) {
     return;
 }
 
-// Whether argument `position__count_i` is an option, before `--`.
-function option__flag(position__count_i range 0 to 2_147_483_647) {
-    return (argument(position__count_i).length >= SHORTEST_OPTION__COUNT_I)
-            and starts_with_text__flag(argument(position__count_i), "-");
+// Whether the argument `word__byte` is an option, before `--`.
+function option__flag(word__byte[]) {
+    return (word__byte.length >= SHORTEST_OPTION__COUNT_I)
+            and starts_with_text__flag(word__byte, "-");
 }
 
 // The encoding an option of `basenc` chooses (only those that choose one
@@ -871,7 +871,7 @@ procedure run_options__shared_run(tool__text[], kind__encoding_kind, choose__fla
         // Where a `-w` value is: its argument, and the bytes before it.
         variable holder__count_i range -1 to 2_147_483_647 := -1;
         variable skip__count_i range 0 to 65_536 := 0;
-        start context_kind if ended__flag or (not option__flag(k__count_i)) {
+        start context_kind if ended__flag or (not option__flag(argument(k__count_i))) {
             start context_first if files__count_i == 0 {
                 file_at__count_i := k__count_i;
                 leave context_first;

@@ -54,9 +54,9 @@ procedure sum_file__cksum_status(file__count_i range 0 to 9_223_372_036_854_775_
     return SUCCESS__CKSUM_STATUS;
 }
 
-// Whether argument `position__count_i` is an option, before `--`.
-function option__flag(position__count_i range 0 to 2_147_483_647) {
-    return (argument(position__count_i).length > 1) and starts_with_text__flag(argument(position__count_i), "-");
+// Whether the argument `word__byte` is an option, before `--`.
+function option__flag(word__byte[]) {
+    return (word__byte.length > 1) and starts_with_text__flag(word__byte, "-");
 }
 
 procedure cksum__cksum_status(void) {
@@ -66,7 +66,7 @@ procedure cksum__cksum_status(void) {
     variable status__cksum_status := SUCCESS__CKSUM_STATUS;
     // First the options: `--` only, so far.
     start context_options if k__count_i < argument_count() {
-        start context_kind if ended__flag or (not option__flag(k__count_i)) {
+        start context_kind if ended__flag or (not option__flag(argument(k__count_i))) {
             files__count_i := files__count_i + 1;
             leave context_kind;
         } else if same_text__flag(argument(k__count_i), "--") {

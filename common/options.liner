@@ -12,11 +12,12 @@
 // (glibc takes a whole name over the longer ones it starts).
 function long_option__option_match(word__byte[], names__text[]);
 
-// What argument `position__count_i` is, as GNU's getopt sees it before
+// What the argument `word__byte` is, as GNU's getopt sees it before
 // `--` (an `Argument_Kind`, coreutils.recipe): an operand (a word that
 // doesn't start with `-`, or `-` alone), option letters (`-cd`), `--`
-// itself, or a long option (`--count`).
-function argument_kind__argument_kind(position__count_i range 0 to 2_147_483_647);
+// itself, or a long option (`--count`). Pass it the argument's bytes,
+// `argument(k)`: only a procedure reads the arguments (LN-015).
+function argument_kind__argument_kind(word__byte[]);
 
 // Whether the word carries a value, after `=`.
 function has_value__flag(word__byte[]);

@@ -1013,9 +1013,9 @@ procedure check_list__shared_run(tool__text[], tag__text[], kind__digest_kind, n
     return SUCCEEDED__SHARED_RUN;
 }
 
-// Whether argument `position__count_i` is an option, before `--`.
-function option__flag(position__count_i range 0 to 2_147_483_647) {
-    return (argument(position__count_i).length >= SHORTEST_OPTION__COUNT_I) and starts_with_text__flag(argument(position__count_i), "-");
+// Whether the argument `word__byte` is an option, before `--`.
+function option__flag(word__byte[]) {
+    return (word__byte.length >= SHORTEST_OPTION__COUNT_I) and starts_with_text__flag(word__byte, "-");
 }
 
 // Writes a usage error, "TOOL: PROBLEM", and the line after it.
@@ -1039,28 +1039,28 @@ procedure write_only_checking(tool__text[], name__text[]) {
     return;
 }
 
-// Whether the option word at `position__count_i` takes the next argument
+// Whether the option word `word__byte` takes the next argument
 // as its value, as `b2sum`'s `-l` does when it ends the word (`-bl 256`),
 // and `--length` without `=`.
-function takes_next__flag(position__count_i range 0 to 2_147_483_647, sized__flag) {
-    constant SIZE__COUNT_I := argument(position__count_i).length;
+function takes_next__flag(word__byte[], sized__flag) {
+    constant SIZE__COUNT_I := word__byte.length;
     return false if not sized__flag;
-    start context_long if starts_with_text__flag(argument(position__count_i), "--") {
+    start context_long if starts_with_text__flag(word__byte, "--") {
         constant MATCH__OPTION_MATCH :=
-                long_option__option_match(argument(position__count_i), LONG_NAMES__TEXT);
+                long_option__option_match(word__byte, LONG_NAMES__TEXT);
         start context_match on MATCH__OPTION_MATCH {
             FOUND__OPTION_MATCH {
                 constant OPTION__SUM_OPTION :=
                         LONG_OPTIONS__SUM_OPTION[first + MATCH__OPTION_MATCH.option__count_i];
                 return (OPTION__SUM_OPTION == LENGTH__SUM_OPTION)
-                        and (not has_value__flag(argument(position__count_i)));
+                        and (not has_value__flag(word__byte));
             }
             UNKNOWN__OPTION_MATCH, AMBIGUOUS__OPTION_MATCH {
                 return false;
             }
         } end context_match
     } end context_long
-    start context_letters for letter__byte in argument(position__count_i)[first + 1
+    start context_letters for letter__byte in word__byte[first + 1
             for SIZE__COUNT_I - 1] {
         return (context_letters.restarts() + SHORTEST_OPTION__COUNT_I) == SIZE__COUNT_I
                 if letter__byte == to_byte("l");
@@ -1102,7 +1102,7 @@ procedure run_sums__shared_run(tool__text[], tag__text[], kind__digest_kind) {
         variable value__flag := false;
         variable value_word__count_i range 0 to 2_147_483_647 := k__count_i;
         variable value_from__count_i range 0 to 65_536 := 0;
-        start context_kind if ended__flag or (not option__flag(k__count_i)) {
+        start context_kind if ended__flag or (not option__flag(argument(k__count_i))) {
             files__count_i := files__count_i + 1;
             leave context_kind;
         } else if same_text__flag(argument(k__count_i), "--") {
@@ -1329,10 +1329,10 @@ procedure run_sums__shared_run(tool__text[], tag__text[], kind__digest_kind) {
         start context_which if (not ended__flag) and same_text__flag(argument(k__count_i), "--") {
             ended__flag := true;
             leave context_which;
-        } else if (not ended__flag) and option__flag(k__count_i) {
+        } else if (not ended__flag) and option__flag(argument(k__count_i)) {
             // An option, read above, and the value after it if it takes
             // one.
-            start context_value if takes_next__flag(k__count_i, SIZED__FLAG) {
+            start context_value if takes_next__flag(argument(k__count_i), SIZED__FLAG) {
                 k__count_i := k__count_i + 1;
                 leave context_value;
             } end context_value

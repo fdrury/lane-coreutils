@@ -289,8 +289,9 @@ function reversed__byte_order(given__byte_order) {
 
 // How the whole numbers on either side of the operator at
 // `operator__count_i` compare: each the number in its argument, or (`-l`)
-// the length of the argument after the `-l`.
-function order__byte_order(operator__count_i range 1 to ARGUMENT_LIMIT__COUNT_I,
+// the length of the argument after the `-l`. A procedure: it reads the
+// arguments (LN-015).
+procedure order__byte_order(operator__count_i range 1 to ARGUMENT_LIMIT__COUNT_I,
         left_length__flag, right_length__flag) {
     constant LEFT__COUNT_I := operator__count_i - 1;
     constant RIGHT__COUNT_I := operator__count_i + 1;
@@ -427,7 +428,8 @@ procedure term__test_value(tool__text[], at__count_i range 0 to ARGUMENT_LIMIT__
 
 // How many arguments from `at__count_i` GNU's `term` gives to posixtest
 // after a `(`: up to the first `)` among the next four, or all the rest.
-function inside__count_i(at__count_i range 0 to ARGUMENT_LIMIT__COUNT_I,
+// A procedure: it reads the arguments (LN-015).
+procedure inside__count_i(at__count_i range 0 to ARGUMENT_LIMIT__COUNT_I,
         count__count_i range 1 to ARGUMENT_LIMIT__COUNT_I)
         range 1 to ARGUMENT_LIMIT__COUNT_I {
     variable arguments__count_i range 1 to ARGUMENT_LIMIT__COUNT_I := 1;
@@ -488,12 +490,14 @@ procedure evaluated__test_status(tool__text[],
             frames__test_frame[first + TOP__COUNT_I].negated__flag := negated__flag;
             start context_term if same_text__flag(argument(at__count_i), "(") {
                 variable inside__test_step;
+                variable arguments_inside__count_i range 1 to ARGUMENT_LIMIT__COUNT_I;
                 start context_empty if (at__count_i + 1) >= count__count_i {
                     write_beyond(tool__text, count__count_i);
                     return FAILED__TEST_STATUS;
                 } end context_empty
+                arguments_inside__count_i := inside__count_i(at__count_i + 1, count__count_i);
                 inside__test_step := posix__test_step(tool__text, at__count_i + 1,
-                        inside__count_i(at__count_i + 1, count__count_i), count__count_i);
+                        arguments_inside__count_i, count__count_i);
                 start context_inside on inside__test_step {
                     VALUE__TEST_STEP {
                         value__flag := inside__test_step.value__flag;

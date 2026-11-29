@@ -117,15 +117,15 @@ function digit__flag(byte__byte) {
     return (to_count(byte__byte) >= character_code("0")) and (to_count(byte__byte) <= character_code("9"));
 }
 
-// What argument `position__count_i` is (`Head_Argument`, coreutils.recipe).
-function argument_kind__head_argument(position__count_i range 0 to 2_147_483_647) {
-    constant SIZE__COUNT_I := argument(position__count_i).length;
-    return FILE__HEAD_ARGUMENT if (SIZE__COUNT_I < OPTION_LENGTH__COUNT_I) or (not starts_with_text__flag(argument(position__count_i), "-"));
-    return END_OF_OPTIONS__HEAD_ARGUMENT if same_text__flag(argument(position__count_i), "--");
-    return SEPARATE_NUMBER__HEAD_ARGUMENT if same_text__flag(argument(position__count_i), "-n");
-    return ATTACHED_NUMBER__HEAD_ARGUMENT if starts_with_text__flag(argument(position__count_i), "-n");
-    return OLD_NUMBER__HEAD_ARGUMENT if digit__flag(argument(position__count_i)[first + 1]);
-    return LONG_OPTION__HEAD_ARGUMENT if starts_with_text__flag(argument(position__count_i), "--");
+// What the argument `word__byte` is (`Head_Argument`, coreutils.recipe).
+function argument_kind__head_argument(word__byte[]) {
+    constant SIZE__COUNT_I := word__byte.length;
+    return FILE__HEAD_ARGUMENT if (SIZE__COUNT_I < OPTION_LENGTH__COUNT_I) or (not starts_with_text__flag(word__byte, "-"));
+    return END_OF_OPTIONS__HEAD_ARGUMENT if same_text__flag(word__byte, "--");
+    return SEPARATE_NUMBER__HEAD_ARGUMENT if same_text__flag(word__byte, "-n");
+    return ATTACHED_NUMBER__HEAD_ARGUMENT if starts_with_text__flag(word__byte, "-n");
+    return OLD_NUMBER__HEAD_ARGUMENT if digit__flag(word__byte[first + 1]);
+    return LONG_OPTION__HEAD_ARGUMENT if starts_with_text__flag(word__byte, "--");
     return OTHER_OPTION__HEAD_ARGUMENT;
 }
 
@@ -174,7 +174,7 @@ procedure head__head_status(void) {
     variable status__head_status := SUCCESS__HEAD_STATUS;
     // First the options, wherever they are; the last number counts.
     start context_options if k__count_i < argument_count() {
-        constant KIND__HEAD_ARGUMENT := argument_kind__head_argument(k__count_i);
+        constant KIND__HEAD_ARGUMENT := argument_kind__head_argument(argument(k__count_i));
         // Where the number is: its argument, and the bytes before it there.
         variable at__count_i range 0 to 2_147_483_647 := k__count_i;
         variable skip__count_i range 0 to 2 := 1;
@@ -237,7 +237,7 @@ procedure head__head_status(void) {
     k__count_i := 0;
     ended__flag := false;
     start context_files if k__count_i < argument_count() {
-        constant KIND__HEAD_ARGUMENT := argument_kind__head_argument(k__count_i);
+        constant KIND__HEAD_ARGUMENT := argument_kind__head_argument(argument(k__count_i));
         variable written__head_status := SUCCESS__HEAD_STATUS;
         start context_skip if (not ended__flag) and (KIND__HEAD_ARGUMENT != FILE__HEAD_ARGUMENT) {
             ended__flag := KIND__HEAD_ARGUMENT == END_OF_OPTIONS__HEAD_ARGUMENT;

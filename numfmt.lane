@@ -1446,8 +1446,9 @@ function parsed_value__parsed_value(text__byte[], after__byte[], scale__numfmt_s
 // The number in the bytes (from after their blanks, and without the
 // suffix of `--suffix`) converted as the options say, as GNU's
 // `process_suffixed_number` and `prepare_padded_number` convert it,
-// with the suffix of `--suffix` after it.
-function conversion__numfmt_conversion(text__byte[], after__byte[],
+// with the suffix of `--suffix` after it. A procedure: it reads the
+// suffix from its argument (LN-015).
+procedure conversion__numfmt_conversion(text__byte[], after__byte[],
         options__numfmt_options) {
     constant PARSED__PARSED_VALUE := parsed_value__parsed_value(text__byte, after__byte,
             options__numfmt_options.from__numfmt_scale);
@@ -1501,8 +1502,9 @@ function conversion__numfmt_conversion(text__byte[], after__byte[],
 }
 
 // How long the field is without the suffix of `--suffix`, which GNU
-// takes off only at its end, and only from a field longer than it.
-function trimmed_length__count_i(text__byte[],
+// takes off only at its end, and only from a field longer than it. A
+// procedure: it reads the suffix from its argument (LN-015).
+procedure trimmed_length__count_i(text__byte[],
         options__numfmt_options) range 0 to LINE_LIMIT__COUNT_I {
     variable suffix_length__count_i range 0 to LINE_LIMIT__COUNT_I;
     return text__byte.length if options__numfmt_options.suffix_at__count_i < 0;
@@ -1937,17 +1939,17 @@ function requires_value__flag(option__count_i range 0 to 64) {
             or (option__count_i == INVALID_OPTION__COUNT_I);
 }
 
-// Whether the option at `position__count_i` (all options were read
+// Whether the option `word__byte` (all options were read
 // already) takes the next argument as its value.
-function value_follows__flag(position__count_i range 0 to 2_147_483_647) {
-    start context_long if starts_with_text__flag(argument(position__count_i), "--") {
+function value_follows__flag(word__byte[]) {
+    start context_long if starts_with_text__flag(word__byte, "--") {
         constant MATCH__OPTION_MATCH
-                := long_option__option_match(argument(position__count_i),
+                := long_option__option_match(word__byte,
                 LONG_NAMES__TEXT);
         start context_match on MATCH__OPTION_MATCH {
             FOUND__OPTION_MATCH {
                 return requires_value__flag(MATCH__OPTION_MATCH.option__count_i)
-                        and (not has_value__flag(argument(position__count_i)));
+                        and (not has_value__flag(word__byte));
             }
             UNKNOWN__OPTION_MATCH, AMBIGUOUS__OPTION_MATCH {
                 return false;
@@ -1955,8 +1957,8 @@ function value_follows__flag(position__count_i range 0 to 2_147_483_647) {
         } end context_match
     } end context_long
     start context_letters
-            for letter__byte in argument(position__count_i)[first + 1 for all] {
-        return (context_letters.restarts() + 1 + 1) == argument(position__count_i).length
+            for letter__byte in word__byte[first + 1 for all] {
+        return (context_letters.restarts() + 1 + 1) == word__byte.length
                 if letter__byte == to_byte("d");
         restart context_letters;
     } end context_letters
@@ -2814,7 +2816,7 @@ procedure numfmt__numfmt_status(void) {
         } else if (not ended__flag)
                 and (argument(k__count_i).length >= BINARY_BASE__COUNT_I)
                 and starts_with_text__flag(argument(k__count_i), "-") {
-            start context_skip if value_follows__flag(k__count_i) {
+            start context_skip if value_follows__flag(argument(k__count_i)) {
                 k__count_i := k__count_i + 1;
                 leave context_skip;
             } end context_skip

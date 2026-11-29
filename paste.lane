@@ -62,8 +62,9 @@ procedure write_delimiter(delimiter__count_i range -1 to 255) {
 }
 
 // Whether argument `position__count_i` is `-`, standard input; -1 is
-// standard input with no file named.
-function dash__flag(position__count_i range -1 to 2_147_483_647) {
+// standard input with no file named. A procedure: it reads the argument
+// (LN-015).
+procedure dash__flag(position__count_i range -1 to 2_147_483_647) {
     start context_named if position__count_i >= 0 {
         return same_text__flag(argument(position__count_i), "-");
     } end context_named
@@ -95,7 +96,8 @@ procedure paste_serial__paste_status(files__count_i[] range -1 to 2_147_483_647,
         // A newline seen but not written yet: a delimiter if more follows.
         variable pending__flag := false;
         variable next__count_i range 0 to DELIMITER_LIMIT__COUNT_I := 0;
-        start context_open if not dash__flag(at__count_i) {
+        constant STANDARD_INPUT__FLAG := dash__flag(at__count_i);
+        start context_open if not STANDARD_INPUT__FLAG {
             variable open__open_result := open_file(argument(at__count_i));
             start context_opened on open__open_result {
                 OPENED__OPEN_RESULT {
@@ -167,7 +169,7 @@ procedure paste_serial__paste_status(files__count_i[] range -1 to 2_147_483_647,
             } end context_chunks
             leave context_read;
         } end context_read
-        start context_close if not dash__flag(at__count_i) {
+        start context_close if not STANDARD_INPUT__FLAG {
             close_file(file__count_i);
             leave context_close;
         } end context_close
@@ -205,8 +207,9 @@ procedure paste_parallel__paste_status(files__count_i[] range -1 to 2_147_483_64
     // Every file opens first: one that can't stops paste.
     start context_open for position__count_i in files__count_i {
         constant COLUMN__COUNT_I := context_open.restarts();
+        constant STANDARD_INPUT__FLAG := dash__flag(position__count_i);
         open__flag[first + COLUMN__COUNT_I] := true;
-        restart context_open if dash__flag(position__count_i);
+        restart context_open if STANDARD_INPUT__FLAG;
         start context_named {
             constant OPEN__OPEN_RESULT := open_file(argument(position__count_i));
             start context_opened on OPEN__OPEN_RESULT {
@@ -344,16 +347,16 @@ procedure paste_parallel__paste_status(files__count_i[] range -1 to 2_147_483_64
     return status__paste_status;
 }
 
-// What argument `position__count_i` is: 0 a file, 1 short options, 2
+// What the argument `word__byte` is: 0 a file, 1 short options, 2
 // `--`, which makes every argument after it a file, 3 `--serial`, 4
 // `--delimiters=LIST`, 5 another long option.
-function argument_kind__count_i(position__count_i range 0 to 2_147_483_647) range 0 to 5 {
-    constant SIZE__COUNT_I := argument(position__count_i).length;
-    return 0 if (SIZE__COUNT_I < SHORTEST_OPTION__COUNT_I) or (not starts_with_text__flag(argument(position__count_i)[first for SIZE__COUNT_I], "-"));
-    return END_OF_OPTIONS__COUNT_I if same_text__flag(argument(position__count_i)[first for SIZE__COUNT_I], "--");
-    return SERIAL_OPTION__COUNT_I if same_text__flag(argument(position__count_i)[first for SIZE__COUNT_I], "--serial");
-    return DELIMITERS_OPTION__COUNT_I if starts_with_text__flag(argument(position__count_i)[first for SIZE__COUNT_I], "--delimiters=");
-    return OTHER_LONG_OPTION__COUNT_I if starts_with_text__flag(argument(position__count_i)[first for SIZE__COUNT_I], "--");
+function argument_kind__count_i(word__byte[]) range 0 to 5 {
+    constant SIZE__COUNT_I := word__byte.length;
+    return 0 if (SIZE__COUNT_I < SHORTEST_OPTION__COUNT_I) or (not starts_with_text__flag(word__byte[first for SIZE__COUNT_I], "-"));
+    return END_OF_OPTIONS__COUNT_I if same_text__flag(word__byte[first for SIZE__COUNT_I], "--");
+    return SERIAL_OPTION__COUNT_I if same_text__flag(word__byte[first for SIZE__COUNT_I], "--serial");
+    return DELIMITERS_OPTION__COUNT_I if starts_with_text__flag(word__byte[first for SIZE__COUNT_I], "--delimiters=");
+    return OTHER_LONG_OPTION__COUNT_I if starts_with_text__flag(word__byte[first for SIZE__COUNT_I], "--");
     return 1;
 }
 
@@ -373,7 +376,7 @@ procedure paste__paste_status(void) {
     // First the options, wherever they are; the last list counts.
     start context_options if k__count_i < argument_count() {
         constant SIZE__COUNT_I := argument(k__count_i).length;
-        constant KIND__COUNT_I := argument_kind__count_i(k__count_i);
+        constant KIND__COUNT_I := argument_kind__count_i(argument(k__count_i));
         start context_kind if ended__flag or (KIND__COUNT_I == 0) {
             start context_room if file_count__count_i == STORE_LIMIT__COUNT_I {
                 write_error("paste: too many files (the limit is 4096)\n");
