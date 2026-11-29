@@ -175,7 +175,7 @@ reversed lines per checklist, where GNU decides once per run.
   newline, for `comm` and `join`.
 - `status.recipe`: each tool's status, a choice (`Head_Status`, with
   `SUCCESS__HEAD_STATUS` and `FAILED__HEAD_STATUS`), and its encoding to
-  GNU's exit codes (`encoding exit_code of Head_Status {
+  GNU's exit codes (`encoding Head_Status exit_code {
   SUCCESS__HEAD_STATUS := 0, FAILED__HEAD_STATUS := 1, }`, R122). `true`
   and `echo` can't fail, `false` always does, and `sort` fails with 2,
   as GNU's does.
@@ -350,7 +350,7 @@ around silently.
 19. **Long-option names are written twice.** (LN-409) A text of names
     for `common.options` and a table of choice members (or letters) in
     the same order, with nothing to check they agree. Suggested fix: a
-    text encoding of a choice, `encoding long_name of Sum_Option { ...
+    text encoding of a choice, `encoding Sum_Option long_name { ...
     }`.
 20. **The VM stops on a fill of an empty view.** (LN-410)
     `data__byte[first + AT__COUNT_I for width__count_i] := { all 0x0 };`

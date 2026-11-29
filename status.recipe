@@ -12,7 +12,7 @@ choice Basename_Status {
     FAILED__BASENAME_STATUS,
 }
 
-encoding exit_code of Basename_Status {
+encoding Basename_Status exit_code {
     SUCCESS__BASENAME_STATUS := 0,
     FAILED__BASENAME_STATUS := 1,
 }
@@ -22,7 +22,7 @@ choice Cat_Status {
     FAILED__CAT_STATUS,
 }
 
-encoding exit_code of Cat_Status {
+encoding Cat_Status exit_code {
     SUCCESS__CAT_STATUS := 0,
     FAILED__CAT_STATUS := 1,
 }
@@ -32,7 +32,7 @@ choice Cksum_Status {
     FAILED__CKSUM_STATUS,
 }
 
-encoding exit_code of Cksum_Status {
+encoding Cksum_Status exit_code {
     SUCCESS__CKSUM_STATUS := 0,
     FAILED__CKSUM_STATUS := 1,
 }
@@ -42,7 +42,7 @@ choice Cut_Status {
     FAILED__CUT_STATUS,
 }
 
-encoding exit_code of Cut_Status {
+encoding Cut_Status exit_code {
     SUCCESS__CUT_STATUS := 0,
     FAILED__CUT_STATUS := 1,
 }
@@ -52,7 +52,7 @@ choice Dirname_Status {
     FAILED__DIRNAME_STATUS,
 }
 
-encoding exit_code of Dirname_Status {
+encoding Dirname_Status exit_code {
     SUCCESS__DIRNAME_STATUS := 0,
     FAILED__DIRNAME_STATUS := 1,
 }
@@ -61,7 +61,7 @@ choice Echo_Status {
     SUCCESS__ECHO_STATUS,
 }
 
-encoding exit_code of Echo_Status {
+encoding Echo_Status exit_code {
     SUCCESS__ECHO_STATUS := 0,
 }
 
@@ -69,7 +69,7 @@ choice False_Status {
     FAILED__FALSE_STATUS,
 }
 
-encoding exit_code of False_Status {
+encoding False_Status exit_code {
     FAILED__FALSE_STATUS := 1,
 }
 
@@ -78,7 +78,7 @@ choice Fold_Status {
     FAILED__FOLD_STATUS,
 }
 
-encoding exit_code of Fold_Status {
+encoding Fold_Status exit_code {
     SUCCESS__FOLD_STATUS := 0,
     FAILED__FOLD_STATUS := 1,
 }
@@ -88,7 +88,7 @@ choice Head_Status {
     FAILED__HEAD_STATUS,
 }
 
-encoding exit_code of Head_Status {
+encoding Head_Status exit_code {
     SUCCESS__HEAD_STATUS := 0,
     FAILED__HEAD_STATUS := 1,
 }
@@ -98,7 +98,7 @@ choice Nl_Status {
     FAILED__NL_STATUS,
 }
 
-encoding exit_code of Nl_Status {
+encoding Nl_Status exit_code {
     SUCCESS__NL_STATUS := 0,
     FAILED__NL_STATUS := 1,
 }
@@ -108,7 +108,7 @@ choice Paste_Status {
     FAILED__PASTE_STATUS,
 }
 
-encoding exit_code of Paste_Status {
+encoding Paste_Status exit_code {
     SUCCESS__PASTE_STATUS := 0,
     FAILED__PASTE_STATUS := 1,
 }
@@ -118,7 +118,7 @@ choice Pwd_Status {
     FAILED__PWD_STATUS,
 }
 
-encoding exit_code of Pwd_Status {
+encoding Pwd_Status exit_code {
     SUCCESS__PWD_STATUS := 0,
     FAILED__PWD_STATUS := 1,
 }
@@ -128,7 +128,7 @@ choice Seq_Status {
     FAILED__SEQ_STATUS,
 }
 
-encoding exit_code of Seq_Status {
+encoding Seq_Status exit_code {
     SUCCESS__SEQ_STATUS := 0,
     FAILED__SEQ_STATUS := 1,
 }
@@ -138,7 +138,7 @@ choice Sum_Status {
     FAILED__SUM_STATUS,
 }
 
-encoding exit_code of Sum_Status {
+encoding Sum_Status exit_code {
     SUCCESS__SUM_STATUS := 0,
     FAILED__SUM_STATUS := 1,
 }
@@ -148,7 +148,7 @@ choice Tail_Status {
     FAILED__TAIL_STATUS,
 }
 
-encoding exit_code of Tail_Status {
+encoding Tail_Status exit_code {
     SUCCESS__TAIL_STATUS := 0,
     FAILED__TAIL_STATUS := 1,
 }
@@ -158,7 +158,7 @@ choice Tee_Status {
     FAILED__TEE_STATUS,
 }
 
-encoding exit_code of Tee_Status {
+encoding Tee_Status exit_code {
     SUCCESS__TEE_STATUS := 0,
     FAILED__TEE_STATUS := 1,
 }
@@ -168,7 +168,7 @@ choice Tr_Status {
     FAILED__TR_STATUS,
 }
 
-encoding exit_code of Tr_Status {
+encoding Tr_Status exit_code {
     SUCCESS__TR_STATUS := 0,
     FAILED__TR_STATUS := 1,
 }
@@ -177,7 +177,7 @@ choice True_Status {
     SUCCESS__TRUE_STATUS,
 }
 
-encoding exit_code of True_Status {
+encoding True_Status exit_code {
     SUCCESS__TRUE_STATUS := 0,
 }
 
@@ -186,7 +186,7 @@ choice Uniq_Status {
     FAILED__UNIQ_STATUS,
 }
 
-encoding exit_code of Uniq_Status {
+encoding Uniq_Status exit_code {
     SUCCESS__UNIQ_STATUS := 0,
     FAILED__UNIQ_STATUS := 1,
 }
@@ -196,7 +196,7 @@ choice Wc_Status {
     FAILED__WC_STATUS,
 }
 
-encoding exit_code of Wc_Status {
+encoding Wc_Status exit_code {
     SUCCESS__WC_STATUS := 0,
     FAILED__WC_STATUS := 1,
 }
@@ -206,7 +206,7 @@ choice Yes_Status {
     FAILED__YES_STATUS,
 }
 
-encoding exit_code of Yes_Status {
+encoding Yes_Status exit_code {
     SUCCESS__YES_STATUS := 0,
     FAILED__YES_STATUS := 1,
 }
@@ -216,7 +216,7 @@ choice Tac_Status {
     FAILED__TAC_STATUS,
 }
 
-encoding exit_code of Tac_Status {
+encoding Tac_Status exit_code {
     SUCCESS__TAC_STATUS := 0,
     FAILED__TAC_STATUS := 1,
 }
@@ -226,7 +226,7 @@ choice Comm_Status {
     FAILED__COMM_STATUS,
 }
 
-encoding exit_code of Comm_Status {
+encoding Comm_Status exit_code {
     SUCCESS__COMM_STATUS := 0,
     FAILED__COMM_STATUS := 1,
 }
@@ -236,7 +236,7 @@ choice Join_Status {
     FAILED__JOIN_STATUS,
 }
 
-encoding exit_code of Join_Status {
+encoding Join_Status exit_code {
     SUCCESS__JOIN_STATUS := 0,
     FAILED__JOIN_STATUS := 1,
 }
@@ -246,7 +246,7 @@ choice Expand_Status {
     FAILED__EXPAND_STATUS,
 }
 
-encoding exit_code of Expand_Status {
+encoding Expand_Status exit_code {
     SUCCESS__EXPAND_STATUS := 0,
     FAILED__EXPAND_STATUS := 1,
 }
@@ -256,7 +256,7 @@ choice Unexpand_Status {
     FAILED__UNEXPAND_STATUS,
 }
 
-encoding exit_code of Unexpand_Status {
+encoding Unexpand_Status exit_code {
     SUCCESS__UNEXPAND_STATUS := 0,
     FAILED__UNEXPAND_STATUS := 1,
 }
@@ -266,7 +266,7 @@ choice Od_Status {
     FAILED__OD_STATUS,
 }
 
-encoding exit_code of Od_Status {
+encoding Od_Status exit_code {
     SUCCESS__OD_STATUS := 0,
     FAILED__OD_STATUS := 1,
 }
@@ -276,7 +276,7 @@ choice Base64_Status {
     FAILED__BASE64_STATUS,
 }
 
-encoding exit_code of Base64_Status {
+encoding Base64_Status exit_code {
     SUCCESS__BASE64_STATUS := 0,
     FAILED__BASE64_STATUS := 1,
 }
@@ -286,7 +286,7 @@ choice Base32_Status {
     FAILED__BASE32_STATUS,
 }
 
-encoding exit_code of Base32_Status {
+encoding Base32_Status exit_code {
     SUCCESS__BASE32_STATUS := 0,
     FAILED__BASE32_STATUS := 1,
 }
@@ -296,7 +296,7 @@ choice Md5sum_Status {
     FAILED__MD5SUM_STATUS,
 }
 
-encoding exit_code of Md5sum_Status {
+encoding Md5sum_Status exit_code {
     SUCCESS__MD5SUM_STATUS := 0,
     FAILED__MD5SUM_STATUS := 1,
 }
@@ -306,7 +306,7 @@ choice Sha1sum_Status {
     FAILED__SHA1SUM_STATUS,
 }
 
-encoding exit_code of Sha1sum_Status {
+encoding Sha1sum_Status exit_code {
     SUCCESS__SHA1SUM_STATUS := 0,
     FAILED__SHA1SUM_STATUS := 1,
 }
@@ -316,7 +316,7 @@ choice Sha256sum_Status {
     FAILED__SHA256SUM_STATUS,
 }
 
-encoding exit_code of Sha256sum_Status {
+encoding Sha256sum_Status exit_code {
     SUCCESS__SHA256SUM_STATUS := 0,
     FAILED__SHA256SUM_STATUS := 1,
 }
@@ -326,7 +326,7 @@ choice Factor_Status {
     FAILED__FACTOR_STATUS,
 }
 
-encoding exit_code of Factor_Status {
+encoding Factor_Status exit_code {
     SUCCESS__FACTOR_STATUS := 0,
     FAILED__FACTOR_STATUS := 1,
 }
@@ -336,7 +336,7 @@ choice Split_Status {
     FAILED__SPLIT_STATUS,
 }
 
-encoding exit_code of Split_Status {
+encoding Split_Status exit_code {
     SUCCESS__SPLIT_STATUS := 0,
     FAILED__SPLIT_STATUS := 1,
 }
@@ -349,7 +349,7 @@ choice Sort_Status {
     FAILED__SORT_STATUS,
 }
 
-encoding exit_code of Sort_Status {
+encoding Sort_Status exit_code {
     SUCCESS__SORT_STATUS := 0,
     FAILED__SORT_STATUS := 2,
 }
@@ -359,7 +359,7 @@ choice Basenc_Status {
     FAILED__BASENC_STATUS,
 }
 
-encoding exit_code of Basenc_Status {
+encoding Basenc_Status exit_code {
     SUCCESS__BASENC_STATUS := 0,
     FAILED__BASENC_STATUS := 1,
 }
@@ -369,7 +369,7 @@ choice Pr_Status {
     FAILED__PR_STATUS,
 }
 
-encoding exit_code of Pr_Status {
+encoding Pr_Status exit_code {
     SUCCESS__PR_STATUS := 0,
     FAILED__PR_STATUS := 1,
 }
@@ -379,7 +379,7 @@ choice Sha224sum_Status {
     FAILED__SHA224SUM_STATUS,
 }
 
-encoding exit_code of Sha224sum_Status {
+encoding Sha224sum_Status exit_code {
     SUCCESS__SHA224SUM_STATUS := 0,
     FAILED__SHA224SUM_STATUS := 1,
 }
@@ -389,7 +389,7 @@ choice Sha384sum_Status {
     FAILED__SHA384SUM_STATUS,
 }
 
-encoding exit_code of Sha384sum_Status {
+encoding Sha384sum_Status exit_code {
     SUCCESS__SHA384SUM_STATUS := 0,
     FAILED__SHA384SUM_STATUS := 1,
 }
@@ -399,7 +399,7 @@ choice Sha512sum_Status {
     FAILED__SHA512SUM_STATUS,
 }
 
-encoding exit_code of Sha512sum_Status {
+encoding Sha512sum_Status exit_code {
     SUCCESS__SHA512SUM_STATUS := 0,
     FAILED__SHA512SUM_STATUS := 1,
 }
@@ -409,7 +409,7 @@ choice B2sum_Status {
     FAILED__B2SUM_STATUS,
 }
 
-encoding exit_code of B2sum_Status {
+encoding B2sum_Status exit_code {
     SUCCESS__B2SUM_STATUS := 0,
     FAILED__B2SUM_STATUS := 1,
 }
@@ -422,7 +422,7 @@ choice Tsort_Status {
     FAILED__TSORT_STATUS,
 }
 
-encoding exit_code of Tsort_Status {
+encoding Tsort_Status exit_code {
     SUCCESS__TSORT_STATUS := 0,
     FAILED__TSORT_STATUS := 1,
 }
@@ -432,7 +432,7 @@ choice Fmt_Status {
     FAILED__FMT_STATUS,
 }
 
-encoding exit_code of Fmt_Status {
+encoding Fmt_Status exit_code {
     SUCCESS__FMT_STATUS := 0,
     FAILED__FMT_STATUS := 1,
 }
@@ -447,7 +447,7 @@ choice Expr_Status {
     FAILED__EXPR_STATUS,
 }
 
-encoding exit_code of Expr_Status {
+encoding Expr_Status exit_code {
     SUCCESS__EXPR_STATUS := 0,
     NULL_VALUE__EXPR_STATUS := 1,
     INVALID__EXPR_STATUS := 2,
@@ -463,7 +463,7 @@ choice Test_Status {
     FAILED__TEST_STATUS,
 }
 
-encoding exit_code of Test_Status {
+encoding Test_Status exit_code {
     HOLDS__TEST_STATUS := 0,
     FAILS__TEST_STATUS := 1,
     FAILED__TEST_STATUS := 2,
@@ -474,7 +474,7 @@ choice Printf_Status {
     FAILED__PRINTF_STATUS,
 }
 
-encoding exit_code of Printf_Status {
+encoding Printf_Status exit_code {
     SUCCESS__PRINTF_STATUS := 0,
     FAILED__PRINTF_STATUS := 1,
 }
@@ -488,7 +488,7 @@ choice Numfmt_Status {
     INVALID__NUMFMT_STATUS,
 }
 
-encoding exit_code of Numfmt_Status {
+encoding Numfmt_Status exit_code {
     SUCCESS__NUMFMT_STATUS := 0,
     FAILED__NUMFMT_STATUS := 1,
     INVALID__NUMFMT_STATUS := 2,
