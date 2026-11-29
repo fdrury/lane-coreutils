@@ -1,0 +1,36 @@
+// [: check an expression between `[` and `]` and exit with what it says,
+// as GNU's `[` does: `test`'s expression (`test.lane`), with `]` as the
+// last argument, else "[: missing ']'" and exit status 2. `[ --help` and
+// `[ --version` are refused as not supported yet (LN-185).
+// The file can't be named `[`, so its program is `bracket`, built as an
+// executable named `[` (`tests/compare.sh`).
+// Run: lane run bracket.lane -- EXPRESSION ]
+
+use local common.bytes { same_text__flag };
+use local common.options { write_unsupported };
+use local test { evaluated__test_status };
+
+// `[`'s long options, which GNU takes only spelled out in full.
+constant LONG_NAMES__TEXT := "help version ";
+constant VERSION_OPTION__COUNT_I := 1;
+
+procedure bracket__test_status(void) {
+    start context_option if argument_count() == 1 {
+        start context_help if same_text__flag(argument(0), "--help") {
+            write_unsupported("[", LONG_NAMES__TEXT, 0);
+            return FAILED__TEST_STATUS;
+        } end context_help
+        start context_version if same_text__flag(argument(0), "--version") {
+            write_unsupported("[", LONG_NAMES__TEXT, VERSION_OPTION__COUNT_I);
+            return FAILED__TEST_STATUS;
+        } end context_version
+        leave context_option;
+    } end context_option
+    start context_missing if (argument_count() == 0)
+            or (not same_text__flag(argument(argument_count() - 1), "]")) {
+        write_error("[: missing ']'\n");
+        return FAILED__TEST_STATUS;
+    } end context_missing
+    return FAILS__TEST_STATUS if argument_count() == 1;
+    return evaluated__test_status("[", argument_count() - 1);
+}

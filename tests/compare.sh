@@ -31,10 +31,10 @@ export LC_ALL=C
 tools="true false echo yes cat head wc basename dirname seq tee pwd tr uniq cut nl fold tail paste sum cksum tac comm join expand unexpand od base64 base32 md5sum sha1sum sha256sum factor split sort basenc pr sha224sum sha384sum sha512sum b2sum tsort fmt expr test [ printf numfmt"
 [ $# -gt 0 ] && tools="$*"
 
-# The file each tool is written in: its own name, but `[` (no file name
-# for a build) is a second start in test.lane.
+# The file each tool is written in: its own name, but `[`, which no file
+# can be named, is bracket.lane (its program is `bracket`).
 source_of() {
-    if [ "$1" = "[" ]; then echo test; else echo "$1"; fi
+    if [ "$1" = "[" ]; then echo bracket; else echo "$1"; fi
 }
 
 # Whether the cases of tool $1 run: it is chosen, and written.
@@ -50,12 +50,10 @@ if [ "${LANE_SKIP_BUILD:-0}" != 1 ]; then
     (cd "$here" && set -f && for t in $tools; do
         src=$(source_of "$t")
         [ -f "$src.lane" ] || continue
-        # The start is named after the tool and gives its status (R122,
-        # LN-260): `head__head_status`; `[` starts at `bracket__test_status`.
-        start=${t}__${t}_status
-        [ "$t" = "[" ] && start=bracket__test_status
-        "$lane" build "$src.lane" --start $start --target linux-x86-64 -o "build/linux/$t" 2>/dev/null ||
-            { echo "build failed: $t"; "$lane" build "$src.lane" --start $start --target linux-x86-64 -o "build/linux/$t"; exit 1; }
+        # Each program's start is in its bakery block (R45, LN-527); the
+        # executable takes the tool's name, `[` too.
+        "$lane" build "$src.lane" --target linux-x86-64 -o "build/linux/$t" 2>/dev/null ||
+            { echo "build failed: $t"; "$lane" build "$src.lane" --target linux-x86-64 -o "build/linux/$t"; exit 1; }
     done) || exit 1
     chmod +x "$bin"/* 2>/dev/null
 fi

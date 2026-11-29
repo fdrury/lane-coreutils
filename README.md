@@ -99,7 +99,7 @@ the refusals where Lane has no clock or file metadata (`pr`'s date,
 | `numfmt` | `--to=si\|iec\|iec-i\|none`, `--from=si\|iec\|iec-i\|auto\|none` (`K` to `Q`); `--round` (all five); `--suffix`; `--padding` (negative: on the right; GNU's automatic padding); `--from-unit`, `--to-unit`; `--field` (cut's lists, `-`), `-d`, `--header[=N]`, `--invalid`, `-z`, `--grouping` (no effect in the C locale); arguments or lines of standard input; GNU's `long double` steps repeated exactly in whole numbers, so whole numbers past 64 bits and up to 999Q come out as GNU writes them; GNU's errors, exit status 2 for a number it can't convert | 167, same (5 limits) | decimal input (`1.5`, `1.5K`, LN-182: refused), `--format`, `--debug`; lines over 1 MiB, more than 1024 field ranges (static memory); blanks after a last field with `--from`, where GNU reads past the field |
 | `expr` | `+ - * / %` on whole numbers, comparisons (as numbers of any length, else bytes), `\|` and `&` with GNU's null rules and unevaluated sides (`1 \| 1 / 0`), parentheses, `length`, `substr`, `index`, `+ TOKEN`, `--`; GNU's precedence, messages, and exit statuses 0 to 3 | 137, same (5 limits) | `:` and `match` (regular expressions, LN-180: refused, exit 3, where GNU would match); arithmetic beyond 18 digits; over 16384 nested parts or 4 MiB of strings (static memory) |
 | `test` | `-n`, `-z`, a string, `=`, `==`, `!=`; `-eq -ne -lt -le -gt -ge` on whole numbers of any length, `-l`; `!`, `-a`, `-o`, parentheses; GNU's rules for one to four arguments and its grammar beyond; GNU's messages (GNU 9.4 has no `<` or `>`) | 90, same (4 limits) | file tests (`-e -f -d -r -w -x -s -L` ...), `-nt`, `-ot`, `-ef`, `-t` (file metadata, LN-172: refused with exit 2 where GNU would look at the file); over 16384 deep |
-| `[` | as `test` (a second start in `test.lane`), with GNU's "missing ']'" | 15, same | as `test` |
+| `[` | as `test` (`bracket.lane`, which imports `test`'s evaluation), with GNU's "missing ']'" | 15, same | as `test` |
 | `printf` | `%d %i %o %u %x %X %c %s %b %%`; flags `- + space # 0` (and `'`, `I`); widths and precisions, `*` too; every format escape (`\\ \" \a \b \c \e \f \n \r \t \v \NNN \xHH`, `\u`/`\U` as GNU writes them in the C locale), `%b`'s `\0NNN` and `\c`; the format reused while arguments remain; missing arguments; numbers as `strtoimax` reads them (`'c`, `0x`, `010`, signs, blanks), negative ones unsigned modulo 2^64; GNU's warnings and errors | 90, same | floating point (`%f %e %g %a`, LN-182) and `%q`, refused before any output |
 
 `--help` and `--version` are missing from every tool (LN-185). A documented limit
@@ -181,9 +181,11 @@ reversed lines per checklist, where GNU decides once per run.
   as GNU's does.
 - One `.lane` file per tool, each starting at a procedure named after the
   tool that gives its status: `procedure head__head_status(void)` (LN-260),
-  so `compare.sh` builds each tool with `--start TOOL__TOOL_status`;
-  `[`, which can't name a file, is a second start in `test.lane`,
-  `bracket__test_status`. A
+  named in the tool's `program` block in `lane.bakery`, so `compare.sh`
+  builds each tool with no `--start`. One program per file (LN-665):
+  `[`, which no file can be named, is `bracket.lane` (program `bracket`,
+  start `bracket__test_status`), which imports `evaluated__test_status`
+  from `test` (`test.liner`); the build names its executable `[`. A
   helper that can fail gives its status back (`procedure
   copied__cat_status(...)`), and `worse__cat_status` combines two.
 - `tests/compare.sh`: the comparison with GNU.

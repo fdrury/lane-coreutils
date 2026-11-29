@@ -25,6 +25,11 @@ program basenc {
     start: basenc__basenc_status,
 }
 
+// `[`, which no file can be named: `bracket.lane`, built as `[`.
+program bracket {
+    start: bracket__test_status,
+}
+
 program cat {
     start: cat__cat_status,
 }

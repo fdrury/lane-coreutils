@@ -1,11 +1,12 @@
-// test, [: check an expression and exit with what it says, as GNU's
+// test: check an expression and exit with what it says, as GNU's
 // `test` and `[` do: 0 if it is true, 1 if it is false (or empty), 2 for
 // an error. Strings: a string alone (true if not empty), `-n`, `-z`,
 // `=`, `==`, `!=`. Whole numbers of any length: `-eq`, `-ne`, `-lt`,
 // `-le`, `-gt`, `-ge`, with GNU's blanks and `+` around them, and `-l
 // STRING` for a string's length. `!`, `-a`, `-o`, and parentheses, read
 // by GNU's rules for one to four arguments and its grammar beyond them,
-// with GNU's messages. `[` wants `]` as its last argument. GNU 9.4's
+// with GNU's messages. `[` (`bracket.lane`, which imports
+// `evaluated__test_status` from here) wants `]` as its last argument. GNU 9.4's
 // test has no `<` or `>`, and refuses them; so does this one.
 // Not supported yet: the file tests (`-e`, `-f`, `-d`, `-r`, `-w`, `-x`,
 // `-s`, `-L`, ..., `-nt`, `-ot`, `-ef`) and `-t`, which need file
@@ -14,27 +15,20 @@
 // supported yet (LN-185); `test` takes them as strings, as GNU's does.
 // GNU's grammar is recursive; this reads it with a stack of expressions
 // (R5), up to 16384 parentheses deep (a static limit).
-// Run: lane run test.lane --start test__test_status -- EXPRESSION
-//      lane run test.lane --start bracket__test_status -- EXPRESSION ]
+// Run: lane run test.lane -- EXPRESSION
 
 use local common.bytes { same_bytes__flag, same_text__flag };
 use local common.expressions { decimal__decimal_text, integer_order__byte_order };
-use local common.options { write_unsupported };
 use local common.report { write_quoted };
 
 // The most expressions in parentheses read at once (static memory).
 constant FRAME_LIMIT__COUNT_I := 16_384;
-// The most arguments a program has (as `argument` counts them).
-constant ARGUMENT_LIMIT__COUNT_I := 2_147_483_647;
 // GNU's posixtest reads up to four arguments by rules of their own.
 constant TWO__COUNT_I := 2;
 constant THREE__COUNT_I := 3;
 constant FOUR__COUNT_I := 4;
 // The letters of GNU's file tests, after a `-`.
 constant FILE_LETTERS__TEXT := "erwxNOGfdsScbpLhugk";
-// `[`'s long options, which GNU takes only spelled out in full.
-constant LONG_NAMES__TEXT := "help version ";
-constant VERSION_OPTION__COUNT_I := 1;
 
 // An expression before its first term.
 constant NEW__TEST_FRAME := Test_Frame {
@@ -604,27 +598,4 @@ procedure evaluated__test_status(tool__text[],
 procedure test__test_status(void) {
     return FAILS__TEST_STATUS if argument_count() == 0;
     return evaluated__test_status("test", argument_count());
-}
-
-// `[`: the same test, between `[` and `]` (built as `[` by
-// `--start bracket__test_status`).
-procedure bracket__test_status(void) {
-    start context_option if argument_count() == 1 {
-        start context_help if same_text__flag(argument(0), "--help") {
-            write_unsupported("[", LONG_NAMES__TEXT, 0);
-            return FAILED__TEST_STATUS;
-        } end context_help
-        start context_version if same_text__flag(argument(0), "--version") {
-            write_unsupported("[", LONG_NAMES__TEXT, VERSION_OPTION__COUNT_I);
-            return FAILED__TEST_STATUS;
-        } end context_version
-        leave context_option;
-    } end context_option
-    start context_missing if (argument_count() == 0)
-            or (not same_text__flag(argument(argument_count() - 1), "]")) {
-        write_error("[: missing ']'\n");
-        return FAILED__TEST_STATUS;
-    } end context_missing
-    return FAILS__TEST_STATUS if argument_count() == 1;
-    return evaluated__test_status("[", argument_count() - 1);
 }

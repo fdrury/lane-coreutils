@@ -1,0 +1,12 @@
+// What `test` shares with `[` (`bracket.lane`): the evaluation of an
+// expression, by GNU's rules. Imported by name, e.g. `use local test {
+// evaluated__test_status };`.
+
+// The most arguments a program has (as `argument` counts them).
+constant ARGUMENT_LIMIT__COUNT_I := 2_147_483_647;
+
+// Evaluates the first `count__count_i` arguments as an expression (one at
+// least; for `[`, the arguments before its `]`), as GNU's test does, and
+// gives its status, reporting a failure as "TOOL: ...".
+procedure evaluated__test_status(tool__text[],
+        count__count_i range 1 to ARGUMENT_LIMIT__COUNT_I);
