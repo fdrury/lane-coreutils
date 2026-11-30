@@ -10,7 +10,7 @@ constant FIELD_LIMIT__COUNT_I := 2_147_483_647;
 
 // The digits of the whole number `high__count_i` * 2^32 +
 // `low__count_i` (so up to 2^64 - 1) in the base, 8, 10, or 16, hex
-// digits in capitals if `upper__flag`: a `Digits` record
+// digits in capitals if `upper__flag`: a `digits` record
 // (coreutils.recipe), the last digit at the end. Zero is one digit, `0`.
 function base_digits__digits(high__count_i range 0 .. 4_294_967_295,
         low__count_i range 0 .. 4_294_967_295, base__count_i range 8 .. 16, upper__flag);

@@ -9,7 +9,7 @@ constant SHA256_HEX__COUNT_I := 64;
 constant SHA224_HEX__COUNT_I := 56;
 constant SHA384_HEX__COUNT_I := 96;
 constant SHA512_HEX__COUNT_I := 128;
-// The most bytes a digest's input may have (Digest_State's
+// The most bytes a digest's input may have (digest_state's
 // `length__count_i`), and the most a BLAKE2b counter counts: that and a
 // chunk.
 constant LENGTH_LIMIT__COUNT_I := 4_611_686_018_427_387_903;
@@ -1139,7 +1139,7 @@ function digest_start__digest_state(kind__digest_kind, size__count_i range 1 .. 
 -- requires (kind__digest_kind == BLAKE2B__DIGEST_KIND)
 --         or ((size__count_i + size__count_i) == hex_length__count_i(kind__digest_kind));
 {
-    variable state__digest_state := Digest_State {
+    variable state__digest_state := digest_state {
         words__bits32 := MD5_START__BITS32,
         wide__bits64 := SHA512_START__BITS64,
         pending__byte := EMPTY_BLOCK__BYTE,

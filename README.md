@@ -139,10 +139,10 @@ reversed lines per checklist, where GNU decides once per run.
 
 - `lane.bakery`: the project root.
 - `coreutils.recipe`: the records, choices, and outcomes the tools use
-  (`Escape` for `echo -e`, `Counts` for `wc`, `Unescaped` and
-  `Set_Bytes` for `tr`, `Cut_List` for `cut`, `Sort_Key` and
-  `Parsed_Key` for `sort`, `Join_Step` for `join`, `Od_Formats` for
-  `od`, `Option_Match` and `Argument_Kind` for every tool's options,
+  (`escape` for `echo -e`, `counts` for `wc`, `unescaped` and
+  `set_bytes` for `tr`, `cut_list` for `cut`, `sort_key` and
+  `parsed_key` for `sort`, `join_step` for `join`, `od_formats` for
+  `od`, `option_match` and `argument_kind` for every tool's options,
   ...).
 - `common/bytes`: `DASH__BYTE` (standard input's name), comparing
   argument bytes with text or other bytes, parsing whole numbers from
@@ -151,10 +151,10 @@ reversed lines per checklist, where GNU decides once per run.
   that can't be opened or read, invalid options, missing arguments,
   extra operands), and GNU's `quote` with C's escapes (`write_quoted`).
 - `common/options`: GNU's long options (`--name`, `--name=value`,
-  `--name value`, shortened names, found as an `Option_Match` outcome;
+  `--name value`, shortened names, found as an `option_match` outcome;
   a whole name wins over the longer names it starts, as in glibc:
   `--base64` and `--base64url`), what kind an argument is
-  (`Argument_Kind`), and their errors.
+  (`argument_kind`), and their errors.
 - `common/checksums`: POSIX's CRC (`cksum`) and BSD's and System V's
   sums (`sum`).
 - `common/digests`: MD5, SHA-1, SHA-224, SHA-256 (32-bit words),
@@ -173,9 +173,9 @@ reversed lines per checklist, where GNU decides once per run.
   `expand-common.c`).
 - `common/lines`: byte order as `memcmp` gives it, and finding a
   newline, for `comm` and `join`.
-- `status.recipe`: each tool's status, a choice (`Head_Status`, with
+- `status.recipe`: each tool's status, a choice (`head_status`, with
   `SUCCESS__HEAD_STATUS` and `FAILED__HEAD_STATUS`), and its encoding to
-  GNU's exit codes (`encoding Head_Status exit_code {
+  GNU's exit codes (`encoding head_status exit_code {
   SUCCESS__HEAD_STATUS := 0, FAILED__HEAD_STATUS := 1, }`, R122). `true`
   and `echo` can't fail, `false` always does, and `sort` fails with 2,
   as GNU's does.
@@ -283,7 +283,7 @@ around silently.
    (LN-252), so a helper gives back its status (`copied__cat_status`,
    R122) or what it read. `paste`, `uniq`, and `nl`
    still keep their reading inline, as written before.
-3. **Every use of a `Byte_Chunk` repeated its size.** (LN-165) Fixed:
+3. **Every use of a `byte_chunk` repeated its size.** (LN-165) Fixed:
    `argument(k)` is a view of the argument's exact bytes, and a read gives
    `data__byte` with `size__count_i` (LN-246), so a read is
    `read__read_result.data__byte[first for read__read_result.size__count_i]`.
@@ -293,9 +293,9 @@ around silently.
    for nulls (R91: `leave ... if x is null;`), would keep the failure
    arm visible and short: `leave context_x if w is FAILED__WRITE_RESULT;`.
 5. **A record named `..._Set` reads as a collection (R89).** (LN-093)
-   `record Byte_Set {...}` with `first__byte_set` gives L0821 and L0807,
+   `record byte_set {...}` with `first__byte_set` gives L0821 and L0807,
    whose messages never name the clash with the collection suffix
-   (`tr` renamed it `Set_Bytes`). Suggested fix: refuse a record type
+   (`tr` renamed it `set_bytes`). Suggested fix: refuse a record type
    name ending in a collection kind where the recipe declares it, naming
    R89.
 6. **A guard only fits `leave`, `restart`, and `return` (R47, R51).** (LN-060)
@@ -344,7 +344,7 @@ around silently.
     `product_mod` built-in with a 128-bit intermediate.
 17. **A call giving a choice can't be compared.** (LN-407)
     `order__byte_order(a, b) == SAME__BYTE_ORDER` is L0810 ("can't
-    compare a `Byte_Order` choice with a `Byte_Order` choice"); a
+    compare a `byte_order` choice with a `byte_order` choice"); a
     constant holding the result compares fine.
 18. **Natively, a nullable proven present can't be stored.** (LN-408)
     `constant SIDE__COUNT_I := read__count_i_n;` inside `if read__count_i_n
@@ -352,7 +352,7 @@ around silently.
 19. **Long-option names are written twice.** (LN-409) A text of names
     for `common.options` and a table of choice members (or letters) in
     the same order, with nothing to check they agree. Suggested fix: a
-    text encoding of a choice, `encoding Sum_Option long_name { ...
+    text encoding of a choice, `encoding sum_option long_name { ...
     }`.
 20. **The VM stops on a fill of an empty view.** (LN-410)
     `data__byte[first + AT__COUNT_I for width__count_i] := { all 0x0 };`

@@ -67,7 +67,7 @@ constant PLANE_LIMIT__COUNT_I := 65_536;
 constant NO_ESCAPE__COUNT_I := 256;
 // The most bytes before a number's prefix: a `0x` takes two.
 constant HEX_PREFIX__COUNT_I := 2;
-// The size of a `Digits` record's bytes.
+// The size of a `digits` record's bytes.
 constant DIGITS_SIZE__COUNT_I := 24;
 // The flag letters of a directive, and the length letters C allows.
 constant LENGTH_LETTERS__TEXT := "lLhjtz";
@@ -118,7 +118,7 @@ function plain_run__count_i(text__byte[], at__count_i range 0 .. 65_536, percent
 // 1), out-of-range values held at the nearest end. A first byte `'` or
 // `"` with a byte after it gives that byte's code.
 function read_number__printf_number(word__byte[], signed__flag) {
-    variable value__printf_number := Printf_Number {
+    variable value__printf_number := printf_number {
         negative__flag := false,
         high__count_i := 0,
         low__count_i := 0,
@@ -295,7 +295,7 @@ procedure report_number__flag(word__byte[], value__printf_number) {
 // printf reads it: flags, a width (digits, or `*`), a precision (`.`,
 // then digits or `*`), C's length letters, and the conversion byte.
 function directive_at__format_directive(format__byte[], at__count_i range 0 .. 65_535) {
-    variable out__format_directive := Format_Directive {
+    variable out__format_directive := format_directive {
         left__flag := false,
         plus__flag := false,
         space__flag := false,
@@ -907,7 +907,7 @@ procedure with_precision__star_read(spec__format_directive, word__byte[]) {
 // Writes one pass over the format, from argument `next__count_i` on, as
 // GNU's `print_formatted` does.
 procedure run_pass__printf_pass(format__byte[], next__count_i range 0 .. 2_147_483_647) {
-    variable pass__printf_pass := Printf_Pass {
+    variable pass__printf_pass := printf_pass {
         next__count_i := next__count_i,
         end__printf_end := FINISHED__PRINTF_END,
         warned__flag := false,

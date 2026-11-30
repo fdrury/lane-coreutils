@@ -50,14 +50,14 @@ constant SUM_LIMIT__COUNT_I := 1_999_999_999_999_999_998;
 constant LONG_NAMES__TEXT := "help version ";
 
 // No value: an empty string.
-constant EMPTY__EXPR_VALUE := Expr_Value {
+constant EMPTY__EXPR_VALUE := expr_value {
     number__flag := false,
     number__count_i := 0,
     from__count_i := 0,
     length__count_i := 0,
 };
 
-constant EMPTY__EXPR_ENTRY := Expr_Entry {
+constant EMPTY__EXPR_ENTRY := expr_entry {
     mark__expr_mark := NONE__EXPR_MARK,
     left__expr_value := EMPTY__EXPR_VALUE,
     middle__expr_value := EMPTY__EXPR_VALUE,
@@ -136,7 +136,7 @@ function level__count_i(mark__expr_mark) range 0 .. 5 {
 // A number made by an operation, its text not written yet.
 function number__expr_value(
         value__count_i range -NUMBER_LIMIT__COUNT_I .. NUMBER_LIMIT__COUNT_I) {
-    return Expr_Value {
+    return expr_value {
         number__flag := true,
         number__count_i := value__count_i,
         from__count_i := 0,
@@ -294,7 +294,7 @@ function substring__expr_value(string__expr_value, start__expr_value, length__ex
     length__count_i := size__count_i(length__expr_value, pool__byte);
     return EMPTY__EXPR_VALUE if (start__count_i < 1) or (start__count_i > TOTAL__COUNT_I)
             or (length__count_i < 1);
-    return Expr_Value {
+    return expr_value {
         number__flag := false,
         number__count_i := 0,
         from__count_i := string__expr_value.from__count_i + (start__count_i - 1),
@@ -611,7 +611,7 @@ procedure expr__expr_status(void) {
                     write_deep();
                     return FAILED__EXPR_STATUS;
                 } end context_full
-                stack__expr_entry[first + depth__count_i] := Expr_Entry {
+                stack__expr_entry[first + depth__count_i] := expr_entry {
                     mark__expr_mark := opened__expr_mark,
                     left__expr_value := EMPTY__EXPR_VALUE,
                     middle__expr_value := EMPTY__EXPR_VALUE,
@@ -638,7 +638,7 @@ procedure expr__expr_status(void) {
             } end context_room
             pool__byte[first + used__count_i .. first + used__count_i + (argument(token__count_i).capacity() - 1)] :=
                     argument(token__count_i);
-            current__expr_value := Expr_Value {
+            current__expr_value := expr_value {
                 number__flag := false,
                 number__count_i := 0,
                 from__count_i := used__count_i,
@@ -759,7 +759,7 @@ procedure expr__expr_status(void) {
                     leave context_logic;
                 }
                 end context_logic
-                stack__expr_entry[first + depth__count_i] := Expr_Entry {
+                stack__expr_entry[first + depth__count_i] := expr_entry {
                     mark__expr_mark := next__expr_mark,
                     left__expr_value := current__expr_value,
                     middle__expr_value := EMPTY__EXPR_VALUE,

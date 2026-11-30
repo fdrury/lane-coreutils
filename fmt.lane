@@ -95,7 +95,7 @@ constant NO_TEXT__BYTE[5000] := { all := 0x0 };
 constant NO_COUNTS__COUNT_I[1000] := { all := 0 };
 constant NO_FLAGS__FLAG[1000] := { all := false };
 
-constant EMPTY__FMT_PARAGRAPH := Fmt_Paragraph {
+constant EMPTY__FMT_PARAGRAPH := fmt_paragraph {
     text__byte := NO_TEXT__BYTE,
     used__count_i := 0,
     starts__count_i := NO_COUNTS__COUNT_I,
@@ -109,13 +109,13 @@ constant EMPTY__FMT_PARAGRAPH := Fmt_Paragraph {
     last_line_length__count_i := 0,
 };
 
-constant NO__FMT_BREAKS := Fmt_Breaks {
+constant NO__FMT_BREAKS := fmt_breaks {
     next_breaks__count_i := NO_COUNTS__COUNT_I,
     line_lengths__count_i := NO_COUNTS__COUNT_I,
     best_costs__count_i := NO_COUNTS__COUNT_I,
 };
 
-constant DEFAULT__FMT_OPTIONS := Fmt_Options {
+constant DEFAULT__FMT_OPTIONS := fmt_options {
     width__count_i := DEFAULT_WIDTH__COUNT_I,
     goal__count_i := 0,
     crown__flag := false,

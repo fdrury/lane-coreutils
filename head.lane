@@ -111,7 +111,7 @@ function digit__flag(byte__byte) {
     return (to_count(byte__byte) >= character_code("0")) and (to_count(byte__byte) <= character_code("9"));
 }
 
-// What the argument `word__byte` is (`Head_Argument`, coreutils.recipe).
+// What the argument `word__byte` is (`head_argument`, coreutils.recipe).
 function argument_kind__head_argument(word__byte[]) {
     constant SIZE__COUNT_I := word__byte.capacity();
     return FILE__HEAD_ARGUMENT if (SIZE__COUNT_I < OPTION_LENGTH__COUNT_I) or (not starts_with_text__flag(word__byte, "-"));

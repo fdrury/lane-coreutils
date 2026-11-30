@@ -46,7 +46,7 @@ constant FLOATS__TEXT := "aAeEfFgG";
 constant DEFAULT_PRECISION__COUNT_I := 6;
 // 2^32, the weight of the high half of a 64-bit number.
 constant HALF_MODULUS__COUNT_I := 4_294_967_296;
-// The size of a `Digits` record's bytes.
+// The size of a `digits` record's bytes.
 constant DIGITS_SIZE__COUNT_I := 24;
 // The least digits of a decimal exponent (`e+05`).
 constant EXPONENT_DIGITS__COUNT_I := 2;
@@ -115,7 +115,7 @@ function digits_of__digits(value__count_i range 0 .. POWER_LIMIT__COUNT_I,
 // `-w` `%0W.0f` for the width W.
 function default_directive__format_directive(equal_width__flag,
         width__count_i range 0 .. 65_536) {
-    variable out__format_directive := Format_Directive {
+    variable out__format_directive := format_directive {
         left__flag := false,
         plus__flag := false,
         space__flag := false,
@@ -276,7 +276,7 @@ function fixed__float_text(magnitude__count_i range 0 .. NUMBER_LIMIT__COUNT_I,
     constant DIGITS__DIGITS :=
             digits_of__digits(magnitude__count_i, DECIMAL_BASE__COUNT_I, false);
     constant LENGTH__COUNT_I := DIGITS__DIGITS.length__count_i;
-    variable text__float_text := Float_Text {
+    variable text__float_text := float_text {
         head__byte := { all := 0x0 },
         head_length__count_i := LENGTH__COUNT_I,
         tail__count_i := zeros__count_i,
@@ -304,7 +304,7 @@ function exponent__float_text(magnitude__count_i range 0 .. NUMBER_LIMIT__COUNT_
     constant LENGTH__COUNT_I :=
             digits_of__digits(magnitude__count_i, DECIMAL_BASE__COUNT_I, false)
             .length__count_i;
-    variable text__float_text := Float_Text {
+    variable text__float_text := float_text {
         head__byte := { all := 0x0 },
         head_length__count_i := 1,
         tail__count_i := 0,
@@ -393,7 +393,7 @@ function hex__float_text(magnitude__count_i range 0 .. NUMBER_LIMIT__COUNT_I,
         precision__count_i range 0 .. FIELD_LIMIT__COUNT_I, precision__flag,
         alternate__flag,
         upper__flag) {
-    variable text__float_text := Float_Text {
+    variable text__float_text := float_text {
         head__byte := { all := 0x0 },
         head_length__count_i := 1,
         tail__count_i := 0,

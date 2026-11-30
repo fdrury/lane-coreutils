@@ -57,7 +57,7 @@ constant VERTICAL_TAB__BYTE := 0x0b;
 constant FORM_FEED__BYTE := 0x0c;
 
 // No option given yet.
-constant NO_FLAGS__SUM_FLAGS := Sum_Flags {
+constant NO_FLAGS__SUM_FLAGS := sum_flags {
     check__flag := false,
     ignore_missing__flag := false,
     quiet__flag := false,

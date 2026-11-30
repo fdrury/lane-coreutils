@@ -68,7 +68,7 @@ constant UNSUPPORTED__TEXT := "Cnt";
 // The symbols of each suffix alphabet.
 constant LETTERS__TEXT := "abcdefghijklmnopqrstuvwxyz";
 constant HEX_DIGITS__TEXT := "0123456789abcdef";
-constant ALPHABET_SIZE__COUNT_I[Suffix_Alphabet] := {
+constant ALPHABET_SIZE__COUNT_I[suffix_alphabet] := {
     LETTERS__SUFFIX_ALPHABET := 26,
     DECIMAL__SUFFIX_ALPHABET := 10,
     HEXADECIMAL__SUFFIX_ALPHABET := 16,

@@ -39,7 +39,7 @@ constant TEXT_LIMIT__COUNT_I := 16_777_216;
 constant LINE_LIMIT__COUNT_I := 1_048_576;
 // Merging runs of lines doubles their width up to this.
 constant WIDTH_LIMIT__COUNT_I := 2_097_152;
-// The most keys (as `Sort_Options` holds them) and files.
+// The most keys (as `sort_options` holds them) and files.
 constant KEY_LIMIT__COUNT_I := 64;
 constant FILE_LIMIT__COUNT_I := 1024;
 // A field or byte count too large to hold is held as this, as GNU holds
@@ -65,7 +65,7 @@ constant UNSUPPORTED__TEXT := "cCdfghimMRSTVyz";
 constant ORDERINGS__TEXT := "bdfghiMnRrV";
 
 // A key over the whole line, as GNU's options with no `-k` make one.
-constant PLAIN__SORT_KEY := Sort_Key {
+constant PLAIN__SORT_KEY := sort_key {
     start_field__count_i := 0,
     start_byte__count_i := 0,
     whole_start__flag := true,
@@ -81,7 +81,7 @@ constant PLAIN__SORT_KEY := Sort_Key {
 constant NO_KEYS__SORT_KEY[KEY_LIMIT__COUNT_I] := { all := PLAIN__SORT_KEY };
 
 // The options before any is given.
-constant DEFAULT__SORT_OPTIONS := Sort_Options {
+constant DEFAULT__SORT_OPTIONS := sort_options {
     keys__sort_key := NO_KEYS__SORT_KEY,
     key_count__count_i := 0,
     global__sort_key := PLAIN__SORT_KEY,
@@ -418,7 +418,7 @@ function parsed_number__sort_number(text__byte[], from__count_i range 0 .. TEXT_
         } end context_trailing
         leave context_point;
     } end context_point
-    return Sort_Number {
+    return sort_number {
         negative__flag := negative__flag,
         whole_from__count_i := whole_from__count_i,
         whole_to__count_i := whole_to__count_i,

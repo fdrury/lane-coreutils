@@ -23,7 +23,7 @@ constant UNSIZED_WIDTH__COUNT_I := 7;
 constant BYTES_CHOICE__COUNT_I := 2;
 // The shortest option word, `-l`: a lone `-` is a file.
 constant SHORTEST_OPTION__COUNT_I := 2;
-constant NONE__COUNTS := Counts {
+constant NONE__COUNTS := counts {
     lines__count_i := 0,
     words__count_i := 0,
     bytes__count_i := 0,
@@ -58,7 +58,7 @@ function counted__counts(before__counts, bytes__byte[]) {
         end context_word
         restart context_bytes;
     } end context_bytes
-    return Counts {
+    return counts {
         lines__count_i := lines__count_i,
         words__count_i := words__count_i,
         bytes__count_i := before__counts.bytes__count_i + bytes__byte.capacity(),
@@ -113,7 +113,7 @@ procedure write_lines(counts__counts[], argument__count_i[] range -1 .. 2_147_48
     start context_sum for input__counts in counts__counts[first .. first + (inputs__count_i - 1)] {
         constant INDEX__COUNT_I := context_sum.restarts();
         restart context_sum if not shown__flag[first + INDEX__COUNT_I];
-        total__counts := Counts {
+        total__counts := counts {
             lines__count_i := total__counts.lines__count_i + input__counts.lines__count_i,
             words__count_i := total__counts.words__count_i + input__counts.words__count_i,
             bytes__count_i := total__counts.bytes__count_i + input__counts.bytes__count_i,

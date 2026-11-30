@@ -918,7 +918,7 @@ function offset_like__flag(word__byte[]) {
 }
 
 procedure od__od_status(void) {
-    variable formats__od_formats := Od_Formats {
+    variable formats__od_formats := od_formats {
         kinds__od_kind := { all := OCTAL__OD_KIND },
         sizes__count_i := { all := 1 },
         trailers__flag := { all := false },

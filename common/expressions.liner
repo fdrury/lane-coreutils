@@ -4,13 +4,13 @@
 // `common.report`'s `write_quoted`). Imported by name, e.g.
 // `use local common.expressions { integer_order__byte_order };`.
 
-// How two whole numbers compare (`Byte_Order`, coreutils.recipe), as
+// How two whole numbers compare (`byte_order`, coreutils.recipe), as
 // GNU's `strintcmp` compares them: each is an optional `-` and then
 // digits, of any length, read up to the first other byte; leading zeros
 // don't count, no digits is 0, and -0 is 0.
 function integer_order__byte_order(left__byte[], right__byte[]);
 
 // The decimal digits of a whole number, with a `-` before them if it is
-// negative (`Decimal_Text`, coreutils.recipe).
+// negative (`decimal_text`, coreutils.recipe).
 function decimal__decimal_text(
         value__count_i range -999_999_999_999_999_999 .. 999_999_999_999_999_999);

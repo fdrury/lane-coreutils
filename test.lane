@@ -31,7 +31,7 @@ constant FOUR__COUNT_I := 4;
 constant FILE_LETTERS__TEXT := "erwxNOGfdsScbpLhugk";
 
 // An expression before its first term.
-constant NEW__TEST_FRAME := Test_Frame {
+constant NEW__TEST_FRAME := test_frame {
     or_value__flag := false,
     and_value__flag := true,
     negated__flag := false,

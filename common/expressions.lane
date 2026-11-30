@@ -120,7 +120,7 @@ function decimal__decimal_text(
                 reversed__byte[first + ((count__count_i - 1) - context_turn.restarts())];
         restart context_turn;
     } end context_turn
-    return Decimal_Text {
+    return decimal_text {
         digits__byte := digits__byte,
         length__count_i := count__count_i,
     };

@@ -3,7 +3,7 @@
 // One escape in a word for `echo -e`, such as `\n` or `\0101`: the byte it
 // stands for (256 when it is no escape, so the backslash and the byte
 // after it stay), and how many bytes of the word it takes.
-record Escape {
+record escape {
     code__count_i range 0 .. 256;
     length__count_i range 2 .. 5;
 }
@@ -12,7 +12,7 @@ record Escape {
 // starts at a printable byte and ends at white space), and bytes; and
 // whether the last byte counted was in a word, so a word can go on into
 // the next chunk.
-record Counts {
+record counts {
     lines__count_i range 0 .. 4_611_686_018_427_387_903;
     words__count_i range 0 .. 4_611_686_018_427_387_903;
     bytes__count_i range 0 .. 4_611_686_018_427_387_903;
@@ -24,7 +24,7 @@ record Counts {
 // byte); whether it came from an octal escape too big for a byte (`\400`
 // is `\040`, then `0`, with a warning). `trailing__flag`: the operand ends
 // in a lone backslash, kept as a byte, with a warning.
-record Unescaped {
+record unescaped {
     bytes__byte[65_536];
     escaped__flag[65_536];
     ambiguous__flag[65_536];
@@ -39,7 +39,7 @@ record Unescaped {
 // `problem__count_i` is 0, or why the set is refused (tr.lane lists the
 // reasons); `detail_from__count_i` and `detail_length__count_i` locate
 // the bytes the report shows.
-record Set_Bytes {
+record set_bytes {
     bytes__byte[65_536];
     case_start__flag[65_536];
     length__count_i range 0 .. 65_536;
@@ -59,7 +59,7 @@ record Set_Bytes {
 // why the list is refused: `failure__count_i` is 0, or which of GNU's
 // messages refuses it (cut.lane lists them), and `at__count_i` and
 // `length__count_i` locate the part of the list the message quotes.
-record Cut_List {
+record cut_list {
     lows__count_i[1025] range 1 .. 4_611_686_018_427_387_903;
     highs__count_i[1025] range 1 .. 4_611_686_018_427_387_903;
     count__count_i range 0 .. 1024;
@@ -72,7 +72,7 @@ record Cut_List {
 // option's position in the tool's list of names, counting from 0;
 // `UNKNOWN` if no option starts with the word's name; `AMBIGUOUS` if more
 // than one does (a shortened name, such as `--c` for `cut`).
-outcome Option_Match {
+outcome option_match {
     FOUND__OPTION_MATCH gives option__count_i range 0 .. 64,
     UNKNOWN__OPTION_MATCH,
     AMBIGUOUS__OPTION_MATCH,
@@ -82,7 +82,7 @@ outcome Option_Match {
 // of `-n N`; `-n` with its number in the next argument; `--`, after which
 // every argument is a file; `-nN`; a long option (`--lines`); or other
 // option letters (`-x`), all of which head refuses.
-choice Head_Argument {
+choice head_argument {
     FILE__HEAD_ARGUMENT,
     OLD_NUMBER__HEAD_ARGUMENT,
     SEPARATE_NUMBER__HEAD_ARGUMENT,
@@ -95,7 +95,7 @@ choice Head_Argument {
 // What an argument is, as GNU's getopt sees it before `--`
 // (`common.options`): an operand, option letters (`-cd`), `--` itself,
 // or a long option (`--count`).
-choice Argument_Kind {
+choice argument_kind {
     OPERAND__ARGUMENT_KIND,
     LETTERS__ARGUMENT_KIND,
     END_OF_OPTIONS__ARGUMENT_KIND,
@@ -109,7 +109,7 @@ choice Argument_Kind {
 // end of the field); whether blanks are skipped before its start and
 // before its end (`b`); and whether it compares as numbers (`n`), and
 // reversed (`r`). A count too large to hold is held as the largest.
-record Sort_Key {
+record sort_key {
     start_field__count_i range 0 .. 4_611_686_018_427_387_903;
     start_byte__count_i range 0 .. 4_611_686_018_427_387_903;
     whole_start__flag;
@@ -127,7 +127,7 @@ record Sort_Key {
 // (`-b`, `-n`, `-r`), kept as a key over the whole line; `-u` and `-s`;
 // the field separator of `-t`, if any; and the output file of `-o`, if
 // any: argument `output_at__count_i`, from byte `output_skip__count_i`.
-record Sort_Options {
+record sort_options {
     keys__sort_key[64];
     key_count__count_i range 0 .. 64;
     global__sort_key;
@@ -144,7 +144,7 @@ record Sort_Options {
 // after a `.`, or after the `,`; a field or a byte numbered zero; a stray
 // character after it; or an ordering letter of GNU's (`M`, `g`, ...)
 // that this sort doesn't support yet.
-choice Key_Problem {
+choice key_problem {
     START_COUNT__KEY_PROBLEM,
     BYTE_COUNT__KEY_PROBLEM,
     END_COUNT__KEY_PROBLEM,
@@ -156,14 +156,14 @@ choice Key_Problem {
 
 // A key read from `-k`, or why it is refused, and where in the key's
 // text the trouble starts.
-outcome Parsed_Key {
+outcome parsed_key {
     KEY__PARSED_KEY gives key__sort_key,
     FAILED__PARSED_KEY gives (problem__key_problem, at__count_i range 0 .. 65_536),
 }
 
 // `sort`'s options with one more option applied, or a refusal that has
 // been reported already.
-outcome Sort_Setup {
+outcome sort_setup {
     SET__SORT_SETUP gives options__sort_options,
     REFUSED__SORT_SETUP,
 }
@@ -172,7 +172,7 @@ outcome Sort_Setup {
 // where its whole digits lie (leading zeros left out) and its fraction's
 // (trailing zeros left out), as positions in the text sorted (up to
 // sort.lane's TEXT_LIMIT__COUNT_I). No digits at all is zero.
-record Sort_Number {
+record sort_number {
     negative__flag;
     whole_from__count_i range 0 .. 16_777_216;
     whole_to__count_i range 0 .. 16_777_216;
@@ -183,7 +183,7 @@ record Sort_Number {
 // How two runs of bytes compare, byte by byte as C's `memcmp` does, the
 // shorter first when one starts the other (`common.lines`): the order of
 // `comm` and `join` in the C locale.
-choice Byte_Order {
+choice byte_order {
     BEFORE__BYTE_ORDER,
     SAME__BYTE_ORDER,
     AFTER__BYTE_ORDER,
@@ -193,7 +193,7 @@ choice Byte_Order {
 // default only once a line has no partner (and a disorder is then a
 // warning, with exit status 1 at the end); always (`--check-order`, a
 // disorder is fatal); or never (`--nocheck-order`).
-choice Order_Check {
+choice order_check {
     DEFAULT__ORDER_CHECK,
     ENABLED__ORDER_CHECK,
     DISABLED__ORDER_CHECK,
@@ -202,7 +202,7 @@ choice Order_Check {
 // How `join` splits a line into fields: at runs of blanks (spaces and
 // tabs), leading blanks ignored, the default; at each copy of one byte
 // (`-t CHAR`); or not at all, the whole line one field (`-t ''`).
-choice Join_Fields {
+choice join_fields {
     BLANKS__JOIN_FIELDS,
     CHARACTER__JOIN_FIELDS,
     WHOLE_LINE__JOIN_FIELDS,
@@ -213,7 +213,7 @@ choice Join_Fields {
 // lines of file 1, then of file 2, with the key the two share; write the
 // lines joined; then read the rest of each file for unpaired lines and
 // the order check.
-choice Join_Step {
+choice join_step {
     FIRST_LINE__JOIN_STEP,
     SECOND_LINE__JOIN_STEP,
     COMPARE__JOIN_STEP,
@@ -234,7 +234,7 @@ choice Join_Step {
 // for none); and `size__count_i`, the one tab size when every stop is a
 // multiple of it (0 when the list is used), set once the options are
 // read. A stop is at most 18 digits (`common.bytes`' NUMBER_LIMIT).
-record Tab_Stops {
+record tab_stops {
     stops__count_i[1024] range 0 .. 999_999_999_999_999_999;
     count__count_i range 0 .. 1024;
     extend__count_i range 0 .. 999_999_999_999_999_999;
@@ -243,7 +243,7 @@ record Tab_Stops {
 }
 
 // Tab stops read from an option, or a failure already reported.
-outcome Parsed_Tabs {
+outcome parsed_tabs {
     PARSED__PARSED_TABS gives tabs__tab_stops,
     FAILED__PARSED_TABS,
 }
@@ -251,7 +251,7 @@ outcome Parsed_Tabs {
 // The column of the next tab stop after a column, and the position in
 // the list to look from next time (GNU's `get_next_tab_column`); or none,
 // past the last stop of a list with no `/N` or `+N`.
-outcome Next_Tab {
+outcome next_tab {
     STOP__NEXT_TAB gives (column__count_i range 0 .. 5_611_686_018_427_387_902, index__count_i range 0 .. 1024),
     PAST_LAST__NEXT_TAB,
 }
@@ -259,7 +259,7 @@ outcome Next_Tab {
 // How `od` writes a value (`-t`): octal, signed or unsigned decimal, or
 // hex numbers; a character as C writes it (`\n`, or octal); or a
 // character's ASCII name (`nl`).
-choice Od_Kind {
+choice od_kind {
     OCTAL__OD_KIND,
     SIGNED__OD_KIND,
     UNSIGNED__OD_KIND,
@@ -270,7 +270,7 @@ choice Od_Kind {
 
 // How `od` writes each line's address (`-A`): in octal, decimal, or hex,
 // or not at all.
-choice Od_Address {
+choice od_address {
     OCTAL__OD_ADDRESS,
     DECIMAL__OD_ADDRESS,
     HEX__OD_ADDRESS,
@@ -280,7 +280,7 @@ choice Od_Address {
 // The formats `od` writes each block in, in order: each one's kind, the
 // bytes of a value (1, 2, 4, or 8), and whether the line ends with the
 // block's printable characters (`z`).
-record Od_Formats {
+record od_formats {
     kinds__od_kind[64];
     sizes__count_i[64] range 1 .. 8;
     trailers__flag[64];
@@ -288,14 +288,14 @@ record Od_Formats {
 }
 
 // Formats read from an option, or a failure already reported.
-outcome Parsed_Od_Formats {
+outcome parsed_od_formats {
     PARSED__PARSED_OD_FORMATS gives formats__od_formats,
     FAILED__PARSED_OD_FORMATS,
 }
 
 // The digests `md5sum`, `sha1sum`, `sha256sum`, `sha224sum`,
 // `sha384sum`, `sha512sum`, and `b2sum` compute (common.digests).
-choice Digest_Kind {
+choice digest_kind {
     MD5__DIGEST_KIND,
     SHA1__DIGEST_KIND,
     SHA256__DIGEST_KIND,
@@ -312,7 +312,7 @@ choice Digest_Kind {
 // block, or 128 for the 64-bit digests; BLAKE2b keeps a full block until
 // more comes); how many bytes came in all; and the digest's size in
 // bytes (16 to 64, or any from 1 for BLAKE2b).
-record Digest_State {
+record digest_state {
     words__bits32[8];
     wide__bits64[8];
     pending__byte[128];
@@ -324,7 +324,7 @@ record Digest_State {
 // What digesting a file gave (common.sums): its digest in hex digits
 // (the first 2 to 128 bytes; the rest are spaces); or why it couldn't be
 // opened, or read.
-outcome File_Digest {
+outcome file_digest {
     DIGESTED__FILE_DIGEST gives hex__byte[128],
     OPEN_FAILED__FILE_DIGEST gives open_error__file_error,
     READ_FAILED__FILE_DIGEST gives read_error__file_error,
@@ -334,7 +334,7 @@ outcome File_Digest {
 // `sha1sum`, `sha256sum`; common.encodings for `base64`, `base32`): each
 // tool gives back its own status for it. Listed best to worst, so
 // `maximum` of two is the worse (LN-300).
-ordered choice Shared_Run {
+ordered choice shared_run {
     SUCCEEDED__SHARED_RUN,
     FAILED__SHARED_RUN,
 }
@@ -343,7 +343,7 @@ ordered choice Shared_Run {
 // (common.encodings): RFC 4648's base64, base64url, base32, base32hex,
 // and base16; bit strings, the most or the least significant bit first;
 // and ZeroMQ's Z85.
-choice Encoding_Kind {
+choice encoding_kind {
     BASE64__ENCODING_KIND,
     BASE64URL__ENCODING_KIND,
     BASE32__ENCODING_KIND,
@@ -357,7 +357,7 @@ choice Encoding_Kind {
 // The options of `md5sum`, `sha1sum`, `sha256sum`, `sha224sum`,
 // `sha384sum`, `sha512sum`, and `b2sum` (common.sums), in the order of
 // GNU's long options, then `--length`, which only `b2sum` has.
-choice Sum_Option {
+choice sum_option {
     CHECK__SUM_OPTION,
     IGNORE_MISSING__SUM_OPTION,
     QUIET__SUM_OPTION,
@@ -376,7 +376,7 @@ choice Sum_Option {
 // The options given to a digest tool (common.sums). `mode_given__flag`:
 // `-b`, `-t`, or `--tag` came (`--tag` reads as `-b`), and
 // `binary__flag` is what the last of them said.
-record Sum_Flags {
+record sum_flags {
     check__flag;
     ignore_missing__flag;
     quiet__flag;
@@ -392,7 +392,7 @@ record Sum_Flags {
 // How the lines of a checksum file have named their files so far
 // (common.sums): none yet; GNU's "HASH  NAME" (or "HASH *NAME"); or the
 // reversed BSD form "HASH NAME", which a file may not mix with the first.
-choice Sum_Format {
+choice sum_format {
     UNKNOWN__SUM_FORMAT,
     STANDARD__SUM_FORMAT,
     REVERSED__SUM_FORMAT,
@@ -402,7 +402,7 @@ choice Sum_Format {
 // starts, where its file name starts and ends, whether the name is
 // escaped (`\n`, `\r`, `\\`), the file's form after it, and how many hex
 // digits the digest has (`b2sum`'s vary); or not a checksum line at all.
-outcome Parsed_Sum {
+outcome parsed_sum {
     SUM__PARSED_SUM gives (hex_at__count_i range 0 .. 65_536,
             name_at__count_i range 0 .. 65_536, name_end__count_i range 0 .. 65_536,
             escaped__flag, format__sum_format, hex_count__count_i range 2 .. 128),
@@ -412,7 +412,7 @@ outcome Parsed_Sum {
 // What checking one listed file gave (common.sums): its digest matched,
 // or didn't; it was missing and `--ignore-missing` passed over it; or it
 // couldn't be opened or read.
-choice Check_Result {
+choice check_result {
     MATCHED__CHECK_RESULT,
     MISMATCHED__CHECK_RESULT,
     MISSING__CHECK_RESULT,
@@ -423,7 +423,7 @@ choice Check_Result {
 // bytes (up to 5) and how many, and whether every character of the group
 // was sound. A group that goes wrong part way still gives the bytes it
 // completed before the bad character, which are written.
-record Group_Bytes {
+record group_bytes {
     made__byte[5];
     made__count_i range 0 .. 5;
     sound__flag;
@@ -431,7 +431,7 @@ record Group_Bytes {
 
 // The options of `base64`, `base32`, and `basenc` (common.encodings), in
 // the order of GNU's long options (the encodings are `basenc`'s alone).
-choice Encoding_Option {
+choice encoding_option {
     DECODE__ENCODING_OPTION,
     WRAP__ENCODING_OPTION,
     IGNORE_GARBAGE__ENCODING_OPTION,
@@ -450,7 +450,7 @@ choice Encoding_Option {
 // How `split` divides its input: not chosen yet (then 1000 lines each),
 // by lines (`-l`), by bytes (`-b`), or by lines given as digits (`-3`,
 // GNU's older form of `-l 3`).
-choice Split_Way {
+choice split_way {
     UNCHOSEN__SPLIT_WAY,
     LINES__SPLIT_WAY,
     BYTES__SPLIT_WAY,
@@ -459,7 +459,7 @@ choice Split_Way {
 
 // The symbols of `split`'s file suffixes: `a` to `z` (GNU's default),
 // `0` to `9` (`-d`), or `0` to `9` and `a` to `f` (`-x`).
-choice Suffix_Alphabet {
+choice suffix_alphabet {
     LETTERS__SUFFIX_ALPHABET,
     DECIMAL__SUFFIX_ALPHABET,
     HEXADECIMAL__SUFFIX_ALPHABET,
@@ -470,7 +470,7 @@ choice Suffix_Alphabet {
 // 4611686018427387903 past that), and whether its digits went past 2^63
 // - 1 (GNU then adds "Numerical result out of range" to a refusal); or no
 // number, with the same flag.
-outcome Parsed_Size {
+outcome parsed_size {
     SIZE__PARSED_SIZE gives (size__count_i range -4_611_686_018_427_387_903 .. 4_611_686_018_427_387_903, overflowed__flag),
     INVALID__PARSED_SIZE gives digits_overflowed__flag,
 }
@@ -488,7 +488,7 @@ outcome Parsed_Size {
 // format (`-D`) and the header (`-h`) are argument `..._at__count_i`
 // (-1: none) from byte `..._skip__count_i`; `fixed_date__flag`: the date
 // format writes the same text at any time, so no clock is needed.
-record Pr_Options {
+record pr_options {
     page_length__count_i range 1 .. 2_147_483_647;
     page_width__count_i range 1 .. 2_147_483_647;
     body_lines__count_i range 1 .. 2_147_483_647;
@@ -517,7 +517,7 @@ record Pr_Options {
 // after a form feed, before a row's first byte or at the end of a row;
 // read a row's first byte; copy the rest of its line; end the row; end
 // the page.
-choice Pr_Step {
+choice pr_step {
     PAGE_START__PR_STEP,
     ROW_START__PR_STEP,
     DROP_FORM_FEED__PR_STEP,
@@ -534,7 +534,7 @@ choice Pr_Step {
 // page range (`+2`, `+2:5`), refused here; or GNU's error for no number
 // after the `+` or the `:`, or for a stray character after the last
 // page.
-choice Pr_Plus {
+choice pr_plus {
     FILE__PR_PLUS,
     RANGE__PR_PLUS,
     INVALID__PR_PLUS,
@@ -546,7 +546,7 @@ choice Pr_Plus {
 // The value of `b2sum -l`, read as GNU's `xdectoumax` reads it
 // (common.sums): a length in bits (0 for the longest, 512); a multiple
 // of 8 over 512; not a multiple of 8; past 2^64 - 1; or not a number.
-outcome Parsed_Length {
+outcome parsed_length {
     BITS__PARSED_LENGTH gives bits__count_i range 0 .. 512,
     OVER__PARSED_LENGTH,
     UNEVEN__PARSED_LENGTH,
@@ -556,7 +556,7 @@ outcome Parsed_Length {
 
 // The length in a `BLAKE2b-BITS (NAME) = HASH` line of `b2sum -c`
 // (common.sums): its bits and where its digits end; or not a length.
-outcome Tag_Bits {
+outcome tag_bits {
     BITS__TAG_BITS gives (bits__count_i range 8 .. 512, end__count_i range 0 .. 65_536),
     BAD__TAG_BITS,
 }
@@ -573,7 +573,7 @@ outcome Tag_Bits {
 // or ends a sentence; how many words are complete (GNU's `word_limit`:
 // the word after them may be part read); and the length of the last
 // line written from it (`last_line_length`, 0 for none).
-record Fmt_Paragraph {
+record fmt_paragraph {
     text__byte[5000];
     used__count_i range 0 .. 5000;
     starts__count_i[1000] range 0 .. 5000;
@@ -591,7 +591,7 @@ record Fmt_Paragraph {
 // `fmt_paragraph`), for each word: the word after the line it starts,
 // that line's length, and the cost of the best lines from it to the
 // paragraph's end.
-record Fmt_Breaks {
+record fmt_breaks {
     next_breaks__count_i[1000] range 0 .. 999;
     line_lengths__count_i[1000] range 0 .. 4_611_686_018_427_387_903;
     best_costs__count_i[1000] range 0 .. 4_611_686_018_427_387_903;
@@ -602,7 +602,7 @@ record Fmt_Breaks {
 // it: the argument holding it (-1: none), where it starts there (after
 // the spaces before it), its length without the spaces after it, its
 // length with them, and the spaces before it.
-record Fmt_Options {
+record fmt_options {
     width__count_i range 0 .. 2500;
     goal__count_i range 0 .. 2500;
     crown__flag;
@@ -620,7 +620,7 @@ record Fmt_Options {
 // width; no number (or more after it); a number past the most allowed
 // ("Numerical result out of range"); or one past 1073741823, half of C's
 // largest `int` ("Value too large for defined data type").
-outcome Parsed_Width {
+outcome parsed_width {
     WIDTH__PARSED_WIDTH gives width__count_i range 0 .. 2500,
     INVALID__PARSED_WIDTH,
     OUT_OF_RANGE__PARSED_WIDTH,
@@ -632,7 +632,7 @@ outcome Parsed_Width {
 // prefix, in the blanks after it; at the decision a line's start brings
 // (no byte is read there); in the rest of a line copied as it is; at a
 // word's first byte, in the rest of a word, in the blanks after a word.
-choice Fmt_State {
+choice fmt_state {
     LEAD__FMT_STATE,
     PREFIX__FMT_STATE,
     AFTER_PREFIX__FMT_STATE,
@@ -646,7 +646,7 @@ choice Fmt_State {
 // What a line's start decides in `fmt` (fmt.lane), as the place in GNU's
 // `get_paragraph` it goes back to: looking for a paragraph's first line;
 // after a paragraph's first line; after a later line.
-choice Fmt_Phase {
+choice fmt_phase {
     SEEK__FMT_PHASE,
     SECOND__FMT_PHASE,
     MORE__FMT_PHASE,
@@ -656,14 +656,14 @@ choice Fmt_Phase {
 
 // The decimal digits of a whole number (common.expressions): the first
 // `length__count_i` bytes, a `-` and then up to 18 digits.
-record Decimal_Text {
+record decimal_text {
     digits__byte[19];
     length__count_i range 1 .. 19;
 }
 
 // A term of `test` read (test.lane): its value, and the position of the
 // argument after it; or a failure, reported already.
-outcome Test_Value {
+outcome test_value {
     VALUE__TEST_VALUE gives (value__flag, next__count_i range 0 .. 2_147_483_647),
     FAILED__TEST_VALUE,
 }
@@ -672,7 +672,7 @@ outcome Test_Value {
 // and the position of the argument after it; or the general grammar
 // (`-a`, `-o`, parentheses, GNU's `expr`) to read from an argument on,
 // its value then negated or not; or a failure, reported already.
-outcome Test_Step {
+outcome test_step {
     VALUE__TEST_STEP gives (value__flag, next__count_i range 0 .. 2_147_483_647),
     EXPRESSION__TEST_STEP gives (negated__flag, from__count_i range 0 .. 2_147_483_647),
     FAILED__TEST_STEP,
@@ -682,7 +682,7 @@ outcome Test_Step {
 // value of the `-o`s so far, of the `-a`s so far, whether the term being
 // read is negated (by an odd number of `!`), and whether the whole value
 // is negated when the expression ends.
-record Test_Frame {
+record test_frame {
     or_value__flag;
     and_value__flag;
     negated__flag;
@@ -692,7 +692,7 @@ record Test_Frame {
 // What `test` does next: read a term; take in the term just read, then
 // look for `-a` or `-o`; or take in the value of an expression that
 // ended (in parentheses, or the whole test).
-choice Test_State {
+choice test_state {
     TERM__TEST_STATE,
     AFTER_TERM__TEST_STATE,
     ENDED__TEST_STATE,
@@ -702,7 +702,7 @@ choice Test_State {
 // digits), or a string. Either way its text is in expr's pool of bytes,
 // from `from__count_i`, `length__count_i` long; a number's text is
 // written there once it is made (its length is 0 until then).
-record Expr_Value {
+record expr_value {
     number__flag;
     number__count_i range -999_999_999_999_999_999 .. 999_999_999_999_999_999;
     from__count_i range 0 .. 4_194_304;
@@ -714,7 +714,7 @@ record Expr_Value {
 // comparisons; `+` and `-`; `*`, `/`, and `%`; `:`), an open
 // parenthesis, or a keyword (`length`, `match`, `index`, `substr`) with
 // the operands read so far. `NONE` is a word that is none of these.
-choice Expr_Mark {
+choice expr_mark {
     OR__EXPR_MARK,
     AND__EXPR_MARK,
     LESS__EXPR_MARK,
@@ -742,7 +742,7 @@ choice Expr_Mark {
 // operator is applied (GNU's `evaluate`: not on the side of a `|` or `&`
 // that its left operand already decides); and whether what follows it
 // is evaluated.
-record Expr_Entry {
+record expr_entry {
     mark__expr_mark;
     left__expr_value;
     middle__expr_value;
@@ -755,7 +755,7 @@ record Expr_Entry {
 // keyword, or a `(`); an operand just complete, which a keyword waiting
 // for it takes; or an operator after a complete operand (or a `)`, or
 // the end).
-choice Expr_State {
+choice expr_state {
     OPERAND__EXPR_STATE,
     COMPLETE__EXPR_STATE,
     OPERATOR__EXPR_STATE,
@@ -763,7 +763,7 @@ choice Expr_State {
 
 // One operation of `expr` applied: its value, or a failure reported
 // already, of an invalid expression (exit status 2) or another error (3).
-outcome Expr_Step {
+outcome expr_step {
     VALUE__EXPR_STEP gives value__expr_value,
     INVALID__EXPR_STEP,
     FAILED__EXPR_STEP,
@@ -774,7 +774,7 @@ outcome Expr_Step {
 // The digits of a whole number in a base (`common.formats`), the last at
 // the end of `bytes__byte`: `length__count_i` of them (22 at most, 2^64 -
 // 1 in octal).
-record Digits {
+record digits {
     bytes__byte[24];
     length__count_i range 1 .. 24;
 }
@@ -786,7 +786,7 @@ record Digits {
 // whether an argument gives it; the conversion byte, unless the format
 // ended first; and where the directive ends in the format. A width or a
 // precision beyond 2^31 - 1 is held as 2^31 - 1.
-record Format_Directive {
+record format_directive {
     left__flag;
     plus__flag;
     space__flag;
@@ -808,7 +808,7 @@ record Format_Directive {
 // numeric value"), a number followed by more ("value not completely
 // converted"), or a character constant (`'ab`) followed by more (only a
 // warning: the exit status stays 0).
-choice Number_Problem {
+choice number_problem {
     NONE__NUMBER_PROBLEM,
     OUT_OF_RANGE__NUMBER_PROBLEM,
     NOT_NUMERIC__NUMBER_PROBLEM,
@@ -821,7 +821,7 @@ choice Number_Problem {
 // nearest end: its sign and magnitude, high * 2^32 + low (signed: up to
 // 2^63; unsigned: never negative, up to 2^64 - 1, a negative number
 // taken as 2^64 less its magnitude), and what is wrong with it.
-record Printf_Number {
+record printf_number {
     negative__flag;
     high__count_i range 0 .. 4_294_967_295;
     low__count_i range 0 .. 4_294_967_295;
@@ -831,7 +831,7 @@ record Printf_Number {
 // What a backslash escape of `printf` did: written, taking
 // `length__count_i` bytes of the format (the backslash too); `\c`, which
 // ends all output at once; or failed, already reported.
-outcome Escape_Step {
+outcome escape_step {
     WRITTEN__ESCAPE_STEP gives length__count_i range 1 .. 10,
     STOPPED__ESCAPE_STEP,
     FAILED__ESCAPE_STEP,
@@ -840,14 +840,14 @@ outcome Escape_Step {
 // A width or precision `printf` read from an argument (`*`): the
 // directive with it, and whether the argument drew a warning that fails
 // the run; or a value out of range, already reported.
-outcome Star_Read {
+outcome star_read {
     GIVEN__STAR_READ gives (star_directive__format_directive, star_warned__flag),
     INVALID__STAR_READ,
 }
 
 // How one directive of `printf` went: written; written with a warning
 // that fails the run; or refused (floating point), already reported.
-choice Printf_Conversion {
+choice printf_conversion {
     DONE__PRINTF_CONVERSION,
     WARNED__PRINTF_CONVERSION,
     REFUSED__PRINTF_CONVERSION,
@@ -855,7 +855,7 @@ choice Printf_Conversion {
 
 // How a pass over `printf`'s format ended: at the format's end; at `\c`,
 // which ends the run at once; or at an error, already reported.
-choice Printf_End {
+choice printf_end {
     FINISHED__PRINTF_END,
     STOPPED__PRINTF_END,
     FAILED__PRINTF_END,
@@ -864,7 +864,7 @@ choice Printf_End {
 // One pass over `printf`'s format: the next argument to use, how the
 // pass ended, whether a warning fails the run, and whether a field was
 // too wide to write (GNU's "write error" at the end).
-record Printf_Pass {
+record printf_pass {
     next__count_i range 0 .. 2_147_483_647;
     end__printf_end;
     warned__flag;
@@ -875,7 +875,7 @@ record Printf_Pass {
 // (`%e`, `%f`, `%g`, `%a`), without its sign or `0x`: the bytes up to
 // the last digit known (`1.234`), then `tail__count_i` zeros, then the
 // exponent (`e+05`), if any.
-record Float_Text {
+record float_text {
     head__byte[24];
     head_length__count_i range 0 .. 24;
     tail__count_i range 0 .. 2_147_483_647;
@@ -885,7 +885,7 @@ record Float_Text {
 
 // The format of `seq -f`, checked: its directive, and where the `%`
 // starts; or a refusal, already reported.
-outcome Seq_Format {
+outcome seq_format {
     PARSED__SEQ_FORMAT gives (spec__format_directive, directive_at__count_i range 0 .. 65_536),
     FAILED__SEQ_FORMAT,
 }
@@ -894,12 +894,12 @@ outcome Seq_Format {
 
 // A whole number of up to 192 bits, for numfmt's arithmetic: twelve
 // limbs of 16 bits, the lowest first.
-record Wide_Number {
+record wide_number {
     limbs__count_i[12] range 0 .. 65_535;
 }
 
 // A wide number divided by another: the quotient and the remainder.
-record Wide_Division {
+record wide_division {
     quotient__wide_number;
     remainder__wide_number;
 }
@@ -908,7 +908,7 @@ record Wide_Division {
 // extended format, rounded to the nearest, ties to even): a mantissa of
 // 64 bits with its top bit set (0 for zero), times 2 to the exponent,
 // and a sign (never on zero: numfmt never writes a negative zero).
-record Long_Double {
+record long_double {
     negative__flag;
     mantissa__wide_number;
     exponent__count_i range -65_536 .. 65_536;
@@ -916,21 +916,21 @@ record Long_Double {
 
 // A value divided by a base until it is below it, as GNU's `expld`
 // divides it: what is left, and how many times it was divided.
-record Scaled_Number {
+record scaled_number {
     value__long_double;
     power__count_i range 0 .. 65_536;
 }
 
 // The text numfmt writes for one number, in GNU's buffer of 128 bytes
 // (127 and the end of the string).
-record Number_Text {
+record number_text {
     bytes__byte[128];
     length__count_i range 0 .. 128;
 }
 
 // The scales of `--from` and `--to`, in GNU's order (`auto` is for
 // `--from` only).
-choice Numfmt_Scale {
+choice numfmt_scale {
     NONE__NUMFMT_SCALE,
     AUTO__NUMFMT_SCALE,
     SI__NUMFMT_SCALE,
@@ -939,7 +939,7 @@ choice Numfmt_Scale {
 }
 
 // The ways of rounding of `--round`, in GNU's order.
-choice Numfmt_Round {
+choice numfmt_round {
     UP__NUMFMT_ROUND,
     DOWN__NUMFMT_ROUND,
     FROM_ZERO__NUMFMT_ROUND,
@@ -950,7 +950,7 @@ choice Numfmt_Round {
 // What `--invalid` does with a number that can't be converted: stop
 // (exit status 2), report it and go on (2), report it (0), or nothing
 // (0).
-choice Numfmt_Invalid {
+choice numfmt_invalid {
     ABORT__NUMFMT_INVALID,
     FAIL__NUMFMT_INVALID,
     WARN__NUMFMT_INVALID,
@@ -962,7 +962,7 @@ choice Numfmt_Invalid {
 // letter with `--from=none`; a byte that is no suffix; no `i` with
 // `--from=iec-i`; bytes after the suffix; too large to write without
 // `--to`; beyond 999Q. And one of ours: a decimal fraction.
-choice Numfmt_Problem {
+choice numfmt_problem {
     TOO_MANY_DIGITS__NUMFMT_PROBLEM,
     INVALID_NUMBER__NUMFMT_PROBLEM,
     FORBIDDEN_SUFFIX__NUMFMT_PROBLEM,
@@ -976,7 +976,7 @@ choice Numfmt_Problem {
 
 // A number numfmt read (GNU's `simple_strtod_human`): its value; or why
 // it is refused, and where the bytes after its suffix start.
-outcome Parsed_Value {
+outcome parsed_value {
     VALUE__PARSED_VALUE gives value__long_double,
     REFUSED__PARSED_VALUE gives (problem__numfmt_problem, at__count_i range 0 .. 2_097_152),
 }
@@ -984,7 +984,7 @@ outcome Parsed_Value {
 // A number numfmt converted: the text to write; or why it can't be,
 // where the bytes after its suffix start, and its value as GNU's `%Lg`
 // writes it (for a value too large).
-outcome Numfmt_Conversion {
+outcome numfmt_conversion {
     CONVERTED__NUMFMT_CONVERSION gives converted__number_text,
     FAILED__NUMFMT_CONVERSION gives (failure__numfmt_problem, failed_at__count_i range 0 .. 2_097_152, shown__number_text),
 }
@@ -992,7 +992,7 @@ outcome Numfmt_Conversion {
 // A whole number in an option of numfmt, as GNU's `xstrtol` and
 // `xstrtoumax` read it: its size (held at 2^63 - 1), its sign, and
 // whether it is 2^63 or more, or 2^64 or more; or no number.
-outcome Parsed_Whole {
+outcome parsed_whole {
     WHOLE__PARSED_WHOLE gives (magnitude__count_i range 0 .. 9_223_372_036_854_775_807, negative__flag, beyond__flag, overflowed__flag),
     INVALID__PARSED_WHOLE,
 }
@@ -1004,7 +1004,7 @@ outcome Parsed_Whole {
 // automatic padding, with a blank delimiter) and whether it is on the
 // right; `--grouping`; the delimiter, if one is given; `-z`; the
 // header lines.
-record Numfmt_Options {
+record numfmt_options {
     from__numfmt_scale;
     to__numfmt_scale;
     round__numfmt_round;

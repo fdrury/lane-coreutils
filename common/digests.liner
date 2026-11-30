@@ -1,7 +1,7 @@
 // Digests: MD5 (RFC 1321), SHA-1, SHA-224, SHA-256, SHA-384, and SHA-512
 // (FIPS 180-4), and BLAKE2b (RFC 7693) of any size from 1 to 64 bytes,
 // computed a chunk at a time, so an input of any length is digested in a
-// fixed amount of static memory: a `Digest_State` (coreutils.recipe)
+// fixed amount of static memory: a `digest_state` (coreutils.recipe)
 // carries the words of the hash so far, the bytes of a block not yet
 // full, the length, and the digest's size. Imported by name, e.g.
 // `use local common.digests { digest_after__digest_state };`.

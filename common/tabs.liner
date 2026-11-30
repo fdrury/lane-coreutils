@@ -1,7 +1,7 @@
 // Tab stops: what `expand` and `unexpand` share, as GNU's
 // expand-common.c gives it: reading a list of stops (`-t 4,8`, `/N`,
 // `+N`), checking it, and finding the next stop after a column. The stops
-// are a `Tab_Stops` record (coreutils.recipe). Imported by name, e.g.
+// are a `tab_stops` record (coreutils.recipe). Imported by name, e.g.
 // `use local common.tabs { next_tab__next_tab };`.
 
 // The furthest column a line may reach: a longer line is "too long", as

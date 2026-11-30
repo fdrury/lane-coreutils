@@ -472,7 +472,7 @@ function bit_group__group_bytes(characters__byte[], values__count_i[] range -1 .
 {
     constant BITS__COUNT_I := bits_per_character__count_i(kind__encoding_kind);
     constant LOW_FIRST__FLAG := kind__encoding_kind == BASE2LSBF__ENCODING_KIND;
-    variable result__group_bytes := Group_Bytes {
+    variable result__group_bytes := group_bytes {
         made__byte := { all := 0x00 },
         made__count_i := 0,
         sound__flag := false,
@@ -540,7 +540,7 @@ function bit_group__group_bytes(characters__byte[], values__count_i[] range -1 .
 function z85_group__group_bytes(characters__byte[], values__count_i[] range -1 .. 84)
 -- requires characters__byte.capacity() == Z85_CHARACTERS__COUNT_I;
 {
-    variable result__group_bytes := Group_Bytes {
+    variable result__group_bytes := group_bytes {
         made__byte := { all := 0x00 },
         made__count_i := 0,
         sound__flag := false,
@@ -577,7 +577,7 @@ function group__group_bytes(characters__byte[], values__count_i[] range -1 .. 84
 -- requires characters__byte.capacity() <= characters_per_group__count_i(kind__encoding_kind);
 {
     constant FULL__COUNT_I := characters_per_group__count_i(kind__encoding_kind);
-    constant NOTHING__GROUP_BYTES := Group_Bytes {
+    constant NOTHING__GROUP_BYTES := group_bytes {
         made__byte := { all := 0x00 },
         made__count_i := 0,
         sound__flag := false,

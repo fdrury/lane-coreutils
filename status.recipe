@@ -9,336 +9,336 @@
 // failed lists its status best to worst and marks it `ordered` (LN-300),
 // so `maximum(status, step)` is the worse of the two.
 
-choice Basename_Status {
+choice basename_status {
     SUCCESS__BASENAME_STATUS,
     FAILED__BASENAME_STATUS,
 }
 
-encoding Basename_Status exit_code {
+encoding basename_status exit_code {
     SUCCESS__BASENAME_STATUS := 0,
     FAILED__BASENAME_STATUS := 1,
 }
 
-ordered choice Cat_Status {
+ordered choice cat_status {
     SUCCESS__CAT_STATUS,
     FAILED__CAT_STATUS,
 }
 
-encoding Cat_Status exit_code {
+encoding cat_status exit_code {
     SUCCESS__CAT_STATUS := 0,
     FAILED__CAT_STATUS := 1,
 }
 
-ordered choice Cksum_Status {
+ordered choice cksum_status {
     SUCCESS__CKSUM_STATUS,
     FAILED__CKSUM_STATUS,
 }
 
-encoding Cksum_Status exit_code {
+encoding cksum_status exit_code {
     SUCCESS__CKSUM_STATUS := 0,
     FAILED__CKSUM_STATUS := 1,
 }
 
-ordered choice Cut_Status {
+ordered choice cut_status {
     SUCCESS__CUT_STATUS,
     FAILED__CUT_STATUS,
 }
 
-encoding Cut_Status exit_code {
+encoding cut_status exit_code {
     SUCCESS__CUT_STATUS := 0,
     FAILED__CUT_STATUS := 1,
 }
 
-choice Dirname_Status {
+choice dirname_status {
     SUCCESS__DIRNAME_STATUS,
     FAILED__DIRNAME_STATUS,
 }
 
-encoding Dirname_Status exit_code {
+encoding dirname_status exit_code {
     SUCCESS__DIRNAME_STATUS := 0,
     FAILED__DIRNAME_STATUS := 1,
 }
 
-choice Echo_Status {
+choice echo_status {
     SUCCESS__ECHO_STATUS,
 }
 
-encoding Echo_Status exit_code {
+encoding echo_status exit_code {
     SUCCESS__ECHO_STATUS := 0,
 }
 
-choice False_Status {
+choice false_status {
     FAILED__FALSE_STATUS,
 }
 
-encoding False_Status exit_code {
+encoding false_status exit_code {
     FAILED__FALSE_STATUS := 1,
 }
 
-ordered choice Fold_Status {
+ordered choice fold_status {
     SUCCESS__FOLD_STATUS,
     FAILED__FOLD_STATUS,
 }
 
-encoding Fold_Status exit_code {
+encoding fold_status exit_code {
     SUCCESS__FOLD_STATUS := 0,
     FAILED__FOLD_STATUS := 1,
 }
 
-ordered choice Head_Status {
+ordered choice head_status {
     SUCCESS__HEAD_STATUS,
     FAILED__HEAD_STATUS,
 }
 
-encoding Head_Status exit_code {
+encoding head_status exit_code {
     SUCCESS__HEAD_STATUS := 0,
     FAILED__HEAD_STATUS := 1,
 }
 
-ordered choice Nl_Status {
+ordered choice nl_status {
     SUCCESS__NL_STATUS,
     FAILED__NL_STATUS,
 }
 
-encoding Nl_Status exit_code {
+encoding nl_status exit_code {
     SUCCESS__NL_STATUS := 0,
     FAILED__NL_STATUS := 1,
 }
 
-choice Paste_Status {
+choice paste_status {
     SUCCESS__PASTE_STATUS,
     FAILED__PASTE_STATUS,
 }
 
-encoding Paste_Status exit_code {
+encoding paste_status exit_code {
     SUCCESS__PASTE_STATUS := 0,
     FAILED__PASTE_STATUS := 1,
 }
 
-choice Pwd_Status {
+choice pwd_status {
     SUCCESS__PWD_STATUS,
     FAILED__PWD_STATUS,
 }
 
-encoding Pwd_Status exit_code {
+encoding pwd_status exit_code {
     SUCCESS__PWD_STATUS := 0,
     FAILED__PWD_STATUS := 1,
 }
 
-choice Seq_Status {
+choice seq_status {
     SUCCESS__SEQ_STATUS,
     FAILED__SEQ_STATUS,
 }
 
-encoding Seq_Status exit_code {
+encoding seq_status exit_code {
     SUCCESS__SEQ_STATUS := 0,
     FAILED__SEQ_STATUS := 1,
 }
 
-ordered choice Sum_Status {
+ordered choice sum_status {
     SUCCESS__SUM_STATUS,
     FAILED__SUM_STATUS,
 }
 
-encoding Sum_Status exit_code {
+encoding sum_status exit_code {
     SUCCESS__SUM_STATUS := 0,
     FAILED__SUM_STATUS := 1,
 }
 
-ordered choice Tail_Status {
+ordered choice tail_status {
     SUCCESS__TAIL_STATUS,
     FAILED__TAIL_STATUS,
 }
 
-encoding Tail_Status exit_code {
+encoding tail_status exit_code {
     SUCCESS__TAIL_STATUS := 0,
     FAILED__TAIL_STATUS := 1,
 }
 
-choice Tee_Status {
+choice tee_status {
     SUCCESS__TEE_STATUS,
     FAILED__TEE_STATUS,
 }
 
-encoding Tee_Status exit_code {
+encoding tee_status exit_code {
     SUCCESS__TEE_STATUS := 0,
     FAILED__TEE_STATUS := 1,
 }
 
-choice Tr_Status {
+choice tr_status {
     SUCCESS__TR_STATUS,
     FAILED__TR_STATUS,
 }
 
-encoding Tr_Status exit_code {
+encoding tr_status exit_code {
     SUCCESS__TR_STATUS := 0,
     FAILED__TR_STATUS := 1,
 }
 
-choice True_Status {
+choice true_status {
     SUCCESS__TRUE_STATUS,
 }
 
-encoding True_Status exit_code {
+encoding true_status exit_code {
     SUCCESS__TRUE_STATUS := 0,
 }
 
-ordered choice Uniq_Status {
+ordered choice uniq_status {
     SUCCESS__UNIQ_STATUS,
     FAILED__UNIQ_STATUS,
 }
 
-encoding Uniq_Status exit_code {
+encoding uniq_status exit_code {
     SUCCESS__UNIQ_STATUS := 0,
     FAILED__UNIQ_STATUS := 1,
 }
 
-choice Wc_Status {
+choice wc_status {
     SUCCESS__WC_STATUS,
     FAILED__WC_STATUS,
 }
 
-encoding Wc_Status exit_code {
+encoding wc_status exit_code {
     SUCCESS__WC_STATUS := 0,
     FAILED__WC_STATUS := 1,
 }
 
-choice Yes_Status {
+choice yes_status {
     SUCCESS__YES_STATUS,
     FAILED__YES_STATUS,
 }
 
-encoding Yes_Status exit_code {
+encoding yes_status exit_code {
     SUCCESS__YES_STATUS := 0,
     FAILED__YES_STATUS := 1,
 }
 
-ordered choice Tac_Status {
+ordered choice tac_status {
     SUCCESS__TAC_STATUS,
     FAILED__TAC_STATUS,
 }
 
-encoding Tac_Status exit_code {
+encoding tac_status exit_code {
     SUCCESS__TAC_STATUS := 0,
     FAILED__TAC_STATUS := 1,
 }
 
-choice Comm_Status {
+choice comm_status {
     SUCCESS__COMM_STATUS,
     FAILED__COMM_STATUS,
 }
 
-encoding Comm_Status exit_code {
+encoding comm_status exit_code {
     SUCCESS__COMM_STATUS := 0,
     FAILED__COMM_STATUS := 1,
 }
 
-choice Join_Status {
+choice join_status {
     SUCCESS__JOIN_STATUS,
     FAILED__JOIN_STATUS,
 }
 
-encoding Join_Status exit_code {
+encoding join_status exit_code {
     SUCCESS__JOIN_STATUS := 0,
     FAILED__JOIN_STATUS := 1,
 }
 
-choice Expand_Status {
+choice expand_status {
     SUCCESS__EXPAND_STATUS,
     FAILED__EXPAND_STATUS,
 }
 
-encoding Expand_Status exit_code {
+encoding expand_status exit_code {
     SUCCESS__EXPAND_STATUS := 0,
     FAILED__EXPAND_STATUS := 1,
 }
 
-choice Unexpand_Status {
+choice unexpand_status {
     SUCCESS__UNEXPAND_STATUS,
     FAILED__UNEXPAND_STATUS,
 }
 
-encoding Unexpand_Status exit_code {
+encoding unexpand_status exit_code {
     SUCCESS__UNEXPAND_STATUS := 0,
     FAILED__UNEXPAND_STATUS := 1,
 }
 
-choice Od_Status {
+choice od_status {
     SUCCESS__OD_STATUS,
     FAILED__OD_STATUS,
 }
 
-encoding Od_Status exit_code {
+encoding od_status exit_code {
     SUCCESS__OD_STATUS := 0,
     FAILED__OD_STATUS := 1,
 }
 
-choice Base64_Status {
+choice base64_status {
     SUCCESS__BASE64_STATUS,
     FAILED__BASE64_STATUS,
 }
 
-encoding Base64_Status exit_code {
+encoding base64_status exit_code {
     SUCCESS__BASE64_STATUS := 0,
     FAILED__BASE64_STATUS := 1,
 }
 
-choice Base32_Status {
+choice base32_status {
     SUCCESS__BASE32_STATUS,
     FAILED__BASE32_STATUS,
 }
 
-encoding Base32_Status exit_code {
+encoding base32_status exit_code {
     SUCCESS__BASE32_STATUS := 0,
     FAILED__BASE32_STATUS := 1,
 }
 
-choice Md5sum_Status {
+choice md5sum_status {
     SUCCESS__MD5SUM_STATUS,
     FAILED__MD5SUM_STATUS,
 }
 
-encoding Md5sum_Status exit_code {
+encoding md5sum_status exit_code {
     SUCCESS__MD5SUM_STATUS := 0,
     FAILED__MD5SUM_STATUS := 1,
 }
 
-choice Sha1sum_Status {
+choice sha1sum_status {
     SUCCESS__SHA1SUM_STATUS,
     FAILED__SHA1SUM_STATUS,
 }
 
-encoding Sha1sum_Status exit_code {
+encoding sha1sum_status exit_code {
     SUCCESS__SHA1SUM_STATUS := 0,
     FAILED__SHA1SUM_STATUS := 1,
 }
 
-choice Sha256sum_Status {
+choice sha256sum_status {
     SUCCESS__SHA256SUM_STATUS,
     FAILED__SHA256SUM_STATUS,
 }
 
-encoding Sha256sum_Status exit_code {
+encoding sha256sum_status exit_code {
     SUCCESS__SHA256SUM_STATUS := 0,
     FAILED__SHA256SUM_STATUS := 1,
 }
 
-ordered choice Factor_Status {
+ordered choice factor_status {
     SUCCESS__FACTOR_STATUS,
     FAILED__FACTOR_STATUS,
 }
 
-encoding Factor_Status exit_code {
+encoding factor_status exit_code {
     SUCCESS__FACTOR_STATUS := 0,
     FAILED__FACTOR_STATUS := 1,
 }
 
-choice Split_Status {
+choice split_status {
     SUCCESS__SPLIT_STATUS,
     FAILED__SPLIT_STATUS,
 }
 
-encoding Split_Status exit_code {
+encoding split_status exit_code {
     SUCCESS__SPLIT_STATUS := 0,
     FAILED__SPLIT_STATUS := 1,
 }
@@ -346,72 +346,72 @@ encoding Split_Status exit_code {
 // GNU's sort exits 2 for every failure (1 is kept for `-c`, finding the
 // input out of order, not supported yet).
 
-choice Sort_Status {
+choice sort_status {
     SUCCESS__SORT_STATUS,
     FAILED__SORT_STATUS,
 }
 
-encoding Sort_Status exit_code {
+encoding sort_status exit_code {
     SUCCESS__SORT_STATUS := 0,
     FAILED__SORT_STATUS := 2,
 }
 
-choice Basenc_Status {
+choice basenc_status {
     SUCCESS__BASENC_STATUS,
     FAILED__BASENC_STATUS,
 }
 
-encoding Basenc_Status exit_code {
+encoding basenc_status exit_code {
     SUCCESS__BASENC_STATUS := 0,
     FAILED__BASENC_STATUS := 1,
 }
 
-choice Pr_Status {
+choice pr_status {
     SUCCESS__PR_STATUS,
     FAILED__PR_STATUS,
 }
 
-encoding Pr_Status exit_code {
+encoding pr_status exit_code {
     SUCCESS__PR_STATUS := 0,
     FAILED__PR_STATUS := 1,
 }
 
-choice Sha224sum_Status {
+choice sha224sum_status {
     SUCCESS__SHA224SUM_STATUS,
     FAILED__SHA224SUM_STATUS,
 }
 
-encoding Sha224sum_Status exit_code {
+encoding sha224sum_status exit_code {
     SUCCESS__SHA224SUM_STATUS := 0,
     FAILED__SHA224SUM_STATUS := 1,
 }
 
-choice Sha384sum_Status {
+choice sha384sum_status {
     SUCCESS__SHA384SUM_STATUS,
     FAILED__SHA384SUM_STATUS,
 }
 
-encoding Sha384sum_Status exit_code {
+encoding sha384sum_status exit_code {
     SUCCESS__SHA384SUM_STATUS := 0,
     FAILED__SHA384SUM_STATUS := 1,
 }
 
-choice Sha512sum_Status {
+choice sha512sum_status {
     SUCCESS__SHA512SUM_STATUS,
     FAILED__SHA512SUM_STATUS,
 }
 
-encoding Sha512sum_Status exit_code {
+encoding sha512sum_status exit_code {
     SUCCESS__SHA512SUM_STATUS := 0,
     FAILED__SHA512SUM_STATUS := 1,
 }
 
-choice B2sum_Status {
+choice b2sum_status {
     SUCCESS__B2SUM_STATUS,
     FAILED__B2SUM_STATUS,
 }
 
-encoding B2sum_Status exit_code {
+encoding b2sum_status exit_code {
     SUCCESS__B2SUM_STATUS := 0,
     FAILED__B2SUM_STATUS := 1,
 }
@@ -419,22 +419,22 @@ encoding B2sum_Status exit_code {
 // GNU's tsort exits 1 for a loop in its input too, after writing the
 // order it found.
 
-choice Tsort_Status {
+choice tsort_status {
     SUCCESS__TSORT_STATUS,
     FAILED__TSORT_STATUS,
 }
 
-encoding Tsort_Status exit_code {
+encoding tsort_status exit_code {
     SUCCESS__TSORT_STATUS := 0,
     FAILED__TSORT_STATUS := 1,
 }
 
-ordered choice Fmt_Status {
+ordered choice fmt_status {
     SUCCESS__FMT_STATUS,
     FAILED__FMT_STATUS,
 }
 
-encoding Fmt_Status exit_code {
+encoding fmt_status exit_code {
     SUCCESS__FMT_STATUS := 0,
     FAILED__FMT_STATUS := 1,
 }
@@ -442,14 +442,14 @@ encoding Fmt_Status exit_code {
 // GNU's expr exits 0 if its value is neither null nor 0, 1 if it is, 2
 // for an invalid expression, and 3 for another error.
 
-choice Expr_Status {
+choice expr_status {
     SUCCESS__EXPR_STATUS,
     NULL_VALUE__EXPR_STATUS,
     INVALID__EXPR_STATUS,
     FAILED__EXPR_STATUS,
 }
 
-encoding Expr_Status exit_code {
+encoding expr_status exit_code {
     SUCCESS__EXPR_STATUS := 0,
     NULL_VALUE__EXPR_STATUS := 1,
     INVALID__EXPR_STATUS := 2,
@@ -459,24 +459,24 @@ encoding Expr_Status exit_code {
 // GNU's test and [ exit 0 if the expression is true, 1 if it is false,
 // and 2 for an error.
 
-choice Test_Status {
+choice test_status {
     HOLDS__TEST_STATUS,
     FAILS__TEST_STATUS,
     FAILED__TEST_STATUS,
 }
 
-encoding Test_Status exit_code {
+encoding test_status exit_code {
     HOLDS__TEST_STATUS := 0,
     FAILS__TEST_STATUS := 1,
     FAILED__TEST_STATUS := 2,
 }
 
-choice Printf_Status {
+choice printf_status {
     SUCCESS__PRINTF_STATUS,
     FAILED__PRINTF_STATUS,
 }
 
-encoding Printf_Status exit_code {
+encoding printf_status exit_code {
     SUCCESS__PRINTF_STATUS := 0,
     FAILED__PRINTF_STATUS := 1,
 }
@@ -484,13 +484,13 @@ encoding Printf_Status exit_code {
 // GNU's numfmt exits 2 when a number can't be converted (at once, or at
 // the end with `--invalid=fail`), and 1 for a usage error.
 
-ordered choice Numfmt_Status {
+ordered choice numfmt_status {
     SUCCESS__NUMFMT_STATUS,
     INVALID__NUMFMT_STATUS,
     FAILED__NUMFMT_STATUS,
 }
 
-encoding Numfmt_Status exit_code {
+encoding numfmt_status exit_code {
     SUCCESS__NUMFMT_STATUS := 0,
     FAILED__NUMFMT_STATUS := 1,
     INVALID__NUMFMT_STATUS := 2,

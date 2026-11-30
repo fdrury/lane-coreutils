@@ -29,7 +29,7 @@ constant TWO_HEX_LENGTH__COUNT_I := 4;
 // The octal digits that may follow the first of `\0NNN`, and of `\NNN`.
 constant AFTER_ZERO_DIGITS__COUNT_I := 3;
 constant AFTER_DIGIT_DIGITS__COUNT_I := 2;
-// What `escape_code__count_i` gives, and an `Escape` holds, for no escape.
+// What `escape_code__count_i` gives, and an `escape` holds, for no escape.
 constant NO_ESCAPE__COUNT_I := 256;
 
 // Whether the word is an option: `-` and one or more of `n`, `e`, `E`.
@@ -68,7 +68,7 @@ function escape_at__escape(word__byte[], at__count_i range 0 .. 65_534) {
     variable code__count_i range 0 .. 511;
     variable length__count_i range 2 .. 5 := LETTER_ESCAPE_LENGTH__COUNT_I;
     variable digits__count_i range 0 .. 3 := AFTER_ZERO_DIGITS__COUNT_I;
-    return Escape {
+    return escape {
         code__count_i := SIMPLE__COUNT_I,
         length__count_i := LETTER_ESCAPE_LENGTH__COUNT_I,
     } if SIMPLE__COUNT_I < NO_ESCAPE__COUNT_I;
@@ -85,7 +85,7 @@ function escape_at__escape(word__byte[], at__count_i range 0 .. 65_534) {
             length__count_i := TWO_HEX_LENGTH__COUNT_I;
             leave context_low;
         } end context_low
-        return Escape {
+        return escape {
             code__count_i := code__count_i,
             length__count_i := length__count_i,
         };
@@ -110,13 +110,13 @@ function escape_at__escape(word__byte[], at__count_i range 0 .. 65_534) {
                 restart context_more;
             } end context_more
             // A byte keeps the low 8 bits, as in C.
-            return Escape {
+            return escape {
                 code__count_i := code__count_i mod BYTE_VALUES__COUNT_I,
                 length__count_i := length__count_i,
             };
         }
     } end context_octal
-    return Escape {
+    return escape {
         code__count_i := NO_ESCAPE__COUNT_I,
         length__count_i := LETTER_ESCAPE_LENGTH__COUNT_I,
     };

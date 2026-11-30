@@ -217,7 +217,7 @@ procedure write_joined(first__byte[], first__flag, second__byte[], second__flag,
 
 // Joins the two files, open as `files__count_i`, whose names are the
 // arguments `names__count_i`, a step at a time as GNU's join does
-// (`Join_Step`). Each step may first ask for one more line of a file:
+// (`join_step`). Each step may first ask for one more line of a file:
 // it is read at the top of the loop, so the reading is written once.
 procedure joined__join_status(files__count_i[] range 0 .. 9_223_372_036_854_775_807, names__count_i[] range 0 .. 2_147_483_647, join_fields__count_i[] range 0 .. FIELD_LIMIT__COUNT_I, fields__join_fields, tab__byte, unpaired__flag[], pairs__flag, filler__byte[], check__order_check) {
     variable chunks__byte[CHUNKS_LIMIT__COUNT_I] := { all := 0x0 };

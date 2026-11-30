@@ -1,7 +1,7 @@
 // pr: write each file named (`-`, or no file, is standard input) in
 // pages for printing, as GNU's `pr` does with one column: pages of 66
 // lines, each a 5-line header (two empty lines; the date, the file's
-// name, and `Page N` on one line; two empty lines), a body of 56 lines,
+// name, and `page N` on one line; two empty lines), a body of 56 lines,
 // and a 5-line trailer of empty lines. The last page is padded to its
 // full length; a form feed in the input ends a page early (its body
 // padded), and is dropped, with a newline after it, when it comes right
@@ -88,7 +88,7 @@ constant OCTAL_SQUARE__COUNT_I := 64;
 constant CONTROL_FLIP__COUNT_I := 64;
 constant HIGH_START__COUNT_I := 128;
 // The options before any are given.
-constant DEFAULT__PR_OPTIONS := Pr_Options {
+constant DEFAULT__PR_OPTIONS := pr_options {
     page_length__count_i := DEFAULT_LENGTH__COUNT_I,
     page_width__count_i := DEFAULT_WIDTH__COUNT_I,
     body_lines__count_i := 56,
@@ -212,7 +212,7 @@ function digits_end__count_i(word__byte[], from__count_i range 0 .. 65_536)
     return at__count_i;
 }
 
-// What an operand `+REST` is (`Pr_Plus`, coreutils.recipe), as GNU's
+// What an operand `+REST` is (`pr_plus`, coreutils.recipe), as GNU's
 // `first_last_page` reads REST: a first page, then perhaps `:` and a last
 // page.
 function plus_operand__pr_plus(rest__byte[]) {
@@ -370,7 +370,7 @@ procedure write_date(format__byte[]) {
 // empty lines, the margin again, the date, the title (argument
 // `title_at__count_i` from byte `title_skip__count_i`; -1: none) centred
 // in what the page's width leaves (with at least a space each side),
-// `Page N`, then two empty lines. The date format is a fixed one.
+// `page N`, then two empty lines. The date format is a fixed one.
 procedure write_header(options__pr_options, title_at__count_i range -1 .. 2_147_483_647,
         title_skip__count_i range 0 .. 65_536,
         page__count_i range 1 .. PAGE_LIMIT__COUNT_I) {
@@ -504,7 +504,7 @@ procedure write_no_clock(void) {
 }
 
 // Writes the open file in pages, as GNU's `print_page` and `read_line`
-// do with one column (`Pr_Step`, coreutils.recipe), from page 1. The
+// do with one column (`pr_step`, coreutils.recipe), from page 1. The
 // header's title is argument `title_at__count_i` from byte
 // `title_skip__count_i` (-1: none). A read failure is reported by
 // argument `name_at__count_i` (-1: standard input), and stops pr, as a

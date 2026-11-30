@@ -32,7 +32,7 @@ constant PUNCT_CLASS__COUNT_I := 9;
 constant SPACE_CLASS__COUNT_I := 10;
 constant UPPER_CLASS__COUNT_I := 11;
 constant XDIGIT_CLASS__COUNT_I := 12;
-// Why a set is refused (`problem__count_i` of a Set_Bytes).
+// Why a set is refused (`problem__count_i` of a set_bytes).
 constant NO_CLASS_NAME__COUNT_I := 1;
 constant NO_EQUIVALENT__COUNT_I := 2;
 constant BAD_CLASS__COUNT_I := 3;
@@ -158,7 +158,7 @@ function unescaped__unescaped(word__byte[]) {
         length__count_i := length__count_i + 1;
         restart context_scan;
     } end context_scan
-    return Unescaped {
+    return unescaped {
         bytes__byte := bytes__byte,
         escaped__flag := escaped__flag,
         ambiguous__flag := ambiguous__flag,
@@ -247,7 +247,7 @@ function repeat_count__count_i_n(digits__byte[]) range 0 .. 65_537 {
 
 // A set refused: why, and the bytes of the operand the report shows.
 function refused__set_bytes(problem__count_i range 1 .. 7, from__count_i range 0 .. 65_536, length__count_i range 0 .. 65_536) {
-    return Set_Bytes {
+    return set_bytes {
         bytes__byte := { all := 0x0 },
         case_start__flag := { all := false },
         length__count_i := 0,
@@ -399,7 +399,7 @@ function parsed__set_bytes(word__unescaped, fill__count_i range 0 .. 65_536) {
         at__count_i := next__count_i;
         restart context_parts;
     } end context_parts
-    return Set_Bytes {
+    return set_bytes {
         bytes__byte := set__byte,
         case_start__flag := case_start__flag,
         length__count_i := length__count_i,

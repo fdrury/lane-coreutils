@@ -6,14 +6,14 @@
 // Imported by name, e.g. `use local common.options { long_option__option_match };`.
 
 // Which option the word (`--name` or `--name=value`) names, as an
-// `Option_Match` (coreutils.recipe): `FOUND` with its position in
+// `option_match` (coreutils.recipe): `FOUND` with its position in
 // `names__text`, counting from 0; `UNKNOWN` if no option starts with the
 // name; `AMBIGUOUS` if more than one does and none is the whole name
 // (glibc takes a whole name over the longer ones it starts).
 function long_option__option_match(word__byte[], names__text[]);
 
 // What the argument `word__byte` is, as GNU's getopt sees it before
-// `--` (an `Argument_Kind`, coreutils.recipe): an operand (a word that
+// `--` (an `argument_kind`, coreutils.recipe): an operand (a word that
 // doesn't start with `-`, or `-` alone), option letters (`-cd`), `--`
 // itself, or a long option (`--count`). Pass it the argument's bytes,
 // `argument(k)`: only a procedure reads the arguments (LN-015).
