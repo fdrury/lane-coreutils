@@ -15,14 +15,14 @@
 use local common::bytes { DASH__BYTE, DECIMAL_BASE__COUNT_I, DELETE_CODE__COUNT_I, same_text__flag, starts_with_text__flag };
 use local common::report { write_file_failure, write_name, write_try_help };
 
-constant INPUT_LIMIT__COUNT_I := 1024;
-constant COUNT_LIMIT__COUNT_I := 4_611_686_018_427_387_903;
+constant INPUT_LIMIT__COUNT_I := 1024__count_i;
+constant COUNT_LIMIT__COUNT_I := 4_611_686_018_427_387_903__count_i;
 // The narrowest columns when standard input or a folder is counted.
-constant UNSIZED_WIDTH__COUNT_I := 7;
+constant UNSIZED_WIDTH__COUNT_I := 7__count_i;
 // Where bytes are in `chosen__flag`, after lines and words.
-constant BYTES_CHOICE__COUNT_I := 2;
+constant BYTES_CHOICE__COUNT_I := 2__count_i;
 // The shortest option word, `-l`: a lone `-` is a file.
-constant SHORTEST_OPTION__COUNT_I := 2;
+constant SHORTEST_OPTION__COUNT_I := 2__count_i;
 constant NONE__COUNTS := counts {
     lines__count_i := 0,
     words__count_i := 0,
@@ -40,14 +40,14 @@ function counted__counts(before__counts, bytes__byte[]) {
         // White space: space, and tab to carriage return.
         constant SPACE__FLAG := (CODE__COUNT_I == character_code(" ")) or ((CODE__COUNT_I >= character_code("\t")) and (CODE__COUNT_I <= character_code("\r")));
         start context_line if CODE__COUNT_I == character_code("\n") {
-            lines__count_i := lines__count_i + 1;
+            lines__count_i := lines__count_i + 1__count_i;
             leave context_line;
         } end context_line
         start context_word if SPACE__FLAG {
             in_word__flag := false;
             leave context_word;
         } else if (not in_word__flag) and (CODE__COUNT_I > character_code(" ")) and (CODE__COUNT_I < DELETE_CODE__COUNT_I) {
-            words__count_i := words__count_i + 1;
+            words__count_i := words__count_i + 1__count_i;
             in_word__flag := true;
             leave context_word;
         } else {
@@ -67,12 +67,12 @@ function counted__counts(before__counts, bytes__byte[]) {
 }
 
 // The number of decimal digits of a count.
-function digits__count_i(value__count_i range 0 .. COUNT_LIMIT__COUNT_I) range 1 .. 19 {
-    variable written__count_i range 1 .. 19 := 1;
+function digits__count_i(value__count_i range 0 .. COUNT_LIMIT__COUNT_I) range 1__count_i .. 19__count_i {
+    variable written__count_i range 1__count_i .. 19__count_i := 1__count_i;
     variable rest__count_i range 0 .. COUNT_LIMIT__COUNT_I := value__count_i;
     start loop_digits if rest__count_i >= DECIMAL_BASE__COUNT_I {
         rest__count_i := (rest__count_i / DECIMAL_BASE__COUNT_I).round_toward_zero();
-        written__count_i := written__count_i + 1;
+        written__count_i := written__count_i + 1__count_i;
         restart loop_digits;
     } end loop_digits
     return written__count_i;
@@ -80,7 +80,7 @@ function digits__count_i(value__count_i range 0 .. COUNT_LIMIT__COUNT_I) range 1
 
 // Writes a count right-aligned in `width__count_i` columns, after a space
 // unless it is the first on its line.
-procedure write_count(value__count_i range 0 .. COUNT_LIMIT__COUNT_I, width__count_i range 1 .. 19, first__flag) {
+procedure write_count(value__count_i range 0 .. COUNT_LIMIT__COUNT_I, width__count_i range 1__count_i .. 19__count_i, first__flag) {
     variable pad__count_i range ? := width__count_i - digits__count_i(value__count_i);
     start context_space if not first__flag {
         write_output(" ");
@@ -88,7 +88,7 @@ procedure write_count(value__count_i range 0 .. COUNT_LIMIT__COUNT_I, width__cou
     } end context_space
     start loop_pad if pad__count_i > 0 {
         write_output(" ");
-        pad__count_i := pad__count_i - 1;
+        pad__count_i := pad__count_i - 1__count_i;
         restart loop_pad;
     } end loop_pad
     write_output("{value__count_i}");
@@ -97,8 +97,8 @@ procedure write_count(value__count_i range 0 .. COUNT_LIMIT__COUNT_I, width__cou
 
 // Writes a line for each input that has one, then (for more than one
 // input) the total, in columns as wide as GNU's.
-procedure write_lines(counts__counts[], argument__count_i[] range -1 .. 2_147_483_647, shown__flag[], regular__flag[], inputs__count_i range 1 .. INPUT_LIMIT__COUNT_I, chosen__flag[]) {
-    constant TOTAL__BYTE[5] := {
+procedure write_lines(counts__counts[], argument__count_i[] range -1__count_i .. 2_147_483_647__count_i, shown__flag[], regular__flag[], inputs__count_i range 1__count_i .. INPUT_LIMIT__COUNT_I, chosen__flag[]) {
+    constant TOTAL__BYTE[5__count_i] := {
         0x74,
         0x6f,
         0x74,
@@ -107,10 +107,10 @@ procedure write_lines(counts__counts[], argument__count_i[] range -1 .. 2_147_48
     };
     variable total__counts := NONE__COUNTS;
     variable regular_size__count_i range 0 .. COUNT_LIMIT__COUNT_I := 0;
-    variable minimum__count_i range 1 .. 7 := 1;
-    variable kinds__count_i range 0 .. 3 := 0;
-    variable width__count_i range 1 .. 19;
-    start loop_sum for input__counts in counts__counts[first .. first + (inputs__count_i - 1)] {
+    variable minimum__count_i range 1__count_i .. 7__count_i := 1__count_i;
+    variable kinds__count_i range 0 .. 3__count_i := 0;
+    variable width__count_i range 1__count_i .. 19__count_i;
+    start loop_sum for input__counts in counts__counts[first .. first + (inputs__count_i - 1__count_i)] {
         constant INDEX__COUNT_I := loop_sum.restarts();
         restart loop_sum if not shown__flag[first + INDEX__COUNT_I];
         total__counts := counts {
@@ -131,20 +131,20 @@ procedure write_lines(counts__counts[], argument__count_i[] range -1 .. 2_147_48
     } end loop_sum
     start loop_kinds for kind__flag in chosen__flag {
         start context_chosen if kind__flag {
-            kinds__count_i := kinds__count_i + 1;
+            kinds__count_i := kinds__count_i + 1__count_i;
             leave context_chosen;
         } end context_chosen
         restart loop_kinds;
     } end loop_kinds
     width__count_i := maximum(digits__count_i(regular_size__count_i), minimum__count_i);
-    start context_single if (inputs__count_i == 1) and (kinds__count_i == 1) {
-        width__count_i := 1;
+    start context_single if (inputs__count_i == 1__count_i) and (kinds__count_i == 1__count_i) {
+        width__count_i := 1__count_i;
         leave context_single;
     } end context_single
-    start loop_lines for input__counts in counts__counts[first .. first + (inputs__count_i - 1)] {
+    start loop_lines for input__counts in counts__counts[first .. first + (inputs__count_i - 1__count_i)] {
         constant INDEX__COUNT_I := loop_lines.restarts();
         constant AT__COUNT_I := argument__count_i[first + INDEX__COUNT_I];
-        constant NO_NAME__BYTE[1] := {
+        constant NO_NAME__BYTE[1__count_i] := {
             0x0,
         };
         start context_shown if shown__flag[first + INDEX__COUNT_I] and (AT__COUNT_I >= 0) {
@@ -161,7 +161,7 @@ procedure write_lines(counts__counts[], argument__count_i[] range -1 .. 2_147_48
         end context_shown
         restart loop_lines;
     } end loop_lines
-    start context_total if inputs__count_i > 1 {
+    start context_total if inputs__count_i > 1__count_i {
         write_counts(total__counts, chosen__flag, width__count_i, TOTAL__BYTE, true);
         leave context_total;
     } end context_total
@@ -169,14 +169,14 @@ procedure write_lines(counts__counts[], argument__count_i[] range -1 .. 2_147_48
 }
 
 // Writes one line of counts: those chosen, then the name (if any).
-procedure write_counts(counts__counts, chosen__flag[], width__count_i range 1 .. 19, name__byte[], named__flag) {
+procedure write_counts(counts__counts, chosen__flag[], width__count_i range 1__count_i .. 19__count_i, name__byte[], named__flag) {
     variable first__flag := true;
     start context_lines if chosen__flag[first] {
         write_count(counts__counts.lines__count_i, width__count_i, first__flag);
         first__flag := false;
         leave context_lines;
     } end context_lines
-    start context_words if chosen__flag[first + 1] {
+    start context_words if chosen__flag[first + 1__count_i] {
         write_count(counts__counts.words__count_i, width__count_i, first__flag);
         first__flag := false;
         leave context_words;
@@ -197,7 +197,7 @@ procedure write_counts(counts__counts, chosen__flag[], width__count_i range 1 ..
 // Whether argument `position__count_i` is `-` (standard input); -1 is
 // standard input with no file named. A procedure: it reads the argument
 // (LN-015).
-procedure dash__flag(position__count_i range -1 .. 2_147_483_647) {
+procedure dash__flag(position__count_i range -1__count_i .. 2_147_483_647__count_i) {
     start context_named if position__count_i >= 0 {
         return same_text__flag(argument(position__count_i), "-");
     } end context_named
@@ -206,7 +206,7 @@ procedure dash__flag(position__count_i range -1 .. 2_147_483_647) {
 
 // Reports that the input at argument `position__count_i` (-1: standard
 // input) can't be read.
-procedure report(position__count_i range -1 .. 2_147_483_647, error__file_error) {
+procedure report(position__count_i range -1__count_i .. 2_147_483_647__count_i, error__file_error) {
     start context_name if position__count_i < 0 {
         write_file_failure("wc", DASH__BYTE, error__file_error);
         leave context_name;
@@ -221,13 +221,13 @@ procedure report(position__count_i range -1 .. 2_147_483_647, error__file_error)
 procedure wc__wc_status(void) {
     variable status__wc_status := SUCCESS__WC_STATUS;
     // Lines, words, bytes: which are counted.
-    variable chosen__flag[3] := { all := false };
-    variable k__count_i range 0 .. 2_147_483_647 := 0;
+    variable chosen__flag[3__count_i] := { all := false };
+    variable k__count_i range 0 .. 2_147_483_647__count_i := 0;
     variable ended__flag := false;
     // Each input: its argument (-1 for standard input with no file named),
     // its counts, whether it has a line, and whether it is a regular file
     // (for the width).
-    variable argument__count_i[INPUT_LIMIT__COUNT_I] range -1 .. 2_147_483_647 := { all := -1 };
+    variable argument__count_i[INPUT_LIMIT__COUNT_I] range -1__count_i .. 2_147_483_647__count_i := { all := -1__count_i };
     variable counts__counts[INPUT_LIMIT__COUNT_I] := { all := NONE__COUNTS };
     variable shown__flag[INPUT_LIMIT__COUNT_I] := { all := false };
     variable regular__flag[INPUT_LIMIT__COUNT_I] := { all := false };
@@ -236,33 +236,33 @@ procedure wc__wc_status(void) {
     // arguments are the files.
     start loop_options if k__count_i < argument_count() {
         constant SIZE__COUNT_I := argument(k__count_i).capacity();
-        start context_file if ended__flag or (SIZE__COUNT_I < SHORTEST_OPTION__COUNT_I) or (not starts_with_text__flag(argument(k__count_i)[first .. first + (SIZE__COUNT_I - 1)], "-")) {
+        start context_file if ended__flag or (SIZE__COUNT_I < SHORTEST_OPTION__COUNT_I) or (not starts_with_text__flag(argument(k__count_i)[first .. first + (SIZE__COUNT_I - 1__count_i)], "-")) {
             start context_room if inputs__count_i < INPUT_LIMIT__COUNT_I {
                 argument__count_i[first + inputs__count_i] := k__count_i;
-                inputs__count_i := inputs__count_i + 1;
+                inputs__count_i := inputs__count_i + 1__count_i;
                 leave context_room;
             } end context_room
-            k__count_i := k__count_i + 1;
+            k__count_i := k__count_i + 1__count_i;
             restart loop_options;
         } end context_file
-        start context_end if same_text__flag(argument(k__count_i)[first .. first + (SIZE__COUNT_I - 1)], "--") {
+        start context_end if same_text__flag(argument(k__count_i)[first .. first + (SIZE__COUNT_I - 1__count_i)], "--") {
             ended__flag := true;
-            k__count_i := k__count_i + 1;
+            k__count_i := k__count_i + 1__count_i;
             restart loop_options;
         } end context_end
-        start loop_letters for letter__byte in argument(k__count_i)[first + 1 .. first + (SIZE__COUNT_I - 1)] {
+        start loop_letters for letter__byte in argument(k__count_i)[first + 1__count_i .. first + (SIZE__COUNT_I - 1__count_i)] {
             start context_letter if letter__byte == to_byte("l") {
                 chosen__flag[first] := true;
                 leave context_letter;
             } else if letter__byte == to_byte("w") {
-                chosen__flag[first + 1] := true;
+                chosen__flag[first + 1__count_i] := true;
                 leave context_letter;
             } else if letter__byte == to_byte("c") {
                 chosen__flag[first + BYTES_CHOICE__COUNT_I] := true;
                 leave context_letter;
             } else {
                 write_error("wc: invalid option -- ");
-                write_name(argument(k__count_i)[first + (loop_letters.restarts() + 1) .. first + loop_letters.restarts() + 1], true);
+                write_name(argument(k__count_i)[first + (loop_letters.restarts() + 1__count_i) .. first + loop_letters.restarts() + 1__count_i], true);
                 write_error("\n");
                 write_try_help("wc");
                 status__wc_status := FAILED__WC_STATUS;
@@ -271,23 +271,23 @@ procedure wc__wc_status(void) {
             end context_letter
             restart loop_letters;
         } end loop_letters
-        k__count_i := k__count_i + 1;
+        k__count_i := k__count_i + 1__count_i;
         restart loop_options;
     } end loop_options
-    start context_all if not (chosen__flag[first] or chosen__flag[first + 1] or chosen__flag[first + BYTES_CHOICE__COUNT_I]) {
+    start context_all if not (chosen__flag[first] or chosen__flag[first + 1__count_i] or chosen__flag[first + BYTES_CHOICE__COUNT_I]) {
         chosen__flag[first] := true;
-        chosen__flag[first + 1] := true;
+        chosen__flag[first + 1__count_i] := true;
         chosen__flag[first + BYTES_CHOICE__COUNT_I] := true;
         leave context_all;
     } end context_all
     // With no file named, standard input.
     start context_stdin if inputs__count_i == 0 {
-        inputs__count_i := 1;
+        inputs__count_i := 1__count_i;
         leave context_stdin;
     } end context_stdin
-    start loop_inputs for at__count_i in argument__count_i[first .. first + (inputs__count_i - 1)] {
+    start loop_inputs for at__count_i in argument__count_i[first .. first + (inputs__count_i - 1__count_i)] {
         constant INDEX__COUNT_I := loop_inputs.restarts();
-        variable file__count_i range 0 .. 9_223_372_036_854_775_807 := standard_input();
+        variable file__count_i range 0 .. 9_223_372_036_854_775_807__count_i := standard_input();
         variable input__counts := NONE__COUNTS;
         variable opened__flag := true;
         constant STANDARD_INPUT__FLAG := dash__flag(at__count_i);
@@ -312,7 +312,7 @@ procedure wc__wc_status(void) {
             variable read__read_result := read_chunk(file__count_i);
             start loop_chunks on read__read_result {
                 DATA__READ_RESULT {
-                    input__counts := counted__counts(input__counts, read__read_result.data__byte[first .. first + (read__read_result.size__count_i - 1)]);
+                    input__counts := counted__counts(input__counts, read__read_result.data__byte[first .. first + (read__read_result.size__count_i - 1__count_i)]);
                     read__read_result := read_chunk(file__count_i);
                     restart loop_chunks;
                 }

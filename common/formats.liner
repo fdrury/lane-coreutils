@@ -6,14 +6,14 @@
 // The widest field and the most zeros a field holds. GNU's printf can't
 // write a field this wide (a "write error"), so its callers stop short
 // of it.
-constant FIELD_LIMIT__COUNT_I := 2_147_483_647;
+constant FIELD_LIMIT__COUNT_I := 2_147_483_647__count_i;
 
 // The digits of the whole number `high__count_i` * 2^32 +
 // `low__count_i` (so up to 2^64 - 1) in the base, 8, 10, or 16, hex
 // digits in capitals if `upper__flag`: a `digits` record
 // (coreutils.recipe), the last digit at the end. Zero is one digit, `0`.
-function base_digits__digits(high__count_i range 0 .. 4_294_967_295,
-        low__count_i range 0 .. 4_294_967_295, base__count_i range 8 .. 16, upper__flag);
+function base_digits__digits(high__count_i range 0 .. 4_294_967_295__count_i,
+        low__count_i range 0 .. 4_294_967_295__count_i, base__count_i range 8__count_i .. 16__count_i, upper__flag);
 
 // Writes a field: `prefix__byte` (a sign, `0x`), `zeros__count_i`
 // zeros, `head__byte` (the digits), `tail__count_i` zeros more, and

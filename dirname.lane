@@ -8,18 +8,18 @@ use local common::report { write_try_help };
 
 // The length of the folder part of a path: up to its last part, without
 // the slashes before it, but keeping a leading slash (the root).
-function folder_length__count_i(path__byte[]) range 0 .. 65_536 {
-    variable length__count_i range 0 .. 65_536 := last_part__count_i(path__byte);
-    variable root__count_i range 0 .. 1 := 0;
+function folder_length__count_i(path__byte[]) range 0 .. 65_536__count_i {
+    variable length__count_i range 0 .. 65_536__count_i := last_part__count_i(path__byte);
+    variable root__count_i range 0 .. 1__count_i := 0;
     start context_absolute if path__byte.capacity() > 0 {
         start context_slash if path__byte[first] == to_byte("/") {
-            root__count_i := 1;
+            root__count_i := 1__count_i;
             leave context_slash;
         } end context_slash
         leave context_absolute;
     } end context_absolute
-    start loop_trim if (length__count_i > root__count_i) and (path__byte[first + (length__count_i - 1)] == to_byte("/")) {
-        length__count_i := length__count_i - 1;
+    start loop_trim if (length__count_i > root__count_i) and (path__byte[first + (length__count_i - 1__count_i)] == to_byte("/")) {
+        length__count_i := length__count_i - 1__count_i;
         restart loop_trim;
     } end loop_trim
     return length__count_i;
@@ -39,12 +39,12 @@ procedure dirname__dirname_status(void) {
             write_output(".");
             leave context_write;
         } else {
-            write_output(argument(k__count_i)[first .. first + (LENGTH__COUNT_I - 1)]);
+            write_output(argument(k__count_i)[first .. first + (LENGTH__COUNT_I - 1__count_i)]);
             leave context_write;
         }
         end context_write
         write_output("\n");
-        k__count_i := k__count_i + 1;
+        k__count_i := k__count_i + 1__count_i;
         restart loop_names;
     } end loop_names
     return SUCCESS__DIRNAME_STATUS;

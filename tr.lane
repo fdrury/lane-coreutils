@@ -18,65 +18,65 @@ use local common::bytes { DECIMAL_BASE__COUNT_I, DELETE_CODE__COUNT_I, same_text
 use local common::report { write_invalid_option, write_name, write_reason, write_try_help, write_unrecognized_option };
 
 // The longest set, written out.
-constant SET_LIMIT__COUNT_I := 65_536;
+constant SET_LIMIT__COUNT_I := 65_536__count_i;
 // The classes, numbered from 1 (0 is none).
-constant ALNUM_CLASS__COUNT_I := 1;
-constant ALPHA_CLASS__COUNT_I := 2;
-constant BLANK_CLASS__COUNT_I := 3;
-constant CNTRL_CLASS__COUNT_I := 4;
-constant DIGIT_CLASS__COUNT_I := 5;
-constant GRAPH_CLASS__COUNT_I := 6;
-constant LOWER_CLASS__COUNT_I := 7;
-constant PRINT_CLASS__COUNT_I := 8;
-constant PUNCT_CLASS__COUNT_I := 9;
-constant SPACE_CLASS__COUNT_I := 10;
-constant UPPER_CLASS__COUNT_I := 11;
-constant XDIGIT_CLASS__COUNT_I := 12;
+constant ALNUM_CLASS__COUNT_I := 1__count_i;
+constant ALPHA_CLASS__COUNT_I := 2__count_i;
+constant BLANK_CLASS__COUNT_I := 3__count_i;
+constant CNTRL_CLASS__COUNT_I := 4__count_i;
+constant DIGIT_CLASS__COUNT_I := 5__count_i;
+constant GRAPH_CLASS__COUNT_I := 6__count_i;
+constant LOWER_CLASS__COUNT_I := 7__count_i;
+constant PRINT_CLASS__COUNT_I := 8__count_i;
+constant PUNCT_CLASS__COUNT_I := 9__count_i;
+constant SPACE_CLASS__COUNT_I := 10__count_i;
+constant UPPER_CLASS__COUNT_I := 11__count_i;
+constant XDIGIT_CLASS__COUNT_I := 12__count_i;
 // Why a set is refused (`problem__count_i` of a set_bytes).
-constant NO_CLASS_NAME__COUNT_I := 1;
-constant NO_EQUIVALENT__COUNT_I := 2;
-constant BAD_CLASS__COUNT_I := 3;
-constant BAD_EQUIVALENT__COUNT_I := 4;
-constant BAD_REPEAT__COUNT_I := 5;
-constant REVERSED__COUNT_I := 6;
-constant TOO_LONG__COUNT_I := 7;
+constant NO_CLASS_NAME__COUNT_I := 1__count_i;
+constant NO_EQUIVALENT__COUNT_I := 2__count_i;
+constant BAD_CLASS__COUNT_I := 3__count_i;
+constant BAD_EQUIVALENT__COUNT_I := 4__count_i;
+constant BAD_REPEAT__COUNT_I := 5__count_i;
+constant REVERSED__COUNT_I := 6__count_i;
+constant TOO_LONG__COUNT_I := 7__count_i;
 // What a repeat count beyond the longest set counts as.
-constant OVERLONG_COUNT__COUNT_I := 65_537;
+constant OVERLONG_COUNT__COUNT_I := 65_537__count_i;
 
 // The largest byte code, and the base of octal escapes, whose first
 // digit of three is worth 64.
-constant LAST_BYTE_CODE__COUNT_I := 255;
-constant OCTAL_BASE__COUNT_I := 8;
-constant OCTAL_HIGH_PLACE__COUNT_I := 64;
+constant LAST_BYTE_CODE__COUNT_I := 255__count_i;
+constant OCTAL_BASE__COUNT_I := 8__count_i;
+constant OCTAL_HIGH_PLACE__COUNT_I := 64__count_i;
 // An escape's bytes: a backslash and a letter or digit (`\n`, `\7`), and
 // with a second or third octal digit (`\12`, `\141`); where those digits
 // are.
-constant LETTER_ESCAPE_LENGTH__COUNT_I := 2;
-constant TWO_DIGIT_ESCAPE_LENGTH__COUNT_I := 3;
-constant THREE_DIGIT_ESCAPE_LENGTH__COUNT_I := 4;
-constant SECOND_DIGIT_AT__COUNT_I := 2;
-constant THIRD_DIGIT_AT__COUNT_I := 3;
+constant LETTER_ESCAPE_LENGTH__COUNT_I := 2__count_i;
+constant TWO_DIGIT_ESCAPE_LENGTH__COUNT_I := 3__count_i;
+constant THREE_DIGIT_ESCAPE_LENGTH__COUNT_I := 4__count_i;
+constant SECOND_DIGIT_AT__COUNT_I := 2__count_i;
+constant THIRD_DIGIT_AT__COUNT_I := 3__count_i;
 
 // A bracket starts a construct only with this many bytes after it.
-constant AFTER_BRACKET__COUNT_I := 2;
+constant AFTER_BRACKET__COUNT_I := 2__count_i;
 // `[:` and `[=` open a class or an equivalence, `:]` and `=]` close it.
-constant OPENING_LENGTH__COUNT_I := 2;
-constant CLOSING_LENGTH__COUNT_I := 2;
+constant OPENING_LENGTH__COUNT_I := 2__count_i;
+constant CLOSING_LENGTH__COUNT_I := 2__count_i;
 // In `[c*n]`: where the `*` is, and where the count starts.
-constant STAR_AT__COUNT_I := 2;
-constant REPEAT_COUNT_AT__COUNT_I := 3;
+constant STAR_AT__COUNT_I := 2__count_i;
+constant REPEAT_COUNT_AT__COUNT_I := 3__count_i;
 // In `a-z`: where the high end is, and the range's length.
-constant RANGE_HIGH_AT__COUNT_I := 2;
-constant RANGE_LENGTH__COUNT_I := 3;
+constant RANGE_HIGH_AT__COUNT_I := 2__count_i;
+constant RANGE_LENGTH__COUNT_I := 3__count_i;
 
 // The sets, SET1 and SET2.
-constant BOTH_SETS__COUNT_I := 2;
+constant BOTH_SETS__COUNT_I := 2__count_i;
 // The shortest option word, `-d`: a lone `-` is a set.
-constant SHORTEST_OPTION__COUNT_I := 2;
+constant SHORTEST_OPTION__COUNT_I := 2__count_i;
 
 // The byte an escape stands for: `\a`, `\b`, `\f`, `\n`, `\r`, `\t`,
 // `\v`, and any other byte for itself (`\\`, `\-`).
-function escape_code__count_i(byte__byte) range 0 .. 255 {
+function escape_code__count_i(byte__byte) range 0 .. 255__count_i {
     return character_code("\a") if byte__byte == to_byte("a");
     return character_code("\b") if byte__byte == to_byte("b");
     return character_code("\f") if byte__byte == to_byte("f");
@@ -88,7 +88,7 @@ function escape_code__count_i(byte__byte) range 0 .. 255 {
 }
 
 // The value of an octal digit, or null if the byte is none.
-function octal__count_i_n(byte__byte) range 0 .. 7 {
+function octal__count_i_n(byte__byte) range 0 .. 7__count_i {
     constant CODE__COUNT_I := to_count(byte__byte);
     return null if (CODE__COUNT_I < character_code("0")) or (CODE__COUNT_I > character_code("7"));
     return CODE__COUNT_I - character_code("0");
@@ -98,28 +98,28 @@ function octal__count_i_n(byte__byte) range 0 .. 7 {
 // does: `\` and up to three octal digits is one byte, but only two digits
 // are taken when three would pass 255.
 function unescaped__unescaped(word__byte[]) {
-    variable bytes__byte[65_536] := { all := 0x0 };
-    variable escaped__flag[65_536] := { all := false };
-    variable ambiguous__flag[65_536] := { all := false };
-    variable length__count_i range 0 .. 65_536 := 0;
+    variable bytes__byte[65_536__count_i] := { all := 0x0 };
+    variable escaped__flag[65_536__count_i] := { all := false };
+    variable ambiguous__flag[65_536__count_i] := { all := false };
+    variable length__count_i range 0 .. 65_536__count_i := 0;
     variable trailing__flag := false;
-    variable at__count_i range 0 .. 65_536 := 0;
+    variable at__count_i range 0 .. 65_536__count_i := 0;
     start loop_scan if at__count_i < word__byte.capacity() {
         constant BYTE__BYTE := word__byte[first + at__count_i];
         start context_kind if BYTE__BYTE != to_byte("\\") {
             bytes__byte[first + length__count_i] := BYTE__BYTE;
-            at__count_i := at__count_i + 1;
+            at__count_i := at__count_i + 1__count_i;
             leave context_kind;
-        } else if (at__count_i + 1) == word__byte.capacity() {
+        } else if (at__count_i + 1__count_i) == word__byte.capacity() {
             bytes__byte[first + length__count_i] := BYTE__BYTE;
             trailing__flag := true;
-            at__count_i := at__count_i + 1;
+            at__count_i := at__count_i + 1__count_i;
             leave context_kind;
         } else {
-            constant NEXT__BYTE := word__byte[first + (at__count_i + 1)];
+            constant NEXT__BYTE := word__byte[first + (at__count_i + 1__count_i)];
             constant DIGIT__COUNT_I_N := octal__count_i_n(NEXT__BYTE);
-            variable code__count_i range 0 .. 255 := escape_code__count_i(NEXT__BYTE);
-            variable used__count_i range 2 .. 4 := LETTER_ESCAPE_LENGTH__COUNT_I;
+            variable code__count_i range 0 .. 255__count_i := escape_code__count_i(NEXT__BYTE);
+            variable used__count_i range 2__count_i .. 4__count_i := LETTER_ESCAPE_LENGTH__COUNT_I;
             start context_octal on DIGIT__COUNT_I_N {
                 null {
                     leave context_octal;
@@ -155,7 +155,7 @@ function unescaped__unescaped(word__byte[]) {
             leave context_kind;
         }
         end context_kind
-        length__count_i := length__count_i + 1;
+        length__count_i := length__count_i + 1__count_i;
         restart loop_scan;
     } end loop_scan
     return unescaped {
@@ -168,13 +168,13 @@ function unescaped__unescaped(word__byte[]) {
 }
 
 // Whether the byte at `at__count_i` is the character, not escaped.
-function plain__flag(word__unescaped, at__count_i range 0 .. 65_537, symbol__character) {
+function plain__flag(word__unescaped, at__count_i range 0 .. 65_537__count_i, symbol__character) {
     return false if at__count_i >= word__unescaped.length__count_i;
     return (word__unescaped.bytes__byte[first + at__count_i] == to_byte(symbol__character)) and (not word__unescaped.escaped__flag[first + at__count_i]);
 }
 
 // The class a name stands for (numbered as above), or 0.
-function class_named__count_i(name__byte[]) range 0 .. 12 {
+function class_named__count_i(name__byte[]) range 0 .. 12__count_i {
     return ALNUM_CLASS__COUNT_I if same_text__flag(name__byte, "alnum");
     return ALPHA_CLASS__COUNT_I if same_text__flag(name__byte, "alpha");
     return BLANK_CLASS__COUNT_I if same_text__flag(name__byte, "blank");
@@ -191,7 +191,7 @@ function class_named__count_i(name__byte[]) range 0 .. 12 {
 }
 
 // Whether a byte is in a class, in the C locale.
-function member__flag(class__count_i range 1 .. 12, code__count_i range 0 .. 255) {
+function member__flag(class__count_i range 1__count_i .. 12__count_i, code__count_i range 0 .. 255__count_i) {
     constant DIGIT__FLAG := (code__count_i >= character_code("0")) and (code__count_i <= character_code("9"));
     constant LOWER__FLAG := (code__count_i >= character_code("a")) and (code__count_i <= character_code("z"));
     constant UPPER__FLAG := (code__count_i >= character_code("A")) and (code__count_i <= character_code("Z"));
@@ -212,13 +212,13 @@ function member__flag(class__count_i range 1 .. 12, code__count_i range 0 .. 255
 
 // Whether the bytes from `at__count_i` are `*`, digits, and `]`, as GNU's
 // `star_digits_closebracket` checks: then `[:*3]` is a repeat of `:`.
-function star_digits__flag(word__unescaped, at__count_i range 0 .. 65_537) {
-    variable k__count_i range 0 .. 65_537 := at__count_i + 1;
+function star_digits__flag(word__unescaped, at__count_i range 0 .. 65_537__count_i) {
+    variable k__count_i range 0 .. 65_537__count_i := at__count_i + 1__count_i;
     return false if not plain__flag(word__unescaped, at__count_i, "*");
     start loop_digits if k__count_i < word__unescaped.length__count_i {
         constant CODE__COUNT_I := to_count(word__unescaped.bytes__byte[first + k__count_i]);
         start context_digit if (CODE__COUNT_I >= character_code("0")) and (CODE__COUNT_I <= character_code("9")) and (not word__unescaped.escaped__flag[first + k__count_i]) {
-            k__count_i := k__count_i + 1;
+            k__count_i := k__count_i + 1__count_i;
             restart loop_digits;
         } end context_digit
         return plain__flag(word__unescaped, k__count_i, "]");
@@ -229,9 +229,9 @@ function star_digits__flag(word__unescaped, at__count_i range 0 .. 65_537) {
 // The count of a repeat, `n` in `[c*n]`: decimal, or octal if it starts
 // with 0; 0 when it is empty (`[c*]`, a fill). Counts beyond the longest
 // set are all OVERLONG_COUNT__COUNT_I. Null if it is no count.
-function repeat_count__count_i_n(digits__byte[]) range 0 .. 65_537 {
-    variable value__count_i range 0 .. 65_537 := 0;
-    variable base__count_i range 8 .. 10 := DECIMAL_BASE__COUNT_I;
+function repeat_count__count_i_n(digits__byte[]) range 0 .. 65_537__count_i {
+    variable value__count_i range 0 .. 65_537__count_i := 0;
+    variable base__count_i range 8__count_i .. 10__count_i := DECIMAL_BASE__COUNT_I;
     start context_octal if (digits__byte.capacity() > 0) and (digits__byte[first] == to_byte("0")) {
         base__count_i := OCTAL_BASE__COUNT_I;
         leave context_octal;
@@ -246,7 +246,7 @@ function repeat_count__count_i_n(digits__byte[]) range 0 .. 65_537 {
 }
 
 // A set refused: why, and the bytes of the operand the report shows.
-function refused__set_bytes(problem__count_i range 1 .. 7, from__count_i range 0 .. 65_536, length__count_i range 0 .. 65_536) {
+function refused__set_bytes(problem__count_i range 1__count_i .. 7__count_i, from__count_i range 0 .. 65_536__count_i, length__count_i range 0 .. 65_536__count_i) {
     return set_bytes {
         bytes__byte := { all := 0x0 },
         case_start__flag := { all := false },
@@ -264,7 +264,7 @@ function refused__set_bytes(problem__count_i range 1 .. 7, from__count_i range 0
 
 // The set an operand spells, written out, as GNU's `build_spec_list`
 // reads it; each `[c*]` repeats its byte `fill__count_i` times.
-function parsed__set_bytes(word__unescaped, fill__count_i range 0 .. 65_536) {
+function parsed__set_bytes(word__unescaped, fill__count_i range 0 .. 65_536__count_i) {
     constant N__COUNT_I := word__unescaped.length__count_i;
     variable set__byte[SET_LIMIT__COUNT_I] := { all := 0x0 };
     variable case_start__flag[SET_LIMIT__COUNT_I] := { all := false };
@@ -273,31 +273,31 @@ function parsed__set_bytes(word__unescaped, fill__count_i range 0 .. 65_536) {
     variable other_class__flag := false;
     variable equivalence__flag := false;
     variable ends_in_class__flag := false;
-    variable fills__count_i range 0 .. 65_536 := 0;
-    variable at__count_i range 0 .. 65_537 := 0;
+    variable fills__count_i range 0 .. 65_536__count_i := 0;
+    variable at__count_i range 0 .. 65_537__count_i := 0;
     start loop_parts if at__count_i < N__COUNT_I {
         // The part at `at__count_i`, as a run: the codes from low to high
         // (those of a class only, if any), each `times__count_i` times.
-        variable low__count_i range 0 .. 255 := to_count(word__unescaped.bytes__byte[first + at__count_i]);
-        variable high__count_i range 0 .. 255 := to_count(word__unescaped.bytes__byte[first + at__count_i]);
-        variable class_now__count_i range 0 .. 12 := 0;
-        variable times__count_i range 0 .. 65_537 := 1;
-        variable next__count_i range 0 .. 65_537 := at__count_i + 1;
+        variable low__count_i range 0 .. 255__count_i := to_count(word__unescaped.bytes__byte[first + at__count_i]);
+        variable high__count_i range 0 .. 255__count_i := to_count(word__unescaped.bytes__byte[first + at__count_i]);
+        variable class_now__count_i range 0 .. 12__count_i := 0;
+        variable times__count_i range 0 .. 65_537__count_i := 1__count_i;
+        variable next__count_i range 0 .. 65_537__count_i := at__count_i + 1__count_i;
         variable done__flag := false;
         // A bracket starts a construct only with two bytes after it.
         variable bracket__flag := ((at__count_i + AFTER_BRACKET__COUNT_I) < N__COUNT_I) and plain__flag(word__unescaped, at__count_i, "[");
-        variable code__count_i range 0 .. 256;
+        variable code__count_i range 0 .. 256__count_i;
         // `[:class:]` or `[=c=]`.
-        start context_bracket if bracket__flag and (plain__flag(word__unescaped, at__count_i + 1, ":") or plain__flag(word__unescaped, at__count_i + 1, "=")) {
-            constant COLON__FLAG := plain__flag(word__unescaped, at__count_i + 1, ":");
-            variable close__count_i range 0 .. 65_537 := at__count_i + OPENING_LENGTH__COUNT_I;
+        start context_bracket if bracket__flag and (plain__flag(word__unescaped, at__count_i + 1__count_i, ":") or plain__flag(word__unescaped, at__count_i + 1__count_i, "=")) {
+            constant COLON__FLAG := plain__flag(word__unescaped, at__count_i + 1__count_i, ":");
+            variable close__count_i range 0 .. 65_537__count_i := at__count_i + OPENING_LENGTH__COUNT_I;
             variable found__flag := false;
-            start loop_find if (close__count_i + 1) < N__COUNT_I {
-                start context_match if plain__flag(word__unescaped, close__count_i + 1, "]") and (word__unescaped.bytes__byte[first + close__count_i] == word__unescaped.bytes__byte[first + (at__count_i + 1)]) and (not word__unescaped.escaped__flag[first + close__count_i]) {
+            start loop_find if (close__count_i + 1__count_i) < N__COUNT_I {
+                start context_match if plain__flag(word__unescaped, close__count_i + 1__count_i, "]") and (word__unescaped.bytes__byte[first + close__count_i] == word__unescaped.bytes__byte[first + (at__count_i + 1__count_i)]) and (not word__unescaped.escaped__flag[first + close__count_i]) {
                     found__flag := true;
                     leave loop_find;
                 } end context_match
-                close__count_i := close__count_i + 1;
+                close__count_i := close__count_i + 1__count_i;
                 restart loop_find;
             } end loop_find
             leave context_bracket if not found__flag;
@@ -306,12 +306,12 @@ function parsed__set_bytes(word__unescaped, fill__count_i range 0 .. 65_536) {
                 constant SIZE__COUNT_I := close__count_i - FROM__COUNT_I;
                 return refused__set_bytes(NO_CLASS_NAME__COUNT_I, 0, 0) if COLON__FLAG and (SIZE__COUNT_I == 0);
                 return refused__set_bytes(NO_EQUIVALENT__COUNT_I, 0, 0) if SIZE__COUNT_I == 0;
-                start context_which if COLON__FLAG and (class_named__count_i(word__unescaped.bytes__byte[first + FROM__COUNT_I .. first + FROM__COUNT_I + (SIZE__COUNT_I - 1)]) > 0) {
-                    class_now__count_i := class_named__count_i(word__unescaped.bytes__byte[first + FROM__COUNT_I .. first + FROM__COUNT_I + (SIZE__COUNT_I - 1)]);
+                start context_which if COLON__FLAG and (class_named__count_i(word__unescaped.bytes__byte[first + FROM__COUNT_I .. first + FROM__COUNT_I + (SIZE__COUNT_I - 1__count_i)]) > 0) {
+                    class_now__count_i := class_named__count_i(word__unescaped.bytes__byte[first + FROM__COUNT_I .. first + FROM__COUNT_I + (SIZE__COUNT_I - 1__count_i)]);
                     low__count_i := 0;
                     high__count_i := LAST_BYTE_CODE__COUNT_I;
                     leave context_which;
-                } else if (not COLON__FLAG) and (SIZE__COUNT_I == 1) {
+                } else if (not COLON__FLAG) and (SIZE__COUNT_I == 1__count_i) {
                     low__count_i := to_count(word__unescaped.bytes__byte[first + FROM__COUNT_I]);
                     high__count_i := low__count_i;
                     equivalence__flag := true;
@@ -333,34 +333,34 @@ function parsed__set_bytes(word__unescaped, fill__count_i range 0 .. 65_536) {
         } end context_bracket
         // `[c*n]` or `[c*]`.
         start context_repeat if (not done__flag) and bracket__flag and plain__flag(word__unescaped, at__count_i + STAR_AT__COUNT_I, "*") {
-            variable close__count_i range 0 .. 65_537 := at__count_i + REPEAT_COUNT_AT__COUNT_I;
+            variable close__count_i range 0 .. 65_537__count_i := at__count_i + REPEAT_COUNT_AT__COUNT_I;
             start loop_find if (close__count_i < N__COUNT_I) and (not word__unescaped.escaped__flag[first + close__count_i]) {
                 start context_match if word__unescaped.bytes__byte[first + close__count_i] == to_byte("]") {
                     leave loop_find;
                 } end context_match
-                close__count_i := close__count_i + 1;
+                close__count_i := close__count_i + 1__count_i;
                 restart loop_find;
             } end loop_find
             leave context_repeat if not plain__flag(word__unescaped, close__count_i, "]");
             start context_count {
-                constant COUNT__COUNT_I_N := repeat_count__count_i_n(word__unescaped.bytes__byte[first + (at__count_i + REPEAT_COUNT_AT__COUNT_I) .. first + (close__count_i - 1)]);
+                constant COUNT__COUNT_I_N := repeat_count__count_i_n(word__unescaped.bytes__byte[first + (at__count_i + REPEAT_COUNT_AT__COUNT_I) .. first + (close__count_i - 1__count_i)]);
                 return refused__set_bytes(BAD_REPEAT__COUNT_I, at__count_i + REPEAT_COUNT_AT__COUNT_I, close__count_i - (at__count_i + REPEAT_COUNT_AT__COUNT_I)) if COUNT__COUNT_I_N is null;
-                low__count_i := to_count(word__unescaped.bytes__byte[first + (at__count_i + 1)]);
+                low__count_i := to_count(word__unescaped.bytes__byte[first + (at__count_i + 1__count_i)]);
                 high__count_i := low__count_i;
                 times__count_i := COUNT__COUNT_I_N;
                 start context_fill if COUNT__COUNT_I_N == 0 {
                     times__count_i := fill__count_i;
-                    fills__count_i := fills__count_i + 1;
+                    fills__count_i := fills__count_i + 1__count_i;
                     leave context_fill;
                 } end context_fill
                 leave context_count;
             } end context_count
-            next__count_i := close__count_i + 1;
+            next__count_i := close__count_i + 1__count_i;
             done__flag := true;
             leave context_repeat;
         } end context_repeat
         // `a-z`.
-        start context_range if (not done__flag) and ((at__count_i + RANGE_HIGH_AT__COUNT_I) < N__COUNT_I) and plain__flag(word__unescaped, at__count_i + 1, "-") {
+        start context_range if (not done__flag) and ((at__count_i + RANGE_HIGH_AT__COUNT_I) < N__COUNT_I) and plain__flag(word__unescaped, at__count_i + 1__count_i, "-") {
             high__count_i := to_count(word__unescaped.bytes__byte[first + (at__count_i + RANGE_HIGH_AT__COUNT_I)]);
             return refused__set_bytes(REVERSED__COUNT_I, at__count_i, RANGE_LENGTH__COUNT_I) if low__count_i > high__count_i;
             next__count_i := at__count_i + RANGE_LENGTH__COUNT_I;
@@ -368,7 +368,7 @@ function parsed__set_bytes(word__unescaped, fill__count_i range 0 .. 65_536) {
         } end context_range
         // The run, written out.
         start context_case if (class_now__count_i == LOWER_CLASS__COUNT_I) or (class_now__count_i == UPPER_CLASS__COUNT_I) {
-            case_start__flag[first + minimum(length__count_i, SET_LIMIT__COUNT_I - 1)] := true;
+            case_start__flag[first + minimum(length__count_i, SET_LIMIT__COUNT_I - 1__count_i)] := true;
             leave context_case;
         } else if class_now__count_i > 0 {
             other_class__flag := true;
@@ -382,18 +382,18 @@ function parsed__set_bytes(word__unescaped, fill__count_i range 0 .. 65_536) {
         ends_in_class__flag := class_now__count_i > 0;
         code__count_i := low__count_i;
         start loop_codes if code__count_i <= high__count_i {
-            start context_member if (class_now__count_i == 0) or member__flag(maximum(class_now__count_i, 1), code__count_i) {
-                variable copies__count_i range 0 .. 65_537 := 0;
+            start context_member if (class_now__count_i == 0) or member__flag(maximum(class_now__count_i, 1__count_i), code__count_i) {
+                variable copies__count_i range 0 .. 65_537__count_i := 0;
                 start loop_copies if copies__count_i < times__count_i {
                     return refused__set_bytes(TOO_LONG__COUNT_I, 0, 0) if length__count_i == SET_LIMIT__COUNT_I;
                     set__byte[first + length__count_i] := to_byte(code__count_i);
-                    length__count_i := length__count_i + 1;
-                    copies__count_i := copies__count_i + 1;
+                    length__count_i := length__count_i + 1__count_i;
+                    copies__count_i := copies__count_i + 1__count_i;
                     restart loop_copies;
                 } end loop_copies
                 leave context_member;
             } end context_member
-            code__count_i := code__count_i + 1;
+            code__count_i := code__count_i + 1__count_i;
             restart loop_codes;
         } end loop_codes
         at__count_i := next__count_i;
@@ -416,14 +416,14 @@ function parsed__set_bytes(word__unescaped, fill__count_i range 0 .. 65_536) {
 
 // Writes the warnings GNU gives while it reads an operand's escapes.
 procedure warn(word__unescaped) {
-    start loop_bytes for ambiguous__flag in word__unescaped.ambiguous__flag[first .. first + (word__unescaped.length__count_i - 1)] {
+    start loop_bytes for ambiguous__flag in word__unescaped.ambiguous__flag[first .. first + (word__unescaped.length__count_i - 1__count_i)] {
         constant AT__COUNT_I := loop_bytes.restarts();
         constant CODE__COUNT_I := to_count(word__unescaped.bytes__byte[first + AT__COUNT_I]);
         restart loop_bytes if not ambiguous__flag;
         start context_digits {
             constant FIRST__BYTE := to_byte(character_code("0") + (CODE__COUNT_I / OCTAL_BASE__COUNT_I).round_toward_zero());
             constant SECOND__BYTE := to_byte(character_code("0") + (CODE__COUNT_I mod OCTAL_BASE__COUNT_I));
-            constant THIRD__BYTE := word__unescaped.bytes__byte[first + (AT__COUNT_I + 1)];
+            constant THIRD__BYTE := word__unescaped.bytes__byte[first + (AT__COUNT_I + 1__count_i)];
             write_error("tr: warning: the ambiguous octal escape \\");
             write_error(FIRST__BYTE);
             write_error(SECOND__BYTE);
@@ -476,17 +476,17 @@ procedure refuse(word__unescaped, set__set_bytes) {
         leave context_problem;
     } else if PROBLEM__COUNT_I == BAD_CLASS__COUNT_I {
         write_error("tr: invalid character class ");
-        write_name(word__unescaped.bytes__byte[first + DETAIL__COUNT_I .. first + DETAIL__COUNT_I + (LENGTH__COUNT_I - 1)], true);
+        write_name(word__unescaped.bytes__byte[first + DETAIL__COUNT_I .. first + DETAIL__COUNT_I + (LENGTH__COUNT_I - 1__count_i)], true);
         write_error("\n");
         leave context_problem;
     } else if PROBLEM__COUNT_I == BAD_EQUIVALENT__COUNT_I {
         write_error("tr: ");
-        write_error(word__unescaped.bytes__byte[first + DETAIL__COUNT_I .. first + DETAIL__COUNT_I + (LENGTH__COUNT_I - 1)]);
+        write_error(word__unescaped.bytes__byte[first + DETAIL__COUNT_I .. first + DETAIL__COUNT_I + (LENGTH__COUNT_I - 1__count_i)]);
         write_error(": equivalence class operand must be a single character\n");
         leave context_problem;
     } else if PROBLEM__COUNT_I == BAD_REPEAT__COUNT_I {
         write_error("tr: invalid repeat count ");
-        write_name(word__unescaped.bytes__byte[first + DETAIL__COUNT_I .. first + DETAIL__COUNT_I + (LENGTH__COUNT_I - 1)], true);
+        write_name(word__unescaped.bytes__byte[first + DETAIL__COUNT_I .. first + DETAIL__COUNT_I + (LENGTH__COUNT_I - 1__count_i)], true);
         write_error(" in [c*n] construct\n");
         leave context_problem;
     } else if PROBLEM__COUNT_I == REVERSED__COUNT_I {
@@ -506,7 +506,7 @@ procedure refuse(word__unescaped, set__set_bytes) {
 
 // Whether every byte of the set is the same.
 function same_bytes__flag(set__set_bytes) {
-    start loop_bytes for byte__byte in set__set_bytes.bytes__byte[first .. first + (set__set_bytes.length__count_i - 1)] {
+    start loop_bytes for byte__byte in set__set_bytes.bytes__byte[first .. first + (set__set_bytes.length__count_i - 1__count_i)] {
         return false if byte__byte != set__set_bytes.bytes__byte[first];
         restart loop_bytes;
     } end loop_bytes
@@ -516,7 +516,7 @@ function same_bytes__flag(set__set_bytes) {
 // Whether an `[:upper:]` or `[:lower:]` of SET2 starts where SET1 has
 // none, as GNU's `validate_case_classes` checks: up to the end of SET1.
 function misaligned__flag(first__set_bytes, second__set_bytes) {
-    start loop_places for start__flag in second__set_bytes.case_start__flag[first .. first + (minimum(second__set_bytes.length__count_i, first__set_bytes.length__count_i + 1) - 1)] {
+    start loop_places for start__flag in second__set_bytes.case_start__flag[first .. first + (minimum(second__set_bytes.length__count_i, first__set_bytes.length__count_i + 1__count_i) - 1__count_i)] {
         constant AT__COUNT_I := loop_places.restarts();
         return true if start__flag and ((AT__COUNT_I == first__set_bytes.length__count_i) or (not first__set_bytes.case_start__flag[first + AT__COUNT_I]));
         restart loop_places;
@@ -527,7 +527,7 @@ function misaligned__flag(first__set_bytes, second__set_bytes) {
 // Translates, deletes, and squeezes standard input onto standard output,
 // with SET1 (and SET2 if `second__flag`) at arguments `at__count_i` on.
 // Gives the exit status: 1 if a set is refused or reading fails.
-procedure run__tr_status(at__count_i range 0 .. 2_147_483_647, second__flag, complement__flag, delete__flag, squeeze__flag, truncate__flag) {
+procedure run__tr_status(at__count_i range 0 .. 2_147_483_647__count_i, second__flag, complement__flag, delete__flag, squeeze__flag, truncate__flag) {
     constant TRANSLATING__FLAG := second__flag and (not delete__flag);
     constant FIRST__UNESCAPED := unescaped__unescaped(argument(at__count_i));
     variable first__set_bytes := parsed__set_bytes(FIRST__UNESCAPED, 0);
@@ -535,13 +535,13 @@ procedure run__tr_status(at__count_i range 0 .. 2_147_483_647, second__flag, com
     variable second__set_bytes := first__set_bytes;
     // SET1's length: with `-c`, the bytes not in it.
     variable length__count_i range 0 .. SET_LIMIT__COUNT_I;
-    variable in_first__flag[256] := { all := false };
-    variable in_second__flag[256] := { all := false };
-    variable map__count_i[256] range 0 .. 255 := { all := 0 };
-    variable deleted__flag[256] := { all := false };
-    variable squeezed__flag[256] := { all := false };
-    variable k__count_i range 0 .. 65_537 := 0;
-    variable last__count_i range -1 .. 255 := -1;
+    variable in_first__flag[256__count_i] := { all := false };
+    variable in_second__flag[256__count_i] := { all := false };
+    variable map__count_i[256__count_i] range 0 .. 255__count_i := { all := 0 };
+    variable deleted__flag[256__count_i] := { all := false };
+    variable squeezed__flag[256__count_i] := { all := false };
+    variable k__count_i range 0 .. 65_537__count_i := 0;
+    variable last__count_i range -1__count_i .. 255__count_i := -1__count_i;
     variable status__tr_status := SUCCESS__TR_STATUS;
     warn(FIRST__UNESCAPED);
     start context_first if first__set_bytes.problem__count_i > 0 {
@@ -549,7 +549,7 @@ procedure run__tr_status(at__count_i range 0 .. 2_147_483_647, second__flag, com
         return FAILED__TR_STATUS;
     } end context_first
     start context_second if second__flag {
-        second__unescaped := unescaped__unescaped(argument(at__count_i + 1));
+        second__unescaped := unescaped__unescaped(argument(at__count_i + 1__count_i));
         warn(second__unescaped);
         second__set_bytes := parsed__set_bytes(second__unescaped, 0);
         leave context_second if second__set_bytes.problem__count_i == 0;
@@ -561,7 +561,7 @@ procedure run__tr_status(at__count_i range 0 .. 2_147_483_647, second__flag, com
         write_error("tr: the [c*] repeat construct may not appear in string1\n");
         return FAILED__TR_STATUS;
     } end context_fill_first
-    start loop_members for byte__byte in first__set_bytes.bytes__byte[first .. first + (first__set_bytes.length__count_i - 1)] {
+    start loop_members for byte__byte in first__set_bytes.bytes__byte[first .. first + (first__set_bytes.length__count_i - 1__count_i)] {
         in_first__flag[first + to_count(byte__byte)] := true;
         restart loop_members;
     } end loop_members
@@ -570,13 +570,13 @@ procedure run__tr_status(at__count_i range 0 .. 2_147_483_647, second__flag, com
         length__count_i := 0;
         start loop_count for in__flag in in_first__flag {
             restart loop_count if in__flag;
-            length__count_i := length__count_i + 1;
+            length__count_i := length__count_i + 1__count_i;
             restart loop_count;
         } end loop_count
         leave context_complement;
     } end context_complement
     start context_check if second__flag {
-        start context_fills if second__set_bytes.fills__count_i > 1 {
+        start context_fills if second__set_bytes.fills__count_i > 1__count_i {
             write_error("tr: only one [c*] repeat construct may appear in string2\n");
             return FAILED__TR_STATUS;
         } end context_fills
@@ -586,7 +586,7 @@ procedure run__tr_status(at__count_i range 0 .. 2_147_483_647, second__flag, com
         } end context_not_translating
         leave context_check if not TRANSLATING__FLAG;
         // The fill: as many bytes as SET1 has beyond the rest of SET2.
-        start context_fill if second__set_bytes.fills__count_i == 1 {
+        start context_fill if second__set_bytes.fills__count_i == 1__count_i {
             second__set_bytes := parsed__set_bytes(second__unescaped, maximum(length__count_i - second__set_bytes.length__count_i, 0));
             leave context_fill if second__set_bytes.problem__count_i == 0;
             refuse(second__unescaped, second__set_bytes);
@@ -627,7 +627,7 @@ procedure run__tr_status(at__count_i range 0 .. 2_147_483_647, second__flag, com
         restart loop_identity;
     } end loop_identity
     start context_second_members if second__flag {
-        start loop_bytes for byte__byte in second__set_bytes.bytes__byte[first .. first + (second__set_bytes.length__count_i - 1)] {
+        start loop_bytes for byte__byte in second__set_bytes.bytes__byte[first .. first + (second__set_bytes.length__count_i - 1__count_i)] {
             in_second__flag[first + to_count(byte__byte)] := true;
             restart loop_bytes;
         } end loop_bytes
@@ -640,16 +640,16 @@ procedure run__tr_status(at__count_i range 0 .. 2_147_483_647, second__flag, com
             start loop_codes for in__flag in in_first__flag {
                 restart loop_codes if in__flag;
                 leave loop_codes if (k__count_i >= second__set_bytes.length__count_i) and truncate__flag;
-                map__count_i[first + loop_codes.restarts()] := to_count(second__set_bytes.bytes__byte[first + minimum(k__count_i, second__set_bytes.length__count_i - 1)]);
-                k__count_i := k__count_i + 1;
+                map__count_i[first + loop_codes.restarts()] := to_count(second__set_bytes.bytes__byte[first + minimum(k__count_i, second__set_bytes.length__count_i - 1__count_i)]);
+                k__count_i := k__count_i + 1__count_i;
                 restart loop_codes;
             } end loop_codes
             leave context_complemented;
         } else {
-            start loop_pairs for byte__byte in first__set_bytes.bytes__byte[first .. first + (first__set_bytes.length__count_i - 1)] {
+            start loop_pairs for byte__byte in first__set_bytes.bytes__byte[first .. first + (first__set_bytes.length__count_i - 1__count_i)] {
                 leave loop_pairs if (k__count_i >= second__set_bytes.length__count_i) and truncate__flag;
-                map__count_i[first + to_count(byte__byte)] := to_count(second__set_bytes.bytes__byte[first + minimum(k__count_i, second__set_bytes.length__count_i - 1)]);
-                k__count_i := k__count_i + 1;
+                map__count_i[first + to_count(byte__byte)] := to_count(second__set_bytes.bytes__byte[first + minimum(k__count_i, second__set_bytes.length__count_i - 1__count_i)]);
+                k__count_i := k__count_i + 1__count_i;
                 restart loop_pairs;
             } end loop_pairs
             leave context_complemented;
@@ -684,22 +684,22 @@ procedure run__tr_status(at__count_i range 0 .. 2_147_483_647, second__flag, com
         variable read__read_result := read_chunk(standard_input());
         start loop_read on read__read_result {
             DATA__READ_RESULT {
-                variable out__byte[65_536] := { all := 0x0 };
-                variable size__count_i range 0 .. 65_536 := 0;
-                start loop_bytes for byte__byte in read__read_result.data__byte[first .. first + (read__read_result.size__count_i - 1)] {
+                variable out__byte[65_536__count_i] := { all := 0x0 };
+                variable size__count_i range 0 .. 65_536__count_i := 0;
+                start loop_bytes for byte__byte in read__read_result.data__byte[first .. first + (read__read_result.size__count_i - 1__count_i)] {
                     constant CODE__COUNT_I := to_count(byte__byte);
                     restart loop_bytes if deleted__flag[first + CODE__COUNT_I];
                     start context_out {
                         constant MAPPED__COUNT_I := map__count_i[first + CODE__COUNT_I];
                         restart loop_bytes if squeezed__flag[first + MAPPED__COUNT_I] and (MAPPED__COUNT_I == last__count_i);
                         out__byte[first + size__count_i] := to_byte(MAPPED__COUNT_I);
-                        size__count_i := size__count_i + 1;
+                        size__count_i := size__count_i + 1__count_i;
                         last__count_i := MAPPED__COUNT_I;
                         leave context_out;
                     } end context_out
                     restart loop_bytes;
                 } end loop_bytes
-                write_output(out__byte[first .. first + (size__count_i - 1)]);
+                write_output(out__byte[first .. first + (size__count_i - 1__count_i)]);
                 read__read_result := read_chunk(standard_input());
                 restart loop_read;
             }
@@ -721,7 +721,7 @@ procedure run__tr_status(at__count_i range 0 .. 2_147_483_647, second__flag, com
 
 // Reports a usage error's first line, then GNU's hint (the caller exits
 // with 1).
-procedure misuse(message__text[], word__count_i range 0 .. 2_147_483_647, note__text[]) {
+procedure misuse(message__text[], word__count_i range 0 .. 2_147_483_647__count_i, note__text[]) {
     write_error("tr: ");
     write_error(message__text);
     write_name(argument(word__count_i), true);
@@ -736,17 +736,17 @@ procedure tr__tr_status(void) {
     variable delete__flag := false;
     variable squeeze__flag := false;
     variable truncate__flag := false;
-    variable k__count_i range 0 .. 2_147_483_647 := 0;
-    variable operands__count_i range 0 .. 2_147_483_647;
-    variable least__count_i range 1 .. 2 := 1;
-    variable most__count_i range 1 .. 2 := BOTH_SETS__COUNT_I;
+    variable k__count_i range 0 .. 2_147_483_647__count_i := 0;
+    variable operands__count_i range 0 .. 2_147_483_647__count_i;
+    variable least__count_i range 1__count_i .. 2__count_i := 1__count_i;
+    variable most__count_i range 1__count_i .. 2__count_i := BOTH_SETS__COUNT_I;
     variable status__tr_status;
     // The options, up to the first set (or `--`).
     start loop_options if k__count_i < argument_count() {
         constant SIZE__COUNT_I := argument(k__count_i).capacity();
         leave loop_options if (SIZE__COUNT_I < SHORTEST_OPTION__COUNT_I) or (not starts_with_text__flag(argument(k__count_i), "-"));
         start context_end if same_text__flag(argument(k__count_i), "--") {
-            k__count_i := k__count_i + 1;
+            k__count_i := k__count_i + 1__count_i;
             leave loop_options;
         } end context_end
         start context_kind if same_text__flag(argument(k__count_i), "--complement") {
@@ -765,7 +765,7 @@ procedure tr__tr_status(void) {
             write_unrecognized_option("tr", argument(k__count_i));
             return FAILED__TR_STATUS;
         } else {
-            start loop_letters for letter__byte in argument(k__count_i)[first + 1 .. first + (SIZE__COUNT_I - 1)] {
+            start loop_letters for letter__byte in argument(k__count_i)[first + 1__count_i .. first + (SIZE__COUNT_I - 1__count_i)] {
                 start context_letter if (letter__byte == to_byte("c")) or (letter__byte == to_byte("C")) {
                     complement__flag := true;
                     leave context_letter;
@@ -788,7 +788,7 @@ procedure tr__tr_status(void) {
             leave context_kind;
         }
         end context_kind
-        k__count_i := k__count_i + 1;
+        k__count_i := k__count_i + 1__count_i;
         restart loop_options;
     } end loop_options
     // How many sets: two to translate, or to delete and squeeze; one to
@@ -799,7 +799,7 @@ procedure tr__tr_status(void) {
         leave context_least;
     } end context_least
     start context_most if delete__flag and (not squeeze__flag) {
-        most__count_i := 1;
+        most__count_i := 1__count_i;
         leave context_most;
     } end context_most
     start context_missing if operands__count_i == 0 {
@@ -807,10 +807,10 @@ procedure tr__tr_status(void) {
         write_try_help("tr");
         return FAILED__TR_STATUS;
     } else if (operands__count_i < least__count_i) and squeeze__flag {
-        misuse("missing operand after ", argument_count() - 1, "Two strings must be given when both deleting and squeezing repeats.\n");
+        misuse("missing operand after ", argument_count() - 1__count_i, "Two strings must be given when both deleting and squeezing repeats.\n");
         return FAILED__TR_STATUS;
     } else if operands__count_i < least__count_i {
-        misuse("missing operand after ", argument_count() - 1, "Two strings must be given when translating.\n");
+        misuse("missing operand after ", argument_count() - 1__count_i, "Two strings must be given when translating.\n");
         return FAILED__TR_STATUS;
     } else if (operands__count_i > most__count_i) and (operands__count_i == BOTH_SETS__COUNT_I) {
         misuse("extra operand ", k__count_i + most__count_i, "Only one string may be given when deleting without squeezing repeats.\n");

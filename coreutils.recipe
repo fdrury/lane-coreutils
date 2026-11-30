@@ -4,8 +4,8 @@
 // stands for (256 when it is no escape, so the backslash and the byte
 // after it stay), and how many bytes of the word it takes.
 record escape {
-    code__count_i range 0 .. 256;
-    length__count_i range 2 .. 5;
+    code__count_i range 0 .. 256__count_i;
+    length__count_i range 2__count_i .. 5__count_i;
 }
 
 // What `wc` counts in an input, so far: lines (newlines), words (each
@@ -13,9 +13,9 @@ record escape {
 // whether the last byte counted was in a word, so a word can go on into
 // the next chunk.
 record counts {
-    lines__count_i range 0 .. 4_611_686_018_427_387_903;
-    words__count_i range 0 .. 4_611_686_018_427_387_903;
-    bytes__count_i range 0 .. 4_611_686_018_427_387_903;
+    lines__count_i range 0 .. 4_611_686_018_427_387_903__count_i;
+    words__count_i range 0 .. 4_611_686_018_427_387_903__count_i;
+    bytes__count_i range 0 .. 4_611_686_018_427_387_903__count_i;
     in_word__flag;
 }
 
@@ -25,10 +25,10 @@ record counts {
 // is `\040`, then `0`, with a warning). `trailing__flag`: the operand ends
 // in a lone backslash, kept as a byte, with a warning.
 record unescaped {
-    bytes__byte[65_536];
-    escaped__flag[65_536];
-    ambiguous__flag[65_536];
-    length__count_i range 0 .. 65_536;
+    bytes__byte[65_536__count_i];
+    escaped__flag[65_536__count_i];
+    ambiguous__flag[65_536__count_i];
+    length__count_i range 0 .. 65_536__count_i;
     trailing__flag;
 }
 
@@ -40,17 +40,17 @@ record unescaped {
 // reasons); `detail_from__count_i` and `detail_length__count_i` locate
 // the bytes the report shows.
 record set_bytes {
-    bytes__byte[65_536];
-    case_start__flag[65_536];
-    length__count_i range 0 .. 65_536;
+    bytes__byte[65_536__count_i];
+    case_start__flag[65_536__count_i];
+    length__count_i range 0 .. 65_536__count_i;
     class__flag;
     other_class__flag;
     equivalence__flag;
-    fills__count_i range 0 .. 65_536;
+    fills__count_i range 0 .. 65_536__count_i;
     ends_in_class__flag;
-    problem__count_i range 0 .. 7;
-    detail_from__count_i range 0 .. 65_536;
-    detail_length__count_i range 0 .. 65_536;
+    problem__count_i range 0 .. 7__count_i;
+    detail_from__count_i range 0 .. 65_536__count_i;
+    detail_length__count_i range 0 .. 65_536__count_i;
 }
 
 // A `cut` list (`1,3-5,7-`): its ranges in order, overlapping ones
@@ -60,12 +60,12 @@ record set_bytes {
 // messages refuses it (cut.lane lists them), and `at__count_i` and
 // `length__count_i` locate the part of the list the message quotes.
 record cut_list {
-    lows__count_i[1025] range 1 .. 4_611_686_018_427_387_903;
-    highs__count_i[1025] range 1 .. 4_611_686_018_427_387_903;
-    count__count_i range 0 .. 1024;
-    failure__count_i range 0 .. 7;
-    at__count_i range 0 .. 65_536;
-    length__count_i range 0 .. 65_536;
+    lows__count_i[1025__count_i] range 1__count_i .. 4_611_686_018_427_387_903__count_i;
+    highs__count_i[1025__count_i] range 1__count_i .. 4_611_686_018_427_387_903__count_i;
+    count__count_i range 0 .. 1024__count_i;
+    failure__count_i range 0 .. 7__count_i;
+    at__count_i range 0 .. 65_536__count_i;
+    length__count_i range 0 .. 65_536__count_i;
 }
 
 // Which long option a word names (`common::options`): `FOUND` with the
@@ -73,7 +73,7 @@ record cut_list {
 // `UNKNOWN` if no option starts with the word's name; `AMBIGUOUS` if more
 // than one does (a shortened name, such as `--c` for `cut`).
 outcome option_match {
-    FOUND__OPTION_MATCH gives option__count_i range 0 .. 64,
+    FOUND__OPTION_MATCH gives option__count_i range 0 .. 64__count_i,
     UNKNOWN__OPTION_MATCH,
     AMBIGUOUS__OPTION_MATCH,
 }
@@ -110,11 +110,11 @@ choice argument_kind {
 // before its end (`b`); and whether it compares as numbers (`n`), and
 // reversed (`r`). A count too large to hold is held as the largest.
 record sort_key {
-    start_field__count_i range 0 .. 4_611_686_018_427_387_903;
-    start_byte__count_i range 0 .. 4_611_686_018_427_387_903;
+    start_field__count_i range 0 .. 4_611_686_018_427_387_903__count_i;
+    start_byte__count_i range 0 .. 4_611_686_018_427_387_903__count_i;
     whole_start__flag;
-    end_field__count_i range 0 .. 4_611_686_018_427_387_903;
-    end_byte__count_i range 0 .. 4_611_686_018_427_387_903;
+    end_field__count_i range 0 .. 4_611_686_018_427_387_903__count_i;
+    end_byte__count_i range 0 .. 4_611_686_018_427_387_903__count_i;
     to_end__flag;
     skip_start_blanks__flag;
     skip_end_blanks__flag;
@@ -128,16 +128,16 @@ record sort_key {
 // the field separator of `-t`, if any; and the output file of `-o`, if
 // any: argument `output_at__count_i`, from byte `output_skip__count_i`.
 record sort_options {
-    keys__sort_key[64];
-    key_count__count_i range 0 .. 64;
+    keys__sort_key[64__count_i];
+    key_count__count_i range 0 .. 64__count_i;
     global__sort_key;
     unique__flag;
     stable__flag;
     tab__flag;
     tab__byte;
     output__flag;
-    output_at__count_i range 0 .. 2_147_483_647;
-    output_skip__count_i range 0 .. 65_536;
+    output_at__count_i range 0 .. 2_147_483_647__count_i;
+    output_skip__count_i range 0 .. 65_536__count_i;
 }
 
 // Why `sort` refuses a key (`-k`), in GNU's words: no count at its start,
@@ -158,7 +158,7 @@ choice key_problem {
 // text the trouble starts.
 outcome parsed_key {
     KEY__PARSED_KEY gives key__sort_key,
-    FAILED__PARSED_KEY gives (problem__key_problem, at__count_i range 0 .. 65_536),
+    FAILED__PARSED_KEY gives (problem__key_problem, at__count_i range 0 .. 65_536__count_i),
 }
 
 // `sort`'s options with one more option applied, or a refusal that has
@@ -174,10 +174,10 @@ outcome sort_setup {
 // sort.lane's TEXT_LIMIT__COUNT_I). No digits at all is zero.
 record sort_number {
     negative__flag;
-    whole_from__count_i range 0 .. 16_777_216;
-    whole_to__count_i range 0 .. 16_777_216;
-    fraction_from__count_i range 0 .. 16_777_216;
-    fraction_to__count_i range 0 .. 16_777_216;
+    whole_from__count_i range 0 .. 16_777_216__count_i;
+    whole_to__count_i range 0 .. 16_777_216__count_i;
+    fraction_from__count_i range 0 .. 16_777_216__count_i;
+    fraction_to__count_i range 0 .. 16_777_216__count_i;
 }
 
 // How two runs of bytes compare, byte by byte as C's `memcmp` does, the
@@ -235,11 +235,11 @@ choice join_step {
 // multiple of it (0 when the list is used), set once the options are
 // read. A stop is at most 18 digits (`common::bytes`' NUMBER_LIMIT).
 record tab_stops {
-    stops__count_i[1024] range 0 .. 999_999_999_999_999_999;
-    count__count_i range 0 .. 1024;
-    extend__count_i range 0 .. 999_999_999_999_999_999;
-    increment__count_i range 0 .. 999_999_999_999_999_999;
-    size__count_i range 0 .. 999_999_999_999_999_999;
+    stops__count_i[1024__count_i] range 0 .. 999_999_999_999_999_999__count_i;
+    count__count_i range 0 .. 1024__count_i;
+    extend__count_i range 0 .. 999_999_999_999_999_999__count_i;
+    increment__count_i range 0 .. 999_999_999_999_999_999__count_i;
+    size__count_i range 0 .. 999_999_999_999_999_999__count_i;
 }
 
 // Tab stops read from an option, or a failure already reported.
@@ -252,7 +252,7 @@ outcome parsed_tabs {
 // the list to look from next time (GNU's `get_next_tab_column`); or none,
 // past the last stop of a list with no `/N` or `+N`.
 outcome next_tab {
-    STOP__NEXT_TAB gives (column__count_i range 0 .. 5_611_686_018_427_387_902, index__count_i range 0 .. 1024),
+    STOP__NEXT_TAB gives (column__count_i range 0 .. 5_611_686_018_427_387_902__count_i, index__count_i range 0 .. 1024__count_i),
     PAST_LAST__NEXT_TAB,
 }
 
@@ -281,10 +281,10 @@ choice od_address {
 // bytes of a value (1, 2, 4, or 8), and whether the line ends with the
 // block's printable characters (`z`).
 record od_formats {
-    kinds__od_kind[64];
-    sizes__count_i[64] range 1 .. 8;
-    trailers__flag[64];
-    count__count_i range 0 .. 64;
+    kinds__od_kind[64__count_i];
+    sizes__count_i[64__count_i] range 1__count_i .. 8__count_i;
+    trailers__flag[64__count_i];
+    count__count_i range 0 .. 64__count_i;
 }
 
 // Formats read from an option, or a failure already reported.
@@ -313,19 +313,19 @@ choice digest_kind {
 // more comes); how many bytes came in all; and the digest's size in
 // bytes (16 to 64, or any from 1 for BLAKE2b).
 record digest_state {
-    words__bits32[8];
-    wide__bits64[8];
-    pending__byte[128];
-    pending_count__count_i range 0 .. 128;
-    length__count_i range 0 .. 4_611_686_018_427_387_903;
-    size__count_i range 1 .. 64;
+    words__bits32[8__count_i];
+    wide__bits64[8__count_i];
+    pending__byte[128__count_i];
+    pending_count__count_i range 0 .. 128__count_i;
+    length__count_i range 0 .. 4_611_686_018_427_387_903__count_i;
+    size__count_i range 1__count_i .. 64__count_i;
 }
 
 // What digesting a file gave (common::sums): its digest in hex digits
 // (the first 2 to 128 bytes; the rest are spaces); or why it couldn't be
 // opened, or read.
 outcome file_digest {
-    DIGESTED__FILE_DIGEST gives hex__byte[128],
+    DIGESTED__FILE_DIGEST gives hex__byte[128__count_i],
     OPEN_FAILED__FILE_DIGEST gives open_error__file_error,
     READ_FAILED__FILE_DIGEST gives read_error__file_error,
 }
@@ -403,9 +403,9 @@ choice sum_format {
 // escaped (`\n`, `\r`, `\\`), the file's form after it, and how many hex
 // digits the digest has (`b2sum`'s vary); or not a checksum line at all.
 outcome parsed_sum {
-    SUM__PARSED_SUM gives (hex_at__count_i range 0 .. 65_536,
-            name_at__count_i range 0 .. 65_536, name_end__count_i range 0 .. 65_536,
-            escaped__flag, format__sum_format, hex_count__count_i range 2 .. 128),
+    SUM__PARSED_SUM gives (hex_at__count_i range 0 .. 65_536__count_i,
+            name_at__count_i range 0 .. 65_536__count_i, name_end__count_i range 0 .. 65_536__count_i,
+            escaped__flag, format__sum_format, hex_count__count_i range 2__count_i .. 128__count_i),
     MALFORMED__PARSED_SUM,
 }
 
@@ -424,8 +424,8 @@ choice check_result {
 // was sound. A group that goes wrong part way still gives the bytes it
 // completed before the bad character, which are written.
 record group_bytes {
-    made__byte[5];
-    made__count_i range 0 .. 5;
+    made__byte[5__count_i];
+    made__count_i range 0 .. 5__count_i;
     sound__flag;
 }
 
@@ -471,7 +471,7 @@ choice suffix_alphabet {
 // - 1 (GNU then adds "Numerical result out of range" to a refusal); or no
 // number, with the same flag.
 outcome parsed_size {
-    SIZE__PARSED_SIZE gives (size__count_i range -4_611_686_018_427_387_903 .. 4_611_686_018_427_387_903, overflowed__flag),
+    SIZE__PARSED_SIZE gives (size__count_i range -4_611_686_018_427_387_903__count_i .. 4_611_686_018_427_387_903__count_i, overflowed__flag),
     INVALID__PARSED_SIZE gives digits_overflowed__flag,
 }
 
@@ -489,26 +489,26 @@ outcome parsed_size {
 // (-1: none) from byte `..._skip__count_i`; `fixed_date__flag`: the date
 // format writes the same text at any time, so no clock is needed.
 record pr_options {
-    page_length__count_i range 1 .. 2_147_483_647;
-    page_width__count_i range 1 .. 2_147_483_647;
-    body_lines__count_i range 1 .. 2_147_483_647;
+    page_length__count_i range 1__count_i .. 2_147_483_647__count_i;
+    page_width__count_i range 1__count_i .. 2_147_483_647__count_i;
+    body_lines__count_i range 1__count_i .. 2_147_483_647__count_i;
     omit_header__flag;
     keep_form_feeds__flag;
     double_space__flag;
     form_feed__flag;
     numbered__flag;
     number_separator__byte;
-    number_width__count_i range 1 .. 2_147_483_647;
-    first_number__count_i range -2_147_483_648 .. 2_147_483_647;
-    margin__count_i range 0 .. 2_147_483_647;
+    number_width__count_i range 1__count_i .. 2_147_483_647__count_i;
+    first_number__count_i range -2_147_483_648__count_i .. 2_147_483_647__count_i;
+    margin__count_i range 0 .. 2_147_483_647__count_i;
     escapes__flag;
     controls__flag;
     quiet__flag;
-    date_at__count_i range -1 .. 2_147_483_647;
-    date_skip__count_i range 0 .. 65_536;
+    date_at__count_i range -1__count_i .. 2_147_483_647__count_i;
+    date_skip__count_i range 0 .. 65_536__count_i;
     fixed_date__flag;
-    header_at__count_i range -1 .. 2_147_483_647;
-    header_skip__count_i range 0 .. 65_536;
+    header_at__count_i range -1__count_i .. 2_147_483_647__count_i;
+    header_skip__count_i range 0 .. 65_536__count_i;
 }
 
 // What `pr` does next with a file (pr.lane), as GNU's `print_page` and
@@ -547,7 +547,7 @@ choice pr_plus {
 // (common::sums): a length in bits (0 for the longest, 512); a multiple
 // of 8 over 512; not a multiple of 8; past 2^64 - 1; or not a number.
 outcome parsed_length {
-    BITS__PARSED_LENGTH gives bits__count_i range 0 .. 512,
+    BITS__PARSED_LENGTH gives bits__count_i range 0 .. 512__count_i,
     OVER__PARSED_LENGTH,
     UNEVEN__PARSED_LENGTH,
     OVERFLOWED__PARSED_LENGTH,
@@ -557,7 +557,7 @@ outcome parsed_length {
 // The length in a `BLAKE2b-BITS (NAME) = HASH` line of `b2sum -c`
 // (common::sums): its bits and where its digits end; or not a length.
 outcome tag_bits {
-    BITS__TAG_BITS gives (bits__count_i range 8 .. 512, end__count_i range 0 .. 65_536),
+    BITS__TAG_BITS gives (bits__count_i range 8__count_i .. 512__count_i, end__count_i range 0 .. 65_536__count_i),
     BAD__TAG_BITS,
 }
 
@@ -574,17 +574,17 @@ outcome tag_bits {
 // the word after them may be part read); and the length of the last
 // line written from it (`last_line_length`, 0 for none).
 record fmt_paragraph {
-    text__byte[5000];
-    used__count_i range 0 .. 5000;
-    starts__count_i[1000] range 0 .. 5000;
-    lengths__count_i[1000] range 0 .. 5000;
-    spaces__count_i[1000] range 0 .. 1_000_000;
-    parens__flag[1000];
-    periods__flag[1000];
-    puncts__flag[1000];
-    finals__flag[1000];
-    count__count_i range 0 .. 999;
-    last_line_length__count_i range 0 .. 4_611_686_018_427_387_903;
+    text__byte[5000__count_i];
+    used__count_i range 0 .. 5000__count_i;
+    starts__count_i[1000__count_i] range 0 .. 5000__count_i;
+    lengths__count_i[1000__count_i] range 0 .. 5000__count_i;
+    spaces__count_i[1000__count_i] range 0 .. 1_000_000__count_i;
+    parens__flag[1000__count_i];
+    periods__flag[1000__count_i];
+    puncts__flag[1000__count_i];
+    finals__flag[1000__count_i];
+    count__count_i range 0 .. 999__count_i;
+    last_line_length__count_i range 0 .. 4_611_686_018_427_387_903__count_i;
 }
 
 // The best way found to break a paragraph's words into lines (GNU's
@@ -592,9 +592,9 @@ record fmt_paragraph {
 // that line's length, and the cost of the best lines from it to the
 // paragraph's end.
 record fmt_breaks {
-    next_breaks__count_i[1000] range 0 .. 999;
-    line_lengths__count_i[1000] range 0 .. 4_611_686_018_427_387_903;
-    best_costs__count_i[1000] range 0 .. 4_611_686_018_427_387_903;
+    next_breaks__count_i[1000__count_i] range 0 .. 999__count_i;
+    line_lengths__count_i[1000__count_i] range 0 .. 4_611_686_018_427_387_903__count_i;
+    best_costs__count_i[1000__count_i] range 0 .. 4_611_686_018_427_387_903__count_i;
 }
 
 // What `fmt`'s options asked for: the widest line and the goal; `-c`,
@@ -603,17 +603,17 @@ record fmt_breaks {
 // the spaces before it), its length without the spaces after it, its
 // length with them, and the spaces before it.
 record fmt_options {
-    width__count_i range 0 .. 2500;
-    goal__count_i range 0 .. 2500;
+    width__count_i range 0 .. 2500__count_i;
+    goal__count_i range 0 .. 2500__count_i;
     crown__flag;
     tagged__flag;
     split__flag;
     uniform__flag;
-    prefix_at__count_i range -1 .. 2_147_483_647;
-    prefix_from__count_i range 0 .. 65_536;
-    prefix_length__count_i range 0 .. 65_536;
-    prefix_full_length__count_i range 0 .. 65_536;
-    prefix_lead_space__count_i range 0 .. 65_536;
+    prefix_at__count_i range -1__count_i .. 2_147_483_647__count_i;
+    prefix_from__count_i range 0 .. 65_536__count_i;
+    prefix_length__count_i range 0 .. 65_536__count_i;
+    prefix_full_length__count_i range 0 .. 65_536__count_i;
+    prefix_lead_space__count_i range 0 .. 65_536__count_i;
 }
 
 // A width read from `fmt`'s options, as GNU's `xdectoumax` reads it: the
@@ -621,7 +621,7 @@ record fmt_options {
 // ("Numerical result out of range"); or one past 1073741823, half of C's
 // largest `int` ("Value too large for defined data type").
 outcome parsed_width {
-    WIDTH__PARSED_WIDTH gives width__count_i range 0 .. 2500,
+    WIDTH__PARSED_WIDTH gives width__count_i range 0 .. 2500__count_i,
     INVALID__PARSED_WIDTH,
     OUT_OF_RANGE__PARSED_WIDTH,
     TOO_LARGE__PARSED_WIDTH,
@@ -657,14 +657,14 @@ choice fmt_phase {
 // The decimal digits of a whole number (common::expressions): the first
 // `length__count_i` bytes, a `-` and then up to 18 digits.
 record decimal_text {
-    digits__byte[19];
-    length__count_i range 1 .. 19;
+    digits__byte[19__count_i];
+    length__count_i range 1__count_i .. 19__count_i;
 }
 
 // A term of `test` read (test.lane): its value, and the position of the
 // argument after it; or a failure, reported already.
 outcome test_value {
-    VALUE__TEST_VALUE gives (value__flag, next__count_i range 0 .. 2_147_483_647),
+    VALUE__TEST_VALUE gives (value__flag, next__count_i range 0 .. 2_147_483_647__count_i),
     FAILED__TEST_VALUE,
 }
 
@@ -673,8 +673,8 @@ outcome test_value {
 // (`-a`, `-o`, parentheses, GNU's `expr`) to read from an argument on,
 // its value then negated or not; or a failure, reported already.
 outcome test_step {
-    VALUE__TEST_STEP gives (value__flag, next__count_i range 0 .. 2_147_483_647),
-    EXPRESSION__TEST_STEP gives (negated__flag, from__count_i range 0 .. 2_147_483_647),
+    VALUE__TEST_STEP gives (value__flag, next__count_i range 0 .. 2_147_483_647__count_i),
+    EXPRESSION__TEST_STEP gives (negated__flag, from__count_i range 0 .. 2_147_483_647__count_i),
     FAILED__TEST_STEP,
 }
 
@@ -704,9 +704,9 @@ choice test_state {
 // written there once it is made (its length is 0 until then).
 record expr_value {
     number__flag;
-    number__count_i range -999_999_999_999_999_999 .. 999_999_999_999_999_999;
-    from__count_i range 0 .. 4_194_304;
-    length__count_i range 0 .. 65_536;
+    number__count_i range -999_999_999_999_999_999__count_i .. 999_999_999_999_999_999__count_i;
+    from__count_i range 0 .. 4_194_304__count_i;
+    length__count_i range 0 .. 65_536__count_i;
 }
 
 // What waits on `expr`'s stack: a binary operator after its left operand
@@ -746,7 +746,7 @@ record expr_entry {
     mark__expr_mark;
     left__expr_value;
     middle__expr_value;
-    operands__count_i range 0 .. 2;
+    operands__count_i range 0 .. 2__count_i;
     evaluate__flag;
     inner_evaluate__flag;
 }
@@ -775,8 +775,8 @@ outcome expr_step {
 // the end of `bytes__byte`: `length__count_i` of them (22 at most, 2^64 -
 // 1 in octal).
 record digits {
-    bytes__byte[24];
-    length__count_i range 1 .. 24;
+    bytes__byte[24__count_i];
+    length__count_i range 1__count_i .. 24__count_i;
 }
 
 // One directive of a format, as `printf` and `seq -f` read it
@@ -793,14 +793,14 @@ record format_directive {
     alternate__flag;
     zero__flag;
     grouping__flag;
-    width__count_i range 0 .. 2_147_483_647;
+    width__count_i range 0 .. 2_147_483_647__count_i;
     width_star__flag;
-    precision__count_i range 0 .. 2_147_483_647;
+    precision__count_i range 0 .. 2_147_483_647__count_i;
     precision__flag;
     precision_star__flag;
     conversion__byte;
     converted__flag;
-    end__count_i range 0 .. 65_536;
+    end__count_i range 0 .. 65_536__count_i;
 }
 
 // Why `printf` warns about a numeric argument, in GNU's words: out of
@@ -823,8 +823,8 @@ choice number_problem {
 // taken as 2^64 less its magnitude), and what is wrong with it.
 record printf_number {
     negative__flag;
-    high__count_i range 0 .. 4_294_967_295;
-    low__count_i range 0 .. 4_294_967_295;
+    high__count_i range 0 .. 4_294_967_295__count_i;
+    low__count_i range 0 .. 4_294_967_295__count_i;
     problem__number_problem;
 }
 
@@ -832,7 +832,7 @@ record printf_number {
 // `length__count_i` bytes of the format (the backslash too); `\c`, which
 // ends all output at once; or failed, already reported.
 outcome escape_step {
-    WRITTEN__ESCAPE_STEP gives length__count_i range 1 .. 10,
+    WRITTEN__ESCAPE_STEP gives length__count_i range 1__count_i .. 10__count_i,
     STOPPED__ESCAPE_STEP,
     FAILED__ESCAPE_STEP,
 }
@@ -865,7 +865,7 @@ choice printf_end {
 // pass ended, whether a warning fails the run, and whether a field was
 // too wide to write (GNU's "write error" at the end).
 record printf_pass {
-    next__count_i range 0 .. 2_147_483_647;
+    next__count_i range 0 .. 2_147_483_647__count_i;
     end__printf_end;
     warned__flag;
     write_failed__flag;
@@ -876,17 +876,17 @@ record printf_pass {
 // the last digit known (`1.234`), then `tail__count_i` zeros, then the
 // exponent (`e+05`), if any.
 record float_text {
-    head__byte[24];
-    head_length__count_i range 0 .. 24;
-    tail__count_i range 0 .. 2_147_483_647;
-    suffix__byte[8];
-    suffix_length__count_i range 0 .. 8;
+    head__byte[24__count_i];
+    head_length__count_i range 0 .. 24__count_i;
+    tail__count_i range 0 .. 2_147_483_647__count_i;
+    suffix__byte[8__count_i];
+    suffix_length__count_i range 0 .. 8__count_i;
 }
 
 // The format of `seq -f`, checked: its directive, and where the `%`
 // starts; or a refusal, already reported.
 outcome seq_format {
-    PARSED__SEQ_FORMAT gives (spec__format_directive, directive_at__count_i range 0 .. 65_536),
+    PARSED__SEQ_FORMAT gives (spec__format_directive, directive_at__count_i range 0 .. 65_536__count_i),
     FAILED__SEQ_FORMAT,
 }
 
@@ -895,7 +895,7 @@ outcome seq_format {
 // A whole number of up to 192 bits, for numfmt's arithmetic: twelve
 // limbs of 16 bits, the lowest first.
 record wide_number {
-    limbs__count_i[12] range 0 .. 65_535;
+    limbs__count_i[12__count_i] range 0 .. 65_535__count_i;
 }
 
 // A wide number divided by another: the quotient and the remainder.
@@ -911,21 +911,21 @@ record wide_division {
 record long_double {
     negative__flag;
     mantissa__wide_number;
-    exponent__count_i range -65_536 .. 65_536;
+    exponent__count_i range -65_536__count_i .. 65_536__count_i;
 }
 
 // A value divided by a base until it is below it, as GNU's `expld`
 // divides it: what is left, and how many times it was divided.
 record scaled_number {
     value__long_double;
-    power__count_i range 0 .. 65_536;
+    power__count_i range 0 .. 65_536__count_i;
 }
 
 // The text numfmt writes for one number, in GNU's buffer of 128 bytes
 // (127 and the end of the string).
 record number_text {
-    bytes__byte[128];
-    length__count_i range 0 .. 128;
+    bytes__byte[128__count_i];
+    length__count_i range 0 .. 128__count_i;
 }
 
 // The scales of `--from` and `--to`, in GNU's order (`auto` is for
@@ -978,7 +978,7 @@ choice numfmt_problem {
 // it is refused, and where the bytes after its suffix start.
 outcome parsed_value {
     VALUE__PARSED_VALUE gives value__long_double,
-    REFUSED__PARSED_VALUE gives (problem__numfmt_problem, at__count_i range 0 .. 2_097_152),
+    REFUSED__PARSED_VALUE gives (problem__numfmt_problem, at__count_i range 0 .. 2_097_152__count_i),
 }
 
 // A number numfmt converted: the text to write; or why it can't be,
@@ -986,14 +986,14 @@ outcome parsed_value {
 // writes it (for a value too large).
 outcome numfmt_conversion {
     CONVERTED__NUMFMT_CONVERSION gives converted__number_text,
-    FAILED__NUMFMT_CONVERSION gives (failure__numfmt_problem, failed_at__count_i range 0 .. 2_097_152, shown__number_text),
+    FAILED__NUMFMT_CONVERSION gives (failure__numfmt_problem, failed_at__count_i range 0 .. 2_097_152__count_i, shown__number_text),
 }
 
 // A whole number in an option of numfmt, as GNU's `xstrtol` and
 // `xstrtoumax` read it: its size (held at 2^63 - 1), its sign, and
 // whether it is 2^63 or more, or 2^64 or more; or no number.
 outcome parsed_whole {
-    WHOLE__PARSED_WHOLE gives (magnitude__count_i range 0 .. 9_223_372_036_854_775_807, negative__flag, beyond__flag, overflowed__flag),
+    WHOLE__PARSED_WHOLE gives (magnitude__count_i range 0 .. 9_223_372_036_854_775_807__count_i, negative__flag, beyond__flag, overflowed__flag),
     INVALID__PARSED_WHOLE,
 }
 
@@ -1009,16 +1009,16 @@ record numfmt_options {
     to__numfmt_scale;
     round__numfmt_round;
     invalid__numfmt_invalid;
-    suffix_at__count_i range -1 .. 2_147_483_647;
-    suffix_skip__count_i range 0 .. 65_536;
+    suffix_at__count_i range -1__count_i .. 2_147_483_647__count_i;
+    suffix_skip__count_i range 0 .. 65_536__count_i;
     from_unit__long_double;
     to_unit__long_double;
     units__flag;
-    padding__count_i range 0 .. 9_223_372_036_854_775_807;
+    padding__count_i range 0 .. 9_223_372_036_854_775_807__count_i;
     left__flag;
     grouping__flag;
     delimiter__flag;
     delimiter__byte;
     zero__flag;
-    header__count_i range 0 .. 9_223_372_036_854_775_807;
+    header__count_i range 0 .. 9_223_372_036_854_775_807__count_i;
 }

@@ -4,17 +4,17 @@
 use local common::bytes { DELETE_CODE__COUNT_I, OCTAL_BASE__COUNT_I };
 
 // The punctuation GNU leaves unquoted in a name.
-constant SAFE__TEXT[11] := "%+,-./:=@^_";
+constant SAFE__TEXT[11__count_i] := "%+,-./:=@^_";
 
 // The letters of C's escapes for the controls from bell (7) to carriage
 // return (13), in order: `\a \b \t \n \v \f \r`.
 constant CONTROL_LETTERS__TEXT := "abtnvfr";
-constant BELL_CODE__COUNT_I := 7;
-constant RETURN_CODE__COUNT_I := 13;
+constant BELL_CODE__COUNT_I := 7__count_i;
+constant RETURN_CODE__COUNT_I := 13__count_i;
 // The first printable byte, a space.
-constant SPACE_CODE__COUNT_I := 32;
+constant SPACE_CODE__COUNT_I := 32__count_i;
 // The weight of the first of three octal digits.
-constant OCTAL_HIGH_WEIGHT__COUNT_I := 64;
+constant OCTAL_HIGH_WEIGHT__COUNT_I := 64__count_i;
 
 // Whether the byte may stand in a name without quotes.
 function unquoted__flag(byte__byte) {

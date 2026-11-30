@@ -2,24 +2,24 @@
 // comments.
 
 // 2^32, the weight of the high half of a 64-bit number.
-constant HALF_MODULUS__COUNT_I := 4_294_967_296;
+constant HALF_MODULUS__COUNT_I := 4_294_967_296__count_i;
 // The digits of every base up to 16, in small letters and in capitals.
 constant DIGITS__TEXT := "0123456789abcdef";
 constant UPPER_DIGITS__TEXT := "0123456789ABCDEF";
 // Spaces and zeros are written a block at a time.
-constant BLOCK__COUNT_I := 64;
-constant SPACES__BYTE[64] := { all := 0x20 };
-constant ZEROS__BYTE[64] := { all := 0x30 };
+constant BLOCK__COUNT_I := 64__count_i;
+constant SPACES__BYTE[64__count_i] := { all := 0x20 };
+constant ZEROS__BYTE[64__count_i] := { all := 0x30 };
 
-function base_digits__digits(high__count_i range 0 .. 4_294_967_295,
-        low__count_i range 0 .. 4_294_967_295, base__count_i range 8 .. 16, upper__flag) {
+function base_digits__digits(high__count_i range 0 .. 4_294_967_295__count_i,
+        low__count_i range 0 .. 4_294_967_295__count_i, base__count_i range 8__count_i .. 16__count_i, upper__flag) {
     variable result__digits := digits {
         bytes__byte := { all := 0x0 },
-        length__count_i := 1,
+        length__count_i := 1__count_i,
     };
-    variable high_left__count_i range 0 .. 4_294_967_295 := high__count_i;
-    variable low_left__count_i range 0 .. 4_294_967_295 := low__count_i;
-    variable length__count_i range 0 .. 24 := 0;
+    variable high_left__count_i range 0 .. 4_294_967_295__count_i := high__count_i;
+    variable low_left__count_i range 0 .. 4_294_967_295__count_i := low__count_i;
+    variable length__count_i range 0 .. 24__count_i := 0;
     // Digits from the last, dividing both halves by the base.
     start loop_digits {
         constant TOP__COUNT_I :=
@@ -38,7 +38,7 @@ function base_digits__digits(high__count_i range 0 .. 4_294_967_295,
             leave context_case;
         }
         end context_case
-        length__count_i := length__count_i + 1;
+        length__count_i := length__count_i + 1__count_i;
         restart loop_digits if (high_left__count_i > 0) or (low_left__count_i > 0);
         leave loop_digits;
     } end loop_digits
@@ -81,7 +81,7 @@ procedure write_spaces(count__count_i range 0 .. FIELD_LIMIT__COUNT_I) {
     variable left__count_i range 0 .. FIELD_LIMIT__COUNT_I := count__count_i;
     start loop_blocks if left__count_i > 0 {
         constant SIZE__COUNT_I := minimum(left__count_i, BLOCK__COUNT_I);
-        write_output(SPACES__BYTE[first .. first + (SIZE__COUNT_I - 1)]);
+        write_output(SPACES__BYTE[first .. first + (SIZE__COUNT_I - 1__count_i)]);
         left__count_i := left__count_i - SIZE__COUNT_I;
         restart loop_blocks;
     } end loop_blocks
@@ -92,7 +92,7 @@ procedure write_zeros(count__count_i range 0 .. FIELD_LIMIT__COUNT_I) {
     variable left__count_i range 0 .. FIELD_LIMIT__COUNT_I := count__count_i;
     start loop_blocks if left__count_i > 0 {
         constant SIZE__COUNT_I := minimum(left__count_i, BLOCK__COUNT_I);
-        write_output(ZEROS__BYTE[first .. first + (SIZE__COUNT_I - 1)]);
+        write_output(ZEROS__BYTE[first .. first + (SIZE__COUNT_I - 1__count_i)]);
         left__count_i := left__count_i - SIZE__COUNT_I;
         restart loop_blocks;
     } end loop_blocks

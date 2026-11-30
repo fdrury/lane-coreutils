@@ -28,42 +28,42 @@ use local common::report { write_file_failure, write_invalid_option, write_missi
 
 // The most ranges a list may give, and the slots a cut_list has for its
 // ranges: one more for `--complement`, one more past any line.
-constant LIST_LIMIT__COUNT_I := 1023;
-constant SLOTS__COUNT_I := 1025;
+constant LIST_LIMIT__COUNT_I := 1023__count_i;
+constant SLOTS__COUNT_I := 1025__count_i;
 // The end of `N-`: past any line.
-constant ENDLESS__COUNT_I := 4_611_686_018_427_387_903;
-constant FILE_LIMIT__COUNT_I := 1024;
+constant ENDLESS__COUNT_I := 4_611_686_018_427_387_903__count_i;
+constant FILE_LIMIT__COUNT_I := 1024__count_i;
 // The most bytes of a first field `-f` holds before its delimiter.
-constant HOLD_LIMIT__COUNT_I := 65_536;
+constant HOLD_LIMIT__COUNT_I := 65_536__count_i;
 // GNU's long options, in GNU's order: 0 bytes, 1 characters, 2 fields,
 // 3 delimiter, 4 only-delimited, 5 output-delimiter, 6 complement, 7
 // zero-terminated.
-constant LONG_NAMES__TEXT[106] := "bytes characters fields delimiter only-delimited output-delimiter complement zero-terminated help version ";
-constant DELIMITER_OPTION__COUNT_I := 3;
-constant ONLY_DELIMITED_OPTION__COUNT_I := 4;
-constant OUTPUT_DELIMITER_OPTION__COUNT_I := 5;
-constant COMPLEMENT_OPTION__COUNT_I := 6;
-constant ZERO_TERMINATED_OPTION__COUNT_I := 7;
+constant LONG_NAMES__TEXT[106__count_i] := "bytes characters fields delimiter only-delimited output-delimiter complement zero-terminated help version ";
+constant DELIMITER_OPTION__COUNT_I := 3__count_i;
+constant ONLY_DELIMITED_OPTION__COUNT_I := 4__count_i;
+constant OUTPUT_DELIMITER_OPTION__COUNT_I := 5__count_i;
+constant COMPLEMENT_OPTION__COUNT_I := 6__count_i;
+constant ZERO_TERMINATED_OPTION__COUNT_I := 7__count_i;
 // What an option takes as its value (0 nothing, 1 a byte list): a field
 // list, the delimiter, the output delimiter.
-constant TAKES_FIELD_LIST__COUNT_I := 2;
-constant TAKES_DELIMITER__COUNT_I := 3;
-constant TAKES_OUTPUT_DELIMITER__COUNT_I := 4;
+constant TAKES_FIELD_LIST__COUNT_I := 2__count_i;
+constant TAKES_DELIMITER__COUNT_I := 3__count_i;
+constant TAKES_OUTPUT_DELIMITER__COUNT_I := 4__count_i;
 // Why a list is refused, by GNU's message (`write_failure`).
-constant FROM_ZERO__COUNT_I := 1;
-constant DECREASING__COUNT_I := 2;
-constant INVALID_RANGE__COUNT_I := 3;
-constant NO_ENDPOINT__COUNT_I := 4;
-constant INVALID_POSITION__COUNT_I := 5;
-constant TOO_LARGE__COUNT_I := 6;
-constant TOO_MANY_RANGES__COUNT_I := 7;
+constant FROM_ZERO__COUNT_I := 1__count_i;
+constant DECREASING__COUNT_I := 2__count_i;
+constant INVALID_RANGE__COUNT_I := 3__count_i;
+constant NO_ENDPOINT__COUNT_I := 4__count_i;
+constant INVALID_POSITION__COUNT_I := 5__count_i;
+constant TOO_LARGE__COUNT_I := 6__count_i;
+constant TOO_MANY_RANGES__COUNT_I := 7__count_i;
 // The shortest option word, `-b`: a lone `-` is a file.
-constant SHORTEST_OPTION__COUNT_I := 2;
+constant SHORTEST_OPTION__COUNT_I := 2__count_i;
 
 // A refused list, for failure `failure__count_i` (see `write_failure`),
 // quoting `length__count_i` bytes of the list from `at__count_i`.
-function refused__cut_list(failure__count_i range 1 .. 7, at__count_i range 0 .. 65_536, length__count_i range 0 .. 65_536) {
-    constant ONES__COUNT_I[SLOTS__COUNT_I] := { all := 1 };
+function refused__cut_list(failure__count_i range 1__count_i .. 7__count_i, at__count_i range 0 .. 65_536__count_i, length__count_i range 0 .. 65_536__count_i) {
+    constant ONES__COUNT_I[SLOTS__COUNT_I] := { all := 1__count_i };
     return cut_list {
         lows__count_i := ONES__COUNT_I,
         highs__count_i := ONES__COUNT_I,
@@ -80,7 +80,7 @@ function digit__flag(byte__byte) {
 }
 
 // How many digits the list has from `from__count_i` on, in a row.
-function digit_run__count_i(list__byte[], from__count_i range 0 .. 65_536) range 0 .. 65_536 {
+function digit_run__count_i(list__byte[], from__count_i range 0 .. 65_536__count_i) range 0 .. 65_536__count_i {
     start loop_digits for byte__byte in list__byte[first + from__count_i .. last] {
         return loop_digits.restarts() if not digit__flag(byte__byte);
         restart loop_digits;
@@ -91,28 +91,28 @@ function digit_run__count_i(list__byte[], from__count_i range 0 .. 65_536) range
 // The list, read as GNU's cut reads it (its `set_fields`): sorted,
 // overlapping ranges merged, and turned inside out for `--complement`.
 function parsed__cut_list(list__byte[], complement__flag) {
-    variable lows__count_i[SLOTS__COUNT_I] range 1 .. ENDLESS__COUNT_I := { all := 1 };
-    variable highs__count_i[SLOTS__COUNT_I] range 1 .. ENDLESS__COUNT_I := { all := 1 };
+    variable lows__count_i[SLOTS__COUNT_I] range 1__count_i .. ENDLESS__COUNT_I := { all := 1__count_i };
+    variable highs__count_i[SLOTS__COUNT_I] range 1__count_i .. ENDLESS__COUNT_I := { all := 1__count_i };
     variable count__count_i range 0 .. LIST_LIMIT__COUNT_I := 0;
     // The parts of the range being read: its start (1 if not given), the
     // number being read, and which parts were given.
-    variable initial__count_i range 1 .. NUMBER_LIMIT__COUNT_I := 1;
+    variable initial__count_i range 1__count_i .. NUMBER_LIMIT__COUNT_I := 1__count_i;
     variable value__count_i range 0 .. NUMBER_LIMIT__COUNT_I := 0;
     variable low_given__flag := false;
     variable high_given__flag := false;
     variable dash__flag := false;
     variable in_digits__flag := false;
-    variable digits_at__count_i range 0 .. 65_536 := 0;
-    variable at__count_i range 0 .. 65_536 := 0;
+    variable digits_at__count_i range 0 .. 65_536__count_i := 0;
+    variable at__count_i range 0 .. 65_536__count_i := 0;
     variable merged__count_i range 0 .. LIST_LIMIT__COUNT_I := 0;
-    variable outside__count_i range 0 .. 1024 := 0;
-    variable outside_lows__count_i[SLOTS__COUNT_I] range 1 .. ENDLESS__COUNT_I := { all := 1 };
-    variable outside_highs__count_i[SLOTS__COUNT_I] range 1 .. ENDLESS__COUNT_I := { all := 1 };
+    variable outside__count_i range 0 .. 1024__count_i := 0;
+    variable outside_lows__count_i[SLOTS__COUNT_I] range 1__count_i .. ENDLESS__COUNT_I := { all := 1__count_i };
+    variable outside_highs__count_i[SLOTS__COUNT_I] range 1__count_i .. ENDLESS__COUNT_I := { all := 1__count_i };
     // Byte by byte, with the end of the list read as a comma.
     start loop_scan {
         variable byte__byte := to_byte(",");
-        variable low__count_i range 1 .. ENDLESS__COUNT_I;
-        variable high__count_i range 1 .. ENDLESS__COUNT_I;
+        variable low__count_i range 1__count_i .. ENDLESS__COUNT_I;
+        variable high__count_i range 1__count_i .. ENDLESS__COUNT_I;
         start context_byte if at__count_i < list__byte.capacity() {
             byte__byte := list__byte[first + at__count_i];
             leave context_byte;
@@ -122,13 +122,13 @@ function parsed__cut_list(list__byte[], complement__flag) {
             return refused__cut_list(INVALID_RANGE__COUNT_I, 0, 0) if dash__flag;
             dash__flag := true;
             return refused__cut_list(FROM_ZERO__COUNT_I, 0, 0) if low_given__flag and (value__count_i == 0);
-            initial__count_i := 1;
+            initial__count_i := 1__count_i;
             start context_low if low_given__flag {
-                initial__count_i := maximum(value__count_i, 1);
+                initial__count_i := maximum(value__count_i, 1__count_i);
                 leave context_low;
             } end context_low
             value__count_i := 0;
-            at__count_i := at__count_i + 1;
+            at__count_i := at__count_i + 1__count_i;
             restart loop_scan;
         } else if (at__count_i == list__byte.capacity()) or (byte__byte == to_byte(",")) or (byte__byte == to_byte(" ")) or (byte__byte == to_byte("\t")) {
             // The end of an item: a range, or a single position.
@@ -140,14 +140,14 @@ function parsed__cut_list(list__byte[], complement__flag) {
                 high__count_i := ENDLESS__COUNT_I;
                 start context_high if high_given__flag {
                     return refused__cut_list(DECREASING__COUNT_I, 0, 0) if value__count_i < initial__count_i;
-                    high__count_i := maximum(value__count_i, 1);
+                    high__count_i := maximum(value__count_i, 1__count_i);
                     leave context_high;
                 } end context_high
                 leave context_item;
             } else {
                 return refused__cut_list(FROM_ZERO__COUNT_I, 0, 0) if value__count_i == 0;
-                low__count_i := maximum(value__count_i, 1);
-                high__count_i := maximum(value__count_i, 1);
+                low__count_i := maximum(value__count_i, 1__count_i);
+                high__count_i := maximum(value__count_i, 1__count_i);
                 leave context_item;
             }
             end context_item
@@ -155,9 +155,9 @@ function parsed__cut_list(list__byte[], complement__flag) {
             return refused__cut_list(TOO_MANY_RANGES__COUNT_I, 0, 0) if count__count_i == LIST_LIMIT__COUNT_I;
             lows__count_i[first + count__count_i] := low__count_i;
             highs__count_i[first + count__count_i] := high__count_i;
-            count__count_i := count__count_i + 1;
+            count__count_i := count__count_i + 1__count_i;
             leave loop_scan if at__count_i == list__byte.capacity();
-            at__count_i := at__count_i + 1;
+            at__count_i := at__count_i + 1__count_i;
             low_given__flag := false;
             high_given__flag := false;
             restart loop_scan;
@@ -178,7 +178,7 @@ function parsed__cut_list(list__byte[], complement__flag) {
             end context_side
             return refused__cut_list(TOO_LARGE__COUNT_I, digits_at__count_i, digit_run__count_i(list__byte, digits_at__count_i)) if value__count_i > ((NUMBER_LIMIT__COUNT_I - DIGIT__COUNT_I) / DECIMAL_BASE__COUNT_I).round_toward_zero();
             value__count_i := (value__count_i * DECIMAL_BASE__COUNT_I) + DIGIT__COUNT_I;
-            at__count_i := at__count_i + 1;
+            at__count_i := at__count_i + 1__count_i;
             restart loop_scan;
         } else {
             return refused__cut_list(INVALID_POSITION__COUNT_I, at__count_i, list__byte.capacity() - at__count_i);
@@ -190,10 +190,10 @@ function parsed__cut_list(list__byte[], complement__flag) {
         constant LOW__COUNT_I := lows__count_i[first + loop_sort.restarts()];
         constant HIGH__COUNT_I := highs__count_i[first + loop_sort.restarts()];
         variable to__count_i range 0 .. LIST_LIMIT__COUNT_I := loop_sort.restarts();
-        start loop_shift if (to__count_i > 0) and (lows__count_i[first + (to__count_i - 1)] > LOW__COUNT_I) {
-            lows__count_i[first + to__count_i] := lows__count_i[first + (to__count_i - 1)];
-            highs__count_i[first + to__count_i] := highs__count_i[first + (to__count_i - 1)];
-            to__count_i := to__count_i - 1;
+        start loop_shift if (to__count_i > 0) and (lows__count_i[first + (to__count_i - 1__count_i)] > LOW__COUNT_I) {
+            lows__count_i[first + to__count_i] := lows__count_i[first + (to__count_i - 1__count_i)];
+            highs__count_i[first + to__count_i] := highs__count_i[first + (to__count_i - 1__count_i)];
+            to__count_i := to__count_i - 1__count_i;
             restart loop_shift;
         } end loop_shift
         lows__count_i[first + to__count_i] := LOW__COUNT_I;
@@ -204,13 +204,13 @@ function parsed__cut_list(list__byte[], complement__flag) {
     start loop_merge if loop_merge.restarts() < count__count_i {
         constant LOW__COUNT_I := lows__count_i[first + loop_merge.restarts()];
         constant HIGH__COUNT_I := highs__count_i[first + loop_merge.restarts()];
-        start context_join if (merged__count_i > 0) and (LOW__COUNT_I <= highs__count_i[first + (merged__count_i - 1)]) {
-            highs__count_i[first + (merged__count_i - 1)] := maximum(highs__count_i[first + (merged__count_i - 1)], HIGH__COUNT_I);
+        start context_join if (merged__count_i > 0) and (LOW__COUNT_I <= highs__count_i[first + (merged__count_i - 1__count_i)]) {
+            highs__count_i[first + (merged__count_i - 1__count_i)] := maximum(highs__count_i[first + (merged__count_i - 1__count_i)], HIGH__COUNT_I);
             leave context_join;
         } else {
             lows__count_i[first + merged__count_i] := LOW__COUNT_I;
             highs__count_i[first + merged__count_i] := HIGH__COUNT_I;
-            merged__count_i := merged__count_i + 1;
+            merged__count_i := merged__count_i + 1__count_i;
             leave context_join;
         }
         end context_join
@@ -229,26 +229,26 @@ function parsed__cut_list(list__byte[], complement__flag) {
         };
     } end context_plain
     // `--complement`: the gaps between the ranges, and around them.
-    start context_before if lows__count_i[first] > 1 {
-        outside_highs__count_i[first] := lows__count_i[first] - 1;
-        outside__count_i := outside__count_i + 1;
+    start context_before if lows__count_i[first] > 1__count_i {
+        outside_highs__count_i[first] := lows__count_i[first] - 1__count_i;
+        outside__count_i := outside__count_i + 1__count_i;
         leave context_before;
     } end context_before
-    start loop_gaps if (loop_gaps.restarts() + 1) < merged__count_i {
-        constant AFTER__COUNT_I := highs__count_i[first + loop_gaps.restarts()] + 1;
-        constant BEFORE__COUNT_I := lows__count_i[first + (loop_gaps.restarts() + 1)] - 1;
+    start loop_gaps if (loop_gaps.restarts() + 1__count_i) < merged__count_i {
+        constant AFTER__COUNT_I := highs__count_i[first + loop_gaps.restarts()] + 1__count_i;
+        constant BEFORE__COUNT_I := lows__count_i[first + (loop_gaps.restarts() + 1__count_i)] - 1__count_i;
         start context_gap if AFTER__COUNT_I <= BEFORE__COUNT_I {
             outside_lows__count_i[first + outside__count_i] := AFTER__COUNT_I;
             outside_highs__count_i[first + outside__count_i] := BEFORE__COUNT_I;
-            outside__count_i := outside__count_i + 1;
+            outside__count_i := outside__count_i + 1__count_i;
             leave context_gap;
         } end context_gap
         restart loop_gaps;
     } end loop_gaps
-    start context_after if highs__count_i[first + (merged__count_i - 1)] < ENDLESS__COUNT_I {
-        outside_lows__count_i[first + outside__count_i] := highs__count_i[first + (merged__count_i - 1)] + 1;
+    start context_after if highs__count_i[first + (merged__count_i - 1__count_i)] < ENDLESS__COUNT_I {
+        outside_lows__count_i[first + outside__count_i] := highs__count_i[first + (merged__count_i - 1__count_i)] + 1__count_i;
         outside_highs__count_i[first + outside__count_i] := ENDLESS__COUNT_I;
-        outside__count_i := outside__count_i + 1;
+        outside__count_i := outside__count_i + 1__count_i;
         leave context_after;
     } end context_after
     outside_lows__count_i[first + outside__count_i] := ENDLESS__COUNT_I;
@@ -302,7 +302,7 @@ procedure write_failure(list__cut_list, text__byte[], bytes__flag) {
             leave context_words;
         }
         end context_words
-        write_name(text__byte[first + list__cut_list.at__count_i .. first + list__cut_list.at__count_i + (list__cut_list.length__count_i - 1)], true);
+        write_name(text__byte[first + list__cut_list.at__count_i .. first + list__cut_list.at__count_i + (list__cut_list.length__count_i - 1__count_i)], true);
         leave context_which;
     } else if list__cut_list.failure__count_i == TOO_LARGE__COUNT_I {
         start context_words if bytes__flag {
@@ -313,7 +313,7 @@ procedure write_failure(list__cut_list, text__byte[], bytes__flag) {
             leave context_words;
         }
         end context_words
-        write_name(text__byte[first + list__cut_list.at__count_i .. first + list__cut_list.at__count_i + (list__cut_list.length__count_i - 1)], true);
+        write_name(text__byte[first + list__cut_list.at__count_i .. first + list__cut_list.at__count_i + (list__cut_list.length__count_i - 1__count_i)], true);
         write_error(" is too large");
         leave context_which;
     } else {
@@ -330,15 +330,15 @@ procedure write_failure(list__cut_list, text__byte[], bytes__flag) {
 // written if it is in a range. With an output delimiter given, it goes
 // before each range but the first written on a line. Gives 1 if reading
 // fails.
-procedure cut_bytes__cut_status(file__count_i range 0 .. 9_223_372_036_854_775_807, name__byte[], list__cut_list, delimiter__byte[], delimited__flag, end__byte) {
+procedure cut_bytes__cut_status(file__count_i range 0 .. 9_223_372_036_854_775_807__count_i, name__byte[], list__cut_list, delimiter__byte[], delimited__flag, end__byte) {
     variable position__count_i range 0 .. ENDLESS__COUNT_I := 0;
     // The range position is in, or the first after it.
-    variable range__count_i range 0 .. 1024 := 0;
+    variable range__count_i range 0 .. 1024__count_i := 0;
     variable started__flag := false;
     variable read__read_result := read_chunk(file__count_i);
     start loop_read on read__read_result {
         DATA__READ_RESULT {
-            start loop_bytes for byte__byte in read__read_result.data__byte[first .. first + (read__read_result.size__count_i - 1)] {
+            start loop_bytes for byte__byte in read__read_result.data__byte[first .. first + (read__read_result.size__count_i - 1__count_i)] {
                 start context_end if byte__byte == end__byte {
                     write_output(byte__byte);
                     position__count_i := 0;
@@ -346,9 +346,9 @@ procedure cut_bytes__cut_status(file__count_i range 0 .. 9_223_372_036_854_775_8
                     started__flag := false;
                     restart loop_bytes;
                 } end context_end
-                position__count_i := position__count_i + 1;
+                position__count_i := position__count_i + 1__count_i;
                 start context_next if list__cut_list.highs__count_i[first + range__count_i] < position__count_i {
-                    range__count_i := range__count_i + 1;
+                    range__count_i := range__count_i + 1__count_i;
                     leave context_next;
                 } end context_next
                 start context_chosen if list__cut_list.lows__count_i[first + range__count_i] <= position__count_i {
@@ -386,15 +386,15 @@ procedure cut_bytes__cut_status(file__count_i range 0 .. 9_223_372_036_854_775_8
 // delimiter) or left out (`-s`), it is held until its delimiter or the
 // line's end shows. Gives 1 if reading fails, or the first field is too
 // long to hold.
-procedure cut_fields__cut_status(file__count_i range 0 .. 9_223_372_036_854_775_807, name__byte[], list__cut_list, delimiter__byte, output__byte[], only_delimited__flag, end__byte) {
-    constant FIRST__FLAG := list__cut_list.lows__count_i[first] == 1;
+procedure cut_fields__cut_status(file__count_i range 0 .. 9_223_372_036_854_775_807__count_i, name__byte[], list__cut_list, delimiter__byte, output__byte[], only_delimited__flag, end__byte) {
+    constant FIRST__FLAG := list__cut_list.lows__count_i[first] == 1__count_i;
     // Hold the first field: either way, a line with no delimiter is
     // treated differently from one whose first field is chosen.
     constant HOLD__FLAG := only_delimited__flag xor (not FIRST__FLAG);
     variable held__byte[HOLD_LIMIT__COUNT_I] := { all := 0x0 };
     variable held__count_i range 0 .. HOLD_LIMIT__COUNT_I := 0;
-    variable field__count_i range 1 .. ENDLESS__COUNT_I := 1;
-    variable range__count_i range 0 .. 1024 := 0;
+    variable field__count_i range 1__count_i .. ENDLESS__COUNT_I := 1__count_i;
+    variable range__count_i range 0 .. 1024__count_i := 0;
     // Whether a chosen field was written on this line, whether the field
     // being read is chosen, and whether the line has a byte yet.
     variable written__flag;
@@ -404,28 +404,28 @@ procedure cut_fields__cut_status(file__count_i range 0 .. 9_223_372_036_854_775_
     written__flag := chosen__flag;
     start loop_read on read__read_result {
         DATA__READ_RESULT {
-            start loop_bytes for byte__byte in read__read_result.data__byte[first .. first + (read__read_result.size__count_i - 1)] {
-                start context_kind if HOLD__FLAG and (field__count_i == 1) and (byte__byte == delimiter__byte) {
+            start loop_bytes for byte__byte in read__read_result.data__byte[first .. first + (read__read_result.size__count_i - 1__count_i)] {
+                start context_kind if HOLD__FLAG and (field__count_i == 1__count_i) and (byte__byte == delimiter__byte) {
                     // The first field has a delimiter: written if chosen.
                     start context_first if FIRST__FLAG {
-                        write_output(held__byte[first .. first + (held__count_i - 1)]);
+                        write_output(held__byte[first .. first + (held__count_i - 1__count_i)]);
                         written__flag := true;
                         leave context_first;
                     } end context_first
                     held__count_i := 0;
                     started__flag := true;
                     leave context_kind;
-                } else if HOLD__FLAG and (field__count_i == 1) and (byte__byte == end__byte) {
+                } else if HOLD__FLAG and (field__count_i == 1__count_i) and (byte__byte == end__byte) {
                     // A line with no delimiter: whole, or left out.
                     start context_whole if not only_delimited__flag {
-                        write_output(held__byte[first .. first + (held__count_i - 1)]);
+                        write_output(held__byte[first .. first + (held__count_i - 1__count_i)]);
                         write_output(end__byte);
                         leave context_whole;
                     } end context_whole
                     held__count_i := 0;
                     started__flag := false;
                     restart loop_bytes;
-                } else if HOLD__FLAG and (field__count_i == 1) {
+                } else if HOLD__FLAG and (field__count_i == 1__count_i) {
                     start context_room if held__count_i == HOLD_LIMIT__COUNT_I {
                         write_error("cut: ");
                         write_name(name__byte, false);
@@ -433,19 +433,19 @@ procedure cut_fields__cut_status(file__count_i range 0 .. 9_223_372_036_854_775_
                         return FAILED__CUT_STATUS;
                     } end context_room
                     held__byte[first + held__count_i] := byte__byte;
-                    held__count_i := held__count_i + 1;
+                    held__count_i := held__count_i + 1__count_i;
                     started__flag := true;
                     restart loop_bytes;
                 } else if byte__byte == delimiter__byte {
                     started__flag := true;
                     leave context_kind;
                 } else if byte__byte == end__byte {
-                    start context_newline if written__flag or (not (only_delimited__flag and (field__count_i == 1))) {
+                    start context_newline if written__flag or (not (only_delimited__flag and (field__count_i == 1__count_i))) {
                         write_output(end__byte);
                         leave context_newline;
                     } end context_newline
                     // The next line starts at field 1.
-                    field__count_i := 1;
+                    field__count_i := 1__count_i;
                     range__count_i := 0;
                     started__flag := false;
                     chosen__flag := FIRST__FLAG and (not HOLD__FLAG);
@@ -462,9 +462,9 @@ procedure cut_fields__cut_status(file__count_i range 0 .. 9_223_372_036_854_775_
                 end context_kind
                 // A delimiter: the next field starts, after the output
                 // delimiter if it is chosen and one was written before.
-                field__count_i := field__count_i + 1;
+                field__count_i := field__count_i + 1__count_i;
                 start context_next if list__cut_list.highs__count_i[first + range__count_i] < field__count_i {
-                    range__count_i := range__count_i + 1;
+                    range__count_i := range__count_i + 1__count_i;
                     leave context_next;
                 } end context_next
                 chosen__flag := list__cut_list.lows__count_i[first + range__count_i] <= field__count_i;
@@ -490,14 +490,14 @@ procedure cut_fields__cut_status(file__count_i range 0 .. 9_223_372_036_854_775_
         }
     } end loop_read
     // A last line without its end gets one, if it is written.
-    start context_last if HOLD__FLAG and (field__count_i == 1) and (held__count_i > 0) {
+    start context_last if HOLD__FLAG and (field__count_i == 1__count_i) and (held__count_i > 0) {
         start context_whole if not only_delimited__flag {
-            write_output(held__byte[first .. first + (held__count_i - 1)]);
+            write_output(held__byte[first .. first + (held__count_i - 1__count_i)]);
             write_output(end__byte);
             leave context_whole;
         } end context_whole
         leave context_last;
-    } else if started__flag and (written__flag or (not (only_delimited__flag and (field__count_i == 1)))) {
+    } else if started__flag and (written__flag or (not (only_delimited__flag and (field__count_i == 1__count_i)))) {
         write_output(end__byte);
         leave context_last;
     } else {
@@ -510,7 +510,7 @@ procedure cut_fields__cut_status(file__count_i range 0 .. 9_223_372_036_854_775_
 
 // Cuts each input in turn: the arguments at `inputs__count_i` (none:
 // standard input). Gives 1 if any input fails.
-procedure run__cut_status(inputs__count_i[] range 0 .. 2_147_483_647, files__count_i range 0 .. FILE_LIMIT__COUNT_I, list__cut_list, bytes__flag, delimiter__byte, output__byte[], delimited__flag, only_delimited__flag, end__byte) {
+procedure run__cut_status(inputs__count_i[] range 0 .. 2_147_483_647__count_i, files__count_i range 0 .. FILE_LIMIT__COUNT_I, list__cut_list, bytes__flag, delimiter__byte, output__byte[], delimited__flag, only_delimited__flag, end__byte) {
     variable status__cut_status := SUCCESS__CUT_STATUS;
     variable input__cut_status := SUCCESS__CUT_STATUS;
     start context_none if files__count_i == 0 {
@@ -524,9 +524,9 @@ procedure run__cut_status(inputs__count_i[] range 0 .. 2_147_483_647, files__cou
         end context_mode
         return input__cut_status;
     } end context_none
-    start loop_files for at__count_i in inputs__count_i[first .. first + (files__count_i - 1)] {
+    start loop_files for at__count_i in inputs__count_i[first .. first + (files__count_i - 1__count_i)] {
         // Standard input, unless a file opens.
-        variable file__count_i range 0 .. 9_223_372_036_854_775_807 := standard_input();
+        variable file__count_i range 0 .. 9_223_372_036_854_775_807__count_i := standard_input();
         start context_open if not same_text__flag(argument(at__count_i), "-") {
             variable open__open_result := open_file(argument(at__count_i));
             start context_opened on open__open_result {
@@ -572,38 +572,38 @@ procedure refuse(message__text[]) {
 
 procedure cut__cut_status(void) {
     // The list: its argument (-1: none yet) and the bytes before it there.
-    variable list_at__count_i range -1 .. 2_147_483_647 := -1;
-    variable list_skip__count_i range 0 .. 65_536 := 0;
+    variable list_at__count_i range -1__count_i .. 2_147_483_647__count_i := -1__count_i;
+    variable list_skip__count_i range 0 .. 65_536__count_i := 0;
     variable bytes__flag := false;
     variable delimiter__byte := to_byte("\t");
     variable delimiter_given__flag := false;
     // The output delimiter, likewise.
-    variable output_at__count_i range -1 .. 2_147_483_647 := -1;
-    variable output_skip__count_i range 0 .. 65_536 := 0;
+    variable output_at__count_i range -1__count_i .. 2_147_483_647__count_i := -1__count_i;
+    variable output_skip__count_i range 0 .. 65_536__count_i := 0;
     variable only_delimited__flag := false;
     variable complement__flag := false;
     variable end__byte := to_byte("\n");
     variable ended__flag := false;
-    variable k__count_i range 0 .. 2_147_483_647 := 0;
-    variable inputs__count_i[FILE_LIMIT__COUNT_I] range 0 .. 2_147_483_647 := { all := 0 };
+    variable k__count_i range 0 .. 2_147_483_647__count_i := 0;
+    variable inputs__count_i[FILE_LIMIT__COUNT_I] range 0 .. 2_147_483_647__count_i := { all := 0 };
     variable files__count_i range 0 .. FILE_LIMIT__COUNT_I := 0;
-    variable single__byte[1] := { all := 0x0 };
+    variable single__byte[1__count_i] := { all := 0x0 };
     variable status__cut_status := SUCCESS__CUT_STATUS;
     start loop_options if k__count_i < argument_count() {
         constant SIZE__COUNT_I := argument(k__count_i).capacity();
         // An option's value: which option (0 none, 1 a byte list, 2 a
         // field list, 3 the delimiter, 4 the output delimiter), its
         // argument, and the bytes before it there.
-        variable takes__count_i range 0 .. 4 := 0;
-        variable holder__count_i range 0 .. 2_147_483_647 := 0;
-        variable skip__count_i range 0 .. 65_536 := 0;
+        variable takes__count_i range 0 .. 4__count_i := 0;
+        variable holder__count_i range 0 .. 2_147_483_647__count_i := 0;
+        variable skip__count_i range 0 .. 65_536__count_i := 0;
         start context_kind if ended__flag or (SIZE__COUNT_I < SHORTEST_OPTION__COUNT_I) or (not starts_with_text__flag(argument(k__count_i), "-")) {
             start context_room if files__count_i == FILE_LIMIT__COUNT_I {
                 write_error("cut: too many files (the limit is 1024)\n");
                 return FAILED__CUT_STATUS;
             } end context_room
             inputs__count_i[first + files__count_i] := k__count_i;
-            files__count_i := files__count_i + 1;
+            files__count_i := files__count_i + 1__count_i;
             leave context_kind;
         } else if same_text__flag(argument(k__count_i), "--") {
             ended__flag := true;
@@ -611,7 +611,7 @@ procedure cut__cut_status(void) {
         } else if starts_with_text__flag(argument(k__count_i), "--") {
             constant MATCH__OPTION_MATCH := long_option__option_match(argument(k__count_i), LONG_NAMES__TEXT);
             constant VALUE__FLAG := has_value__flag(argument(k__count_i));
-            variable option__count_i range 0 .. 64;
+            variable option__count_i range 0 .. 64__count_i;
             start context_match on MATCH__OPTION_MATCH {
                 FOUND__OPTION_MATCH {
                     option__count_i := MATCH__OPTION_MATCH.option__count_i;
@@ -629,8 +629,8 @@ procedure cut__cut_status(void) {
             start context_long if (option__count_i <= DELIMITER_OPTION__COUNT_I) or (option__count_i == OUTPUT_DELIMITER_OPTION__COUNT_I) {
                 // An option with a value: `=VALUE`, or the next argument.
                 takes__count_i := TAKES_OUTPUT_DELIMITER__COUNT_I;
-                start context_takes if option__count_i <= 1 {
-                    takes__count_i := 1;
+                start context_takes if option__count_i <= 1__count_i {
+                    takes__count_i := 1__count_i;
                     leave context_takes;
                 } else if option__count_i <= DELIMITER_OPTION__COUNT_I {
                     takes__count_i := option__count_i;
@@ -644,8 +644,8 @@ procedure cut__cut_status(void) {
                     holder__count_i := k__count_i;
                     skip__count_i := value_at__count_i(argument(k__count_i));
                     leave context_where;
-                } else if (k__count_i + 1) < argument_count() {
-                    k__count_i := k__count_i + 1;
+                } else if (k__count_i + 1__count_i) < argument_count() {
+                    k__count_i := k__count_i + 1__count_i;
                     holder__count_i := k__count_i;
                     leave context_where;
                 } else {
@@ -678,10 +678,10 @@ procedure cut__cut_status(void) {
             end context_long
             leave context_kind;
         } else {
-            start loop_letters for letter__byte in argument(k__count_i)[first + 1 .. first + (SIZE__COUNT_I - 1)] {
-                constant AT__COUNT_I := loop_letters.restarts() + 1;
+            start loop_letters for letter__byte in argument(k__count_i)[first + 1__count_i .. first + (SIZE__COUNT_I - 1__count_i)] {
+                constant AT__COUNT_I := loop_letters.restarts() + 1__count_i;
                 start context_letter if (letter__byte == to_byte("b")) or (letter__byte == to_byte("c")) or (letter__byte == to_byte("f")) or (letter__byte == to_byte("d")) {
-                    takes__count_i := 1;
+                    takes__count_i := 1__count_i;
                     start context_takes if letter__byte == to_byte("f") {
                         takes__count_i := TAKES_FIELD_LIST__COUNT_I;
                         leave context_takes;
@@ -694,12 +694,12 @@ procedure cut__cut_status(void) {
                     }
                     end context_takes
                     // The value: the rest of the word, or the next argument.
-                    start context_where if (AT__COUNT_I + 1) < SIZE__COUNT_I {
+                    start context_where if (AT__COUNT_I + 1__count_i) < SIZE__COUNT_I {
                         holder__count_i := k__count_i;
-                        skip__count_i := AT__COUNT_I + 1;
+                        skip__count_i := AT__COUNT_I + 1__count_i;
                         leave context_where;
-                    } else if (k__count_i + 1) < argument_count() {
-                        k__count_i := k__count_i + 1;
+                    } else if (k__count_i + 1__count_i) < argument_count() {
+                        k__count_i := k__count_i + 1__count_i;
                         holder__count_i := k__count_i;
                         leave context_where;
                     } else {
@@ -731,7 +731,7 @@ procedure cut__cut_status(void) {
         start context_value if takes__count_i > 0 {
             constant LENGTH__COUNT_I := argument(holder__count_i).capacity() - skip__count_i;
             start context_which if takes__count_i <= TAKES_FIELD_LIST__COUNT_I {
-                bytes__flag := bytes__flag or (takes__count_i == 1);
+                bytes__flag := bytes__flag or (takes__count_i == 1__count_i);
                 start context_twice if list_at__count_i >= 0 {
                     refuse("only one list may be specified");
                     return FAILED__CUT_STATUS;
@@ -740,13 +740,13 @@ procedure cut__cut_status(void) {
                 list_skip__count_i := skip__count_i;
                 leave context_which;
             } else if takes__count_i == TAKES_DELIMITER__COUNT_I {
-                start context_single if LENGTH__COUNT_I > 1 {
+                start context_single if LENGTH__COUNT_I > 1__count_i {
                     refuse("the delimiter must be a single character");
                     return FAILED__CUT_STATUS;
                 } end context_single
                 // `-d ''` is the byte 0.
                 delimiter__byte := to_byte(0);
-                start context_byte if LENGTH__COUNT_I == 1 {
+                start context_byte if LENGTH__COUNT_I == 1__count_i {
                     delimiter__byte := argument(holder__count_i)[first + skip__count_i];
                     leave context_byte;
                 } end context_byte
@@ -760,7 +760,7 @@ procedure cut__cut_status(void) {
             end context_which
             leave context_value;
         } end context_value
-        k__count_i := k__count_i + 1;
+        k__count_i := k__count_i + 1__count_i;
         restart loop_options;
     } end loop_options
     start context_none if list_at__count_i < 0 {

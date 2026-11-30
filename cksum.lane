@@ -11,19 +11,19 @@ use local common::bytes { DASH__BYTE, same_text__flag, starts_with_text__flag };
 use local common::checksums { crc_after__bits32, crc_finished__bits32 };
 use local common::report { write_file_failure, write_invalid_option, write_unrecognized_option };
 
-constant SIZE_LIMIT__COUNT_I := 4_611_686_018_427_387_903;
+constant SIZE_LIMIT__COUNT_I := 4_611_686_018_427_387_903__count_i;
 
 // Sums the open file and writes its line: the CRC, the size, and the name
 // if `named__flag`. A failure to read is reported by `name__byte`,
 // and gives the exit status 1.
-procedure sum_file__cksum_status(file__count_i range 0 .. 9_223_372_036_854_775_807, name__byte[], named__flag) {
+procedure sum_file__cksum_status(file__count_i range 0 .. 9_223_372_036_854_775_807__count_i, name__byte[], named__flag) {
     variable crc__bits32 := 0x0000_0000;
     variable size__count_i range 0 .. SIZE_LIMIT__COUNT_I := 0;
     variable read__read_result := read_chunk(file__count_i);
     start loop_read on read__read_result {
         DATA__READ_RESULT {
             constant CHUNK_SIZE__COUNT_I := read__read_result.size__count_i;
-            crc__bits32 := crc_after__bits32(crc__bits32, read__read_result.data__byte[first .. first + (CHUNK_SIZE__COUNT_I - 1)]);
+            crc__bits32 := crc_after__bits32(crc__bits32, read__read_result.data__byte[first .. first + (CHUNK_SIZE__COUNT_I - 1__count_i)]);
             size__count_i := size__count_i + CHUNK_SIZE__COUNT_I;
             read__read_result := read_chunk(file__count_i);
             restart loop_read;
@@ -48,18 +48,18 @@ procedure sum_file__cksum_status(file__count_i range 0 .. 9_223_372_036_854_775_
 
 // Whether the argument `word__byte` is an option, before `--`.
 function option__flag(word__byte[]) {
-    return (word__byte.capacity() > 1) and starts_with_text__flag(word__byte, "-");
+    return (word__byte.capacity() > 1__count_i) and starts_with_text__flag(word__byte, "-");
 }
 
 procedure cksum__cksum_status(void) {
     variable ended__flag := false;
-    variable files__count_i range 0 .. 2_147_483_647 := 0;
-    variable k__count_i range 0 .. 2_147_483_647 := 0;
+    variable files__count_i range 0 .. 2_147_483_647__count_i := 0;
+    variable k__count_i range 0 .. 2_147_483_647__count_i := 0;
     variable status__cksum_status := SUCCESS__CKSUM_STATUS;
     // First the options: `--` only, so far.
     start loop_options if k__count_i < argument_count() {
         start context_kind if ended__flag or (not option__flag(argument(k__count_i))) {
-            files__count_i := files__count_i + 1;
+            files__count_i := files__count_i + 1__count_i;
             leave context_kind;
         } else if same_text__flag(argument(k__count_i), "--") {
             ended__flag := true;
@@ -68,11 +68,11 @@ procedure cksum__cksum_status(void) {
             write_unrecognized_option("cksum", argument(k__count_i));
             return FAILED__CKSUM_STATUS;
         } else {
-            write_invalid_option("cksum", argument(k__count_i)[first + 1]);
+            write_invalid_option("cksum", argument(k__count_i)[first + 1__count_i]);
             return FAILED__CKSUM_STATUS;
         }
         end context_kind
-        k__count_i := k__count_i + 1;
+        k__count_i := k__count_i + 1__count_i;
         restart loop_options;
     } end loop_options
     start context_none if files__count_i == 0 {
@@ -109,7 +109,7 @@ procedure cksum__cksum_status(void) {
             leave context_which;
         }
         end context_which
-        k__count_i := k__count_i + 1;
+        k__count_i := k__count_i + 1__count_i;
         restart loop_files;
     } end loop_files
     return status__cksum_status;

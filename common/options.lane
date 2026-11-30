@@ -4,13 +4,13 @@
 use local common::report { write_try_help };
 
 // The longest list of long options a tool may give.
-constant NAMES_LIMIT__COUNT_I := 4096;
+constant NAMES_LIMIT__COUNT_I := 4096__count_i;
 
 // The length of `--`, before a long option's name.
-constant DASHES__COUNT_I := 2;
+constant DASHES__COUNT_I := 2__count_i;
 
 // Where the name ends in the word: at the `=`, or at the end.
-function name_end__count_i(word__byte[]) range 0 .. 65_536 {
+function name_end__count_i(word__byte[]) range 0 .. 65_536__count_i {
     start loop_scan for byte__byte in word__byte {
         return loop_scan.restarts() if byte__byte == to_byte("=");
         restart loop_scan;
@@ -20,10 +20,10 @@ function name_end__count_i(word__byte[]) range 0 .. 65_536 {
 
 // Whether the name in the word (from after `--` to `end__count_i`) is not
 // empty and starts the option name `name__text`.
-function starts_name__flag(word__byte[], end__count_i range 0 .. 65_536, name__text[]) {
+function starts_name__flag(word__byte[], end__count_i range 0 .. 65_536__count_i, name__text[]) {
     return false if end__count_i <= DASHES__COUNT_I;
     return false if (end__count_i - DASHES__COUNT_I) > name__text.used();
-    start loop_compare for byte__byte in word__byte[first + DASHES__COUNT_I .. first + (end__count_i - 1)] {
+    start loop_compare for byte__byte in word__byte[first + DASHES__COUNT_I .. first + (end__count_i - 1__count_i)] {
         return false if byte__byte != to_byte(name__text[first + loop_compare.restarts()]);
         restart loop_compare;
     } end loop_compare
@@ -32,16 +32,16 @@ function starts_name__flag(word__byte[], end__count_i range 0 .. 65_536, name__t
 
 function long_option__option_match(word__byte[], names__text[]) {
     constant END__COUNT_I := name_end__count_i(word__byte);
-    variable found__count_i range 0 .. 64 := 0;
+    variable found__count_i range 0 .. 64__count_i := 0;
     variable found__flag := false;
     variable ambiguous__flag := false;
     // Where the current name starts in the list, and its position.
     variable start__count_i range 0 .. NAMES_LIMIT__COUNT_I := 0;
-    variable k__count_i range 0 .. 64 := 0;
+    variable k__count_i range 0 .. 64__count_i := 0;
     start loop_names for symbol__character in names__text {
         constant AT__COUNT_I := loop_names.restarts();
         restart loop_names if symbol__character != " ";
-        start context_match if starts_name__flag(word__byte, END__COUNT_I, names__text[first + start__count_i .. first + (AT__COUNT_I - 1)]) {
+        start context_match if starts_name__flag(word__byte, END__COUNT_I, names__text[first + start__count_i .. first + (AT__COUNT_I - 1__count_i)]) {
             // A whole name wins, as in glibc: `--base64` is not also
             // the start of `--base64url`.
             return FOUND__OPTION_MATCH(k__count_i)
@@ -51,8 +51,8 @@ function long_option__option_match(word__byte[], names__text[]) {
             found__count_i := k__count_i;
             leave context_match;
         } end context_match
-        start__count_i := AT__COUNT_I + 1;
-        k__count_i := k__count_i + 1;
+        start__count_i := AT__COUNT_I + 1__count_i;
+        k__count_i := k__count_i + 1__count_i;
         restart loop_names;
     } end loop_names
     return UNKNOWN__OPTION_MATCH if not found__flag;
@@ -62,7 +62,7 @@ function long_option__option_match(word__byte[], names__text[]) {
 
 function argument_kind__argument_kind(word__byte[]) {
     return OPERAND__ARGUMENT_KIND if (word__byte.capacity() < DASHES__COUNT_I) or (word__byte[first] != to_byte("-"));
-    return LETTERS__ARGUMENT_KIND if word__byte[first + 1] != to_byte("-");
+    return LETTERS__ARGUMENT_KIND if word__byte[first + 1__count_i] != to_byte("-");
     return END_OF_OPTIONS__ARGUMENT_KIND if word__byte.capacity() == DASHES__COUNT_I;
     return LONG_OPTION__ARGUMENT_KIND;
 }
@@ -71,10 +71,10 @@ function has_value__flag(word__byte[]) {
     return name_end__count_i(word__byte) < word__byte.capacity();
 }
 
-function value_at__count_i(word__byte[]) range 0 .. 65_536 {
+function value_at__count_i(word__byte[]) range 0 .. 65_536__count_i {
     constant END__COUNT_I := name_end__count_i(word__byte);
     return END__COUNT_I if END__COUNT_I == word__byte.capacity();
-    return END__COUNT_I + 1;
+    return END__COUNT_I + 1__count_i;
 }
 
 procedure write_ambiguous(tool__text[], word__byte[], names__text[]) {
@@ -87,13 +87,13 @@ procedure write_ambiguous(tool__text[], word__byte[], names__text[]) {
     start loop_names for symbol__character in names__text {
         constant AT__COUNT_I := loop_names.restarts();
         restart loop_names if symbol__character != " ";
-        start context_match if starts_name__flag(word__byte, END__COUNT_I, names__text[first + start__count_i .. first + (AT__COUNT_I - 1)]) {
+        start context_match if starts_name__flag(word__byte, END__COUNT_I, names__text[first + start__count_i .. first + (AT__COUNT_I - 1__count_i)]) {
             write_error(" '--");
-            write_error(names__text[first + start__count_i .. first + (AT__COUNT_I - 1)]);
+            write_error(names__text[first + start__count_i .. first + (AT__COUNT_I - 1__count_i)]);
             write_error("'");
             leave context_match;
         } end context_match
-        start__count_i := AT__COUNT_I + 1;
+        start__count_i := AT__COUNT_I + 1__count_i;
         restart loop_names;
     } end loop_names
     write_error("\n");
@@ -102,24 +102,24 @@ procedure write_ambiguous(tool__text[], word__byte[], names__text[]) {
 }
 
 // Writes the name of option `option__count_i` of `names__text`.
-procedure write_option_name(names__text[], option__count_i range 0 .. 64) {
+procedure write_option_name(names__text[], option__count_i range 0 .. 64__count_i) {
     variable start__count_i range 0 .. NAMES_LIMIT__COUNT_I := 0;
-    variable k__count_i range 0 .. 64 := 0;
+    variable k__count_i range 0 .. 64__count_i := 0;
     start loop_names for symbol__character in names__text {
         constant AT__COUNT_I := loop_names.restarts();
         restart loop_names if symbol__character != " ";
         start context_this if k__count_i == option__count_i {
-            write_error(names__text[first + start__count_i .. first + (AT__COUNT_I - 1)]);
+            write_error(names__text[first + start__count_i .. first + (AT__COUNT_I - 1__count_i)]);
             return;
         } end context_this
-        start__count_i := AT__COUNT_I + 1;
-        k__count_i := k__count_i + 1;
+        start__count_i := AT__COUNT_I + 1__count_i;
+        k__count_i := k__count_i + 1__count_i;
         restart loop_names;
     } end loop_names
     return;
 }
 
-procedure write_long_failure(tool__text[], names__text[], option__count_i range 0 .. 64, problem__text[]) {
+procedure write_long_failure(tool__text[], names__text[], option__count_i range 0 .. 64__count_i, problem__text[]) {
     write_error(tool__text);
     write_error(": option '--");
     write_option_name(names__text, option__count_i);
@@ -130,7 +130,7 @@ procedure write_long_failure(tool__text[], names__text[], option__count_i range 
     return;
 }
 
-procedure write_unsupported(tool__text[], names__text[], option__count_i range 0 .. 64) {
+procedure write_unsupported(tool__text[], names__text[], option__count_i range 0 .. 64__count_i) {
     write_error(tool__text);
     write_error(": option '--");
     write_option_name(names__text, option__count_i);

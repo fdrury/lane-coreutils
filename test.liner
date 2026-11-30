@@ -3,10 +3,10 @@
 // evaluated__test_status };`.
 
 // The most arguments a program has (as `argument` counts them).
-constant ARGUMENT_LIMIT__COUNT_I := 2_147_483_647;
+constant ARGUMENT_LIMIT__COUNT_I := 2_147_483_647__count_i;
 
 // Evaluates the first `count__count_i` arguments as an expression (one at
 // least; for `[`, the arguments before its `]`), as GNU's test does, and
 // gives its status, reporting a failure as "TOOL: ...".
 procedure evaluated__test_status(tool__text[],
-        count__count_i range 1 .. ARGUMENT_LIMIT__COUNT_I);
+        count__count_i range 1__count_i .. ARGUMENT_LIMIT__COUNT_I);

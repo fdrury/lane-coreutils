@@ -18,29 +18,29 @@ use local common::options { argument_kind__argument_kind, has_value__flag, long_
 use local common::report { write_extra_operand, write_file_failure, write_invalid_option, write_read_failure, write_reason, write_unrecognized_option };
 
 // The longest line held, in bytes (without its newline).
-constant LINE_LIMIT__COUNT_I := 65_536;
-constant CHUNK__COUNT_I := 65_536;
-constant COUNT_LIMIT__COUNT_I := 4_611_686_018_427_387_903;
+constant LINE_LIMIT__COUNT_I := 65_536__count_i;
+constant CHUNK__COUNT_I := 65_536__count_i;
+constant COUNT_LIMIT__COUNT_I := 4_611_686_018_427_387_903__count_i;
 // The longest line written: a count of up to 19 digits, a space, the
 // line, and a newline.
-constant RECORD_LIMIT__COUNT_I := 65_577;
+constant RECORD_LIMIT__COUNT_I := 65_577__count_i;
 // The width GNU pads a count to, with `-c`.
-constant COUNT_WIDTH__COUNT_I := 7;
+constant COUNT_WIDTH__COUNT_I := 7__count_i;
 // The operands, INPUT and OUTPUT; one more is held to be reported.
-constant OPERANDS_LIMIT__COUNT_I := 2;
-constant OPERANDS_HELD__COUNT_I := 3;
+constant OPERANDS_LIMIT__COUNT_I := 2__count_i;
+constant OPERANDS_HELD__COUNT_I := 3__count_i;
 // GNU's long options, in its order (`common::options`), and the option
 // letter each is: `?` for those this uniq doesn't support yet.
 constant LONG_NAMES__TEXT := "count repeated all-repeated group ignore-case unique skip-fields skip-chars check-chars zero-terminated help version ";
 constant LONG_LETTERS__TEXT := "cd???u??????";
 
 // The number of decimal digits of a count.
-function digits__count_i(value__count_i range 0 .. COUNT_LIMIT__COUNT_I) range 1 .. 19 {
-    variable written__count_i range 1 .. 19 := 1;
+function digits__count_i(value__count_i range 0 .. COUNT_LIMIT__COUNT_I) range 1__count_i .. 19__count_i {
+    variable written__count_i range 1__count_i .. 19__count_i := 1__count_i;
     variable rest__count_i range 0 .. COUNT_LIMIT__COUNT_I := value__count_i;
     start loop_digits if rest__count_i >= DECIMAL_BASE__COUNT_I {
         rest__count_i := (rest__count_i / DECIMAL_BASE__COUNT_I).round_toward_zero();
-        written__count_i := written__count_i + 1;
+        written__count_i := written__count_i + 1__count_i;
         restart loop_digits;
     } end loop_digits
     return written__count_i;
@@ -50,15 +50,15 @@ function digits__count_i(value__count_i range 0 .. COUNT_LIMIT__COUNT_I) range 1
 // standard output (`output__count_i` is -1) or to the open output file.
 // A read failure is reported by the input's argument (`input_at__count_i`,
 // -1 for standard input).
-procedure filter__uniq_status(input__count_i range 0 .. 9_223_372_036_854_775_807, input_at__count_i range -1 .. 2_147_483_647, output__count_i range -1 .. 9_223_372_036_854_775_807, count__flag, repeated__flag, unique__flag) {
+procedure filter__uniq_status(input__count_i range 0 .. 9_223_372_036_854_775_807__count_i, input_at__count_i range -1__count_i .. 2_147_483_647__count_i, output__count_i range -1__count_i .. 9_223_372_036_854_775_807__count_i, count__flag, repeated__flag, unique__flag) {
     variable status__uniq_status := SUCCESS__UNIQ_STATUS;
     variable chunk__byte[CHUNK__COUNT_I] := { all := 0x0 };
     variable size__count_i range 0 .. CHUNK__COUNT_I := 0;
     variable at__count_i range 0 .. CHUNK__COUNT_I := 0;
     variable ended__flag := false;
     // Two lines side by side: the one held, and the one coming in.
-    variable lines__byte[2 * LINE_LIMIT__COUNT_I] := { all := 0x0 };
-    variable held_half__count_i range 0 .. 1 := 0;
+    variable lines__byte[2__count_i * LINE_LIMIT__COUNT_I] := { all := 0x0 };
+    variable held_half__count_i range 0 .. 1__count_i := 0;
     variable held_length__count_i range 0 .. LINE_LIMIT__COUNT_I := 0;
     variable held__flag := false;
     variable repeats__count_i range 0 .. COUNT_LIMIT__COUNT_I := 0;
@@ -99,7 +99,7 @@ procedure filter__uniq_status(input__count_i range 0 .. 9_223_372_036_854_775_80
             } end context_read
             restart loop_step;
         } end context_more
-        start loop_find for byte__byte in chunk__byte[first + at__count_i .. first + (size__count_i - 1)] {
+        start loop_find for byte__byte in chunk__byte[first + at__count_i .. first + (size__count_i - 1__count_i)] {
             start context_newline if byte__byte == to_byte("\n") {
                 newline_at__count_i := at__count_i + loop_find.restarts();
                 leave loop_find;
@@ -112,13 +112,13 @@ procedure filter__uniq_status(input__count_i range 0 .. 9_223_372_036_854_775_80
             status__uniq_status := FAILED__UNIQ_STATUS;
             return status__uniq_status;
         } end context_long
-        start loop_copy for byte__byte in chunk__byte[first + at__count_i .. first + at__count_i + (piece__count_i - 1)] {
-            lines__byte[first + ((1 - held_half__count_i) * LINE_LIMIT__COUNT_I) + coming_length__count_i] := byte__byte;
-            coming_length__count_i := coming_length__count_i + 1;
+        start loop_copy for byte__byte in chunk__byte[first + at__count_i .. first + at__count_i + (piece__count_i - 1__count_i)] {
+            lines__byte[first + ((1__count_i - held_half__count_i) * LINE_LIMIT__COUNT_I) + coming_length__count_i] := byte__byte;
+            coming_length__count_i := coming_length__count_i + 1__count_i;
             restart loop_copy;
         } end loop_copy
         start context_end if newline_at__count_i < size__count_i {
-            at__count_i := newline_at__count_i + 1;
+            at__count_i := newline_at__count_i + 1__count_i;
             line__flag := true;
             leave context_end;
         } else {
@@ -131,15 +131,15 @@ procedure filter__uniq_status(input__count_i range 0 .. 9_223_372_036_854_775_80
         }
         end context_end
         start context_same if line__flag and held__flag {
-            same__flag := same_bytes__flag(lines__byte[first + (held_half__count_i * LINE_LIMIT__COUNT_I) .. first + (held_half__count_i * LINE_LIMIT__COUNT_I) + (held_length__count_i - 1)], lines__byte[first + ((1 - held_half__count_i) * LINE_LIMIT__COUNT_I) .. first + ((1 - held_half__count_i) * LINE_LIMIT__COUNT_I) + (coming_length__count_i - 1)]);
+            same__flag := same_bytes__flag(lines__byte[first + (held_half__count_i * LINE_LIMIT__COUNT_I) .. first + (held_half__count_i * LINE_LIMIT__COUNT_I) + (held_length__count_i - 1__count_i)], lines__byte[first + ((1__count_i - held_half__count_i) * LINE_LIMIT__COUNT_I) .. first + ((1__count_i - held_half__count_i) * LINE_LIMIT__COUNT_I) + (coming_length__count_i - 1__count_i)]);
             leave context_same;
         } end context_same
         start context_kind if same__flag {
-            repeats__count_i := repeats__count_i + 1;
+            repeats__count_i := repeats__count_i + 1__count_i;
             leave context_kind;
         } else {
             // A new line, or the end: the line held is written if chosen.
-            start context_write if held__flag and ((not repeated__flag) or (repeats__count_i > 1)) and ((not unique__flag) or (repeats__count_i == 1)) {
+            start context_write if held__flag and ((not repeated__flag) or (repeats__count_i > 1__count_i)) and ((not unique__flag) or (repeats__count_i == 1__count_i)) {
                 variable used__count_i range 0 .. RECORD_LIMIT__COUNT_I := 0;
                 start context_count if count__flag {
                     constant WIDTH__COUNT_I := digits__count_i(repeats__count_i);
@@ -150,27 +150,27 @@ procedure filter__uniq_status(input__count_i range 0 .. 9_223_372_036_854_775_80
                         restart loop_pad;
                     } end loop_pad
                     start loop_digit if loop_digit.restarts() < WIDTH__COUNT_I {
-                        record__byte[first + ((used__count_i + WIDTH__COUNT_I) - (loop_digit.restarts() + 1))] := to_byte(character_code("0") + (value__count_i rem DECIMAL_BASE__COUNT_I));
+                        record__byte[first + ((used__count_i + WIDTH__COUNT_I) - (loop_digit.restarts() + 1__count_i))] := to_byte(character_code("0") + (value__count_i rem DECIMAL_BASE__COUNT_I));
                         value__count_i := (value__count_i / DECIMAL_BASE__COUNT_I).round_toward_zero();
                         restart loop_digit;
                     } end loop_digit
                     used__count_i := used__count_i + WIDTH__COUNT_I;
                     record__byte[first + used__count_i] := to_byte(" ");
-                    used__count_i := used__count_i + 1;
+                    used__count_i := used__count_i + 1__count_i;
                     leave context_count;
                 } end context_count
-                start loop_line for byte__byte in lines__byte[first + (held_half__count_i * LINE_LIMIT__COUNT_I) .. first + (held_half__count_i * LINE_LIMIT__COUNT_I) + (held_length__count_i - 1)] {
+                start loop_line for byte__byte in lines__byte[first + (held_half__count_i * LINE_LIMIT__COUNT_I) .. first + (held_half__count_i * LINE_LIMIT__COUNT_I) + (held_length__count_i - 1__count_i)] {
                     record__byte[first + used__count_i] := byte__byte;
-                    used__count_i := used__count_i + 1;
+                    used__count_i := used__count_i + 1__count_i;
                     restart loop_line;
                 } end loop_line
                 record__byte[first + used__count_i] := to_byte("\n");
-                used__count_i := used__count_i + 1;
+                used__count_i := used__count_i + 1__count_i;
                 start context_out if output__count_i < 0 {
-                    write_output(record__byte[first .. first + (used__count_i - 1)]);
+                    write_output(record__byte[first .. first + (used__count_i - 1__count_i)]);
                     leave context_out;
                 } else {
-                    constant WRITE__WRITE_RESULT := write_file(output__count_i, record__byte[first .. first + (used__count_i - 1)]);
+                    constant WRITE__WRITE_RESULT := write_file(output__count_i, record__byte[first .. first + (used__count_i - 1__count_i)]);
                     start context_written on WRITE__WRITE_RESULT {
                         WRITTEN__WRITE_RESULT {
                             leave context_written;
@@ -189,10 +189,10 @@ procedure filter__uniq_status(input__count_i range 0 .. 9_223_372_036_854_775_80
                 leave context_write;
             } end context_write
             start context_take if line__flag {
-                held_half__count_i := 1 - held_half__count_i;
+                held_half__count_i := 1__count_i - held_half__count_i;
                 held_length__count_i := coming_length__count_i;
                 held__flag := true;
-                repeats__count_i := 1;
+                repeats__count_i := 1__count_i;
                 leave context_take;
             } end context_take
             leave context_kind;
@@ -209,18 +209,18 @@ procedure uniq__uniq_status(void) {
     variable status__uniq_status := SUCCESS__UNIQ_STATUS;
     variable filtered__uniq_status;
     // GNU's option letters that this uniq doesn't support yet.
-    constant UNSUPPORTED__TEXT[6] := "Dfswiz";
+    constant UNSUPPORTED__TEXT[6__count_i] := "Dfswiz";
     variable count__flag := false;
     variable repeated__flag := false;
     variable unique__flag := false;
     variable ended__flag := false;
-    variable k__count_i range 0 .. 2_147_483_647 := 0;
+    variable k__count_i range 0 .. 2_147_483_647__count_i := 0;
     // The operands' arguments: INPUT, OUTPUT, and an extra one.
-    variable operand__count_i[3] range 0 .. 2_147_483_647 := { all := 0 };
-    variable operands__count_i range 0 .. 3 := 0;
-    variable input__count_i range 0 .. 9_223_372_036_854_775_807 := standard_input();
-    variable input_at__count_i range -1 .. 2_147_483_647 := -1;
-    variable output__count_i range -1 .. 9_223_372_036_854_775_807 := -1;
+    variable operand__count_i[3__count_i] range 0 .. 2_147_483_647__count_i := { all := 0 };
+    variable operands__count_i range 0 .. 3__count_i := 0;
+    variable input__count_i range 0 .. 9_223_372_036_854_775_807__count_i := standard_input();
+    variable input_at__count_i range -1__count_i .. 2_147_483_647__count_i := -1__count_i;
+    variable output__count_i range -1__count_i .. 9_223_372_036_854_775_807__count_i := -1__count_i;
     // First the options, wherever they are.
     start loop_options if k__count_i < argument_count() {
         constant SIZE__COUNT_I := argument(k__count_i).capacity();
@@ -228,7 +228,7 @@ procedure uniq__uniq_status(void) {
         start context_kind if ended__flag or (KIND__ARGUMENT_KIND == OPERAND__ARGUMENT_KIND) {
             start context_room if operands__count_i < OPERANDS_HELD__COUNT_I {
                 operand__count_i[first + operands__count_i] := k__count_i;
-                operands__count_i := operands__count_i + 1;
+                operands__count_i := operands__count_i + 1__count_i;
                 leave context_room;
             } end context_room
             leave context_kind;
@@ -237,7 +237,7 @@ procedure uniq__uniq_status(void) {
             leave context_kind;
         } else if KIND__ARGUMENT_KIND == LONG_OPTION__ARGUMENT_KIND {
             constant MATCH__OPTION_MATCH := long_option__option_match(argument(k__count_i), LONG_NAMES__TEXT);
-            variable option__count_i range 0 .. 64;
+            variable option__count_i range 0 .. 64__count_i;
             variable letter__byte;
             start context_match on MATCH__OPTION_MATCH {
                 FOUND__OPTION_MATCH {
@@ -278,7 +278,7 @@ procedure uniq__uniq_status(void) {
             end context_long
             leave context_kind;
         } else {
-            start loop_letters for letter__byte in argument(k__count_i)[first + 1 .. first + (SIZE__COUNT_I - 1)] {
+            start loop_letters for letter__byte in argument(k__count_i)[first + 1__count_i .. first + (SIZE__COUNT_I - 1__count_i)] {
                 start context_letter if letter__byte == to_byte("c") {
                     count__flag := true;
                     leave context_letter;
@@ -309,7 +309,7 @@ procedure uniq__uniq_status(void) {
             leave context_kind;
         }
         end context_kind
-        k__count_i := k__count_i + 1;
+        k__count_i := k__count_i + 1__count_i;
         restart loop_options;
     } end loop_options
     start context_extra if operands__count_i > OPERANDS_LIMIT__COUNT_I {
@@ -337,16 +337,16 @@ procedure uniq__uniq_status(void) {
         } end context_named
         leave context_input;
     } end context_input
-    start context_output if operands__count_i > 1 {
-        start context_named if not same_text__flag(argument(operand__count_i[first + 1]), "-") {
-            variable create__open_result := create_file(argument(operand__count_i[first + 1]));
+    start context_output if operands__count_i > 1__count_i {
+        start context_named if not same_text__flag(argument(operand__count_i[first + 1__count_i]), "-") {
+            variable create__open_result := create_file(argument(operand__count_i[first + 1__count_i]));
             start context_create on create__open_result {
                 OPENED__OPEN_RESULT {
                     output__count_i := create__open_result.file__count_i;
                     leave context_create;
                 }
                 FAILED__OPEN_RESULT {
-                    write_file_failure("uniq", argument(operand__count_i[first + 1]), create__open_result.open_error__file_error);
+                    write_file_failure("uniq", argument(operand__count_i[first + 1__count_i]), create__open_result.open_error__file_error);
                     status__uniq_status := FAILED__UNIQ_STATUS;
                     return status__uniq_status;
                 }

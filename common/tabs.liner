@@ -6,7 +6,7 @@
 
 // The furthest column a line may reach: a longer line is "too long", as
 // GNU says when its column would wrap around.
-constant COLUMN_LIMIT__COUNT_I := 4_611_686_018_427_387_903;
+constant COLUMN_LIMIT__COUNT_I := 4_611_686_018_427_387_903__count_i;
 
 // No stops yet: the record the options start from.
 function no_tabs__tab_stops(void);
@@ -19,7 +19,7 @@ procedure read_tabs__parsed_tabs(tool__text[], tabs__tab_stops, stops__byte[]);
 
 // Adds one stop after the others, as GNU's `add_tab_stop` does (for
 // `unexpand -4,8`); `FAILED` (reported) if the list is full.
-procedure added__parsed_tabs(tool__text[], tabs__tab_stops, stop__count_i range 0 .. 999_999_999_999_999_999);
+procedure added__parsed_tabs(tool__text[], tabs__tab_stops, stop__count_i range 0 .. 999_999_999_999_999_999__count_i);
 
 // Checks the stops once every option is read and sets the one tab size
 // (8 if there are no stops), as GNU's `finalize_tab_stops` does; a stop
@@ -29,4 +29,4 @@ procedure finished__parsed_tabs(tool__text[], tabs__tab_stops);
 
 // The next tab stop after `column__count_i`, looking in the list from
 // `index__count_i` on, as GNU's `get_next_tab_column` finds it.
-function next_tab__next_tab(tabs__tab_stops, column__count_i range 0 .. COLUMN_LIMIT__COUNT_I, index__count_i range 0 .. 1024);
+function next_tab__next_tab(tabs__tab_stops, column__count_i range 0 .. COLUMN_LIMIT__COUNT_I, index__count_i range 0 .. 1024__count_i);

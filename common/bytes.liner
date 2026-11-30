@@ -5,24 +5,24 @@
 
 // The largest whole number a tool reads from its arguments, either way:
 // 18 digits, so a number one digit longer is refused, never wrapped.
-constant NUMBER_LIMIT__COUNT_I := 999_999_999_999_999_999;
+constant NUMBER_LIMIT__COUNT_I := 999_999_999_999_999_999__count_i;
 
 // The base of the numbers the tools read and write: decimal.
-constant DECIMAL_BASE__COUNT_I := 10;
+constant DECIMAL_BASE__COUNT_I := 10__count_i;
 
 // The bases of octal and hex numbers, and the value of the hex digit `a`
 // (or `A`).
-constant OCTAL_BASE__COUNT_I := 8;
-constant HEX_BASE__COUNT_I := 16;
-constant HEX_A_VALUE__COUNT_I := 10;
+constant OCTAL_BASE__COUNT_I := 8__count_i;
+constant HEX_BASE__COUNT_I := 16__count_i;
+constant HEX_A_VALUE__COUNT_I := 10__count_i;
 
 // The code of the last control byte, delete; ASCII's printable bytes lie
 // between space and it.
-constant DELETE_CODE__COUNT_I := 127;
+constant DELETE_CODE__COUNT_I := 127__count_i;
 
 // Standard input's name in a report, `-`, as bytes: a report takes a
 // file's name as bytes, and standard input has none of its own.
-constant DASH__BYTE[1] := {
+constant DASH__BYTE[1__count_i] := {
     0x2d,
 };
 
@@ -43,21 +43,21 @@ function number__count_i_n(bytes__byte[]) range -NUMBER_LIMIT__COUNT_I .. NUMBER
 
 // The value of the byte as a decimal digit (`0`-`9`), or null if it is
 // none.
-function decimal_digit__count_i_n(byte__byte) range 0 .. 9;
+function decimal_digit__count_i_n(byte__byte) range 0 .. 9__count_i;
 
 // The value of the byte as a hex digit (`0`-`9`, `a`-`f`, `A`-`F`), or
 // null if it is none.
-function hex_digit__count_i_n(byte__byte) range 0 .. 15;
+function hex_digit__count_i_n(byte__byte) range 0 .. 15__count_i;
 
 // The value of the byte as an octal digit (`0`-`7`), or null if it is
 // none.
-function octal_digit__count_i_n(byte__byte) range 0 .. 7;
+function octal_digit__count_i_n(byte__byte) range 0 .. 7__count_i;
 
 // Where the last part of a path starts, as GNU's `last_component` finds
 // it: after the last run of slashes that something follows, so the last
 // part of "a/b/" is "b/". At the end if the path is all slashes, or empty.
-function last_part__count_i(path__byte[]) range 0 .. 65_536;
+function last_part__count_i(path__byte[]) range 0 .. 65_536__count_i;
 
 // The length of the bytes without their trailing slashes, keeping one
 // byte: "a//" is 1 long, "//" is 1 long too ("/").
-function without_slashes__count_i(path__byte[]) range 0 .. 65_536;
+function without_slashes__count_i(path__byte[]) range 0 .. 65_536__count_i;

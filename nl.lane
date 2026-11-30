@@ -18,47 +18,47 @@
 use local common::bytes { DASH__BYTE, DECIMAL_BASE__COUNT_I, NUMBER_LIMIT__COUNT_I, number__count_i_n, same_text__flag, starts_with_text__flag };
 use local common::report { write_file_failure, write_invalid_option, write_missing_argument, write_name, write_try_help };
 
-constant CHUNK__COUNT_I := 65_536;
-constant WIDTH_LIMIT__COUNT_I := 2_147_483_647;
-constant LINE_LIMIT__COUNT_I := 4_611_686_018_427_387_903;
-constant FILE_LIMIT__COUNT_I := 1024;
+constant CHUNK__COUNT_I := 65_536__count_i;
+constant WIDTH_LIMIT__COUNT_I := 2_147_483_647__count_i;
+constant LINE_LIMIT__COUNT_I := 4_611_686_018_427_387_903__count_i;
+constant FILE_LIMIT__COUNT_I := 1024__count_i;
 // The number's width without `-w`.
-constant DEFAULT_WIDTH__COUNT_I := 6;
+constant DEFAULT_WIDTH__COUNT_I := 6__count_i;
 // The styles of the header, body, and footer without `-h`, `-b`, `-f`:
 // `n`, `t`, `n` (0 is `a`, 1 `t`, 2 `n`).
-constant DEFAULT_STYLES__COUNT_I[3] := {
-    2,
-    1,
-    2,
+constant DEFAULT_STYLES__COUNT_I[3__count_i] := {
+    2__count_i,
+    1__count_i,
+    2__count_i,
 };
 // The style `n`, no line numbered.
-constant NO_LINES_STYLE__COUNT_I := 2;
+constant NO_LINES_STYLE__COUNT_I := 2__count_i;
 // The section `-f` sets (0 is the header, 1 the body).
-constant FOOTER_SECTION__COUNT_I := 2;
+constant FOOTER_SECTION__COUNT_I := 2__count_i;
 // The format `-n rz`, right-aligned with zeros (0 is `ln`, 1 `rn`).
-constant ZEROS_FORMAT__COUNT_I := 2;
+constant ZEROS_FORMAT__COUNT_I := 2__count_i;
 // A section delimiter is pairs of bytes, `\:`: three start a header
 // (section 0), two a body, one a footer; so six bytes at most.
-constant DELIMITER_PAIR__COUNT_I := 2;
-constant HEADER_PAIRS__COUNT_I := 3;
-constant DELIMITER_LIMIT__COUNT_I := 6;
+constant DELIMITER_PAIR__COUNT_I := 2__count_i;
+constant HEADER_PAIRS__COUNT_I := 3__count_i;
+constant DELIMITER_LIMIT__COUNT_I := 6__count_i;
 // The shortest option word, `-p`: a lone `-` is a file.
-constant SHORTEST_OPTION__COUNT_I := 2;
+constant SHORTEST_OPTION__COUNT_I := 2__count_i;
 
 // The number of decimal digits of a whole number's size.
-function digits__count_i(value__count_i range 0 .. LINE_LIMIT__COUNT_I) range 1 .. 19 {
-    variable written__count_i range 1 .. 19 := 1;
+function digits__count_i(value__count_i range 0 .. LINE_LIMIT__COUNT_I) range 1__count_i .. 19__count_i {
+    variable written__count_i range 1__count_i .. 19__count_i := 1__count_i;
     variable rest__count_i range 0 .. LINE_LIMIT__COUNT_I := value__count_i;
     start loop_digits if rest__count_i >= DECIMAL_BASE__COUNT_I {
         rest__count_i := (rest__count_i / DECIMAL_BASE__COUNT_I).round_toward_zero();
-        written__count_i := written__count_i + 1;
+        written__count_i := written__count_i + 1__count_i;
         restart loop_digits;
     } end loop_digits
     return written__count_i;
 }
 
 // Writes `count__count_i` copies of a byte.
-procedure write_run(byte__byte, count__count_i range 0 .. 2_147_549_183) {
+procedure write_run(byte__byte, count__count_i range 0 .. 2_147_549_183__count_i) {
     start loop_run if loop_run.restarts() < count__count_i {
         write_output(byte__byte);
         restart loop_run;
@@ -68,7 +68,7 @@ procedure write_run(byte__byte, count__count_i range 0 .. 2_147_549_183) {
 
 // Writes the separator: a tab, or the bytes of argument `at__count_i`
 // from `skip__count_i` on.
-procedure write_separator(at__count_i range -1 .. 2_147_483_647, skip__count_i range 0 .. 2) {
+procedure write_separator(at__count_i range -1__count_i .. 2_147_483_647__count_i, skip__count_i range 0 .. 2__count_i) {
     start context_which if at__count_i < 0 {
         write_output("\t");
         leave context_which;
@@ -83,17 +83,17 @@ procedure write_separator(at__count_i range -1 .. 2_147_483_647, skip__count_i r
 // Writes what comes before a line: its number in `width__count_i`
 // columns (`format__count_i`: 0 left, 1 right, 2 right with zeros) and
 // the separator; or, for a line not numbered, as many spaces.
-procedure write_prefix(numbered__flag, number__count_i range -LINE_LIMIT__COUNT_I .. LINE_LIMIT__COUNT_I, width__count_i range 1 .. WIDTH_LIMIT__COUNT_I, format__count_i range 0 .. 2, separator_at__count_i range -1 .. 2_147_483_647, separator_skip__count_i range 0 .. 2, separator_size__count_i range 0 .. 65_536) {
+procedure write_prefix(numbered__flag, number__count_i range -LINE_LIMIT__COUNT_I .. LINE_LIMIT__COUNT_I, width__count_i range 1__count_i .. WIDTH_LIMIT__COUNT_I, format__count_i range 0 .. 2__count_i, separator_at__count_i range -1__count_i .. 2_147_483_647__count_i, separator_skip__count_i range 0 .. 2__count_i, separator_size__count_i range 0 .. 65_536__count_i) {
     constant SIZE__COUNT_I := absolute_value(number__count_i);
     constant NEGATIVE__FLAG := number__count_i < 0;
-    variable length__count_i range 1 .. 20 := digits__count_i(SIZE__COUNT_I);
+    variable length__count_i range 1__count_i .. 20__count_i := digits__count_i(SIZE__COUNT_I);
     variable pad__count_i range 0 .. WIDTH_LIMIT__COUNT_I;
     start context_unnumbered if not numbered__flag {
         write_run(to_byte(" "), width__count_i + separator_size__count_i);
         return;
     } end context_unnumbered
     start context_sign if NEGATIVE__FLAG {
-        length__count_i := length__count_i + 1;
+        length__count_i := length__count_i + 1__count_i;
         leave context_sign;
     } end context_sign
     pad__count_i := maximum(width__count_i - length__count_i, 0);
@@ -101,7 +101,7 @@ procedure write_prefix(numbered__flag, number__count_i range -LINE_LIMIT__COUNT_
         write_output("{number__count_i}");
         write_run(to_byte(" "), pad__count_i);
         leave context_format;
-    } else if format__count_i == 1 {
+    } else if format__count_i == 1__count_i {
         write_run(to_byte(" "), pad__count_i);
         write_output("{number__count_i}");
         leave context_format;
@@ -125,29 +125,29 @@ procedure write_prefix(numbered__flag, number__count_i range -LINE_LIMIT__COUNT_
 // standard input), with numbering and sections going on from one to the
 // next. Each line is held only until it is known not to be a section
 // delimiter (6 bytes at most).
-procedure number_all__nl_status(operand__count_i[] range 0 .. 2_147_483_647, operands__count_i range 0 .. FILE_LIMIT__COUNT_I, style__count_i[] range 0 .. 2, width__count_i range 1 .. WIDTH_LIMIT__COUNT_I, format__count_i range 0 .. 2, separator_at__count_i range -1 .. 2_147_483_647, separator_skip__count_i range 0 .. 2, start__count_i range -NUMBER_LIMIT__COUNT_I .. NUMBER_LIMIT__COUNT_I, increment__count_i range -NUMBER_LIMIT__COUNT_I .. NUMBER_LIMIT__COUNT_I, restart__flag) {
+procedure number_all__nl_status(operand__count_i[] range 0 .. 2_147_483_647__count_i, operands__count_i range 0 .. FILE_LIMIT__COUNT_I, style__count_i[] range 0 .. 2__count_i, width__count_i range 1__count_i .. WIDTH_LIMIT__COUNT_I, format__count_i range 0 .. 2__count_i, separator_at__count_i range -1__count_i .. 2_147_483_647__count_i, separator_skip__count_i range 0 .. 2__count_i, start__count_i range -NUMBER_LIMIT__COUNT_I .. NUMBER_LIMIT__COUNT_I, increment__count_i range -NUMBER_LIMIT__COUNT_I .. NUMBER_LIMIT__COUNT_I, restart__flag) {
     variable status__nl_status := SUCCESS__NL_STATUS;
-    variable separator_size__count_i range 0 .. 65_536 := 1;
+    variable separator_size__count_i range 0 .. 65_536__count_i := 1__count_i;
     variable number__count_i range -LINE_LIMIT__COUNT_I .. LINE_LIMIT__COUNT_I := start__count_i;
     // 0 header, 1 body, 2 footer.
-    variable section__count_i range 0 .. 2 := 1;
-    variable inputs__count_i range 1 .. FILE_LIMIT__COUNT_I := maximum(operands__count_i, 1);
+    variable section__count_i range 0 .. 2__count_i := 1__count_i;
+    variable inputs__count_i range 1__count_i .. FILE_LIMIT__COUNT_I := maximum(operands__count_i, 1__count_i);
     variable chunk__byte[CHUNK__COUNT_I] := { all := 0x0 };
-    variable pending__byte[6] := { all := 0x0 };
+    variable pending__byte[6__count_i] := { all := 0x0 };
     start context_size if separator_at__count_i >= 0 {
         separator_size__count_i := argument(separator_at__count_i).capacity() - separator_skip__count_i;
         leave context_size;
     } end context_size
     start loop_inputs if loop_inputs.restarts() < inputs__count_i {
         constant INDEX__COUNT_I := loop_inputs.restarts();
-        variable file__count_i range 0 .. 9_223_372_036_854_775_807 := standard_input();
+        variable file__count_i range 0 .. 9_223_372_036_854_775_807__count_i := standard_input();
         variable named__flag := false;
         variable size__count_i range 0 .. CHUNK__COUNT_I := 0;
         variable at__count_i range 0 .. CHUNK__COUNT_I := 0;
         variable ended__flag := false;
         // Whether the line so far may still be a section delimiter.
         variable deciding__flag := true;
-        variable pending__count_i range 0 .. 6 := 0;
+        variable pending__count_i range 0 .. 6__count_i := 0;
         start context_open if operands__count_i > 0 {
             start context_named if not same_text__flag(argument(operand__count_i[first + INDEX__COUNT_I]), "-") {
                 variable open__open_result := open_file(argument(operand__count_i[first + INDEX__COUNT_I]));
@@ -227,7 +227,7 @@ procedure number_all__nl_status(operand__count_i[] range 0 .. 2_147_483_647, ope
                     leave context_kind;
                 } else {
                     constant LINE_STYLE__COUNT_I := style__count_i[first + section__count_i];
-                    constant NUMBERED__FLAG := (LINE_STYLE__COUNT_I == 0) or ((LINE_STYLE__COUNT_I == 1) and (pending__count_i > 0));
+                    constant NUMBERED__FLAG := (LINE_STYLE__COUNT_I == 0) or ((LINE_STYLE__COUNT_I == 1__count_i) and (pending__count_i > 0));
                     write_prefix(NUMBERED__FLAG, number__count_i, width__count_i, format__count_i, separator_at__count_i, separator_skip__count_i, separator_size__count_i);
                     start context_next if NUMBERED__FLAG {
                         start context_overflow if ((increment__count_i > 0) and (number__count_i > (LINE_LIMIT__COUNT_I - increment__count_i))) or ((increment__count_i < 0) and (number__count_i < ((0 - LINE_LIMIT__COUNT_I) - increment__count_i))) {
@@ -238,20 +238,20 @@ procedure number_all__nl_status(operand__count_i[] range 0 .. 2_147_483_647, ope
                         number__count_i := number__count_i + increment__count_i;
                         leave context_next;
                     } end context_next
-                    write_output(pending__byte[first .. first + (pending__count_i - 1)]);
+                    write_output(pending__byte[first .. first + (pending__count_i - 1__count_i)]);
                     write_output("\n");
                     leave context_kind;
                 }
                 end context_kind
                 pending__count_i := 0;
                 leave loop_step if end_of_input__flag;
-                at__count_i := at__count_i + 1;
+                at__count_i := at__count_i + 1__count_i;
                 restart loop_step;
-            } else if deciding__flag and (pending__count_i < DELIMITER_LIMIT__COUNT_I) and (not (((pending__count_i rem DELIMITER_PAIR__COUNT_I) == 0) xor (byte__byte == to_byte("\\")))) and (not (((pending__count_i rem DELIMITER_PAIR__COUNT_I) == 1) xor (byte__byte == to_byte(":")))) {
+            } else if deciding__flag and (pending__count_i < DELIMITER_LIMIT__COUNT_I) and (not (((pending__count_i rem DELIMITER_PAIR__COUNT_I) == 0) xor (byte__byte == to_byte("\\")))) and (not (((pending__count_i rem DELIMITER_PAIR__COUNT_I) == 1__count_i) xor (byte__byte == to_byte(":")))) {
                 // Still like a delimiter: held.
                 pending__byte[first + pending__count_i] := byte__byte;
-                pending__count_i := pending__count_i + 1;
-                at__count_i := at__count_i + 1;
+                pending__count_i := pending__count_i + 1__count_i;
+                at__count_i := at__count_i + 1__count_i;
                 restart loop_step;
             } else if deciding__flag {
                 // A line of text, not empty: its prefix, then what was held.
@@ -267,14 +267,14 @@ procedure number_all__nl_status(operand__count_i[] range 0 .. 2_147_483_647, ope
                     number__count_i := number__count_i + increment__count_i;
                     leave context_next;
                 } end context_next
-                write_output(pending__byte[first .. first + (pending__count_i - 1)]);
+                write_output(pending__byte[first .. first + (pending__count_i - 1__count_i)]);
                 pending__count_i := 0;
                 deciding__flag := false;
                 restart loop_step;
             } else {
                 // Inside a line: the bytes up to its newline, as they are.
                 variable newline_at__count_i range 0 .. CHUNK__COUNT_I := size__count_i;
-                start loop_find for each__byte in chunk__byte[first + at__count_i .. first + (size__count_i - 1)] {
+                start loop_find for each__byte in chunk__byte[first + at__count_i .. first + (size__count_i - 1__count_i)] {
                     start context_newline if each__byte == to_byte("\n") {
                         newline_at__count_i := at__count_i + loop_find.restarts();
                         leave loop_find;
@@ -283,11 +283,11 @@ procedure number_all__nl_status(operand__count_i[] range 0 .. 2_147_483_647, ope
                 } end loop_find
                 start context_found if newline_at__count_i < size__count_i {
                     write_output(chunk__byte[first + at__count_i .. first + newline_at__count_i]);
-                    at__count_i := newline_at__count_i + 1;
+                    at__count_i := newline_at__count_i + 1__count_i;
                     deciding__flag := true;
                     leave context_found;
                 } else {
-                    write_output(chunk__byte[first + at__count_i .. first + (size__count_i - 1)]);
+                    write_output(chunk__byte[first + at__count_i .. first + (size__count_i - 1__count_i)]);
                     at__count_i := size__count_i;
                     leave context_found;
                 }
@@ -306,9 +306,9 @@ procedure number_all__nl_status(operand__count_i[] range 0 .. 2_147_483_647, ope
 }
 
 // The style an option's argument names (0 `a`, 1 `t`, 2 `n`), or null.
-function style__count_i_n(word__byte[]) range 0 .. 2 {
+function style__count_i_n(word__byte[]) range 0 .. 2__count_i {
     return 0 if same_text__flag(word__byte, "a");
-    return 1 if same_text__flag(word__byte, "t");
+    return 1__count_i if same_text__flag(word__byte, "t");
     return NO_LINES_STYLE__COUNT_I if same_text__flag(word__byte, "n");
     return null;
 }
@@ -332,46 +332,46 @@ procedure nl__nl_status(void) {
     variable status__nl_status := SUCCESS__NL_STATUS;
     variable numbered__nl_status;
     // GNU's option letters that take an argument, and those not supported.
-    constant WITH_ARGUMENT__TEXT[10] := "bhfwsnvidl";
-    variable style__count_i[3] range 0 .. 2 := DEFAULT_STYLES__COUNT_I;
-    variable width__count_i range 1 .. WIDTH_LIMIT__COUNT_I := DEFAULT_WIDTH__COUNT_I;
-    variable format__count_i range 0 .. 2 := 1;
-    variable separator_at__count_i range -1 .. 2_147_483_647 := -1;
-    variable separator_skip__count_i range 0 .. 2 := 0;
-    variable start__count_i range -NUMBER_LIMIT__COUNT_I .. NUMBER_LIMIT__COUNT_I := 1;
-    variable increment__count_i range -NUMBER_LIMIT__COUNT_I .. NUMBER_LIMIT__COUNT_I := 1;
+    constant WITH_ARGUMENT__TEXT[10__count_i] := "bhfwsnvidl";
+    variable style__count_i[3__count_i] range 0 .. 2__count_i := DEFAULT_STYLES__COUNT_I;
+    variable width__count_i range 1__count_i .. WIDTH_LIMIT__COUNT_I := DEFAULT_WIDTH__COUNT_I;
+    variable format__count_i range 0 .. 2__count_i := 1__count_i;
+    variable separator_at__count_i range -1__count_i .. 2_147_483_647__count_i := -1__count_i;
+    variable separator_skip__count_i range 0 .. 2__count_i := 0;
+    variable start__count_i range -NUMBER_LIMIT__COUNT_I .. NUMBER_LIMIT__COUNT_I := 1__count_i;
+    variable increment__count_i range -NUMBER_LIMIT__COUNT_I .. NUMBER_LIMIT__COUNT_I := 1__count_i;
     variable restart__flag := true;
     variable ended__flag := false;
-    variable k__count_i range 0 .. 2_147_483_647 := 0;
-    variable operand__count_i[FILE_LIMIT__COUNT_I] range 0 .. 2_147_483_647 := { all := 0 };
+    variable k__count_i range 0 .. 2_147_483_647__count_i := 0;
+    variable operand__count_i[FILE_LIMIT__COUNT_I] range 0 .. 2_147_483_647__count_i := { all := 0 };
     variable operands__count_i range 0 .. FILE_LIMIT__COUNT_I := 0;
     start loop_options if k__count_i < argument_count() {
         constant SIZE__COUNT_I := argument(k__count_i).capacity();
-        start context_kind if ended__flag or (SIZE__COUNT_I < SHORTEST_OPTION__COUNT_I) or (not starts_with_text__flag(argument(k__count_i)[first .. first + (SIZE__COUNT_I - 1)], "-")) {
+        start context_kind if ended__flag or (SIZE__COUNT_I < SHORTEST_OPTION__COUNT_I) or (not starts_with_text__flag(argument(k__count_i)[first .. first + (SIZE__COUNT_I - 1__count_i)], "-")) {
             start context_room if operands__count_i == FILE_LIMIT__COUNT_I {
                 write_error("nl: too many files (the limit is 1024)\n");
                 status__nl_status := FAILED__NL_STATUS;
                 return status__nl_status;
             } end context_room
             operand__count_i[first + operands__count_i] := k__count_i;
-            operands__count_i := operands__count_i + 1;
+            operands__count_i := operands__count_i + 1__count_i;
             leave context_kind;
-        } else if same_text__flag(argument(k__count_i)[first .. first + (SIZE__COUNT_I - 1)], "--") {
+        } else if same_text__flag(argument(k__count_i)[first .. first + (SIZE__COUNT_I - 1__count_i)], "--") {
             ended__flag := true;
             leave context_kind;
-        } else if starts_with_text__flag(argument(k__count_i)[first .. first + (SIZE__COUNT_I - 1)], "--") {
+        } else if starts_with_text__flag(argument(k__count_i)[first .. first + (SIZE__COUNT_I - 1__count_i)], "--") {
             write_error("nl: long options are not supported yet\n");
             status__nl_status := FAILED__NL_STATUS;
             return status__nl_status;
         } else {
             // Letters; one that takes an argument takes the rest of the
             // word, or else the next argument.
-            start loop_letters if (loop_letters.restarts() + 1) < SIZE__COUNT_I {
-                constant AT__COUNT_I := loop_letters.restarts() + 1;
+            start loop_letters if (loop_letters.restarts() + 1__count_i) < SIZE__COUNT_I {
+                constant AT__COUNT_I := loop_letters.restarts() + 1__count_i;
                 constant LETTER__BYTE := argument(k__count_i)[first + AT__COUNT_I];
                 variable takes__flag := false;
-                variable value_at__count_i range 0 .. 2_147_483_647 := k__count_i;
-                variable skip__count_i range 0 .. 65_536 := AT__COUNT_I + 1;
+                variable value_at__count_i range 0 .. 2_147_483_647__count_i := k__count_i;
+                variable skip__count_i range 0 .. 65_536__count_i := AT__COUNT_I + 1__count_i;
                 start loop_takes for symbol__character in WITH_ARGUMENT__TEXT {
                     takes__flag := takes__flag or (LETTER__BYTE == to_byte(symbol__character));
                     restart loop_takes;
@@ -386,23 +386,23 @@ procedure nl__nl_status(void) {
                     return status__nl_status;
                 } end context_flag
                 start context_next_word if skip__count_i == SIZE__COUNT_I {
-                    start context_missing if (k__count_i + 1) == argument_count() {
+                    start context_missing if (k__count_i + 1__count_i) == argument_count() {
                         write_missing_argument("nl", LETTER__BYTE);
                         status__nl_status := FAILED__NL_STATUS;
                         return status__nl_status;
                     } end context_missing
-                    k__count_i := k__count_i + 1;
+                    k__count_i := k__count_i + 1__count_i;
                     value_at__count_i := k__count_i;
                     skip__count_i := 0;
                     leave context_next_word;
                 } end context_next_word
                 start context_value {
                     constant VALUE_SIZE__COUNT_I := argument(value_at__count_i).capacity() - skip__count_i;
-                    constant NAMED_STYLE__COUNT_I_N := style__count_i_n(argument(value_at__count_i)[first + skip__count_i .. first + skip__count_i + (VALUE_SIZE__COUNT_I - 1)]);
-                    constant VALUE__COUNT_I_N := number__count_i_n(argument(value_at__count_i)[first + skip__count_i .. first + skip__count_i + (VALUE_SIZE__COUNT_I - 1)]);
+                    constant NAMED_STYLE__COUNT_I_N := style__count_i_n(argument(value_at__count_i)[first + skip__count_i .. first + skip__count_i + (VALUE_SIZE__COUNT_I - 1__count_i)]);
+                    constant VALUE__COUNT_I_N := number__count_i_n(argument(value_at__count_i)[first + skip__count_i .. first + skip__count_i + (VALUE_SIZE__COUNT_I - 1__count_i)]);
                     start context_letter if (LETTER__BYTE == to_byte("b")) or (LETTER__BYTE == to_byte("h")) or (LETTER__BYTE == to_byte("f")) {
                         // 1 body, 0 header, 2 footer.
-                        variable section__count_i range 0 .. 2 := 1;
+                        variable section__count_i range 0 .. 2__count_i := 1__count_i;
                         start context_which if LETTER__BYTE == to_byte("h") {
                             section__count_i := 0;
                             leave context_which;
@@ -422,15 +422,15 @@ procedure nl__nl_status(void) {
                                     return status__nl_status;
                                 } end context_regex
                                 start context_message if section__count_i == 0 {
-                                    refuse("invalid header numbering style", argument(value_at__count_i)[first + skip__count_i .. first + skip__count_i + (VALUE_SIZE__COUNT_I - 1)], true);
+                                    refuse("invalid header numbering style", argument(value_at__count_i)[first + skip__count_i .. first + skip__count_i + (VALUE_SIZE__COUNT_I - 1__count_i)], true);
                                     status__nl_status := FAILED__NL_STATUS;
                                     leave context_message;
-                                } else if section__count_i == 1 {
-                                    refuse("invalid body numbering style", argument(value_at__count_i)[first + skip__count_i .. first + skip__count_i + (VALUE_SIZE__COUNT_I - 1)], true);
+                                } else if section__count_i == 1__count_i {
+                                    refuse("invalid body numbering style", argument(value_at__count_i)[first + skip__count_i .. first + skip__count_i + (VALUE_SIZE__COUNT_I - 1__count_i)], true);
                                     status__nl_status := FAILED__NL_STATUS;
                                     leave context_message;
                                 } else {
-                                    refuse("invalid footer numbering style", argument(value_at__count_i)[first + skip__count_i .. first + skip__count_i + (VALUE_SIZE__COUNT_I - 1)], true);
+                                    refuse("invalid footer numbering style", argument(value_at__count_i)[first + skip__count_i .. first + skip__count_i + (VALUE_SIZE__COUNT_I - 1__count_i)], true);
                                     status__nl_status := FAILED__NL_STATUS;
                                     leave context_message;
                                 }
@@ -444,17 +444,17 @@ procedure nl__nl_status(void) {
                         } end context_style
                         leave context_letter;
                     } else if LETTER__BYTE == to_byte("n") {
-                        start context_format if same_text__flag(argument(value_at__count_i)[first + skip__count_i .. first + skip__count_i + (VALUE_SIZE__COUNT_I - 1)], "ln") {
+                        start context_format if same_text__flag(argument(value_at__count_i)[first + skip__count_i .. first + skip__count_i + (VALUE_SIZE__COUNT_I - 1__count_i)], "ln") {
                             format__count_i := 0;
                             leave context_format;
-                        } else if same_text__flag(argument(value_at__count_i)[first + skip__count_i .. first + skip__count_i + (VALUE_SIZE__COUNT_I - 1)], "rn") {
-                            format__count_i := 1;
+                        } else if same_text__flag(argument(value_at__count_i)[first + skip__count_i .. first + skip__count_i + (VALUE_SIZE__COUNT_I - 1__count_i)], "rn") {
+                            format__count_i := 1__count_i;
                             leave context_format;
-                        } else if same_text__flag(argument(value_at__count_i)[first + skip__count_i .. first + skip__count_i + (VALUE_SIZE__COUNT_I - 1)], "rz") {
+                        } else if same_text__flag(argument(value_at__count_i)[first + skip__count_i .. first + skip__count_i + (VALUE_SIZE__COUNT_I - 1__count_i)], "rz") {
                             format__count_i := ZEROS_FORMAT__COUNT_I;
                             leave context_format;
                         } else {
-                            refuse("invalid line numbering format", argument(value_at__count_i)[first + skip__count_i .. first + skip__count_i + (VALUE_SIZE__COUNT_I - 1)], true);
+                            refuse("invalid line numbering format", argument(value_at__count_i)[first + skip__count_i .. first + skip__count_i + (VALUE_SIZE__COUNT_I - 1__count_i)], true);
                             status__nl_status := FAILED__NL_STATUS;
                             return status__nl_status;
                         }
@@ -467,14 +467,14 @@ procedure nl__nl_status(void) {
                     } else if LETTER__BYTE == to_byte("w") {
                         start context_width on VALUE__COUNT_I_N {
                             null {
-                                refuse("invalid line number field width", argument(value_at__count_i)[first + skip__count_i .. first + skip__count_i + (VALUE_SIZE__COUNT_I - 1)], false);
+                                refuse("invalid line number field width", argument(value_at__count_i)[first + skip__count_i .. first + skip__count_i + (VALUE_SIZE__COUNT_I - 1__count_i)], false);
                                 status__nl_status := FAILED__NL_STATUS;
                                 return status__nl_status;
                             }
                             not null {
-                                start context_range if (VALUE__COUNT_I_N < 1) or (VALUE__COUNT_I_N > WIDTH_LIMIT__COUNT_I) {
+                                start context_range if (VALUE__COUNT_I_N < 1__count_i) or (VALUE__COUNT_I_N > WIDTH_LIMIT__COUNT_I) {
                                     write_error("nl: invalid line number field width: ");
-                                    write_name(argument(value_at__count_i)[first + skip__count_i .. first + skip__count_i + (VALUE_SIZE__COUNT_I - 1)], true);
+                                    write_name(argument(value_at__count_i)[first + skip__count_i .. first + skip__count_i + (VALUE_SIZE__COUNT_I - 1__count_i)], true);
                                     write_error(": Numerical result out of range\n");
                                     status__nl_status := FAILED__NL_STATUS;
                                     return status__nl_status;
@@ -487,7 +487,7 @@ procedure nl__nl_status(void) {
                     } else if LETTER__BYTE == to_byte("v") {
                         start context_first on VALUE__COUNT_I_N {
                             null {
-                                refuse("invalid starting line number", argument(value_at__count_i)[first + skip__count_i .. first + skip__count_i + (VALUE_SIZE__COUNT_I - 1)], false);
+                                refuse("invalid starting line number", argument(value_at__count_i)[first + skip__count_i .. first + skip__count_i + (VALUE_SIZE__COUNT_I - 1__count_i)], false);
                                 status__nl_status := FAILED__NL_STATUS;
                                 return status__nl_status;
                             }
@@ -500,7 +500,7 @@ procedure nl__nl_status(void) {
                     } else if LETTER__BYTE == to_byte("i") {
                         start context_step on VALUE__COUNT_I_N {
                             null {
-                                refuse("invalid line number increment", argument(value_at__count_i)[first + skip__count_i .. first + skip__count_i + (VALUE_SIZE__COUNT_I - 1)], false);
+                                refuse("invalid line number increment", argument(value_at__count_i)[first + skip__count_i .. first + skip__count_i + (VALUE_SIZE__COUNT_I - 1__count_i)], false);
                                 status__nl_status := FAILED__NL_STATUS;
                                 return status__nl_status;
                             }
@@ -525,7 +525,7 @@ procedure nl__nl_status(void) {
             leave context_kind;
         }
         end context_kind
-        k__count_i := k__count_i + 1;
+        k__count_i := k__count_i + 1__count_i;
         restart loop_options;
     } end loop_options
     numbered__nl_status := number_all__nl_status(operand__count_i, operands__count_i, style__count_i, width__count_i, format__count_i, separator_at__count_i, separator_skip__count_i, start__count_i, increment__count_i, restart__flag);

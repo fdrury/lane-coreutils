@@ -9,13 +9,13 @@ use local common::bytes { last_part__count_i, without_slashes__count_i };
 use local common::report { write_name, write_try_help };
 
 // The operands basename takes: NAME and SUFFIX.
-constant OPERANDS_LIMIT__COUNT_I := 2;
+constant OPERANDS_LIMIT__COUNT_I := 2__count_i;
 
 // Whether `name__byte` ends with `suffix__byte` and is longer.
 function strips__flag(name__byte[], suffix__byte[]) {
     constant AT__COUNT_I := name__byte.capacity() - suffix__byte.capacity();
     return false if suffix__byte.capacity() >= name__byte.capacity();
-    return name__byte[first + AT__COUNT_I .. first + AT__COUNT_I + (suffix__byte.capacity() - 1)] == suffix__byte;
+    return name__byte[first + AT__COUNT_I .. first + AT__COUNT_I + (suffix__byte.capacity() - 1__count_i)] == suffix__byte;
 }
 
 procedure basename__basename_status(void) {
@@ -41,19 +41,19 @@ procedure write_base(void) {
     constant LENGTH__COUNT_I := without_slashes__count_i(argument(0)[first + PART__COUNT_I .. last]);
     start context_root if PART__COUNT_I == argument(0).capacity() {
         // No last part: all slashes (one is written), or empty.
-        write_output(argument(0)[first .. first + (without_slashes__count_i(argument(0)) - 1)]);
+        write_output(argument(0)[first .. first + (without_slashes__count_i(argument(0)) - 1__count_i)]);
         write_output("\n");
         return;
     } end context_root
     start context_suffix if argument_count() == OPERANDS_LIMIT__COUNT_I {
-        start context_strip if strips__flag(argument(0)[first + PART__COUNT_I .. first + PART__COUNT_I + (LENGTH__COUNT_I - 1)], argument(1)) {
-            write_output(argument(0)[first + PART__COUNT_I .. first + PART__COUNT_I + ((LENGTH__COUNT_I - argument(1).capacity()) - 1)]);
+        start context_strip if strips__flag(argument(0)[first + PART__COUNT_I .. first + PART__COUNT_I + (LENGTH__COUNT_I - 1__count_i)], argument(1__count_i)) {
+            write_output(argument(0)[first + PART__COUNT_I .. first + PART__COUNT_I + ((LENGTH__COUNT_I - argument(1__count_i).capacity()) - 1__count_i)]);
             write_output("\n");
             return;
         } end context_strip
         leave context_suffix;
     } end context_suffix
-    write_output(argument(0)[first + PART__COUNT_I .. first + PART__COUNT_I + (LENGTH__COUNT_I - 1)]);
+    write_output(argument(0)[first + PART__COUNT_I .. first + PART__COUNT_I + (LENGTH__COUNT_I - 1__count_i)]);
     write_output("\n");
     return;
 }

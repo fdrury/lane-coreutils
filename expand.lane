@@ -23,15 +23,15 @@ use local common::tabs { COLUMN_LIMIT__COUNT_I, finished__parsed_tabs, next_tab_
 // of the two this expand takes.
 constant LONG_NAMES__TEXT := "tabs initial help version ";
 constant TABS_OPTION__COUNT_I := 0;
-constant INITIAL_OPTION__COUNT_I := 1;
+constant INITIAL_OPTION__COUNT_I := 1__count_i;
 // The shortest option word, `-i`: a lone `-` is a file.
-constant SHORTEST_OPTION__COUNT_I := 2;
+constant SHORTEST_OPTION__COUNT_I := 2__count_i;
 // The most files named.
-constant FILE_LIMIT__COUNT_I := 1024;
+constant FILE_LIMIT__COUNT_I := 1024__count_i;
 // The code of a backspace (text has no escape for it, LN-077).
-constant BACKSPACE__COUNT_I := 8;
+constant BACKSPACE__COUNT_I := 8__count_i;
 // Spaces, written a piece at a time for a tab.
-constant SPACES__BYTE[64] := { all := 0x20 };
+constant SPACES__BYTE[64__count_i] := { all := 0x20 };
 
 
 // Whether the byte is a digit.
@@ -44,7 +44,7 @@ procedure write_spaces(count__count_i range 0 .. COLUMN_LIMIT__COUNT_I) {
     variable left__count_i range 0 .. COLUMN_LIMIT__COUNT_I := count__count_i;
     start loop_pieces if left__count_i > 0 {
         constant PIECE__COUNT_I := minimum(left__count_i, SPACES__BYTE.capacity());
-        write_output(SPACES__BYTE[first .. first + (PIECE__COUNT_I - 1)]);
+        write_output(SPACES__BYTE[first .. first + (PIECE__COUNT_I - 1__count_i)]);
         left__count_i := left__count_i - PIECE__COUNT_I;
         restart loop_pieces;
     } end loop_pieces
@@ -54,18 +54,18 @@ procedure write_spaces(count__count_i range 0 .. COLUMN_LIMIT__COUNT_I) {
 // Expands the inputs, the arguments at `inputs__count_i` (none: standard
 // input), as one stream. A file that can't be opened or read is reported
 // and skipped.
-procedure expanded__expand_status(tabs__tab_stops, initial__flag, inputs__count_i[] range 0 .. 2_147_483_647, files__count_i range 0 .. FILE_LIMIT__COUNT_I) {
+procedure expanded__expand_status(tabs__tab_stops, initial__flag, inputs__count_i[] range 0 .. 2_147_483_647__count_i, files__count_i range 0 .. FILE_LIMIT__COUNT_I) {
     variable status__expand_status := SUCCESS__EXPAND_STATUS;
     // The line's state: tabs are still changed, the column of the next
     // byte, and where to look in the list of stops.
     variable convert__flag := true;
     variable column__count_i range 0 .. COLUMN_LIMIT__COUNT_I := 0;
-    variable index__count_i range 0 .. 1024 := 0;
+    variable index__count_i range 0 .. 1024__count_i := 0;
     variable k__count_i range 0 .. FILE_LIMIT__COUNT_I := 0;
     start loop_files if (k__count_i < files__count_i) or ((files__count_i == 0) and (k__count_i == 0)) {
-        variable file__count_i range 0 .. 9_223_372_036_854_775_807 := standard_input();
+        variable file__count_i range 0 .. 9_223_372_036_854_775_807__count_i := standard_input();
         variable named__flag := false;
-        variable name_at__count_i range 0 .. 2_147_483_647 := 0;
+        variable name_at__count_i range 0 .. 2_147_483_647__count_i := 0;
         variable read__read_result;
         start context_open if files__count_i > 0 {
             variable open__open_result;
@@ -81,7 +81,7 @@ procedure expanded__expand_status(tabs__tab_stops, initial__flag, inputs__count_
                 FAILED__OPEN_RESULT {
                     write_file_failure("expand", argument(name_at__count_i), open__open_result.open_error__file_error);
                     status__expand_status := FAILED__EXPAND_STATUS;
-                    k__count_i := k__count_i + 1;
+                    k__count_i := k__count_i + 1__count_i;
                     restart loop_files;
                 }
             } end context_opened
@@ -92,11 +92,11 @@ procedure expanded__expand_status(tabs__tab_stops, initial__flag, inputs__count_
             DATA__READ_RESULT {
                 constant SIZE__COUNT_I := read__read_result.size__count_i;
                 // Where the bytes not yet written start.
-                variable run__count_i range 0 .. 65_536 := 0;
-                start loop_bytes for byte__byte in read__read_result.data__byte[first .. first + (SIZE__COUNT_I - 1)] {
+                variable run__count_i range 0 .. 65_536__count_i := 0;
+                start loop_bytes for byte__byte in read__read_result.data__byte[first .. first + (SIZE__COUNT_I - 1__count_i)] {
                     constant AT__COUNT_I := loop_bytes.restarts();
                     start context_convert if convert__flag and (byte__byte == to_byte("\t")) {
-                        variable next__count_i range 0 .. 5_611_686_018_427_387_902;
+                        variable next__count_i range 0 .. 5_611_686_018_427_387_902__count_i;
                         constant NEXT__NEXT_TAB := next_tab__next_tab(tabs__tab_stops, column__count_i, index__count_i);
                         start context_next on NEXT__NEXT_TAB {
                             STOP__NEXT_TAB {
@@ -105,7 +105,7 @@ procedure expanded__expand_status(tabs__tab_stops, initial__flag, inputs__count_
                                 leave context_next;
                             }
                             PAST_LAST__NEXT_TAB {
-                                next__count_i := column__count_i + 1;
+                                next__count_i := column__count_i + 1__count_i;
                                 index__count_i := tabs__tab_stops.count__count_i;
                                 leave context_next;
                             }
@@ -114,14 +114,14 @@ procedure expanded__expand_status(tabs__tab_stops, initial__flag, inputs__count_
                             write_error("expand: input line is too long\n");
                             return FAILED__EXPAND_STATUS;
                         } end context_long
-                        write_output(read__read_result.data__byte[first + run__count_i .. first + (AT__COUNT_I - 1)]);
+                        write_output(read__read_result.data__byte[first + run__count_i .. first + (AT__COUNT_I - 1__count_i)]);
                         write_spaces(next__count_i - column__count_i);
-                        run__count_i := AT__COUNT_I + 1;
+                        run__count_i := AT__COUNT_I + 1__count_i;
                         column__count_i := next__count_i;
                         leave context_convert;
                     } else if convert__flag and (byte__byte == to_byte("\b")) {
-                        column__count_i := maximum(column__count_i - 1, 0);
-                        index__count_i := maximum(index__count_i - 1, 0);
+                        column__count_i := maximum(column__count_i - 1__count_i, 0);
+                        index__count_i := maximum(index__count_i - 1__count_i, 0);
                         convert__flag := not initial__flag;
                         leave context_convert;
                     } else if convert__flag {
@@ -129,7 +129,7 @@ procedure expanded__expand_status(tabs__tab_stops, initial__flag, inputs__count_
                             write_error("expand: input line is too long\n");
                             return FAILED__EXPAND_STATUS;
                         } end context_long
-                        column__count_i := column__count_i + 1;
+                        column__count_i := column__count_i + 1__count_i;
                         convert__flag := (not initial__flag) or (byte__byte == to_byte(" "));
                         leave context_convert;
                     } else {
@@ -145,7 +145,7 @@ procedure expanded__expand_status(tabs__tab_stops, initial__flag, inputs__count_
                     } end context_line
                     restart loop_bytes;
                 } end loop_bytes
-                write_output(read__read_result.data__byte[first + run__count_i .. first + (SIZE__COUNT_I - 1)]);
+                write_output(read__read_result.data__byte[first + run__count_i .. first + (SIZE__COUNT_I - 1__count_i)]);
                 read__read_result := read_chunk(file__count_i);
                 restart loop_read;
             }
@@ -169,7 +169,7 @@ procedure expanded__expand_status(tabs__tab_stops, initial__flag, inputs__count_
             close_file(file__count_i);
             leave context_close;
         } end context_close
-        k__count_i := k__count_i + 1;
+        k__count_i := k__count_i + 1__count_i;
         restart loop_files;
     } end loop_files
     return status__expand_status;
@@ -180,22 +180,22 @@ procedure expand__expand_status(void) {
     variable got__parsed_tabs;
     variable initial__flag := false;
     variable ended__flag := false;
-    variable k__count_i range 0 .. 2_147_483_647 := 0;
-    variable inputs__count_i[FILE_LIMIT__COUNT_I] range 0 .. 2_147_483_647 := { all := 0 };
+    variable k__count_i range 0 .. 2_147_483_647__count_i := 0;
+    variable inputs__count_i[FILE_LIMIT__COUNT_I] range 0 .. 2_147_483_647__count_i := { all := 0 };
     variable files__count_i range 0 .. FILE_LIMIT__COUNT_I := 0;
     start loop_options if k__count_i < argument_count() {
         constant SIZE__COUNT_I := argument(k__count_i).capacity();
         // The argument holding a list of stops (-1: none), and where it
         // starts there.
-        variable value__count_i range -1 .. 2_147_483_647 := -1;
-        variable skip__count_i range 0 .. 65_536 := 0;
+        variable value__count_i range -1__count_i .. 2_147_483_647__count_i := -1__count_i;
+        variable skip__count_i range 0 .. 65_536__count_i := 0;
         start context_kind if ended__flag or (SIZE__COUNT_I < SHORTEST_OPTION__COUNT_I) or (not starts_with_text__flag(argument(k__count_i), "-")) {
             start context_room if files__count_i == FILE_LIMIT__COUNT_I {
                 write_error("expand: too many files (the limit is 1024)\n");
                 return FAILED__EXPAND_STATUS;
             } end context_room
             inputs__count_i[first + files__count_i] := k__count_i;
-            files__count_i := files__count_i + 1;
+            files__count_i := files__count_i + 1__count_i;
             leave context_kind;
         } else if same_text__flag(argument(k__count_i), "--") {
             ended__flag := true;
@@ -203,7 +203,7 @@ procedure expand__expand_status(void) {
         } else if starts_with_text__flag(argument(k__count_i), "--") {
             constant MATCH__OPTION_MATCH := long_option__option_match(argument(k__count_i), LONG_NAMES__TEXT);
             constant VALUE__FLAG := has_value__flag(argument(k__count_i));
-            variable option__count_i range 0 .. 64;
+            variable option__count_i range 0 .. 64__count_i;
             start context_match on MATCH__OPTION_MATCH {
                 FOUND__OPTION_MATCH {
                     option__count_i := MATCH__OPTION_MATCH.option__count_i;
@@ -223,8 +223,8 @@ procedure expand__expand_status(void) {
                     value__count_i := k__count_i;
                     skip__count_i := value_at__count_i(argument(k__count_i));
                     leave context_where;
-                } else if (k__count_i + 1) < argument_count() {
-                    k__count_i := k__count_i + 1;
+                } else if (k__count_i + 1__count_i) < argument_count() {
+                    k__count_i := k__count_i + 1__count_i;
                     value__count_i := k__count_i;
                     leave context_where;
                 } else {
@@ -247,19 +247,19 @@ procedure expand__expand_status(void) {
             end context_long
             leave context_kind;
         } else {
-            start loop_letters for letter__byte in argument(k__count_i)[first + 1 .. first + (SIZE__COUNT_I - 1)] {
-                constant AT__COUNT_I := loop_letters.restarts() + 1;
+            start loop_letters for letter__byte in argument(k__count_i)[first + 1__count_i .. first + (SIZE__COUNT_I - 1__count_i)] {
+                constant AT__COUNT_I := loop_letters.restarts() + 1__count_i;
                 start context_letter if letter__byte == to_byte("i") {
                     initial__flag := true;
                     leave context_letter;
                 } else if letter__byte == to_byte("t") {
                     // The list: the rest of the word, or the next argument.
-                    start context_where if (AT__COUNT_I + 1) < SIZE__COUNT_I {
+                    start context_where if (AT__COUNT_I + 1__count_i) < SIZE__COUNT_I {
                         value__count_i := k__count_i;
-                        skip__count_i := AT__COUNT_I + 1;
+                        skip__count_i := AT__COUNT_I + 1__count_i;
                         leave context_where;
-                    } else if (k__count_i + 1) < argument_count() {
-                        k__count_i := k__count_i + 1;
+                    } else if (k__count_i + 1__count_i) < argument_count() {
+                        k__count_i := k__count_i + 1__count_i;
                         value__count_i := k__count_i;
                         leave context_where;
                     } else {
@@ -297,7 +297,7 @@ procedure expand__expand_status(void) {
             } end context_parsed
             leave context_list;
         } end context_list
-        k__count_i := k__count_i + 1;
+        k__count_i := k__count_i + 1__count_i;
         restart loop_options;
     } end loop_options
     got__parsed_tabs := finished__parsed_tabs("expand", tabs__tab_stops);

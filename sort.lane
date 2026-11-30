@@ -35,25 +35,25 @@ use local common::options { has_value__flag, long_option__option_match, value_at
 use local common::report { write_invalid_option, write_missing_argument, write_name, write_reason, write_unrecognized_option };
 
 // The static-memory limits (see above): the bytes and the lines held.
-constant TEXT_LIMIT__COUNT_I := 16_777_216;
-constant LINE_LIMIT__COUNT_I := 1_048_576;
+constant TEXT_LIMIT__COUNT_I := 16_777_216__count_i;
+constant LINE_LIMIT__COUNT_I := 1_048_576__count_i;
 // Merging runs of lines doubles their width up to this.
-constant WIDTH_LIMIT__COUNT_I := 2_097_152;
+constant WIDTH_LIMIT__COUNT_I := 2_097_152__count_i;
 // The most keys (as `sort_options` holds them) and files.
-constant KEY_LIMIT__COUNT_I := 64;
-constant FILE_LIMIT__COUNT_I := 1024;
+constant KEY_LIMIT__COUNT_I := 64__count_i;
+constant FILE_LIMIT__COUNT_I := 1024__count_i;
 // A field or byte count too large to hold is held as this, as GNU holds
 // it as SIZE_MAX: no line has that many.
-constant FIELD_LIMIT__COUNT_I := 4_611_686_018_427_387_903;
+constant FIELD_LIMIT__COUNT_I := 4_611_686_018_427_387_903__count_i;
 // The shortest option word, `-n`: a lone `-` is standard input.
-constant OPTION_LENGTH__COUNT_I := 2;
+constant OPTION_LENGTH__COUNT_I := 2__count_i;
 // GNU writes `-o FILE` through a buffer of this many bytes, so a failure
 // to write shows when the buffer is first written out.
-constant FILE_BUFFER__COUNT_I := 4096;
+constant FILE_BUFFER__COUNT_I := 4096__count_i;
 // C's white space for a count (`isspace`): space, and tab to carriage
 // return.
-constant TAB_CODE__COUNT_I := 9;
-constant RETURN_CODE__COUNT_I := 13;
+constant TAB_CODE__COUNT_I := 9__count_i;
+constant RETURN_CODE__COUNT_I := 13__count_i;
 
 // GNU's long options in its order (`common::options`), and the option
 // letter each one is: `?` for those this sort doesn't support yet.
@@ -121,24 +121,24 @@ function one_of__flag(byte__byte, letters__text[]) {
 
 // Where the digits of a count start in a key, read from `from__count_i`:
 // after white space and a `+`, as C's `strtoumax` reads a count.
-function digits_from__count_i(spec__byte[], from__count_i range 0 .. 65_536) range 0 .. 65_536 {
-    variable at__count_i range 0 .. 65_536 := from__count_i;
+function digits_from__count_i(spec__byte[], from__count_i range 0 .. 65_536__count_i) range 0 .. 65_536__count_i {
+    variable at__count_i range 0 .. 65_536__count_i := from__count_i;
     start loop_space if (at__count_i < spec__byte.capacity()) and space__flag(spec__byte[first + at__count_i]) {
-        at__count_i := at__count_i + 1;
+        at__count_i := at__count_i + 1__count_i;
         restart loop_space;
     } end loop_space
     start context_plus if (at__count_i < spec__byte.capacity()) and (spec__byte[first + at__count_i] == to_byte("+")) {
-        at__count_i := at__count_i + 1;
+        at__count_i := at__count_i + 1__count_i;
         leave context_plus;
     } end context_plus
     return at__count_i;
 }
 
 // Where a run of digits that starts at `from__count_i` ends.
-function digits_to__count_i(spec__byte[], from__count_i range 0 .. 65_536) range 0 .. 65_536 {
-    variable at__count_i range 0 .. 65_536 := from__count_i;
+function digits_to__count_i(spec__byte[], from__count_i range 0 .. 65_536__count_i) range 0 .. 65_536__count_i {
+    variable at__count_i range 0 .. 65_536__count_i := from__count_i;
     start loop_digits if (at__count_i < spec__byte.capacity()) and digit__flag(spec__byte[first + at__count_i]) {
-        at__count_i := at__count_i + 1;
+        at__count_i := at__count_i + 1__count_i;
         restart loop_digits;
     } end loop_digits
     return at__count_i;
@@ -158,10 +158,10 @@ function count_of__count_i(digits__byte[]) range 0 .. FIELD_LIMIT__COUNT_I {
 
 // Where the ordering letters (`bnr`, ...) that start at `from__count_i`
 // end.
-function orderings_to__count_i(spec__byte[], from__count_i range 0 .. 65_536) range 0 .. 65_536 {
-    variable at__count_i range 0 .. 65_536 := from__count_i;
+function orderings_to__count_i(spec__byte[], from__count_i range 0 .. 65_536__count_i) range 0 .. 65_536__count_i {
+    variable at__count_i range 0 .. 65_536__count_i := from__count_i;
     start loop_letters if (at__count_i < spec__byte.capacity()) and one_of__flag(spec__byte[first + at__count_i], ORDERINGS__TEXT) {
-        at__count_i := at__count_i + 1;
+        at__count_i := at__count_i + 1__count_i;
         restart loop_letters;
     } end loop_letters
     return at__count_i;
@@ -169,7 +169,7 @@ function orderings_to__count_i(spec__byte[], from__count_i range 0 .. 65_536) ra
 
 // Where the first ordering letter this sort doesn't support is, among
 // the letters, or null if there is none.
-function unsupported_at__count_i_n(letters__byte[]) range 0 .. 65_536 {
+function unsupported_at__count_i_n(letters__byte[]) range 0 .. 65_536__count_i {
     start loop_letters for letter__byte in letters__byte {
         return loop_letters.restarts() if not one_of__flag(letter__byte, "bnr");
         restart loop_letters;
@@ -205,61 +205,61 @@ function with_orderings__sort_key(key__sort_key, letters__byte[], end__flag) {
 // The key `-k` gives, read as GNU reads it: `F[.C][bnr][,F[.C][bnr]]`.
 function parsed_key__parsed_key(spec__byte[]) {
     variable key__sort_key := PLAIN__SORT_KEY;
-    variable at__count_i range 0 .. 65_536 := digits_from__count_i(spec__byte, 0);
-    variable to__count_i range 0 .. 65_536 := digits_to__count_i(spec__byte, at__count_i);
+    variable at__count_i range 0 .. 65_536__count_i := digits_from__count_i(spec__byte, 0);
+    variable to__count_i range 0 .. 65_536__count_i := digits_to__count_i(spec__byte, at__count_i);
     variable field__count_i range 0 .. FIELD_LIMIT__COUNT_I;
-    variable unsupported__count_i_n range 0 .. 65_536;
+    variable unsupported__count_i_n range 0 .. 65_536__count_i;
     return FAILED__PARSED_KEY(START_COUNT__KEY_PROBLEM, 0) if to__count_i == at__count_i;
-    field__count_i := count_of__count_i(spec__byte[first + at__count_i .. first + (to__count_i - 1)]);
+    field__count_i := count_of__count_i(spec__byte[first + at__count_i .. first + (to__count_i - 1__count_i)]);
     return FAILED__PARSED_KEY(FIELD_ZERO__KEY_PROBLEM, 0) if field__count_i == 0;
-    key__sort_key.start_field__count_i := field__count_i - 1;
+    key__sort_key.start_field__count_i := field__count_i - 1__count_i;
     at__count_i := to__count_i;
     start context_byte if (at__count_i < spec__byte.capacity()) and (spec__byte[first + at__count_i] == to_byte(".")) {
-        constant FROM__COUNT_I := at__count_i + 1;
+        constant FROM__COUNT_I := at__count_i + 1__count_i;
         variable byte__count_i range 0 .. FIELD_LIMIT__COUNT_I;
         at__count_i := digits_from__count_i(spec__byte, FROM__COUNT_I);
         to__count_i := digits_to__count_i(spec__byte, at__count_i);
         return FAILED__PARSED_KEY(BYTE_COUNT__KEY_PROBLEM, FROM__COUNT_I) if to__count_i == at__count_i;
-        byte__count_i := count_of__count_i(spec__byte[first + at__count_i .. first + (to__count_i - 1)]);
+        byte__count_i := count_of__count_i(spec__byte[first + at__count_i .. first + (to__count_i - 1__count_i)]);
         return FAILED__PARSED_KEY(OFFSET_ZERO__KEY_PROBLEM, 0) if byte__count_i == 0;
-        key__sort_key.start_byte__count_i := byte__count_i - 1;
+        key__sort_key.start_byte__count_i := byte__count_i - 1__count_i;
         at__count_i := to__count_i;
         leave context_byte;
     } end context_byte
     key__sort_key.whole_start__flag := (key__sort_key.start_field__count_i == 0) and (key__sort_key.start_byte__count_i == 0);
     to__count_i := orderings_to__count_i(spec__byte, at__count_i);
-    unsupported__count_i_n := unsupported_at__count_i_n(spec__byte[first + at__count_i .. first + (to__count_i - 1)]);
+    unsupported__count_i_n := unsupported_at__count_i_n(spec__byte[first + at__count_i .. first + (to__count_i - 1__count_i)]);
     start context_unsupported if unsupported__count_i_n is not null {
         return FAILED__PARSED_KEY(ORDERING__KEY_PROBLEM, at__count_i + unsupported__count_i_n);
     } end context_unsupported
-    key__sort_key := with_orderings__sort_key(key__sort_key, spec__byte[first + at__count_i .. first + (to__count_i - 1)], false);
+    key__sort_key := with_orderings__sort_key(key__sort_key, spec__byte[first + at__count_i .. first + (to__count_i - 1__count_i)], false);
     at__count_i := to__count_i;
     start context_end if (at__count_i < spec__byte.capacity()) and (spec__byte[first + at__count_i] == to_byte(",")) {
-        constant FROM__COUNT_I := at__count_i + 1;
+        constant FROM__COUNT_I := at__count_i + 1__count_i;
         at__count_i := digits_from__count_i(spec__byte, FROM__COUNT_I);
         to__count_i := digits_to__count_i(spec__byte, at__count_i);
         return FAILED__PARSED_KEY(END_COUNT__KEY_PROBLEM, FROM__COUNT_I) if to__count_i == at__count_i;
-        field__count_i := count_of__count_i(spec__byte[first + at__count_i .. first + (to__count_i - 1)]);
+        field__count_i := count_of__count_i(spec__byte[first + at__count_i .. first + (to__count_i - 1__count_i)]);
         return FAILED__PARSED_KEY(FIELD_ZERO__KEY_PROBLEM, 0) if field__count_i == 0;
-        key__sort_key.end_field__count_i := field__count_i - 1;
+        key__sort_key.end_field__count_i := field__count_i - 1__count_i;
         key__sort_key.to_end__flag := false;
         at__count_i := to__count_i;
         start context_end_byte if (at__count_i < spec__byte.capacity()) and (spec__byte[first + at__count_i] == to_byte(".")) {
-            constant BYTE_FROM__COUNT_I := at__count_i + 1;
+            constant BYTE_FROM__COUNT_I := at__count_i + 1__count_i;
             at__count_i := digits_from__count_i(spec__byte, BYTE_FROM__COUNT_I);
             to__count_i := digits_to__count_i(spec__byte, at__count_i);
             return FAILED__PARSED_KEY(BYTE_COUNT__KEY_PROBLEM, BYTE_FROM__COUNT_I) if to__count_i == at__count_i;
             // A byte of 0 is the end of the field.
-            key__sort_key.end_byte__count_i := count_of__count_i(spec__byte[first + at__count_i .. first + (to__count_i - 1)]);
+            key__sort_key.end_byte__count_i := count_of__count_i(spec__byte[first + at__count_i .. first + (to__count_i - 1__count_i)]);
             at__count_i := to__count_i;
             leave context_end_byte;
         } end context_end_byte
         to__count_i := orderings_to__count_i(spec__byte, at__count_i);
-        unsupported__count_i_n := unsupported_at__count_i_n(spec__byte[first + at__count_i .. first + (to__count_i - 1)]);
+        unsupported__count_i_n := unsupported_at__count_i_n(spec__byte[first + at__count_i .. first + (to__count_i - 1__count_i)]);
         start context_unsupported_end if unsupported__count_i_n is not null {
             return FAILED__PARSED_KEY(ORDERING__KEY_PROBLEM, at__count_i + unsupported__count_i_n);
         } end context_unsupported_end
-        key__sort_key := with_orderings__sort_key(key__sort_key, spec__byte[first + at__count_i .. first + (to__count_i - 1)], true);
+        key__sort_key := with_orderings__sort_key(key__sort_key, spec__byte[first + at__count_i .. first + (to__count_i - 1__count_i)], true);
         at__count_i := to__count_i;
         leave context_end;
     } end context_end
@@ -274,25 +274,25 @@ function key_start__count_i(text__byte[], from__count_i range 0 .. TEXT_LIMIT__C
     variable at__count_i range 0 .. TEXT_LIMIT__COUNT_I := from__count_i;
     variable fields__count_i range 0 .. FIELD_LIMIT__COUNT_I := key__sort_key.start_field__count_i;
     start loop_fields if (not key__sort_key.whole_start__flag) and (at__count_i < LIMIT__COUNT_I) and (fields__count_i > 0) {
-        fields__count_i := fields__count_i - 1;
+        fields__count_i := fields__count_i - 1__count_i;
         start context_kind if tab__flag {
             start loop_field if (at__count_i < LIMIT__COUNT_I) and (text__byte[first + at__count_i] != tab__byte) {
-                at__count_i := at__count_i + 1;
+                at__count_i := at__count_i + 1__count_i;
                 restart loop_field;
             } end loop_field
             start context_separator if at__count_i < LIMIT__COUNT_I {
-                at__count_i := at__count_i + 1;
+                at__count_i := at__count_i + 1__count_i;
                 leave context_separator;
             } end context_separator
             leave context_kind;
         } else {
             // Without `-t`, a field is the blanks before it and a word.
             start loop_blanks if (at__count_i < LIMIT__COUNT_I) and blank__flag(text__byte[first + at__count_i]) {
-                at__count_i := at__count_i + 1;
+                at__count_i := at__count_i + 1__count_i;
                 restart loop_blanks;
             } end loop_blanks
             start loop_word if (at__count_i < LIMIT__COUNT_I) and (not blank__flag(text__byte[first + at__count_i])) {
-                at__count_i := at__count_i + 1;
+                at__count_i := at__count_i + 1__count_i;
                 restart loop_word;
             } end loop_word
             leave context_kind;
@@ -301,7 +301,7 @@ function key_start__count_i(text__byte[], from__count_i range 0 .. TEXT_LIMIT__C
         restart loop_fields;
     } end loop_fields
     start loop_skip if key__sort_key.skip_start_blanks__flag and (at__count_i < LIMIT__COUNT_I) and blank__flag(text__byte[first + at__count_i]) {
-        at__count_i := at__count_i + 1;
+        at__count_i := at__count_i + 1__count_i;
         restart loop_skip;
     } end loop_skip
     return minimum(LIMIT__COUNT_I, at__count_i + key__sort_key.start_byte__count_i);
@@ -312,33 +312,33 @@ function key_start__count_i(text__byte[], from__count_i range 0 .. TEXT_LIMIT__C
 function key_end__count_i(text__byte[], from__count_i range 0 .. TEXT_LIMIT__COUNT_I, length__count_i range 0 .. TEXT_LIMIT__COUNT_I, key__sort_key, tab__flag, tab__byte) range 0 .. TEXT_LIMIT__COUNT_I {
     constant LIMIT__COUNT_I := from__count_i + length__count_i;
     variable at__count_i range 0 .. TEXT_LIMIT__COUNT_I := from__count_i;
-    variable fields__count_i range 0 .. FIELD_LIMIT__COUNT_I + 1 := key__sort_key.end_field__count_i;
+    variable fields__count_i range 0 .. FIELD_LIMIT__COUNT_I + 1__count_i := key__sort_key.end_field__count_i;
     return LIMIT__COUNT_I if key__sort_key.to_end__flag;
     // No byte given: the whole of the last field.
     start context_whole if key__sort_key.end_byte__count_i == 0 {
-        fields__count_i := fields__count_i + 1;
+        fields__count_i := fields__count_i + 1__count_i;
         leave context_whole;
     } end context_whole
     start loop_fields if (at__count_i < LIMIT__COUNT_I) and (fields__count_i > 0) {
-        fields__count_i := fields__count_i - 1;
+        fields__count_i := fields__count_i - 1__count_i;
         start context_kind if tab__flag {
             start loop_field if (at__count_i < LIMIT__COUNT_I) and (text__byte[first + at__count_i] != tab__byte) {
-                at__count_i := at__count_i + 1;
+                at__count_i := at__count_i + 1__count_i;
                 restart loop_field;
             } end loop_field
             start context_separator if (at__count_i < LIMIT__COUNT_I) and ((fields__count_i > 0) or (key__sort_key.end_byte__count_i > 0)) {
-                at__count_i := at__count_i + 1;
+                at__count_i := at__count_i + 1__count_i;
                 leave context_separator;
             } end context_separator
             leave context_kind;
         } else {
             // Without `-t`, a field is the blanks before it and a word.
             start loop_blanks if (at__count_i < LIMIT__COUNT_I) and blank__flag(text__byte[first + at__count_i]) {
-                at__count_i := at__count_i + 1;
+                at__count_i := at__count_i + 1__count_i;
                 restart loop_blanks;
             } end loop_blanks
             start loop_word if (at__count_i < LIMIT__COUNT_I) and (not blank__flag(text__byte[first + at__count_i])) {
-                at__count_i := at__count_i + 1;
+                at__count_i := at__count_i + 1__count_i;
                 restart loop_word;
             } end loop_word
             leave context_kind;
@@ -348,7 +348,7 @@ function key_end__count_i(text__byte[], from__count_i range 0 .. TEXT_LIMIT__COU
     } end loop_fields
     start context_byte if key__sort_key.end_byte__count_i > 0 {
         start loop_skip if key__sort_key.skip_end_blanks__flag and (at__count_i < LIMIT__COUNT_I) and blank__flag(text__byte[first + at__count_i]) {
-            at__count_i := at__count_i + 1;
+            at__count_i := at__count_i + 1__count_i;
             restart loop_skip;
         } end loop_skip
         at__count_i := minimum(LIMIT__COUNT_I, at__count_i + key__sort_key.end_byte__count_i);
@@ -360,16 +360,16 @@ function key_end__count_i(text__byte[], from__count_i range 0 .. TEXT_LIMIT__COU
 // The order of two runs of bytes: -1 if the left one comes first, 1 if
 // the right one does, 0 if they are the same (a shorter run that starts
 // the longer comes first).
-function byte_order__count_i(left__byte[], right__byte[]) range -1 .. 1 {
+function byte_order__count_i(left__byte[], right__byte[]) range -1__count_i .. 1__count_i {
     constant SHORTER__COUNT_I := minimum(left__byte.capacity(), right__byte.capacity());
-    start loop_compare for byte__byte in left__byte[first .. first + (SHORTER__COUNT_I - 1)] {
+    start loop_compare for byte__byte in left__byte[first .. first + (SHORTER__COUNT_I - 1__count_i)] {
         constant OTHER__BYTE := right__byte[first + loop_compare.restarts()];
-        return -1 if to_count(byte__byte) < to_count(OTHER__BYTE);
-        return 1 if to_count(byte__byte) > to_count(OTHER__BYTE);
+        return -1__count_i if to_count(byte__byte) < to_count(OTHER__BYTE);
+        return 1__count_i if to_count(byte__byte) > to_count(OTHER__BYTE);
         restart loop_compare;
     } end loop_compare
-    return -1 if left__byte.capacity() < right__byte.capacity();
-    return 1 if left__byte.capacity() > right__byte.capacity();
+    return -1__count_i if left__byte.capacity() < right__byte.capacity();
+    return 1__count_i if left__byte.capacity() > right__byte.capacity();
     return 0;
 }
 
@@ -384,36 +384,36 @@ function parsed_number__sort_number(text__byte[], from__count_i range 0 .. TEXT_
     variable fraction_from__count_i range 0 .. TEXT_LIMIT__COUNT_I;
     variable fraction_to__count_i range 0 .. TEXT_LIMIT__COUNT_I;
     start loop_blanks if (at__count_i < limit__count_i) and blank__flag(text__byte[first + at__count_i]) {
-        at__count_i := at__count_i + 1;
+        at__count_i := at__count_i + 1__count_i;
         restart loop_blanks;
     } end loop_blanks
     start context_sign if (at__count_i < limit__count_i) and (text__byte[first + at__count_i] == to_byte("-")) {
         negative__flag := true;
-        at__count_i := at__count_i + 1;
+        at__count_i := at__count_i + 1__count_i;
         leave context_sign;
     } end context_sign
     start loop_zeros if (at__count_i < limit__count_i) and (text__byte[first + at__count_i] == to_byte("0")) {
-        at__count_i := at__count_i + 1;
+        at__count_i := at__count_i + 1__count_i;
         restart loop_zeros;
     } end loop_zeros
     whole_from__count_i := at__count_i;
     start loop_whole if (at__count_i < limit__count_i) and digit__flag(text__byte[first + at__count_i]) {
-        at__count_i := at__count_i + 1;
+        at__count_i := at__count_i + 1__count_i;
         restart loop_whole;
     } end loop_whole
     whole_to__count_i := at__count_i;
     fraction_from__count_i := at__count_i;
     fraction_to__count_i := at__count_i;
     start context_point if (at__count_i < limit__count_i) and (text__byte[first + at__count_i] == to_byte(".")) {
-        at__count_i := at__count_i + 1;
+        at__count_i := at__count_i + 1__count_i;
         fraction_from__count_i := at__count_i;
         start loop_fraction if (at__count_i < limit__count_i) and digit__flag(text__byte[first + at__count_i]) {
-            at__count_i := at__count_i + 1;
+            at__count_i := at__count_i + 1__count_i;
             restart loop_fraction;
         } end loop_fraction
         fraction_to__count_i := at__count_i;
-        start loop_trailing if (fraction_to__count_i > fraction_from__count_i) and (text__byte[first + (fraction_to__count_i - 1)] == to_byte("0")) {
-            fraction_to__count_i := fraction_to__count_i - 1;
+        start loop_trailing if (fraction_to__count_i > fraction_from__count_i) and (text__byte[first + (fraction_to__count_i - 1__count_i)] == to_byte("0")) {
+            fraction_to__count_i := fraction_to__count_i - 1__count_i;
             restart loop_trailing;
         } end loop_trailing
         leave context_point;
@@ -429,14 +429,14 @@ function parsed_number__sort_number(text__byte[], from__count_i range 0 .. TEXT_
 
 // A number's sign: -1, 0 (no digits other than zeros, whatever its
 // `-`), or 1.
-function sign__count_i(number__sort_number) range -1 .. 1 {
+function sign__count_i(number__sort_number) range -1__count_i .. 1__count_i {
     return 0 if (number__sort_number.whole_from__count_i == number__sort_number.whole_to__count_i) and (number__sort_number.fraction_from__count_i == number__sort_number.fraction_to__count_i);
-    return -1 if number__sort_number.negative__flag;
-    return 1;
+    return -1__count_i if number__sort_number.negative__flag;
+    return 1__count_i;
 }
 
 // The order of two numbers read by `-n`, as GNU's `numcompare` gives it.
-function numeric_order__count_i(text__byte[], a_from__count_i range 0 .. TEXT_LIMIT__COUNT_I, a_limit__count_i range 0 .. TEXT_LIMIT__COUNT_I, b_from__count_i range 0 .. TEXT_LIMIT__COUNT_I, b_limit__count_i range 0 .. TEXT_LIMIT__COUNT_I) range -1 .. 1 {
+function numeric_order__count_i(text__byte[], a_from__count_i range 0 .. TEXT_LIMIT__COUNT_I, a_limit__count_i range 0 .. TEXT_LIMIT__COUNT_I, b_from__count_i range 0 .. TEXT_LIMIT__COUNT_I, b_limit__count_i range 0 .. TEXT_LIMIT__COUNT_I) range -1__count_i .. 1__count_i {
     constant A__SORT_NUMBER := parsed_number__sort_number(text__byte, a_from__count_i, a_limit__count_i);
     constant B__SORT_NUMBER := parsed_number__sort_number(text__byte, b_from__count_i, b_limit__count_i);
     constant A_SIGN__COUNT_I := sign__count_i(A__SORT_NUMBER);
@@ -444,22 +444,22 @@ function numeric_order__count_i(text__byte[], a_from__count_i range 0 .. TEXT_LI
     constant A_DIGITS__COUNT_I := A__SORT_NUMBER.whole_to__count_i - A__SORT_NUMBER.whole_from__count_i;
     constant B_DIGITS__COUNT_I := B__SORT_NUMBER.whole_to__count_i - B__SORT_NUMBER.whole_from__count_i;
     // How the sizes compare, before the sign is applied.
-    variable size__count_i range -1 .. 1 := 0;
-    return -1 if A_SIGN__COUNT_I < B_SIGN__COUNT_I;
-    return 1 if A_SIGN__COUNT_I > B_SIGN__COUNT_I;
+    variable size__count_i range -1__count_i .. 1__count_i := 0;
+    return -1__count_i if A_SIGN__COUNT_I < B_SIGN__COUNT_I;
+    return 1__count_i if A_SIGN__COUNT_I > B_SIGN__COUNT_I;
     return 0 if A_SIGN__COUNT_I == 0;
     start context_size if A_DIGITS__COUNT_I != B_DIGITS__COUNT_I {
-        size__count_i := 1;
+        size__count_i := 1__count_i;
         start context_shorter if A_DIGITS__COUNT_I < B_DIGITS__COUNT_I {
-            size__count_i := -1;
+            size__count_i := -1__count_i;
             leave context_shorter;
         } end context_shorter
         leave context_size;
     } else {
         // As many whole digits: they decide, then the fractions do.
-        size__count_i := byte_order__count_i(text__byte[first + A__SORT_NUMBER.whole_from__count_i .. first + A__SORT_NUMBER.whole_from__count_i + (A_DIGITS__COUNT_I - 1)], text__byte[first + B__SORT_NUMBER.whole_from__count_i .. first + B__SORT_NUMBER.whole_from__count_i + (B_DIGITS__COUNT_I - 1)]);
+        size__count_i := byte_order__count_i(text__byte[first + A__SORT_NUMBER.whole_from__count_i .. first + A__SORT_NUMBER.whole_from__count_i + (A_DIGITS__COUNT_I - 1__count_i)], text__byte[first + B__SORT_NUMBER.whole_from__count_i .. first + B__SORT_NUMBER.whole_from__count_i + (B_DIGITS__COUNT_I - 1__count_i)]);
         start context_fraction if size__count_i == 0 {
-            size__count_i := byte_order__count_i(text__byte[first + A__SORT_NUMBER.fraction_from__count_i .. first + (A__SORT_NUMBER.fraction_to__count_i - 1)], text__byte[first + B__SORT_NUMBER.fraction_from__count_i .. first + (B__SORT_NUMBER.fraction_to__count_i - 1)]);
+            size__count_i := byte_order__count_i(text__byte[first + A__SORT_NUMBER.fraction_from__count_i .. first + (A__SORT_NUMBER.fraction_to__count_i - 1__count_i)], text__byte[first + B__SORT_NUMBER.fraction_from__count_i .. first + (B__SORT_NUMBER.fraction_to__count_i - 1__count_i)]);
             leave context_fraction;
         } end context_fraction
         leave context_size;
@@ -473,12 +473,12 @@ function numeric_order__count_i(text__byte[], a_from__count_i range 0 .. TEXT_LI
 // `starts__count_i` of its number and ends before the next one's start,
 // with its newline): by the keys in turn, then by their bytes, as GNU's
 // `compare` orders them.
-function line_order__count_i(text__byte[], starts__count_i[] range 0 .. TEXT_LIMIT__COUNT_I, options__sort_options, a__count_i range 0 .. LINE_LIMIT__COUNT_I, b__count_i range 0 .. LINE_LIMIT__COUNT_I) range -1 .. 1 {
+function line_order__count_i(text__byte[], starts__count_i[] range 0 .. TEXT_LIMIT__COUNT_I, options__sort_options, a__count_i range 0 .. LINE_LIMIT__COUNT_I, b__count_i range 0 .. LINE_LIMIT__COUNT_I) range -1__count_i .. 1__count_i {
     constant A_FROM__COUNT_I := starts__count_i[first + a__count_i];
-    constant A_LENGTH__COUNT_I := (starts__count_i[first + a__count_i + 1] - A_FROM__COUNT_I) - 1;
+    constant A_LENGTH__COUNT_I := (starts__count_i[first + a__count_i + 1__count_i] - A_FROM__COUNT_I) - 1__count_i;
     constant B_FROM__COUNT_I := starts__count_i[first + b__count_i];
-    constant B_LENGTH__COUNT_I := (starts__count_i[first + b__count_i + 1] - B_FROM__COUNT_I) - 1;
-    variable order__count_i range -1 .. 1 := 0;
+    constant B_LENGTH__COUNT_I := (starts__count_i[first + b__count_i + 1__count_i] - B_FROM__COUNT_I) - 1__count_i;
+    variable order__count_i range -1__count_i .. 1__count_i := 0;
     start loop_keys if loop_keys.restarts() < options__sort_options.key_count__count_i {
         constant KEY__SORT_KEY := options__sort_options.keys__sort_key[first + loop_keys.restarts()];
         constant A_START__COUNT_I := key_start__count_i(text__byte, A_FROM__COUNT_I, A_LENGTH__COUNT_I, KEY__SORT_KEY, options__sort_options.tab__flag, options__sort_options.tab__byte);
@@ -490,7 +490,7 @@ function line_order__count_i(text__byte[], starts__count_i[] range 0 .. TEXT_LIM
             order__count_i := numeric_order__count_i(text__byte, A_START__COUNT_I, A_LIMIT__COUNT_I, B_START__COUNT_I, B_LIMIT__COUNT_I);
             leave context_kind;
         } else {
-            order__count_i := byte_order__count_i(text__byte[first + A_START__COUNT_I .. first + (A_LIMIT__COUNT_I - 1)], text__byte[first + B_START__COUNT_I .. first + (B_LIMIT__COUNT_I - 1)]);
+            order__count_i := byte_order__count_i(text__byte[first + A_START__COUNT_I .. first + (A_LIMIT__COUNT_I - 1__count_i)], text__byte[first + B_START__COUNT_I .. first + (B_LIMIT__COUNT_I - 1__count_i)]);
             leave context_kind;
         }
         end context_kind
@@ -502,7 +502,7 @@ function line_order__count_i(text__byte[], starts__count_i[] range 0 .. TEXT_LIM
     } end loop_keys
     // Equal keys: `-u` and `-s` keep them equal; otherwise the bytes decide.
     return 0 if (options__sort_options.key_count__count_i > 0) and (options__sort_options.unique__flag or options__sort_options.stable__flag);
-    order__count_i := byte_order__count_i(text__byte[first + A_FROM__COUNT_I .. first + A_FROM__COUNT_I + (A_LENGTH__COUNT_I - 1)], text__byte[first + B_FROM__COUNT_I .. first + B_FROM__COUNT_I + (B_LENGTH__COUNT_I - 1)]);
+    order__count_i := byte_order__count_i(text__byte[first + A_FROM__COUNT_I .. first + A_FROM__COUNT_I + (A_LENGTH__COUNT_I - 1__count_i)], text__byte[first + B_FROM__COUNT_I .. first + B_FROM__COUNT_I + (B_LENGTH__COUNT_I - 1__count_i)]);
     return 0 - order__count_i if options__sort_options.global__sort_key.reverse__flag;
     return order__count_i;
 }
@@ -522,7 +522,7 @@ function completed__sort_options(options__sort_options) {
     variable next__sort_options := options__sort_options;
     start context_whole if (options__sort_options.key_count__count_i == 0) and (GLOBAL__SORT_KEY.skip_start_blanks__flag or GLOBAL__SORT_KEY.numeric__flag) {
         next__sort_options.keys__sort_key[first] := GLOBAL__SORT_KEY;
-        next__sort_options.key_count__count_i := 1;
+        next__sort_options.key_count__count_i := 1__count_i;
         return next__sort_options;
     } end context_whole
     start loop_keys if loop_keys.restarts() < options__sort_options.key_count__count_i {
@@ -541,7 +541,7 @@ function completed__sort_options(options__sort_options) {
 
 // Reports a key `-k` refuses: the key is argument `holder__count_i` from
 // byte `skip__count_i`, and the trouble starts `at__count_i` bytes in.
-procedure refuse_key(holder__count_i range 0 .. 2_147_483_647, skip__count_i range 0 .. 65_536, problem__key_problem, at__count_i range 0 .. 65_536) {
+procedure refuse_key(holder__count_i range 0 .. 2_147_483_647__count_i, skip__count_i range 0 .. 65_536__count_i, problem__key_problem, at__count_i range 0 .. 65_536__count_i) {
     constant SIZE__COUNT_I := argument(holder__count_i).capacity() - skip__count_i;
     start context_problem on problem__key_problem {
         START_COUNT__KEY_PROBLEM {
@@ -572,12 +572,12 @@ procedure refuse_key(holder__count_i range 0 .. 2_147_483_647, skip__count_i ran
             write_error("sort: the ordering ");
             write_name(argument(holder__count_i)[first + (skip__count_i + at__count_i) .. first + skip__count_i + at__count_i], true);
             write_error(" in the key ");
-            write_name(argument(holder__count_i)[first + skip__count_i .. first + skip__count_i + (SIZE__COUNT_I - 1)], true);
+            write_name(argument(holder__count_i)[first + skip__count_i .. first + skip__count_i + (SIZE__COUNT_I - 1__count_i)], true);
             write_error(" is not supported yet\n");
             return;
         }
     } end context_problem
-    write_name(argument(holder__count_i)[first + (skip__count_i + at__count_i) .. first + skip__count_i + (SIZE__COUNT_I - 1)], true);
+    write_name(argument(holder__count_i)[first + (skip__count_i + at__count_i) .. first + skip__count_i + (SIZE__COUNT_I - 1__count_i)], true);
     write_error("\n");
     return;
 }
@@ -585,7 +585,7 @@ procedure refuse_key(holder__count_i range 0 .. 2_147_483_647, skip__count_i ran
 // The options with option letter `letter__byte` applied; a letter that
 // takes a value (`k`, `t`, `o`) finds it in argument `holder__count_i`,
 // from byte `skip__count_i`. A refusal is reported here, in GNU's words.
-procedure with_option__sort_setup(options__sort_options, letter__byte, holder__count_i range 0 .. 2_147_483_647, skip__count_i range 0 .. 65_536) {
+procedure with_option__sort_setup(options__sort_options, letter__byte, holder__count_i range 0 .. 2_147_483_647__count_i, skip__count_i range 0 .. 65_536__count_i) {
     constant SIZE__COUNT_I := argument(holder__count_i).capacity() - skip__count_i;
     variable next__sort_options := options__sort_options;
     start context_letter if letter__byte == to_byte("b") {
@@ -605,7 +605,7 @@ procedure with_option__sort_setup(options__sort_options, letter__byte, holder__c
         next__sort_options.unique__flag := true;
         leave context_letter;
     } else if letter__byte == to_byte("k") {
-        constant PARSED__PARSED_KEY := parsed_key__parsed_key(argument(holder__count_i)[first + skip__count_i .. first + skip__count_i + (SIZE__COUNT_I - 1)]);
+        constant PARSED__PARSED_KEY := parsed_key__parsed_key(argument(holder__count_i)[first + skip__count_i .. first + skip__count_i + (SIZE__COUNT_I - 1__count_i)]);
         start context_parsed on PARSED__PARSED_KEY {
             KEY__PARSED_KEY {
                 start context_room if next__sort_options.key_count__count_i == KEY_LIMIT__COUNT_I {
@@ -613,7 +613,7 @@ procedure with_option__sort_setup(options__sort_options, letter__byte, holder__c
                     return REFUSED__SORT_SETUP;
                 } end context_room
                 next__sort_options.keys__sort_key[first + next__sort_options.key_count__count_i] := PARSED__PARSED_KEY.key__sort_key;
-                next__sort_options.key_count__count_i := next__sort_options.key_count__count_i + 1;
+                next__sort_options.key_count__count_i := next__sort_options.key_count__count_i + 1__count_i;
                 leave context_parsed;
             }
             FAILED__PARSED_KEY {
@@ -629,12 +629,12 @@ procedure with_option__sort_setup(options__sort_options, letter__byte, holder__c
             return REFUSED__SORT_SETUP;
         } end context_empty
         tab__byte := argument(holder__count_i)[first + skip__count_i];
-        start context_long if (SIZE__COUNT_I > 1) and same_text__flag(argument(holder__count_i)[first + skip__count_i .. first + skip__count_i + (SIZE__COUNT_I - 1)], "\\0") {
+        start context_long if (SIZE__COUNT_I > 1__count_i) and same_text__flag(argument(holder__count_i)[first + skip__count_i .. first + skip__count_i + (SIZE__COUNT_I - 1__count_i)], "\\0") {
             tab__byte := to_byte(0);
             leave context_long;
-        } else if SIZE__COUNT_I > 1 {
+        } else if SIZE__COUNT_I > 1__count_i {
             write_error("sort: multi-character tab ");
-            write_name(argument(holder__count_i)[first + skip__count_i .. first + skip__count_i + (SIZE__COUNT_I - 1)], true);
+            write_name(argument(holder__count_i)[first + skip__count_i .. first + skip__count_i + (SIZE__COUNT_I - 1__count_i)], true);
             write_error("\n");
             return REFUSED__SORT_SETUP;
         } else {
@@ -652,7 +652,7 @@ procedure with_option__sort_setup(options__sort_options, letter__byte, holder__c
     } else if letter__byte == to_byte("o") {
         constant EARLIER__COUNT_I := next__sort_options.output_at__count_i;
         constant EARLIER_SKIP__COUNT_I := next__sort_options.output_skip__count_i;
-        start context_twice if next__sort_options.output__flag and (not same_bytes__flag(argument(EARLIER__COUNT_I)[first + EARLIER_SKIP__COUNT_I .. last], argument(holder__count_i)[first + skip__count_i .. first + skip__count_i + (SIZE__COUNT_I - 1)])) {
+        start context_twice if next__sort_options.output__flag and (not same_bytes__flag(argument(EARLIER__COUNT_I)[first + EARLIER_SKIP__COUNT_I .. last], argument(holder__count_i)[first + skip__count_i .. first + skip__count_i + (SIZE__COUNT_I - 1__count_i)])) {
             write_error("sort: multiple output files specified\n");
             return REFUSED__SORT_SETUP;
         } end context_twice
@@ -677,7 +677,7 @@ procedure with_option__sort_setup(options__sort_options, letter__byte, holder__c
 // bytes), then the bytes that didn't fit in it (none at the end). A
 // failure is reported as GNU reports it: "write failed" while lines are
 // written, "fflush failed" for the last of them, then "write error".
-procedure written_out__sort_status(file__count_i range 0 .. 9_223_372_036_854_775_807, name__byte[], held__byte[], bytes__byte[]) {
+procedure written_out__sort_status(file__count_i range 0 .. 9_223_372_036_854_775_807__count_i, name__byte[], held__byte[], bytes__byte[]) {
     variable result__write_result := write_file(file__count_i, held__byte);
     // Whether the bytes that didn't fit were written too.
     variable rest__flag := false;
@@ -712,22 +712,22 @@ procedure written_out__sort_status(file__count_i range 0 .. 9_223_372_036_854_77
 // order is two rows of line numbers, merged from one row into the other
 // in runs that double each pass (a merge sort with no recursion, R5,
 // that keeps equal lines in their input order).
-procedure sorted__sort_status(options__sort_options, files__count_i[] range 0 .. 2_147_483_647, file_count__count_i range 0 .. FILE_LIMIT__COUNT_I) {
-    constant INPUTS__COUNT_I := maximum(file_count__count_i, 1);
+procedure sorted__sort_status(options__sort_options, files__count_i[] range 0 .. 2_147_483_647__count_i, file_count__count_i range 0 .. FILE_LIMIT__COUNT_I) {
+    constant INPUTS__COUNT_I := maximum(file_count__count_i, 1__count_i);
     variable text__byte[TEXT_LIMIT__COUNT_I] := { all := 0x00 };
     variable used__count_i range 0 .. TEXT_LIMIT__COUNT_I := 0;
-    variable starts__count_i[LINE_LIMIT__COUNT_I + 1] range 0 .. TEXT_LIMIT__COUNT_I := { all := 0 };
+    variable starts__count_i[LINE_LIMIT__COUNT_I + 1__count_i] range 0 .. TEXT_LIMIT__COUNT_I := { all := 0 };
     variable lines__count_i range 0 .. LINE_LIMIT__COUNT_I := 0;
-    variable orders__count_i[copy: 2, line: LINE_LIMIT__COUNT_I] range 0 .. LINE_LIMIT__COUNT_I := { all := 0 };
-    variable from__count_i range 0 .. 1 := 0;
-    variable width__count_i range 1 .. WIDTH_LIMIT__COUNT_I := 1;
-    variable output__count_i range 0 .. 9_223_372_036_854_775_807 := 0;
+    variable orders__count_i[copy: 2__count_i, line: LINE_LIMIT__COUNT_I] range 0 .. LINE_LIMIT__COUNT_I := { all := 0 };
+    variable from__count_i range 0 .. 1__count_i := 0;
+    variable width__count_i range 1__count_i .. WIDTH_LIMIT__COUNT_I := 1__count_i;
+    variable output__count_i range 0 .. 9_223_372_036_854_775_807__count_i := 0;
     variable buffer__byte[FILE_BUFFER__COUNT_I] := { all := 0x00 };
     variable held__count_i range 0 .. FILE_BUFFER__COUNT_I := 0;
     variable previous__count_i range 0 .. LINE_LIMIT__COUNT_I := 0;
     start loop_inputs if loop_inputs.restarts() < INPUTS__COUNT_I {
         constant AT__COUNT_I := loop_inputs.restarts();
-        variable file__count_i range 0 .. 9_223_372_036_854_775_807 := standard_input();
+        variable file__count_i range 0 .. 9_223_372_036_854_775_807__count_i := standard_input();
         variable named__flag := false;
         variable read__read_result;
         start context_open if (file_count__count_i > 0) and (not same_text__flag(argument(files__count_i[first + AT__COUNT_I]), "-")) {
@@ -757,7 +757,7 @@ procedure sorted__sort_status(options__sort_options, files__count_i[] range 0 ..
                     write_error("sort: the input is longer than 16777216 bytes, the most this sort holds (a static memory limit)\n");
                     return FAILED__SORT_STATUS;
                 } end context_full
-                text__byte[first + used__count_i .. first + used__count_i + (SIZE__COUNT_I - 1)] := read__read_result.data__byte[first .. first + (SIZE__COUNT_I - 1)];
+                text__byte[first + used__count_i .. first + used__count_i + (SIZE__COUNT_I - 1__count_i)] := read__read_result.data__byte[first .. first + (SIZE__COUNT_I - 1__count_i)];
                 used__count_i := used__count_i + SIZE__COUNT_I;
                 read__read_result := read_chunk(file__count_i);
                 restart loop_read;
@@ -786,27 +786,27 @@ procedure sorted__sort_status(options__sort_options, files__count_i[] range 0 ..
             leave context_close;
         } end context_close
         // A last line without a newline ends with the file.
-        start context_newline if (used__count_i > 0) and (text__byte[first + (used__count_i - 1)] != to_byte("\n")) {
+        start context_newline if (used__count_i > 0) and (text__byte[first + (used__count_i - 1__count_i)] != to_byte("\n")) {
             start context_room if used__count_i == TEXT_LIMIT__COUNT_I {
                 write_error("sort: the input is longer than 16777216 bytes, the most this sort holds (a static memory limit)\n");
                 return FAILED__SORT_STATUS;
             } end context_room
             text__byte[first + used__count_i] := to_byte("\n");
-            used__count_i := used__count_i + 1;
+            used__count_i := used__count_i + 1__count_i;
             leave context_newline;
         } end context_newline
         restart loop_inputs;
     } end loop_inputs
     // Where each line starts: at the start, and after each newline.
-    start loop_lines for byte__byte in text__byte[first .. first + (used__count_i - 1)] {
+    start loop_lines for byte__byte in text__byte[first .. first + (used__count_i - 1__count_i)] {
         restart loop_lines if byte__byte != to_byte("\n");
         start context_room if lines__count_i == LINE_LIMIT__COUNT_I {
             write_error("sort: the input has more than 1048576 lines, the most this sort holds (a static memory limit)\n");
             return FAILED__SORT_STATUS;
         } end context_room
         orders__count_i[copy: first, line: first + lines__count_i] := lines__count_i;
-        lines__count_i := lines__count_i + 1;
-        starts__count_i[first + lines__count_i] := loop_lines.restarts() + 1;
+        lines__count_i := lines__count_i + 1__count_i;
+        starts__count_i[first + lines__count_i] := loop_lines.restarts() + 1__count_i;
         restart loop_lines;
     } end loop_lines
     start loop_passes if width__count_i < lines__count_i {
@@ -826,12 +826,12 @@ procedure sorted__sort_status(options__sort_options, files__count_i[] range 0 ..
                     leave context_compare;
                 } end context_compare
                 start context_take if right_first__flag {
-                    orders__count_i[copy: first + (1 - from__count_i), line: first + OUT__COUNT_I] := orders__count_i[copy: first + from__count_i, line: first + right__count_i];
-                    right__count_i := right__count_i + 1;
+                    orders__count_i[copy: first + (1__count_i - from__count_i), line: first + OUT__COUNT_I] := orders__count_i[copy: first + from__count_i, line: first + right__count_i];
+                    right__count_i := right__count_i + 1__count_i;
                     leave context_take;
                 } else {
-                    orders__count_i[copy: first + (1 - from__count_i), line: first + OUT__COUNT_I] := orders__count_i[copy: first + from__count_i, line: first + left__count_i];
-                    left__count_i := left__count_i + 1;
+                    orders__count_i[copy: first + (1__count_i - from__count_i), line: first + OUT__COUNT_I] := orders__count_i[copy: first + from__count_i, line: first + left__count_i];
+                    left__count_i := left__count_i + 1__count_i;
                     leave context_take;
                 }
                 end context_take
@@ -840,7 +840,7 @@ procedure sorted__sort_status(options__sort_options, files__count_i[] range 0 ..
             low__count_i := HIGH__COUNT_I;
             restart loop_runs;
         } end loop_runs
-        from__count_i := 1 - from__count_i;
+        from__count_i := 1__count_i - from__count_i;
         width__count_i := width__count_i + width__count_i;
         restart loop_passes;
     } end loop_passes
@@ -865,9 +865,9 @@ procedure sorted__sort_status(options__sort_options, files__count_i[] range 0 ..
         } end context_created
         leave context_output;
     } end context_output
-    start loop_write for line__count_i in orders__count_i[copy: first + from__count_i, line: first .. first + (lines__count_i - 1)] {
+    start loop_write for line__count_i in orders__count_i[copy: first + from__count_i, line: first .. first + (lines__count_i - 1__count_i)] {
         constant LINE_FROM__COUNT_I := starts__count_i[first + line__count_i];
-        constant LINE_SIZE__COUNT_I := starts__count_i[first + line__count_i + 1] - LINE_FROM__COUNT_I;
+        constant LINE_SIZE__COUNT_I := starts__count_i[first + line__count_i + 1__count_i] - LINE_FROM__COUNT_I;
         // `-u`: only the first of the lines that compare equal.
         start context_repeat if options__sort_options.unique__flag and (loop_write.restarts() > 0) {
             restart loop_write if line_order__count_i(text__byte, starts__count_i, options__sort_options, previous__count_i, line__count_i) == 0;
@@ -879,16 +879,16 @@ procedure sorted__sort_status(options__sort_options, files__count_i[] range 0 ..
             constant OUTPUT_SKIP__COUNT_I := options__sort_options.output_skip__count_i;
             variable written__sort_status;
             start context_fits if (held__count_i + LINE_SIZE__COUNT_I) <= FILE_BUFFER__COUNT_I {
-                buffer__byte[first + held__count_i .. first + held__count_i + (LINE_SIZE__COUNT_I - 1)] := text__byte[first + LINE_FROM__COUNT_I .. first + LINE_FROM__COUNT_I + (LINE_SIZE__COUNT_I - 1)];
+                buffer__byte[first + held__count_i .. first + held__count_i + (LINE_SIZE__COUNT_I - 1__count_i)] := text__byte[first + LINE_FROM__COUNT_I .. first + LINE_FROM__COUNT_I + (LINE_SIZE__COUNT_I - 1__count_i)];
                 held__count_i := held__count_i + LINE_SIZE__COUNT_I;
                 leave context_where;
             } end context_fits
-            written__sort_status := written_out__sort_status(output__count_i, argument(OUTPUT_AT__COUNT_I)[first + OUTPUT_SKIP__COUNT_I .. last], buffer__byte[first .. first + (held__count_i - 1)], text__byte[first + LINE_FROM__COUNT_I .. first + LINE_FROM__COUNT_I + (LINE_SIZE__COUNT_I - 1)]);
+            written__sort_status := written_out__sort_status(output__count_i, argument(OUTPUT_AT__COUNT_I)[first + OUTPUT_SKIP__COUNT_I .. last], buffer__byte[first .. first + (held__count_i - 1__count_i)], text__byte[first + LINE_FROM__COUNT_I .. first + LINE_FROM__COUNT_I + (LINE_SIZE__COUNT_I - 1__count_i)]);
             return FAILED__SORT_STATUS if written__sort_status == FAILED__SORT_STATUS;
             held__count_i := 0;
             leave context_where;
         } else {
-            write_output(text__byte[first + LINE_FROM__COUNT_I .. first + LINE_FROM__COUNT_I + (LINE_SIZE__COUNT_I - 1)]);
+            write_output(text__byte[first + LINE_FROM__COUNT_I .. first + LINE_FROM__COUNT_I + (LINE_SIZE__COUNT_I - 1__count_i)]);
             leave context_where;
         }
         end context_where
@@ -897,7 +897,7 @@ procedure sorted__sort_status(options__sort_options, files__count_i[] range 0 ..
     start context_flush if options__sort_options.output__flag {
         constant AT__COUNT_I := options__sort_options.output_at__count_i;
         constant SKIP__COUNT_I := options__sort_options.output_skip__count_i;
-        variable flushed__sort_status := written_out__sort_status(output__count_i, argument(AT__COUNT_I)[first + SKIP__COUNT_I .. last], buffer__byte[first .. first + (held__count_i - 1)], text__byte[first .. first - 1]);
+        variable flushed__sort_status := written_out__sort_status(output__count_i, argument(AT__COUNT_I)[first + SKIP__COUNT_I .. last], buffer__byte[first .. first + (held__count_i - 1__count_i)], text__byte[first .. first - 1__count_i]);
         close_file(output__count_i);
         return FAILED__SORT_STATUS if flushed__sort_status == FAILED__SORT_STATUS;
         leave context_flush;
@@ -907,10 +907,10 @@ procedure sorted__sort_status(options__sort_options, files__count_i[] range 0 ..
 
 procedure sort__sort_status(void) {
     variable options__sort_options := DEFAULT__SORT_OPTIONS;
-    variable files__count_i[FILE_LIMIT__COUNT_I] range 0 .. 2_147_483_647 := { all := 0 };
+    variable files__count_i[FILE_LIMIT__COUNT_I] range 0 .. 2_147_483_647__count_i := { all := 0 };
     variable file_count__count_i range 0 .. FILE_LIMIT__COUNT_I := 0;
     variable ended__flag := false;
-    variable k__count_i range 0 .. 2_147_483_647 := 0;
+    variable k__count_i range 0 .. 2_147_483_647__count_i := 0;
     // First the options, wherever they are, as GNU's getopt reads them.
     start loop_options if k__count_i < argument_count() {
         constant SIZE__COUNT_I := argument(k__count_i).capacity();
@@ -921,20 +921,20 @@ procedure sort__sort_status(void) {
                 return FAILED__SORT_STATUS;
             } end context_room
             files__count_i[first + file_count__count_i] := k__count_i;
-            file_count__count_i := file_count__count_i + 1;
-            k__count_i := k__count_i + 1;
+            file_count__count_i := file_count__count_i + 1__count_i;
+            k__count_i := k__count_i + 1__count_i;
             restart loop_options;
         } else if same_text__flag(argument(k__count_i), "--") {
             ended__flag := true;
-            k__count_i := k__count_i + 1;
+            k__count_i := k__count_i + 1__count_i;
             restart loop_options;
         } else if starts_with_text__flag(argument(k__count_i), "--") {
             constant MATCH__OPTION_MATCH := long_option__option_match(argument(k__count_i), LONG_NAMES__TEXT);
             constant VALUE__FLAG := has_value__flag(argument(k__count_i));
-            variable option__count_i range 0 .. 64;
+            variable option__count_i range 0 .. 64__count_i;
             variable letter__byte;
-            variable holder__count_i range 0 .. 2_147_483_647 := k__count_i;
-            variable skip__count_i range 0 .. 65_536 := 0;
+            variable holder__count_i range 0 .. 2_147_483_647__count_i := k__count_i;
+            variable skip__count_i range 0 .. 65_536__count_i := 0;
             start context_match on MATCH__OPTION_MATCH {
                 FOUND__OPTION_MATCH {
                     option__count_i := MATCH__OPTION_MATCH.option__count_i;
@@ -958,11 +958,11 @@ procedure sort__sort_status(void) {
                 skip__count_i := value_at__count_i(argument(k__count_i));
                 leave context_value;
             } else if one_of__flag(letter__byte, "kot") {
-                start context_missing if (k__count_i + 1) == argument_count() {
+                start context_missing if (k__count_i + 1__count_i) == argument_count() {
                     write_long_failure("sort", LONG_NAMES__TEXT, option__count_i, "requires an argument");
                     return FAILED__SORT_STATUS;
                 } end context_missing
-                k__count_i := k__count_i + 1;
+                k__count_i := k__count_i + 1__count_i;
                 holder__count_i := k__count_i;
                 leave context_value;
             } else if VALUE__FLAG {
@@ -983,23 +983,23 @@ procedure sort__sort_status(void) {
                     return FAILED__SORT_STATUS;
                 }
             } end context_set
-            k__count_i := k__count_i + 1;
+            k__count_i := k__count_i + 1__count_i;
             restart loop_options;
         } else {
             // Option letters, `-nr`; one that takes a value takes the rest
             // of the word, or the next argument.
-            variable at__count_i range 1 .. 65_536 := 1;
+            variable at__count_i range 1__count_i .. 65_536__count_i := 1__count_i;
             start loop_letters if at__count_i < SIZE__COUNT_I {
                 constant LETTER__BYTE := argument(k__count_i)[first + at__count_i];
-                variable holder__count_i range 0 .. 2_147_483_647 := k__count_i;
-                variable skip__count_i range 0 .. 65_536 := at__count_i + 1;
+                variable holder__count_i range 0 .. 2_147_483_647__count_i := k__count_i;
+                variable skip__count_i range 0 .. 65_536__count_i := at__count_i + 1__count_i;
                 variable taken__flag := false;
-                start context_value if one_of__flag(LETTER__BYTE, "kot") and ((at__count_i + 1) == SIZE__COUNT_I) {
-                    start context_missing if (k__count_i + 1) == argument_count() {
+                start context_value if one_of__flag(LETTER__BYTE, "kot") and ((at__count_i + 1__count_i) == SIZE__COUNT_I) {
+                    start context_missing if (k__count_i + 1__count_i) == argument_count() {
                         write_missing_argument("sort", LETTER__BYTE);
                         return FAILED__SORT_STATUS;
                     } end context_missing
-                    k__count_i := k__count_i + 1;
+                    k__count_i := k__count_i + 1__count_i;
                     holder__count_i := k__count_i;
                     skip__count_i := 0;
                     taken__flag := true;
@@ -1023,10 +1023,10 @@ procedure sort__sort_status(void) {
                     }
                 } end context_set
                 leave loop_letters if taken__flag;
-                at__count_i := at__count_i + 1;
+                at__count_i := at__count_i + 1__count_i;
                 restart loop_letters;
             } end loop_letters
-            k__count_i := k__count_i + 1;
+            k__count_i := k__count_i + 1__count_i;
             restart loop_options;
         }
         end context_kind

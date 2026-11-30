@@ -3,7 +3,7 @@
 
 function order__byte_order(left__byte[], right__byte[]) {
     constant SHORTER__COUNT_I := minimum(left__byte.capacity(), right__byte.capacity());
-    start loop_compare for byte__byte in left__byte[first .. first + (SHORTER__COUNT_I - 1)] {
+    start loop_compare for byte__byte in left__byte[first .. first + (SHORTER__COUNT_I - 1__count_i)] {
         constant OTHER__BYTE := right__byte[first + loop_compare.restarts()];
         restart loop_compare if byte__byte == OTHER__BYTE;
         return BEFORE__BYTE_ORDER if to_count(byte__byte) < to_count(OTHER__BYTE);
@@ -14,7 +14,7 @@ function order__byte_order(left__byte[], right__byte[]) {
     return SAME__BYTE_ORDER;
 }
 
-function newline_at__count_i(bytes__byte[]) range 0 .. 65_536 {
+function newline_at__count_i(bytes__byte[]) range 0 .. 65_536__count_i {
     start loop_find for byte__byte in bytes__byte {
         return loop_find.restarts() if byte__byte == to_byte("\n");
         restart loop_find;

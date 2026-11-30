@@ -7,8 +7,8 @@
 // Run: lane run yes.lane --main yes__yes_status -- [WORD...]
 
 // The output is written in blocks of whole lines, as GNU's is.
-constant BLOCK__COUNT_I := 8192;
-constant LINE_LIMIT__COUNT_I := 65_536;
+constant BLOCK__COUNT_I := 8192__count_i;
+constant LINE_LIMIT__COUNT_I := 65_536__count_i;
 
 procedure yes__yes_status(void) {
     variable line__byte[LINE_LIMIT__COUNT_I] := { all := 0x0 };
@@ -23,39 +23,39 @@ procedure yes__yes_status(void) {
         } end context_long
         start context_space if k__count_i > 0 {
             line__byte[first + length__count_i] := to_byte(" ");
-            length__count_i := length__count_i + 1;
+            length__count_i := length__count_i + 1__count_i;
             leave context_space;
         } end context_space
         start loop_copy for byte__byte in argument(k__count_i) {
             line__byte[first + length__count_i] := byte__byte;
-            length__count_i := length__count_i + 1;
+            length__count_i := length__count_i + 1__count_i;
             restart loop_copy;
         } end loop_copy
-        k__count_i := k__count_i + 1;
+        k__count_i := k__count_i + 1__count_i;
         restart loop_words;
     } end loop_words
     start context_default if argument_count() == 0 {
         line__byte[first] := to_byte("y");
-        length__count_i := 1;
+        length__count_i := 1__count_i;
         leave context_default;
     } end context_default
     line__byte[first + length__count_i] := to_byte("\n");
-    length__count_i := length__count_i + 1;
+    length__count_i := length__count_i + 1__count_i;
     // As many whole lines as fit in a block; a longer line is written alone.
     start loop_fill if (used__count_i + length__count_i) <= BLOCK__COUNT_I {
-        start loop_line for byte__byte in line__byte[first .. first + (length__count_i - 1)] {
+        start loop_line for byte__byte in line__byte[first .. first + (length__count_i - 1__count_i)] {
             block__byte[first + used__count_i] := byte__byte;
-            used__count_i := used__count_i + 1;
+            used__count_i := used__count_i + 1__count_i;
             restart loop_line;
         } end loop_line
         restart loop_fill;
     } end loop_fill
     start loop_alone if used__count_i == 0 {
-        write_output(line__byte[first .. first + (length__count_i - 1)]);
+        write_output(line__byte[first .. first + (length__count_i - 1__count_i)]);
         restart loop_alone;
     } end loop_alone
     start loop_blocks if used__count_i > 0 {
-        write_output(block__byte[first .. first + (used__count_i - 1)]);
+        write_output(block__byte[first .. first + (used__count_i - 1__count_i)]);
         restart loop_blocks;
     } end loop_blocks
     return SUCCESS__YES_STATUS;

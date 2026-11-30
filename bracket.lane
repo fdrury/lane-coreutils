@@ -12,10 +12,10 @@ use local test { evaluated__test_status };
 
 // `[`'s long options, which GNU takes only spelled out in full.
 constant LONG_NAMES__TEXT := "help version ";
-constant VERSION_OPTION__COUNT_I := 1;
+constant VERSION_OPTION__COUNT_I := 1__count_i;
 
 procedure bracket__test_status(void) {
-    start context_option if argument_count() == 1 {
+    start context_option if argument_count() == 1__count_i {
         start context_help if same_text__flag(argument(0), "--help") {
             write_unsupported("[", LONG_NAMES__TEXT, 0);
             return FAILED__TEST_STATUS;
@@ -27,10 +27,10 @@ procedure bracket__test_status(void) {
         leave context_option;
     } end context_option
     start context_missing if (argument_count() == 0)
-            or (not same_text__flag(argument(argument_count() - 1), "]")) {
+            or (not same_text__flag(argument(argument_count() - 1__count_i), "]")) {
         write_error("[: missing ']'\n");
         return FAILED__TEST_STATUS;
     } end context_missing
-    return FAILS__TEST_STATUS if argument_count() == 1;
-    return evaluated__test_status("[", argument_count() - 1);
+    return FAILS__TEST_STATUS if argument_count() == 1__count_i;
+    return evaluated__test_status("[", argument_count() - 1__count_i);
 }

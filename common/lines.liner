@@ -10,4 +10,4 @@ function order__byte_order(left__byte[], right__byte[]);
 
 // Where the first newline is in the bytes, counting from `first`; their
 // length if there is none.
-function newline_at__count_i(bytes__byte[]) range 0 .. 65_536;
+function newline_at__count_i(bytes__byte[]) range 0 .. 65_536__count_i;
