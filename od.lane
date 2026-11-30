@@ -310,8 +310,7 @@ procedure decoded__parsed_od_formats(formats__od_formats, types__byte[]) {
                 write_error("od: invalid type string ");
                 write_name(types__byte, true);
                 write_error(";\nthis system doesn't provide a ");
-                write_error(value__count_i);
-                write_error("-byte integral type\n");
+                write_error("{value__count_i}-byte integral type\n");
                 return FAILED__PARSED_OD_FORMATS;
             } end context_valid
             size__count_i := value__count_i;
@@ -699,11 +698,7 @@ procedure dumped__od_status(inputs__count_i[] range 0 .. 2_147_483_647, files__c
     } end context_first
     return FAILED__OD_STATUS if not open__flag;
     start context_warn if warn_width__count_i > 0 {
-        write_error("od: warning: invalid width ");
-        write_error(warn_width__count_i);
-        write_error("; using ");
-        write_error(lcm__count_i);
-        write_error(" instead\n");
+        write_error("od: warning: invalid width {warn_width__count_i}; using {lcm__count_i} instead\n");
         leave context_warn;
     } end context_warn
     // The padding that lines the formats up (GNU's `pad_width`).

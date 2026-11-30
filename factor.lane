@@ -60,12 +60,6 @@ constant BASES__COUNT_I[12] := {
 constant LONG_NAMES__TEXT := "exponents help version ";
 constant EXPONENTS_OPTION__COUNT_I := 0;
 
-// The worse of two statuses: failed if either failed.
-function worse__factor_status(a__factor_status, b__factor_status) {
-    return FAILED__FACTOR_STATUS if (a__factor_status == FAILED__FACTOR_STATUS) or (b__factor_status == FAILED__FACTOR_STATUS);
-    return SUCCESS__FACTOR_STATUS;
-}
-
 // `a__count_i` times `b__count_i`, modulo `m__count_i`, without passing
 // 2^63: directly when both are small, else by doubling and adding.
 function product_mod__count_i(a__count_i range 0 .. VALUE_LIMIT__COUNT_I, b__count_i range 0 .. VALUE_LIMIT__COUNT_I, m__count_i range 1 .. VALUE_LIMIT__COUNT_I) range 0 .. VALUE_LIMIT__COUNT_I {
@@ -230,13 +224,11 @@ procedure write_factors(value__count_i range 0 .. VALUE_LIMIT__COUNT_I, exponent
         k__count_i := k__count_i + 1;
         restart context_sort;
     } end context_sort
-    write_output(value__count_i);
-    write_output(":");
+    write_output("{value__count_i}:");
     k__count_i := 0;
     start context_write if k__count_i < count__count_i {
         variable power__count_i range 1 .. FACTORS_LIMIT__COUNT_I := 1;
-        write_output(" ");
-        write_output(primes__count_i[first + k__count_i]);
+        write_output(" {primes__count_i[first + k__count_i]}");
         start context_repeats if exponents__flag and ((k__count_i + power__count_i) < count__count_i) and (primes__count_i[first + (k__count_i + power__count_i)] == primes__count_i[first + k__count_i]) {
             power__count_i := power__count_i + 1;
             restart context_repeats;
@@ -324,7 +316,7 @@ procedure factor_input__factor_status(exponents__flag) {
                 } end context_word
                 restart context_bytes if length__count_i == 0;
                 factored__factor_status := factor_word__factor_status(word__byte[first .. first + (length__count_i - 1)], exponents__flag);
-                status__factor_status := worse__factor_status(status__factor_status, factored__factor_status);
+                status__factor_status := maximum(status__factor_status, factored__factor_status);
                 length__count_i := 0;
                 restart context_bytes;
             } end context_bytes
@@ -335,7 +327,7 @@ procedure factor_input__factor_status(exponents__flag) {
             variable last__factor_status;
             start context_last if length__count_i > 0 {
                 last__factor_status := factor_word__factor_status(word__byte[first .. first + (length__count_i - 1)], exponents__flag);
-                status__factor_status := worse__factor_status(status__factor_status, last__factor_status);
+                status__factor_status := maximum(status__factor_status, last__factor_status);
                 leave context_last;
             } end context_last
             leave context_read;
@@ -423,7 +415,7 @@ procedure factor__factor_status(void) {
             leave context_which;
         } else {
             factored__factor_status := factor_word__factor_status(argument(k__count_i), exponents__flag);
-            status__factor_status := worse__factor_status(status__factor_status, factored__factor_status);
+            status__factor_status := maximum(status__factor_status, factored__factor_status);
             leave context_which;
         }
         end context_which

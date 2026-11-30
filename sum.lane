@@ -24,12 +24,6 @@ constant END_OF_OPTIONS__COUNT_I := 2;
 constant SYSV_OPTION__COUNT_I := 3;
 constant OTHER_LONG_OPTION__COUNT_I := 4;
 
-// The worse of two statuses: failed if either failed.
-function worse__sum_status(a__sum_status, b__sum_status) {
-    return FAILED__SUM_STATUS if (a__sum_status == FAILED__SUM_STATUS) or (b__sum_status == FAILED__SUM_STATUS);
-    return SUCCESS__SUM_STATUS;
-}
-
 // Writes a number right-aligned in `width__count_i` columns, padded with
 // zeros or with spaces.
 procedure write_padded(value__count_i range 0 .. SIZE_LIMIT__COUNT_I, width__count_i range 1 .. 5, zeros__flag) {
@@ -52,7 +46,7 @@ procedure write_padded(value__count_i range 0 .. SIZE_LIMIT__COUNT_I, width__cou
         digits__count_i := digits__count_i + 1;
         restart context_pad;
     } end context_pad
-    write_output(value__count_i);
+    write_output("{value__count_i}");
     return;
 }
 
@@ -82,9 +76,11 @@ procedure sum_file__sum_status(file__count_i range 0 .. 9_223_372_036_854_775_80
         }
         ENDED__READ_RESULT {
             start context_kind if sysv__flag {
-                write_output(sysv_folded__count_i(sysv__count_i));
-                write_output(" ");
-                write_output((size__count_i / SYSV_BLOCK__COUNT_I).round_toward_positive());
+                start context_blocks {
+                    constant BLOCKS__COUNT_I := (size__count_i / SYSV_BLOCK__COUNT_I).round_toward_positive();
+                    write_output("{sysv_folded__count_i(sysv__count_i)} {BLOCKS__COUNT_I}");
+                    leave context_blocks;
+                } end context_blocks
                 leave context_kind;
             } else {
                 write_padded(bsd__count_i, BSD_COLUMN_WIDTH__COUNT_I, true);
@@ -178,14 +174,14 @@ procedure sum__sum_status(void) {
             leave context_which;
         } else if same_text__flag(argument(k__count_i), "-") {
             summed__sum_status := sum_file__sum_status(standard_input(), argument(k__count_i), true, sysv__flag);
-            status__sum_status := worse__sum_status(status__sum_status, summed__sum_status);
+            status__sum_status := maximum(status__sum_status, summed__sum_status);
             leave context_which;
         } else {
             variable open__open_result := open_file(argument(k__count_i));
             start context_open on open__open_result {
                 OPENED__OPEN_RESULT {
                     summed__sum_status := sum_file__sum_status(open__open_result.file__count_i, argument(k__count_i), true, sysv__flag);
-                    status__sum_status := worse__sum_status(status__sum_status, summed__sum_status);
+                    status__sum_status := maximum(status__sum_status, summed__sum_status);
                     close_file(open__open_result.file__count_i);
                     leave context_open;
                 }

@@ -453,10 +453,10 @@ procedure write_printable(byte__byte) {
         write_error(byte__byte);
         leave context_printable;
     } else {
-        write_error("\\");
-        write_error((CODE__COUNT_I / OCTAL_HIGH_PLACE__COUNT_I).round_toward_zero());
-        write_error((CODE__COUNT_I / OCTAL_BASE__COUNT_I).round_toward_zero() mod OCTAL_BASE__COUNT_I);
-        write_error(CODE__COUNT_I mod OCTAL_BASE__COUNT_I);
+        constant HIGH__COUNT_I := (CODE__COUNT_I / OCTAL_HIGH_PLACE__COUNT_I).round_toward_zero();
+        constant MIDDLE__COUNT_I := (CODE__COUNT_I / OCTAL_BASE__COUNT_I).round_toward_zero() mod OCTAL_BASE__COUNT_I;
+        constant LOW__COUNT_I := CODE__COUNT_I mod OCTAL_BASE__COUNT_I;
+        write_error("\\{HIGH__COUNT_I}{MIDDLE__COUNT_I}{LOW__COUNT_I}");
         leave context_printable;
     }
     end context_printable

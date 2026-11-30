@@ -342,9 +342,7 @@ procedure joined__join_status(files__count_i[] range 0 .. 9_223_372_036_854_775_
                     start context_disorder if PAIR__BYTE_ORDER == AFTER__BYTE_ORDER {
                         write_error("join: ");
                         write_error(argument(names__count_i[first + SIDE__COUNT_I]));
-                        write_error(":");
-                        write_error(line_numbers__count_i[first + SIDE__COUNT_I]);
-                        write_error(": is not sorted: ");
+                        write_error(":{line_numbers__count_i[first + SIDE__COUNT_I]}: is not sorted: ");
                         write_error(group__byte[first + GROUP_BASE__COUNT_I + LINE_START__COUNT_I .. first + GROUP_BASE__COUNT_I + LINE_START__COUNT_I + (length__count_i - 1)]);
                         write_error("\n");
                         return FAILED__JOIN_STATUS if check__order_check == ENABLED__ORDER_CHECK;
@@ -805,11 +803,7 @@ procedure join__join_status(void) {
                             constant NAMED__FLAG := (letter__byte == to_byte("j")) or ((SIDE__COUNT_I == 0) and (letter__byte == to_byte("1"))) or ((SIDE__COUNT_I == 1) and (letter__byte == to_byte("2")));
                             start context_set if NAMED__FLAG {
                                 start context_incompatible if field_given__flag[first + SIDE__COUNT_I] and (join_fields__count_i[first + SIDE__COUNT_I] != FIELD__COUNT_I_N) {
-                                    write_error("join: incompatible join fields ");
-                                    write_error(join_fields__count_i[first + SIDE__COUNT_I]);
-                                    write_error(", ");
-                                    write_error(FIELD__COUNT_I_N);
-                                    write_error("\n");
+                                    write_error("join: incompatible join fields {join_fields__count_i[first + SIDE__COUNT_I]}, {FIELD__COUNT_I_N}\n");
                                     return FAILED__JOIN_STATUS;
                                 } end context_incompatible
                                 join_fields__count_i[first + SIDE__COUNT_I] := FIELD__COUNT_I_N;

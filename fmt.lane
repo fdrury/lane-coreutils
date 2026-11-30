@@ -129,13 +129,6 @@ constant DEFAULT__FMT_OPTIONS := Fmt_Options {
     prefix_lead_space__count_i := 0,
 };
 
-// The worse of two statuses: failed if either failed.
-function worse__fmt_status(a__fmt_status, b__fmt_status) {
-    return FAILED__FMT_STATUS if (a__fmt_status == FAILED__FMT_STATUS)
-            or (b__fmt_status == FAILED__FMT_STATUS);
-    return SUCCESS__FMT_STATUS;
-}
-
 // Whether the byte is in the set, as C's `strchr` finds it: a byte 0 is
 // in every set (it finds the set's end).
 function in_set__flag(byte__byte, set__text[]) {
@@ -1255,7 +1248,7 @@ procedure fmt__fmt_status(void) {
             leave context_which;
         }
         end context_which
-        status__fmt_status := worse__fmt_status(status__fmt_status,
+        status__fmt_status := maximum(status__fmt_status,
                 formatted__fmt_status);
         restart context_files;
     } end context_files

@@ -60,12 +60,6 @@ constant TOO_MANY_RANGES__COUNT_I := 7;
 // The shortest option word, `-b`: a lone `-` is a file.
 constant SHORTEST_OPTION__COUNT_I := 2;
 
-// The worse of two statuses: failed if either failed.
-function worse__cut_status(a__cut_status, b__cut_status) {
-    return FAILED__CUT_STATUS if (a__cut_status == FAILED__CUT_STATUS) or (b__cut_status == FAILED__CUT_STATUS);
-    return SUCCESS__CUT_STATUS;
-}
-
 // A refused list, for failure `failure__count_i` (see `write_failure`),
 // quoting `length__count_i` bytes of the list from `at__count_i`.
 function refused__cut_list(failure__count_i range 1 .. 7, at__count_i range 0 .. 65_536, length__count_i range 0 .. 65_536) {
@@ -556,7 +550,7 @@ procedure run__cut_status(inputs__count_i[] range 0 .. 2_147_483_647, files__cou
             leave context_mode;
         }
         end context_mode
-        status__cut_status := worse__cut_status(status__cut_status, input__cut_status);
+        status__cut_status := maximum(status__cut_status, input__cut_status);
         start context_close if not same_text__flag(argument(at__count_i), "-") {
             close_file(file__count_i);
             leave context_close;

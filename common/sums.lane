@@ -83,12 +83,6 @@ constant LINE_EXTRA__COUNT_I := 2;
 constant CASE_DISTANCE__COUNT_I := 32;
 constant NUL__BYTE := 0x00;
 
-// The worse of two results: failed if either failed.
-function worse__shared_run(a__shared_run, b__shared_run) {
-    return FAILED__SHARED_RUN if (a__shared_run == FAILED__SHARED_RUN) or (b__shared_run == FAILED__SHARED_RUN);
-    return SUCCEEDED__SHARED_RUN;
-}
-
 // The flags after one more option.
 function with_option__sum_flags(flags__sum_flags, option__sum_option) {
     variable next__sum_flags := flags__sum_flags;
@@ -751,9 +745,7 @@ procedure write_list_name(name__byte[], stdin__flag) {
 // or "... N MANY" for more.
 procedure write_warning(tool__text[], count__count_i range 0 .. COUNT_LIMIT__COUNT_I, one__text[], many__text[]) {
     write_error(tool__text);
-    write_error(": WARNING: ");
-    write_error(count__count_i);
-    write_error(" ");
+    write_error(": WARNING: {count__count_i} ");
     start context_plural if count__count_i == 1 {
         write_error(one__text);
         leave context_plural;
@@ -955,9 +947,7 @@ procedure check_list__shared_run(tool__text[], tag__text[], kind__digest_kind, n
                     write_error(tool__text);
                     write_error(": ");
                     write_list_name(name__byte, STDIN__FLAG);
-                    write_error(": ");
-                    write_error(line_number__count_i);
-                    write_error(": improperly formatted ");
+                    write_error(": {line_number__count_i}: improperly formatted ");
                     write_error(tag__text);
                     write_error(" checksum line\n");
                     leave context_warn;
@@ -1347,7 +1337,7 @@ procedure run_sums__shared_run(tool__text[], tag__text[], kind__digest_kind) {
             leave context_which;
         }
         end context_which
-        status__shared_run := worse__shared_run(status__shared_run, file__shared_run);
+        status__shared_run := maximum(status__shared_run, file__shared_run);
         k__count_i := k__count_i + 1;
         restart context_files;
     } end context_files

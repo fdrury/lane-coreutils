@@ -45,12 +45,6 @@ constant DELIMITER_LIMIT__COUNT_I := 6;
 // The shortest option word, `-p`: a lone `-` is a file.
 constant SHORTEST_OPTION__COUNT_I := 2;
 
-// The worse of two statuses: failed if either failed.
-function worse__nl_status(a__nl_status, b__nl_status) {
-    return FAILED__NL_STATUS if (a__nl_status == FAILED__NL_STATUS) or (b__nl_status == FAILED__NL_STATUS);
-    return SUCCESS__NL_STATUS;
-}
-
 // The number of decimal digits of a whole number's size.
 function digits__count_i(value__count_i range 0 .. LINE_LIMIT__COUNT_I) range 1 .. 19 {
     variable written__count_i range 1 .. 19 := 1;
@@ -104,12 +98,12 @@ procedure write_prefix(numbered__flag, number__count_i range -LINE_LIMIT__COUNT_
     } end context_sign
     pad__count_i := maximum(width__count_i - length__count_i, 0);
     start context_format if format__count_i == 0 {
-        write_output(number__count_i);
+        write_output("{number__count_i}");
         write_run(to_byte(" "), pad__count_i);
         leave context_format;
     } else if format__count_i == 1 {
         write_run(to_byte(" "), pad__count_i);
-        write_output(number__count_i);
+        write_output("{number__count_i}");
         leave context_format;
     } else {
         start context_minus if NEGATIVE__FLAG {
@@ -117,7 +111,7 @@ procedure write_prefix(numbered__flag, number__count_i range -LINE_LIMIT__COUNT_
             leave context_minus;
         } end context_minus
         write_run(to_byte("0"), pad__count_i);
-        write_output(SIZE__COUNT_I);
+        write_output("{SIZE__COUNT_I}");
         leave context_format;
     }
     end context_format
@@ -535,6 +529,6 @@ procedure nl__nl_status(void) {
         restart context_options;
     } end context_options
     numbered__nl_status := number_all__nl_status(operand__count_i, operands__count_i, style__count_i, width__count_i, format__count_i, separator_at__count_i, separator_skip__count_i, start__count_i, increment__count_i, restart__flag);
-    status__nl_status := worse__nl_status(status__nl_status, numbered__nl_status);
+    status__nl_status := maximum(status__nl_status, numbered__nl_status);
     return status__nl_status;
 }

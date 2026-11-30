@@ -48,12 +48,6 @@ constant WORD_AND_FILE__COUNT_I := 2;
 constant WORD_DASHES_FILE__COUNT_I := 3;
 constant FILE_AFTER_DASHES__COUNT_I := 2;
 
-// The worse of two statuses: failed if either failed.
-function worse__tail_status(a__tail_status, b__tail_status) {
-    return FAILED__TAIL_STATUS if (a__tail_status == FAILED__TAIL_STATUS) or (b__tail_status == FAILED__TAIL_STATUS);
-    return SUCCESS__TAIL_STATUS;
-}
-
 // Whether the byte is white space, as C's `isspace` sees it in the C
 // locale.
 function space__flag(byte__byte) {
@@ -426,7 +420,7 @@ procedure run__tail_status(inputs__count_i[] range 0 .. 2_147_483_647, files__co
             leave context_which;
         }
         end context_which
-        status__tail_status := worse__tail_status(status__tail_status, written__tail_status);
+        status__tail_status := maximum(status__tail_status, written__tail_status);
         restart context_files;
     } end context_files
     return status__tail_status;

@@ -187,7 +187,9 @@ reversed lines per checklist, where GNU decides once per run.
   start `bracket__test_status`), which imports `evaluated__test_status`
   from `test` (`test.liner`); the build names its executable `[`. A
   helper that can fail gives its status back (`procedure
-  copied__cat_status(...)`), and `worse__cat_status` combines two.
+  copied__cat_status(...)`), and `maximum` combines two, since each
+  status that is combined is an `ordered choice`, listed best to worst
+  (`status.recipe`, LN-300).
 - `tests/compare.sh`: the comparison with GNU.
 
 ## Build and test

@@ -24,12 +24,6 @@ constant UNSUPPORTED__TEXT := "cqvz";
 constant OPTION_WORDS__COUNT_I := 2;
 constant OPTION_LENGTH__COUNT_I := 2;
 
-// The worse of two statuses: failed if either failed.
-function worse__head_status(a__head_status, b__head_status) {
-    return FAILED__HEAD_STATUS if (a__head_status == FAILED__HEAD_STATUS) or (b__head_status == FAILED__HEAD_STATUS);
-    return SUCCESS__HEAD_STATUS;
-}
-
 // Writes up to `lines__count_i` lines of the open file, a chunk at a
 // time, and stops reading after the last of them. A failure is reported
 // by `name__byte`, and gives the exit status 1.
@@ -255,7 +249,7 @@ procedure head__head_status(void) {
                 leave context_header;
             } end context_header
             written__head_status := write_lines__head_status(standard_input(), lines__count_i, argument(k__count_i));
-            status__head_status := worse__head_status(status__head_status, written__head_status);
+            status__head_status := maximum(status__head_status, written__head_status);
             leave context_which;
         } else {
             variable open__open_result := open_file(argument(k__count_i));
@@ -267,7 +261,7 @@ procedure head__head_status(void) {
                         leave context_header;
                     } end context_header
                     written__head_status := write_lines__head_status(open__open_result.file__count_i, lines__count_i, argument(k__count_i));
-                    status__head_status := worse__head_status(status__head_status, written__head_status);
+                    status__head_status := maximum(status__head_status, written__head_status);
                     close_file(open__open_result.file__count_i);
                     leave context_open;
                 }

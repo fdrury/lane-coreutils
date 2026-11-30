@@ -29,12 +29,6 @@ constant DEFAULT_WIDTH__COUNT_I := 80;
 // The shortest option word, `-s`: a lone `-` is a file.
 constant SHORTEST_OPTION__COUNT_I := 2;
 
-// The worse of two statuses: failed if either failed.
-function worse__fold_status(a__fold_status, b__fold_status) {
-    return FAILED__FOLD_STATUS if (a__fold_status == FAILED__FOLD_STATUS) or (b__fold_status == FAILED__FOLD_STATUS);
-    return SUCCESS__FOLD_STATUS;
-}
-
 // The column after a byte, from `column__count_i`, as GNU's
 // `adjust_column` counts it.
 function next_column__count_i(column__count_i range 0 .. COLUMN_LIMIT__COUNT_I - TAB_WIDTH__COUNT_I, byte__byte, bytes__flag) range 0 .. COLUMN_LIMIT__COUNT_I {
@@ -269,7 +263,7 @@ procedure fold__fold_status(void) {
             leave context_which;
         }
         end context_which
-        status__fold_status := worse__fold_status(status__fold_status, folded__fold_status);
+        status__fold_status := maximum(status__fold_status, folded__fold_status);
         restart context_files;
     } end context_files
     return status__fold_status;

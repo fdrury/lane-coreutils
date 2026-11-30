@@ -13,12 +13,6 @@ use local common.report { write_file_failure, write_invalid_option, write_unreco
 
 constant SIZE_LIMIT__COUNT_I := 4_611_686_018_427_387_903;
 
-// The worse of two statuses: failed if either failed.
-function worse__cksum_status(a__cksum_status, b__cksum_status) {
-    return FAILED__CKSUM_STATUS if (a__cksum_status == FAILED__CKSUM_STATUS) or (b__cksum_status == FAILED__CKSUM_STATUS);
-    return SUCCESS__CKSUM_STATUS;
-}
-
 // Sums the open file and writes its line: the CRC, the size, and the name
 // if `named__flag`. A failure to read is reported by `name__byte`,
 // and gives the exit status 1.
@@ -35,9 +29,7 @@ procedure sum_file__cksum_status(file__count_i range 0 .. 9_223_372_036_854_775_
             restart context_read;
         }
         ENDED__READ_RESULT {
-            write_output(to_count(crc_finished__bits32(crc__bits32, size__count_i)));
-            write_output(" ");
-            write_output(size__count_i);
+            write_output("{to_count(crc_finished__bits32(crc__bits32, size__count_i))} {size__count_i}");
             start context_name if named__flag {
                 write_output(" ");
                 write_output(name__byte);
@@ -97,14 +89,14 @@ procedure cksum__cksum_status(void) {
             leave context_which;
         } else if same_text__flag(argument(k__count_i), "-") {
             summed__cksum_status := sum_file__cksum_status(standard_input(), argument(k__count_i), true);
-            status__cksum_status := worse__cksum_status(status__cksum_status, summed__cksum_status);
+            status__cksum_status := maximum(status__cksum_status, summed__cksum_status);
             leave context_which;
         } else {
             variable open__open_result := open_file(argument(k__count_i));
             start context_open on open__open_result {
                 OPENED__OPEN_RESULT {
                     summed__cksum_status := sum_file__cksum_status(open__open_result.file__count_i, argument(k__count_i), true);
-                    status__cksum_status := worse__cksum_status(status__cksum_status, summed__cksum_status);
+                    status__cksum_status := maximum(status__cksum_status, summed__cksum_status);
                     close_file(open__open_result.file__count_i);
                     leave context_open;
                 }

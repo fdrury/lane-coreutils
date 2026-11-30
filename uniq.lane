@@ -34,12 +34,6 @@ constant OPERANDS_HELD__COUNT_I := 3;
 constant LONG_NAMES__TEXT := "count repeated all-repeated group ignore-case unique skip-fields skip-chars check-chars zero-terminated help version ";
 constant LONG_LETTERS__TEXT := "cd???u??????";
 
-// The worse of two statuses: failed if either failed.
-function worse__uniq_status(a__uniq_status, b__uniq_status) {
-    return FAILED__UNIQ_STATUS if (a__uniq_status == FAILED__UNIQ_STATUS) or (b__uniq_status == FAILED__UNIQ_STATUS);
-    return SUCCESS__UNIQ_STATUS;
-}
-
 // The number of decimal digits of a count.
 function digits__count_i(value__count_i range 0 .. COUNT_LIMIT__COUNT_I) range 1 .. 19 {
     variable written__count_i range 1 .. 19 := 1;
@@ -362,7 +356,7 @@ procedure uniq__uniq_status(void) {
         leave context_output;
     } end context_output
     filtered__uniq_status := filter__uniq_status(input__count_i, input_at__count_i, output__count_i, count__flag, repeated__flag, unique__flag);
-    status__uniq_status := worse__uniq_status(status__uniq_status, filtered__uniq_status);
+    status__uniq_status := maximum(status__uniq_status, filtered__uniq_status);
     start context_close_input if input_at__count_i >= 0 {
         close_file(input__count_i);
         leave context_close_input;

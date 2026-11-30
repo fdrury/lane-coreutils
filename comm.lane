@@ -193,9 +193,8 @@ procedure compare__comm_status(files__count_i[] range 0 .. 9_223_372_036_854_775
             start context_check if (earlier__count_i_n is not null) and (check__order_check != DISABLED__ORDER_CHECK) and ((check__order_check == ENABLED__ORDER_CHECK) or seen_unpairable__flag) and (not warned__flag[first + side__count_i]) {
                 constant PAIR__BYTE_ORDER := order__byte_order(lines__byte[first + earlier__count_i_n .. first + earlier__count_i_n + (earlier_length__count_i - 1)], lines__byte[first + later__count_i .. first + later__count_i + (later_length__count_i - 1)]);
                 start context_disorder if PAIR__BYTE_ORDER == AFTER__BYTE_ORDER {
-                    write_error("comm: file ");
-                    write_error(side__count_i + 1);
-                    write_error(" is not in sorted order\n");
+                    constant NUMBER__COUNT_I := side__count_i + 1;
+                    write_error("comm: file {NUMBER__COUNT_I} is not in sorted order\n");
                     return FAILED__COMM_STATUS if check__order_check == ENABLED__ORDER_CHECK;
                     warned__flag[first + side__count_i] := true;
                     leave context_disorder;
@@ -275,11 +274,11 @@ procedure compare__comm_status(files__count_i[] range 0 .. 9_223_372_036_854_775
         restart context_step;
     } end context_step
     start context_total if total__flag {
-        write_output(totals__count_i[first]);
+        write_output("{totals__count_i[first]}");
         write_output(delimiter__byte);
-        write_output(totals__count_i[first + 1]);
+        write_output("{totals__count_i[first + 1]}");
         write_output(delimiter__byte);
-        write_output(totals__count_i[last]);
+        write_output("{totals__count_i[last]}");
         write_output(delimiter__byte);
         write_output("total\n");
         leave context_total;

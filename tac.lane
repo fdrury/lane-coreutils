@@ -32,12 +32,6 @@ constant SEPARATOR_OPTION__COUNT_I := 2;
 // The shortest option word, `-b`: a lone `-` is a file.
 constant SHORTEST_OPTION__COUNT_I := 2;
 
-// The worse of two statuses: failed if either failed.
-function worse__tac_status(a__tac_status, b__tac_status) {
-    return FAILED__TAC_STATUS if (a__tac_status == FAILED__TAC_STATUS) or (b__tac_status == FAILED__TAC_STATUS);
-    return SUCCESS__TAC_STATUS;
-}
-
 // Where the last copy of the separator lies wholly before `end__count_i`
 // in the input, or null if there is none. The search runs from the end,
 // as GNU's does, so overlapping copies (`aa` in `aaa`) match from the
@@ -294,7 +288,7 @@ procedure tac__tac_status(void) {
     } end context_none
     start context_files for input__count_i in inputs__count_i[first .. first + (files__count_i - 1)] {
         file__tac_status := reversed_named__tac_status(argument(input__count_i), separator__byte[first .. first + (separator_length__count_i - 1)], before__flag);
-        status__tac_status := worse__tac_status(status__tac_status, file__tac_status);
+        status__tac_status := maximum(status__tac_status, file__tac_status);
         restart context_files;
     } end context_files
     return status__tac_status;

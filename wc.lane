@@ -91,7 +91,7 @@ procedure write_count(value__count_i range 0 .. COUNT_LIMIT__COUNT_I, width__cou
         pad__count_i := pad__count_i - 1;
         restart context_pad;
     } end context_pad
-    write_output(value__count_i);
+    write_output("{value__count_i}");
     return;
 }
 

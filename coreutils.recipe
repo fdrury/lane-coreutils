@@ -332,8 +332,9 @@ outcome File_Digest {
 
 // How a run shared by several tools ended (common.sums for `md5sum`,
 // `sha1sum`, `sha256sum`; common.encodings for `base64`, `base32`): each
-// tool gives back its own status for it.
-choice Shared_Run {
+// tool gives back its own status for it. Listed best to worst, so
+// `maximum` of two is the worse (LN-300).
+ordered choice Shared_Run {
     SUCCEEDED__SHARED_RUN,
     FAILED__SHARED_RUN,
 }

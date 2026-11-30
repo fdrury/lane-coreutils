@@ -447,7 +447,7 @@ procedure write_number(number__count_i range INT_LOW__COUNT_I .. LINE_LIMIT__COU
     } end context_sign
     start context_fits if length__count_i <= width__count_i {
         write_run(to_byte(" "), width__count_i - length__count_i);
-        write_output(number__count_i);
+        write_output("{number__count_i}");
         leave context_fits;
     } else {
         // Wider: the last digits (the sign is first, so it goes).

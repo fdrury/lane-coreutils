@@ -1964,15 +1964,6 @@ function value_follows__flag(word__byte[]) {
     return false;
 }
 
-// The worse of two statuses: a failure, then an invalid number.
-function worse__numfmt_status(left__numfmt_status, right__numfmt_status) {
-    return FAILED__NUMFMT_STATUS if (left__numfmt_status == FAILED__NUMFMT_STATUS)
-            or (right__numfmt_status == FAILED__NUMFMT_STATUS);
-    return INVALID__NUMFMT_STATUS if (left__numfmt_status == INVALID__NUMFMT_STATUS)
-            or (right__numfmt_status == INVALID__NUMFMT_STATUS);
-    return SUCCESS__NUMFMT_STATUS;
-}
-
 // --- Reporting ---
 
 // Writes bytes as GNU's `quote` writes them in the C locale: in single
@@ -2334,7 +2325,7 @@ procedure line__numfmt_status(line__byte[], newline__flag, options__numfmt_optio
                     and (options__numfmt_options.invalid__numfmt_invalid
                     == ABORT__NUMFMT_INVALID);
             status__numfmt_status
-                    := worse__numfmt_status(status__numfmt_status,
+                    := maximum(status__numfmt_status,
                     field_result__numfmt_status);
             leave context_which;
         } else {
@@ -2428,7 +2419,7 @@ procedure input__numfmt_status(options__numfmt_options, fields__cut_list,
                         and (options__numfmt_options.invalid__numfmt_invalid
                         == ABORT__NUMFMT_INVALID);
                 status__numfmt_status
-                        := worse__numfmt_status(status__numfmt_status,
+                        := maximum(status__numfmt_status,
                         line_result__numfmt_status);
                 restart context_bytes;
             } end context_bytes
@@ -2443,7 +2434,7 @@ procedure input__numfmt_status(options__numfmt_options, fields__cut_list,
                         false,
                         options__numfmt_options, fields__cut_list, fields_given__flag);
                 status__numfmt_status
-                        := worse__numfmt_status(status__numfmt_status,
+                        := maximum(status__numfmt_status,
                         last__numfmt_status);
                 leave context_last;
             } end context_last
@@ -2829,7 +2820,7 @@ procedure numfmt__numfmt_status(void) {
                     and (options__numfmt_options.invalid__numfmt_invalid
                     == ABORT__NUMFMT_INVALID);
             status__numfmt_status
-                    := worse__numfmt_status(status__numfmt_status,
+                    := maximum(status__numfmt_status,
                     line_result__numfmt_status);
             leave context_which;
         }
