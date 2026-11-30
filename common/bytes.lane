@@ -2,7 +2,7 @@
 // comments.
 
 function same_text__flag(bytes__byte[], text__text[]) {
-    return false if bytes__byte.capacity() != text__text.capacity();
+    return false if bytes__byte.capacity() != text__text.used();
     return starts_with_text__flag(bytes__byte, text__text);
 }
 
@@ -16,7 +16,7 @@ function same_bytes__flag(left__byte[], right__byte[]) {
 }
 
 function starts_with_text__flag(bytes__byte[], text__text[]) {
-    return false if bytes__byte.capacity() < text__text.capacity();
+    return false if bytes__byte.capacity() < text__text.used();
     start context_compare for symbol__character in text__text {
         return false if bytes__byte[first + context_compare.restarts()] != to_byte(symbol__character);
         restart context_compare;

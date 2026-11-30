@@ -344,8 +344,8 @@ function parsed_length__parsed_length(word__byte[]) {
         restart context_zeros;
     } end context_zeros
     count__count_i := at__count_i - digits_at__count_i;
-    return OVERFLOWED__PARSED_LENGTH if count__count_i > UINTMAX_DIGITS__TEXT.capacity();
-    start context_largest if count__count_i == UINTMAX_DIGITS__TEXT.capacity() {
+    return OVERFLOWED__PARSED_LENGTH if count__count_i > UINTMAX_DIGITS__TEXT.used();
+    start context_largest if count__count_i == UINTMAX_DIGITS__TEXT.used() {
         start context_compare for digit__byte in word__byte[first + digits_at__count_i
                 .. first + digits_at__count_i + (count__count_i - 1)] {
             constant DIGIT__COUNT_I := to_count(digit__byte);
@@ -396,7 +396,7 @@ function parsed_sum__parsed_sum(line__byte[], hex_count__count_i range 32 .. 128
         leave context_escape;
     } end context_escape
     start context_tagged if starts_with_text__flag(line__byte[first + at__count_i .. first + (LENGTH__COUNT_I - 1)], tag__text) {
-        variable open__count_i range 0 .. 65_536 := at__count_i + tag__text.capacity();
+        variable open__count_i range 0 .. 65_536 := at__count_i + tag__text.used();
         variable close__count_i range 0 .. 65_536;
         variable equals__count_i range 0 .. 65_536;
         start context_sized if sized__flag {
