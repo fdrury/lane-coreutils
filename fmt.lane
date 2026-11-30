@@ -22,11 +22,11 @@
 // are not supported yet.
 // Run: lane run fmt.lane --main fmt__fmt_status -- [-WIDTH] [OPTION]... [FILE]...
 
-use local common.bytes { DECIMAL_BASE__COUNT_I, DELETE_CODE__COUNT_I, same_text__flag };
-use local common.options { argument_kind__argument_kind, has_value__flag,
+use local common::bytes { DECIMAL_BASE__COUNT_I, DELETE_CODE__COUNT_I, same_text__flag };
+use local common::options { argument_kind__argument_kind, has_value__flag,
         long_option__option_match, value_at__count_i, write_ambiguous,
         write_long_failure, write_unsupported };
-use local common.report { write_invalid_option, write_missing_argument, write_name,
+use local common::report { write_invalid_option, write_missing_argument, write_name,
         write_open_failure, write_try_help, write_unrecognized_option };
 
 // GNU's WIDTH, the default widest line.
@@ -81,7 +81,7 @@ constant SENTENCE_SPACE__COUNT_I := 2;
 constant VERTICAL_TAB_CODE__COUNT_I := 11;
 constant FORM_FEED_CODE__COUNT_I := 12;
 constant FILE_LIMIT__COUNT_I := 1024;
-// GNU's long options, in its order (`common.options`), and the option
+// GNU's long options, in its order (`common::options`), and the option
 // letter each is: `?` for those this fmt doesn't support yet.
 constant LONG_NAMES__TEXT := "crown-margin prefix split-only tagged-paragraph"
         " uniform-spacing width goal help version ";

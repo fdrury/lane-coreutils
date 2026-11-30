@@ -4,7 +4,7 @@
 // fixed amount of static memory: a `digest_state` (coreutils.recipe)
 // carries the words of the hash so far, the bytes of a block not yet
 // full, the length, and the digest's size. Imported by name, e.g.
-// `use local common.digests { digest_after__digest_state };`.
+// `use local common::digests { digest_after__digest_state };`.
 
 // The most bytes `digest_after__digest_state` takes at once: a chunk.
 constant DIGEST_CHUNK_LIMIT__COUNT_I := 65_536;

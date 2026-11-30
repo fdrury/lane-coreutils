@@ -31,15 +31,15 @@
 // `--pages`), `--help` and `--version` are refused.
 // Run: lane run pr.lane --main pr__pr_status -- [OPTION...] [FILE...]
 
-use local common.bytes { DECIMAL_BASE__COUNT_I, DELETE_CODE__COUNT_I, same_text__flag,
+use local common::bytes { DECIMAL_BASE__COUNT_I, DELETE_CODE__COUNT_I, same_text__flag,
         starts_with_text__flag };
-use local common.options { has_value__flag, long_option__option_match,
+use local common::options { has_value__flag, long_option__option_match,
         value_at__count_i, write_ambiguous, write_long_failure, write_unsupported };
-use local common.report { write_file_failure, write_invalid_option,
+use local common::report { write_file_failure, write_invalid_option,
         write_missing_argument, write_name, write_reason, write_try_help,
         write_unrecognized_option };
 
-// GNU's long options, in its order (`common.options`), and the option
+// GNU's long options, in its order (`common::options`), and the option
 // letter each stands for (`?`: none, all refused here).
 constant LONG_NAMES__TEXT := "pages columns across show-control-chars double-space "
         "date-format expand-tabs form-feed header output-tabs join-lines length merge "
@@ -60,7 +60,7 @@ constant INT_LIMIT__COUNT_I := 2_147_483_647;
 constant INT_LOW__COUNT_I := -2_147_483_648;
 constant HALF_INT__COUNT_I := 1_073_741_823;
 constant HALF_INT_LOW__COUNT_I := -1_073_741_824;
-// A number with more digits than common.bytes reads is held as this,
+// A number with more digits than common::bytes reads is held as this,
 // past every limit here; a number this far is past it already.
 constant TOO_LARGE__COUNT_I := 1_000_000_000_000_000_000;
 constant LARGE_START__COUNT_I := 100_000_000_000_000_000;
@@ -144,7 +144,7 @@ function plain__flag(byte__byte) {
 
 // The whole number the bytes spell, as GNU's `xstrtol` reads it: white
 // space, an optional sign, then digits and nothing else. A number past
-// what common.bytes reads is held as TOO_LARGE__COUNT_I, signed. Null if
+// what common::bytes reads is held as TOO_LARGE__COUNT_I, signed. Null if
 // the bytes spell no number.
 function option_number__count_i_n(word__byte[])
         range -TOO_LARGE__COUNT_I .. TOO_LARGE__COUNT_I {

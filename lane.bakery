@@ -1,5 +1,5 @@
 // The project root of the coreutils in Lane: `use local` paths, such as
-// common.bytes, start here.
+// common::bytes, start here.
 
 project coreutils {
     lane: "0.0.1",

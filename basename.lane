@@ -5,8 +5,8 @@
 // yet.
 // Run: lane run basename.lane --main basename__basename_status -- NAME [SUFFIX]
 
-use local common.bytes { last_part__count_i, without_slashes__count_i };
-use local common.report { write_name, write_try_help };
+use local common::bytes { last_part__count_i, without_slashes__count_i };
+use local common::report { write_name, write_try_help };
 
 // The operands basename takes: NAME and SUFFIX.
 constant OPERANDS_LIMIT__COUNT_I := 2;

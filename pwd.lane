@@ -7,8 +7,8 @@
 // status is 1.
 // Run: lane run pwd.lane --main pwd__pwd_status -- [-L | -P]
 
-use local common.bytes { same_text__flag, starts_with_text__flag };
-use local common.report { write_invalid_option, write_reason, write_unrecognized_option };
+use local common::bytes { same_text__flag, starts_with_text__flag };
+use local common::report { write_invalid_option, write_reason, write_unrecognized_option };
 
 // The shortest option word, `-L`: a lone `-` is an operand.
 constant SHORTEST_OPTION__COUNT_I := 2;

@@ -3,8 +3,8 @@
 // `/`. Its option -z is not supported yet.
 // Run: lane run dirname.lane --main dirname__dirname_status -- NAME...
 
-use local common.bytes { last_part__count_i };
-use local common.report { write_try_help };
+use local common::bytes { last_part__count_i };
+use local common::report { write_try_help };
 
 // The length of the folder part of a path: up to its last part, without
 // the slashes before it, but keeping a leading slash (the root).

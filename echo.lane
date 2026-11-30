@@ -9,7 +9,7 @@
 // GNU's `--help` and `--version` are not supported yet.
 // Run: lane run echo.lane --main echo__echo_status -- [-neE] WORD...
 
-use local common.bytes { HEX_BASE__COUNT_I, OCTAL_BASE__COUNT_I, hex_digit__count_i_n,
+use local common::bytes { HEX_BASE__COUNT_I, OCTAL_BASE__COUNT_I, hex_digit__count_i_n,
         octal_digit__count_i_n };
 
 // How many values a byte holds.

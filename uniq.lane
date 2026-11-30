@@ -13,9 +13,9 @@
 // other options (-D, -f, -s, -w, -i, -z, --group) are not supported yet.
 // Run: lane run uniq.lane --main uniq__uniq_status -- [-cdu] [INPUT [OUTPUT]]
 
-use local common.bytes { DASH__BYTE, DECIMAL_BASE__COUNT_I, same_bytes__flag, same_text__flag };
-use local common.options { argument_kind__argument_kind, has_value__flag, long_option__option_match, write_ambiguous, write_long_failure, write_unsupported };
-use local common.report { write_extra_operand, write_file_failure, write_invalid_option, write_read_failure, write_reason, write_unrecognized_option };
+use local common::bytes { DASH__BYTE, DECIMAL_BASE__COUNT_I, same_bytes__flag, same_text__flag };
+use local common::options { argument_kind__argument_kind, has_value__flag, long_option__option_match, write_ambiguous, write_long_failure, write_unsupported };
+use local common::report { write_extra_operand, write_file_failure, write_invalid_option, write_read_failure, write_reason, write_unrecognized_option };
 
 // The longest line held, in bytes (without its newline).
 constant LINE_LIMIT__COUNT_I := 65_536;
@@ -29,7 +29,7 @@ constant COUNT_WIDTH__COUNT_I := 7;
 // The operands, INPUT and OUTPUT; one more is held to be reported.
 constant OPERANDS_LIMIT__COUNT_I := 2;
 constant OPERANDS_HELD__COUNT_I := 3;
-// GNU's long options, in its order (`common.options`), and the option
+// GNU's long options, in its order (`common::options`), and the option
 // letter each is: `?` for those this uniq doesn't support yet.
 constant LONG_NAMES__TEXT := "count repeated all-repeated group ignore-case unique skip-fields skip-chars check-chars zero-terminated help version ";
 constant LONG_LETTERS__TEXT := "cd???u??????";

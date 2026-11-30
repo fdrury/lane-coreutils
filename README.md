@@ -350,7 +350,7 @@ around silently.
     `constant SIDE__COUNT_I := read__count_i_n;` inside `if read__count_i_n
     is not null` passes `lane check` and the VM, but is L0701 natively.
 19. **Long-option names are written twice.** (LN-409) A text of names
-    for `common.options` and a table of choice members (or letters) in
+    for `common::options` and a table of choice members (or letters) in
     the same order, with nothing to check they agree. Suggested fix: a
     text encoding of a choice, `encoding sum_option long_name { ...
     }`.

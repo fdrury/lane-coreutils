@@ -20,9 +20,9 @@
 // `--help` and `--version` are refused as not supported yet.
 // Run: lane run factor.lane --main factor__factor_status -- [-h] [NUMBER...]
 
-use local common.bytes { DECIMAL_BASE__COUNT_I, same_text__flag, starts_with_text__flag };
-use local common.options { long_option__option_match, write_ambiguous, write_unsupported };
-use local common.report { write_invalid_option, write_name, write_reason, write_unrecognized_option };
+use local common::bytes { DECIMAL_BASE__COUNT_I, same_text__flag, starts_with_text__flag };
+use local common::options { long_option__option_match, write_ambiguous, write_unsupported };
+use local common::report { write_invalid_option, write_name, write_reason, write_unrecognized_option };
 
 // The largest number factored: 2^62 - 1, so the sum of two numbers below
 // it never passes 2^63 - 1.
@@ -56,7 +56,7 @@ constant BASES__COUNT_I[12] := {
     31,
     37,
 };
-// GNU's long options, in its order (`common.options`).
+// GNU's long options, in its order (`common::options`).
 constant LONG_NAMES__TEXT := "exponents help version ";
 constant EXPONENTS_OPTION__COUNT_I := 0;
 

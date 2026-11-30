@@ -15,7 +15,7 @@
 // any length. `--help` and `--version` are not supported yet.
 // Run: lane run basenc.lane --main basenc__basenc_status -- --base16 [-di] [-w N] [FILE]
 
-use local common.encodings { run_basenc__shared_run };
+use local common::encodings { run_basenc__shared_run };
 
 procedure basenc__basenc_status(void) {
     constant RUN__SHARED_RUN := run_basenc__shared_run("basenc");

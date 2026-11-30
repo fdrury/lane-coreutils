@@ -9,7 +9,7 @@
 // `--help` and `--version` are not supported yet.
 // Run: lane run base32.lane --main base32__base32_status -- [-d] [-i] [-w N] [FILE]
 
-use local common.encodings { run_encoding__shared_run };
+use local common::encodings { run_encoding__shared_run };
 
 procedure base32__base32_status(void) {
     constant RUN__SHARED_RUN := run_encoding__shared_run("base32", BASE32__ENCODING_KIND);

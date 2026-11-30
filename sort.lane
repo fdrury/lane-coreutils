@@ -30,9 +30,9 @@
 // same orderings in a key (`-k 2M`); each is refused as not supported.
 // Run: lane run sort.lane --main sort__sort_status -- [-bnrsu] [-t SEP] [-k KEY]... [-o FILE] [FILE...]
 
-use local common.bytes { DASH__BYTE, DECIMAL_BASE__COUNT_I, same_bytes__flag, same_text__flag, starts_with_text__flag };
-use local common.options { has_value__flag, long_option__option_match, value_at__count_i, write_ambiguous, write_long_failure, write_unsupported };
-use local common.report { write_invalid_option, write_missing_argument, write_name, write_reason, write_unrecognized_option };
+use local common::bytes { DASH__BYTE, DECIMAL_BASE__COUNT_I, same_bytes__flag, same_text__flag, starts_with_text__flag };
+use local common::options { has_value__flag, long_option__option_match, value_at__count_i, write_ambiguous, write_long_failure, write_unsupported };
+use local common::report { write_invalid_option, write_missing_argument, write_name, write_reason, write_unrecognized_option };
 
 // The static-memory limits (see above): the bytes and the lines held.
 constant TEXT_LIMIT__COUNT_I := 16_777_216;
@@ -55,7 +55,7 @@ constant FILE_BUFFER__COUNT_I := 4096;
 constant TAB_CODE__COUNT_I := 9;
 constant RETURN_CODE__COUNT_I := 13;
 
-// GNU's long options in its order (`common.options`), and the option
+// GNU's long options in its order (`common::options`), and the option
 // letter each one is: `?` for those this sort doesn't support yet.
 constant LONG_NAMES__TEXT := "ignore-leading-blanks check compress-program debug dictionary-order ignore-case files0-from general-numeric-sort ignore-nonprinting key merge month-sort numeric-sort human-numeric-sort version-sort random-sort random-source sort output reverse stable buffer-size field-separator temporary-directory unique zero-terminated parallel version help ";
 constant LONG_LETTERS__TEXT := "b????????k??n?????ors?t?u????";

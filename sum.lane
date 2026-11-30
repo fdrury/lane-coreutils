@@ -7,9 +7,9 @@
 // may come anywhere before `--`.
 // Run: lane run sum.lane --main sum__sum_status -- [-r | -s] [FILE...]
 
-use local common.bytes { DASH__BYTE, DECIMAL_BASE__COUNT_I, same_text__flag, starts_with_text__flag };
-use local common.checksums { bsd_sum_after__count_i, sysv_folded__count_i, sysv_sum_after__count_i };
-use local common.report { write_file_failure, write_invalid_option, write_unrecognized_option };
+use local common::bytes { DASH__BYTE, DECIMAL_BASE__COUNT_I, same_text__flag, starts_with_text__flag };
+use local common::checksums { bsd_sum_after__count_i, sysv_folded__count_i, sysv_sum_after__count_i };
+use local common::report { write_file_failure, write_invalid_option, write_unrecognized_option };
 
 constant SIZE_LIMIT__COUNT_I := 4_611_686_018_427_387_903;
 // The blocks the sizes are given in: BSD's and System V's.

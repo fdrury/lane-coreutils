@@ -1,7 +1,7 @@
 // Fields as C's printf writes them, for `printf` and `seq -f`: a number's
 // digits in a base, and a field of a sign or prefix, zeros, digits, and
 // a suffix, padded to a width with spaces or zeros. Imported by name,
-// e.g. `use local common.formats { write_field };`.
+// e.g. `use local common::formats { write_field };`.
 
 // The widest field and the most zeros a field holds. GNU's printf can't
 // write a field this wide (a "write error"), so its callers stop short

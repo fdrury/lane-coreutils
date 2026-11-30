@@ -1,6 +1,6 @@
 // Checksums: the CRC that `cksum` writes (POSIX's), and the two older
 // sums `sum` writes (BSD's and System V's), computed a chunk at a time.
-// Imported by name, e.g. `use local common.checksums { crc_after__bits32 };`.
+// Imported by name, e.g. `use local common::checksums { crc_after__bits32 };`.
 
 // The CRC of the bytes, going on from `crc__bits32` (0 for the first
 // chunk): POSIX's polynomial 0x04C11DB7, most significant bit first.

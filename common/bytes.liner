@@ -1,7 +1,7 @@
 // Bytes: what the tools share for reading their arguments and the names
 // of files, which are bytes (`byte`), not text: a file name or an
 // argument may hold any byte but 0. Imported by name, e.g.
-// `use local common.bytes { same_text__flag };`.
+// `use local common::bytes { same_text__flag };`.
 
 // The largest whole number a tool reads from its arguments, either way:
 // 18 digits, so a number one digit longer is refused, never wrapped.

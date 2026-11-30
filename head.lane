@@ -10,13 +10,13 @@
 // other option letter is an invalid option, as GNU says.
 // Run: lane run head.lane --main head__head_status -- [-n N] [FILE...]
 
-use local common.bytes { DASH__BYTE, NUMBER_LIMIT__COUNT_I, number__count_i_n, same_text__flag, starts_with_text__flag };
-use local common.options { long_option__option_match, write_ambiguous, write_unsupported };
-use local common.report { write_invalid_option, write_name, write_reason, write_unrecognized_option };
+use local common::bytes { DASH__BYTE, NUMBER_LIMIT__COUNT_I, number__count_i_n, same_text__flag, starts_with_text__flag };
+use local common::options { long_option__option_match, write_ambiguous, write_unsupported };
+use local common::report { write_invalid_option, write_name, write_reason, write_unrecognized_option };
 
 // The lines written without `-n`.
 constant DEFAULT_LINES__COUNT_I := 10;
-// GNU's long options, in its order (`common.options`), and its option
+// GNU's long options, in its order (`common::options`), and its option
 // letters that this head doesn't support yet.
 constant LONG_NAMES__TEXT := "bytes lines quiet silent verbose zero-terminated help version ";
 constant UNSUPPORTED__TEXT := "cqvz";

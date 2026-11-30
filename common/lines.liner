@@ -1,6 +1,6 @@
 // Lines: what `comm` and `join` share for comparing lines and finding
 // where they end in a chunk of input. Imported by name, e.g.
-// `use local common.lines { order__byte_order };`.
+// `use local common::lines { order__byte_order };`.
 
 // How the bytes on the left compare with those on the right
 // (`byte_order`, coreutils.recipe): byte by byte, each as a number from 0

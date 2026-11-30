@@ -14,7 +14,7 @@
 // are not supported yet.
 // Run: lane run sha224sum.lane --main sha224sum__sha224sum_status -- [OPTION]... [FILE]...
 
-use local common.sums { run_sums__shared_run };
+use local common::sums { run_sums__shared_run };
 
 procedure sha224sum__sha224sum_status(void) {
     constant RUN__SHARED_RUN := run_sums__shared_run("sha224sum", "SHA224", SHA224__DIGEST_KIND);

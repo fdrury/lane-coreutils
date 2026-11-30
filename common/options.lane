@@ -1,7 +1,7 @@
 // Long options: the bodies of the helpers that options.liner lists, with
 // their comments.
 
-use local common.report { write_try_help };
+use local common::report { write_try_help };
 
 // The longest list of long options a tool may give.
 constant NAMES_LIMIT__COUNT_I := 4096;

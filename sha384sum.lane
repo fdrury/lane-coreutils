@@ -14,7 +14,7 @@
 // are not supported yet.
 // Run: lane run sha384sum.lane --main sha384sum__sha384sum_status -- [OPTION]... [FILE]...
 
-use local common.sums { run_sums__shared_run };
+use local common::sums { run_sums__shared_run };
 
 procedure sha384sum__sha384sum_status(void) {
     constant RUN__SHARED_RUN := run_sums__shared_run("sha384sum", "SHA384", SHA384__DIGEST_KIND);

@@ -6,8 +6,8 @@
 // executable named `[` (`tests/compare.sh`).
 // Run: lane run bracket.lane -- EXPRESSION ]
 
-use local common.bytes { same_text__flag };
-use local common.options { write_unsupported };
+use local common::bytes { same_text__flag };
+use local common::options { write_unsupported };
 use local test { evaluated__test_status };
 
 // `[`'s long options, which GNU takes only spelled out in full.

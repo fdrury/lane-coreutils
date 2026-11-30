@@ -25,12 +25,12 @@
 // 2^31 - 1 bytes or more is GNU's "write error".
 // Run: lane run printf.lane --main printf__printf_status -- FORMAT [ARGUMENT]...
 
-use local common.bytes { DECIMAL_BASE__COUNT_I, HEX_BASE__COUNT_I, OCTAL_BASE__COUNT_I,
+use local common::bytes { DECIMAL_BASE__COUNT_I, HEX_BASE__COUNT_I, OCTAL_BASE__COUNT_I,
         decimal_digit__count_i_n, hex_digit__count_i_n, octal_digit__count_i_n,
         same_text__flag };
-use local common.formats { FIELD_LIMIT__COUNT_I, base_digits__digits, write_field };
-use local common.options { write_unsupported };
-use local common.report { write_quoted, write_try_help };
+use local common::formats { FIELD_LIMIT__COUNT_I, base_digits__digits, write_field };
+use local common::options { write_unsupported };
+use local common::report { write_quoted, write_try_help };
 
 // The long options GNU's printf reads when they are its only argument.
 constant LONG_NAMES__TEXT := "help version ";

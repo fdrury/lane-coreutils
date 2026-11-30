@@ -68,7 +68,7 @@ record cut_list {
     length__count_i range 0 .. 65_536;
 }
 
-// Which long option a word names (`common.options`): `FOUND` with the
+// Which long option a word names (`common::options`): `FOUND` with the
 // option's position in the tool's list of names, counting from 0;
 // `UNKNOWN` if no option starts with the word's name; `AMBIGUOUS` if more
 // than one does (a shortened name, such as `--c` for `cut`).
@@ -93,7 +93,7 @@ choice head_argument {
 }
 
 // What an argument is, as GNU's getopt sees it before `--`
-// (`common.options`): an operand, option letters (`-cd`), `--` itself,
+// (`common::options`): an operand, option letters (`-cd`), `--` itself,
 // or a long option (`--count`).
 choice argument_kind {
     OPERAND__ARGUMENT_KIND,
@@ -181,7 +181,7 @@ record sort_number {
 }
 
 // How two runs of bytes compare, byte by byte as C's `memcmp` does, the
-// shorter first when one starts the other (`common.lines`): the order of
+// shorter first when one starts the other (`common::lines`): the order of
 // `comm` and `join` in the C locale.
 choice byte_order {
     BEFORE__BYTE_ORDER,
@@ -227,13 +227,13 @@ choice join_step {
     DONE__JOIN_STEP,
 }
 
-// The tab stops of `expand` and `unexpand` (`common.tabs`), as GNU's
+// The tab stops of `expand` and `unexpand` (`common::tabs`), as GNU's
 // expand-common.c keeps them: the stops listed (`-t 4,8`), in order;
 // `extend__count_i`, a tab size after the last stop (`/N`, 0 for none);
 // `increment__count_i`, a stop every N columns after the last (`+N`, 0
 // for none); and `size__count_i`, the one tab size when every stop is a
 // multiple of it (0 when the list is used), set once the options are
-// read. A stop is at most 18 digits (`common.bytes`' NUMBER_LIMIT).
+// read. A stop is at most 18 digits (`common::bytes`' NUMBER_LIMIT).
 record tab_stops {
     stops__count_i[1024] range 0 .. 999_999_999_999_999_999;
     count__count_i range 0 .. 1024;
@@ -294,7 +294,7 @@ outcome parsed_od_formats {
 }
 
 // The digests `md5sum`, `sha1sum`, `sha256sum`, `sha224sum`,
-// `sha384sum`, `sha512sum`, and `b2sum` compute (common.digests).
+// `sha384sum`, `sha512sum`, and `b2sum` compute (common::digests).
 choice digest_kind {
     MD5__DIGEST_KIND,
     SHA1__DIGEST_KIND,
@@ -305,7 +305,7 @@ choice digest_kind {
     BLAKE2B__DIGEST_KIND,
 }
 
-// A digest part way through its input (common.digests): the 32-bit words
+// A digest part way through its input (common::digests): the 32-bit words
 // of the hash after every whole block so far (MD5 uses the first 4,
 // SHA-1 5, SHA-224 and SHA-256 all 8), or its 64-bit words (SHA-384,
 // SHA-512, BLAKE2b); the bytes of the next block received so far (64 a
@@ -321,7 +321,7 @@ record digest_state {
     size__count_i range 1 .. 64;
 }
 
-// What digesting a file gave (common.sums): its digest in hex digits
+// What digesting a file gave (common::sums): its digest in hex digits
 // (the first 2 to 128 bytes; the rest are spaces); or why it couldn't be
 // opened, or read.
 outcome file_digest {
@@ -330,8 +330,8 @@ outcome file_digest {
     READ_FAILED__FILE_DIGEST gives read_error__file_error,
 }
 
-// How a run shared by several tools ended (common.sums for `md5sum`,
-// `sha1sum`, `sha256sum`; common.encodings for `base64`, `base32`): each
+// How a run shared by several tools ended (common::sums for `md5sum`,
+// `sha1sum`, `sha256sum`; common::encodings for `base64`, `base32`): each
 // tool gives back its own status for it. Listed best to worst, so
 // `maximum` of two is the worse (LN-300).
 ordered choice shared_run {
@@ -340,7 +340,7 @@ ordered choice shared_run {
 }
 
 // The encodings `base64`, `base32`, and `basenc` write and read
-// (common.encodings): RFC 4648's base64, base64url, base32, base32hex,
+// (common::encodings): RFC 4648's base64, base64url, base32, base32hex,
 // and base16; bit strings, the most or the least significant bit first;
 // and ZeroMQ's Z85.
 choice encoding_kind {
@@ -355,7 +355,7 @@ choice encoding_kind {
 }
 
 // The options of `md5sum`, `sha1sum`, `sha256sum`, `sha224sum`,
-// `sha384sum`, `sha512sum`, and `b2sum` (common.sums), in the order of
+// `sha384sum`, `sha512sum`, and `b2sum` (common::sums), in the order of
 // GNU's long options, then `--length`, which only `b2sum` has.
 choice sum_option {
     CHECK__SUM_OPTION,
@@ -373,7 +373,7 @@ choice sum_option {
     LENGTH__SUM_OPTION,
 }
 
-// The options given to a digest tool (common.sums). `mode_given__flag`:
+// The options given to a digest tool (common::sums). `mode_given__flag`:
 // `-b`, `-t`, or `--tag` came (`--tag` reads as `-b`), and
 // `binary__flag` is what the last of them said.
 record sum_flags {
@@ -390,7 +390,7 @@ record sum_flags {
 }
 
 // How the lines of a checksum file have named their files so far
-// (common.sums): none yet; GNU's "HASH  NAME" (or "HASH *NAME"); or the
+// (common::sums): none yet; GNU's "HASH  NAME" (or "HASH *NAME"); or the
 // reversed BSD form "HASH NAME", which a file may not mix with the first.
 choice sum_format {
     UNKNOWN__SUM_FORMAT,
@@ -398,7 +398,7 @@ choice sum_format {
     REVERSED__SUM_FORMAT,
 }
 
-// A line of a checksum file, read (common.sums): where its hex digest
+// A line of a checksum file, read (common::sums): where its hex digest
 // starts, where its file name starts and ends, whether the name is
 // escaped (`\n`, `\r`, `\\`), the file's form after it, and how many hex
 // digits the digest has (`b2sum`'s vary); or not a checksum line at all.
@@ -409,7 +409,7 @@ outcome parsed_sum {
     MALFORMED__PARSED_SUM,
 }
 
-// What checking one listed file gave (common.sums): its digest matched,
+// What checking one listed file gave (common::sums): its digest matched,
 // or didn't; it was missing and `--ignore-missing` passed over it; or it
 // couldn't be opened or read.
 choice check_result {
@@ -419,7 +419,7 @@ choice check_result {
     UNREADABLE__CHECK_RESULT,
 }
 
-// What decoding a group of characters makes (common.encodings): its
+// What decoding a group of characters makes (common::encodings): its
 // bytes (up to 5) and how many, and whether every character of the group
 // was sound. A group that goes wrong part way still gives the bytes it
 // completed before the bad character, which are written.
@@ -429,7 +429,7 @@ record group_bytes {
     sound__flag;
 }
 
-// The options of `base64`, `base32`, and `basenc` (common.encodings), in
+// The options of `base64`, `base32`, and `basenc` (common::encodings), in
 // the order of GNU's long options (the encodings are `basenc`'s alone).
 choice encoding_option {
     DECODE__ENCODING_OPTION,
@@ -544,7 +544,7 @@ choice pr_plus {
 // b2sum
 
 // The value of `b2sum -l`, read as GNU's `xdectoumax` reads it
-// (common.sums): a length in bits (0 for the longest, 512); a multiple
+// (common::sums): a length in bits (0 for the longest, 512); a multiple
 // of 8 over 512; not a multiple of 8; past 2^64 - 1; or not a number.
 outcome parsed_length {
     BITS__PARSED_LENGTH gives bits__count_i range 0 .. 512,
@@ -555,7 +555,7 @@ outcome parsed_length {
 }
 
 // The length in a `BLAKE2b-BITS (NAME) = HASH` line of `b2sum -c`
-// (common.sums): its bits and where its digits end; or not a length.
+// (common::sums): its bits and where its digits end; or not a length.
 outcome tag_bits {
     BITS__TAG_BITS gives (bits__count_i range 8 .. 512, end__count_i range 0 .. 65_536),
     BAD__TAG_BITS,
@@ -654,7 +654,7 @@ choice fmt_phase {
 
 // expr, test
 
-// The decimal digits of a whole number (common.expressions): the first
+// The decimal digits of a whole number (common::expressions): the first
 // `length__count_i` bytes, a `-` and then up to 18 digits.
 record decimal_text {
     digits__byte[19];
@@ -771,7 +771,7 @@ outcome expr_step {
 
 // printf and seq
 
-// The digits of a whole number in a base (`common.formats`), the last at
+// The digits of a whole number in a base (`common::formats`), the last at
 // the end of `bytes__byte`: `length__count_i` of them (22 at most, 2^64 -
 // 1 in octal).
 record digits {

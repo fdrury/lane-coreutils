@@ -9,7 +9,7 @@
 // `--help` and `--version` are not supported yet.
 // Run: lane run base64.lane --main base64__base64_status -- [-d] [-i] [-w N] [FILE]
 
-use local common.encodings { run_encoding__shared_run };
+use local common::encodings { run_encoding__shared_run };
 
 procedure base64__base64_status(void) {
     constant RUN__SHARED_RUN := run_encoding__shared_run("base64", BASE64__ENCODING_KIND);

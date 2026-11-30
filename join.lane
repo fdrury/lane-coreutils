@@ -23,10 +23,10 @@
 // `-j 1`).
 // Run: lane run join.lane --main join__join_status -- [-t CHAR] [-1 F] [-2 F] FILE1 FILE2
 
-use local common.bytes { same_bytes__flag, same_text__flag, starts_with_text__flag };
-use local common.lines { newline_at__count_i, order__byte_order };
-use local common.options { has_value__flag, long_option__option_match, write_ambiguous, write_long_failure, write_unsupported };
-use local common.report { write_file_failure, write_invalid_option, write_missing_argument, write_name, write_reason, write_try_help, write_unrecognized_option };
+use local common::bytes { same_bytes__flag, same_text__flag, starts_with_text__flag };
+use local common::lines { newline_at__count_i, order__byte_order };
+use local common::options { has_value__flag, long_option__option_match, write_ambiguous, write_long_failure, write_unsupported };
+use local common::report { write_file_failure, write_invalid_option, write_missing_argument, write_name, write_reason, write_try_help, write_unrecognized_option };
 
 constant CHUNK__COUNT_I := 65_536;
 constant CHUNKS_LIMIT__COUNT_I := 131_072;
@@ -50,7 +50,7 @@ constant SHORTEST_OPTION__COUNT_I := 2;
 constant OPERANDS_LIMIT__COUNT_I := 2;
 // `-t '\0'`, two bytes, stands for a byte 0.
 constant ESCAPED_ZERO_LENGTH__COUNT_I := 2;
-// GNU's long options, in its order (`common.options`), and the position
+// GNU's long options, in its order (`common::options`), and the position
 // of each this join reads.
 constant LONG_NAMES__TEXT := "ignore-case check-order nocheck-order zero-terminated header help version ";
 constant CHECK_ORDER_OPTION__COUNT_I := 1;

@@ -19,9 +19,9 @@
 // name at most 4096 bytes (static memory); GNU has no such limit.
 // Run: lane run split.lane --main split__split_status -- [-l N | -b N] [-a N] [-d] [FILE [PREFIX]]
 
-use local common.bytes { DASH__BYTE, DECIMAL_BASE__COUNT_I, same_text__flag, starts_with_text__flag };
-use local common.options { has_value__flag, long_option__option_match, value_at__count_i, write_ambiguous, write_long_failure, write_unsupported };
-use local common.report { write_extra_operand, write_file_failure, write_invalid_option, write_missing_argument, write_name, write_open_failure, write_try_help, write_unrecognized_option };
+use local common::bytes { DASH__BYTE, DECIMAL_BASE__COUNT_I, same_text__flag, starts_with_text__flag };
+use local common::options { has_value__flag, long_option__option_match, value_at__count_i, write_ambiguous, write_long_failure, write_unsupported };
+use local common::report { write_extra_operand, write_file_failure, write_invalid_option, write_missing_argument, write_name, write_open_failure, write_try_help, write_unrecognized_option };
 
 // The largest whole number GNU reads in an option (2^63 - 1), and the
 // largest count split keeps (a file never holds more).
@@ -52,7 +52,7 @@ constant NAME_LIMIT__COUNT_I := 4096;
 // The operands, FILE and PREFIX; one more is held to be reported.
 constant OPERANDS_LIMIT__COUNT_I := 2;
 constant OPERANDS_HELD__COUNT_I := 3;
-// GNU's long options, in its order (`common.options`), and the position
+// GNU's long options, in its order (`common::options`), and the position
 // of each this split reads.
 constant LONG_NAMES__TEXT := "bytes lines line-bytes number elide-empty-files unbuffered suffix-length additional-suffix numeric-suffixes hex-suffixes filter verbose separator -io-blksize help version ";
 constant BYTES_OPTION__COUNT_I := 0;

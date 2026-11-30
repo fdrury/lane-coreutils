@@ -12,8 +12,8 @@
 // redirected regular file by its size).
 // Run: lane run wc.lane --main wc__wc_status -- [-lwc] [FILE...]
 
-use local common.bytes { DASH__BYTE, DECIMAL_BASE__COUNT_I, DELETE_CODE__COUNT_I, same_text__flag, starts_with_text__flag };
-use local common.report { write_file_failure, write_name, write_try_help };
+use local common::bytes { DASH__BYTE, DECIMAL_BASE__COUNT_I, DELETE_CODE__COUNT_I, same_text__flag, starts_with_text__flag };
+use local common::report { write_file_failure, write_name, write_try_help };
 
 constant INPUT_LIMIT__COUNT_I := 1024;
 constant COUNT_LIMIT__COUNT_I := 4_611_686_018_427_387_903;

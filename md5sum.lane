@@ -13,7 +13,7 @@
 // error (static memory). `--help` and `--version` are not supported yet.
 // Run: lane run md5sum.lane --main md5sum__md5sum_status -- [OPTION]... [FILE]...
 
-use local common.sums { run_sums__shared_run };
+use local common::sums { run_sums__shared_run };
 
 procedure md5sum__md5sum_status(void) {
     constant RUN__SHARED_RUN := run_sums__shared_run("md5sum", "MD5", MD5__DIGEST_KIND);

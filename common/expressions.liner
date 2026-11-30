@@ -1,8 +1,8 @@
 // Expressions: what `expr` and `test` share: the decimal digits of a
 // whole number, and whole numbers written as digits of any length,
 // compared as GNU's `strintcmp` compares them (GNU's `quote` is
-// `common.report`'s `write_quoted`). Imported by name, e.g.
-// `use local common.expressions { integer_order__byte_order };`.
+// `common::report`'s `write_quoted`). Imported by name, e.g.
+// `use local common::expressions { integer_order__byte_order };`.
 
 // How two whole numbers compare (`byte_order`, coreutils.recipe), as
 // GNU's `strintcmp` compares them: each is an optional `-` and then

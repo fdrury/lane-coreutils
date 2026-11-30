@@ -1,7 +1,7 @@
 // Reporting failures: the bodies of the procedures that report.liner
 // lists, with their comments.
 
-use local common.bytes { DELETE_CODE__COUNT_I, OCTAL_BASE__COUNT_I };
+use local common::bytes { DELETE_CODE__COUNT_I, OCTAL_BASE__COUNT_I };
 
 // The punctuation GNU leaves unquoted in a name.
 constant SAFE__TEXT[11] := "%+,-./:=@^_";

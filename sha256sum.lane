@@ -14,7 +14,7 @@
 // error (static memory). `--help` and `--version` are not supported yet.
 // Run: lane run sha256sum.lane --main sha256sum__sha256sum_status -- [OPTION]... [FILE]...
 
-use local common.sums { run_sums__shared_run };
+use local common::sums { run_sums__shared_run };
 
 procedure sha256sum__sha256sum_status(void) {
     constant RUN__SHARED_RUN := run_sums__shared_run("sha256sum", "SHA256", SHA256__DIGEST_KIND);

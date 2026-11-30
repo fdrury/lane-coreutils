@@ -7,9 +7,9 @@
 // not supported yet.
 // Run: lane run cksum.lane --main cksum__cksum_status -- [FILE...]
 
-use local common.bytes { DASH__BYTE, same_text__flag, starts_with_text__flag };
-use local common.checksums { crc_after__bits32, crc_finished__bits32 };
-use local common.report { write_file_failure, write_invalid_option, write_unrecognized_option };
+use local common::bytes { DASH__BYTE, same_text__flag, starts_with_text__flag };
+use local common::checksums { crc_after__bits32, crc_finished__bits32 };
+use local common::report { write_file_failure, write_invalid_option, write_unrecognized_option };
 
 constant SIZE_LIMIT__COUNT_I := 4_611_686_018_427_387_903;
 

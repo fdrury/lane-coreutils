@@ -27,9 +27,9 @@
 // where GNU reads memory it doesn't own: there the number ends.
 // Run: lane run numfmt.lane --main numfmt__numfmt_status -- [--to=si] NUMBER...
 
-use local common.bytes { DECIMAL_BASE__COUNT_I, same_bytes__flag, same_text__flag,
+use local common::bytes { DECIMAL_BASE__COUNT_I, same_bytes__flag, same_text__flag,
         starts_with_text__flag };
-use local common.options {
+use local common::options {
     has_value__flag,
     long_option__option_match,
     value_at__count_i,
@@ -37,7 +37,7 @@ use local common.options {
     write_long_failure,
     write_unsupported
 };
-use local common.report {
+use local common::report {
     write_invalid_option,
     write_missing_argument,
     write_reason,
@@ -144,7 +144,7 @@ constant UINTMAX_MAX__TEXT := "18446744073709551615";
 // The largest whole number below SMALL_LIMIT__COUNT_I with a digit more.
 constant SMALL_TOP__COUNT_I := 999_999_999_999_999_999;
 
-// GNU's long options, in its order (`common.options`), and the position
+// GNU's long options, in its order (`common::options`), and the position
 // of each.
 constant LONG_NAMES__TEXT := "from from-unit to to-unit round padding suffix grouping "
     "delimiter field debug -debug header format invalid zero-terminated help version ";

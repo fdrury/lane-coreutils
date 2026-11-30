@@ -3,7 +3,7 @@
 // any prefix that only one option starts with (`--compl` for
 // `--complement`). A tool lists its long options in one text, in GNU's
 // order, each name followed by a space: "bytes characters fields ".
-// Imported by name, e.g. `use local common.options { long_option__option_match };`.
+// Imported by name, e.g. `use local common::options { long_option__option_match };`.
 
 // Which option the word (`--name` or `--name=value`) names, as an
 // `option_match` (coreutils.recipe): `FOUND` with its position in

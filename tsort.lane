@@ -17,12 +17,12 @@
 // `--version`, are not supported yet.
 // Run: lane run tsort.lane --main tsort__tsort_status -- [FILE]
 
-use local common.bytes { DASH__BYTE, same_text__flag };
-use local common.lines { order__byte_order };
-use local common.options { argument_kind__argument_kind, has_value__flag,
+use local common::bytes { DASH__BYTE, same_text__flag };
+use local common::lines { order__byte_order };
+use local common::options { argument_kind__argument_kind, has_value__flag,
         long_option__option_match, write_ambiguous, write_long_failure,
         write_unsupported };
-use local common.report { write_extra_operand, write_file_failure,
+use local common::report { write_extra_operand, write_file_failure,
         write_invalid_option, write_name, write_reason,
         write_unrecognized_option };
 
@@ -41,7 +41,7 @@ constant RELATIONS_FULL__TEXT := "there are more than 524288 pairs";
 constant DEPTH_LIMIT__COUNT_I := 64;
 // The operands, FILE and an extra one to report.
 constant OPERANDS_HELD__COUNT_I := 2;
-// GNU's long options, in its order (`common.options`).
+// GNU's long options, in its order (`common::options`).
 constant LONG_NAMES__TEXT := "help version ";
 
 // Writes the input's name as GNU's `quotef` writes it: argument

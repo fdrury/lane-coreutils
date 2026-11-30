@@ -17,7 +17,7 @@
 // (static memory). `--help` and `--version` are not supported yet.
 // Run: lane run b2sum.lane --main b2sum__b2sum_status -- [OPTION]... [FILE]...
 
-use local common.sums { run_sums__shared_run };
+use local common::sums { run_sums__shared_run };
 
 procedure b2sum__b2sum_status(void) {
     constant RUN__SHARED_RUN := run_sums__shared_run("b2sum", "BLAKE2b", BLAKE2B__DIGEST_KIND);
