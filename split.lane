@@ -84,10 +84,10 @@ function space__flag(byte__byte) {
 function power_of__count_i_n(letter__byte) range 1 .. 10 {
     return KILO_POWER__COUNT_I if letter__byte == to_byte("k");
     return MEGA_POWER__COUNT_I if letter__byte == to_byte("m");
-    start context_letters for symbol__character in POWER_LETTERS__TEXT {
-        return context_letters.restarts() + 1 if letter__byte == to_byte(symbol__character);
-        restart context_letters;
-    } end context_letters
+    start loop_letters for symbol__character in POWER_LETTERS__TEXT {
+        return loop_letters.restarts() + 1 if letter__byte == to_byte(symbol__character);
+        restart loop_letters;
+    } end loop_letters
     return null;
 }
 
@@ -119,28 +119,28 @@ function size_of__parsed_size(word__byte[], suffixes__flag) {
     variable base__count_i range 1 .. KIBI__COUNT_I := KIBI__COUNT_I;
     variable power__count_i range 0 .. 10 := 0;
     variable block__flag := false;
-    start context_spaces if (at__count_i < LENGTH__COUNT_I) and space__flag(word__byte[first + at__count_i]) {
+    start loop_spaces if (at__count_i < LENGTH__COUNT_I) and space__flag(word__byte[first + at__count_i]) {
         at__count_i := at__count_i + 1;
-        restart context_spaces;
-    } end context_spaces
+        restart loop_spaces;
+    } end loop_spaces
     start context_sign if (at__count_i < LENGTH__COUNT_I) and ((word__byte[first + at__count_i] == to_byte("-")) or (word__byte[first + at__count_i] == to_byte("+"))) {
         negative__flag := word__byte[first + at__count_i] == to_byte("-");
         at__count_i := at__count_i + 1;
         leave context_sign;
     } end context_sign
-    start context_digits if at__count_i < LENGTH__COUNT_I {
+    start loop_digits if at__count_i < LENGTH__COUNT_I {
         constant DIGIT__COUNT_I := to_count(word__byte[first + at__count_i]) - character_code("0");
-        leave context_digits if (DIGIT__COUNT_I < 0) or (DIGIT__COUNT_I >= DECIMAL_BASE__COUNT_I);
+        leave loop_digits if (DIGIT__COUNT_I < 0) or (DIGIT__COUNT_I >= DECIMAL_BASE__COUNT_I);
         digits__flag := true;
         at__count_i := at__count_i + 1;
         start context_overflow if overflowed__flag or (value__count_i > ((INTEGER_LIMIT__COUNT_I - DIGIT__COUNT_I) / DECIMAL_BASE__COUNT_I).round_toward_zero()) {
             overflowed__flag := true;
             value__count_i := INTEGER_LIMIT__COUNT_I;
-            restart context_digits;
+            restart loop_digits;
         } end context_overflow
         value__count_i := (value__count_i * DECIMAL_BASE__COUNT_I) + DIGIT__COUNT_I;
-        restart context_digits;
-    } end context_digits
+        restart loop_digits;
+    } end loop_digits
     start context_none if not digits__flag {
         // Nothing read: only a size suffix at the very start stands for 1.
         return INVALID__PARSED_SIZE(false) if (not suffixes__flag) or (LENGTH__COUNT_I == 0) or (not size_letter__flag(word__byte[first]));
@@ -184,10 +184,10 @@ function size_of__parsed_size(word__byte[], suffixes__flag) {
         kept__count_i := scaled__count_i(kept__count_i, BLOCK__COUNT_I);
         leave context_block;
     } end context_block
-    start context_powers if context_powers.restarts() < power__count_i {
+    start loop_powers if loop_powers.restarts() < power__count_i {
         kept__count_i := scaled__count_i(kept__count_i, base__count_i);
-        restart context_powers;
-    } end context_powers
+        restart loop_powers;
+    } end loop_powers
     return SIZE__PARSED_SIZE(0 - kept__count_i, overflowed__flag) if negative__flag;
     return SIZE__PARSED_SIZE(kept__count_i, overflowed__flag);
 }
@@ -290,11 +290,11 @@ procedure copy__split_status(input__count_i range 0 .. 9_223_372_036_854_775_807
     variable name_length__count_i range 0 .. NAME_LIMIT__COUNT_I := 0;
     variable left__count_i range 0 .. COUNT_LIMIT__COUNT_I := units__count_i;
     variable read__read_result := read_chunk(input__count_i);
-    start context_read on read__read_result {
+    start loop_read on read__read_result {
         DATA__READ_RESULT {
             constant SIZE__COUNT_I := read__read_result.size__count_i;
             variable at__count_i range 0 .. 65_536 := 0;
-            start context_pieces if at__count_i < SIZE__COUNT_I {
+            start loop_pieces if at__count_i < SIZE__COUNT_I {
                 variable take__count_i range 0 .. 65_536 := SIZE__COUNT_I - at__count_i;
                 start context_new if not open__flag {
                     variable create__open_result;
@@ -303,7 +303,7 @@ procedure copy__split_status(input__count_i range 0 .. 9_223_372_036_854_775_807
                         // to the left; growing instead when the first symbol
                         // would become the last of the alphabet.
                         variable place__count_i range 0 .. SUFFIX_LIMIT__COUNT_I + 1 := suffix_length__count_i;
-                        start context_odometer if place__count_i > 0 {
+                        start loop_odometer if place__count_i > 0 {
                             place__count_i := place__count_i - 1;
                             start context_grow if auto__flag and (place__count_i == 0) and ((digits__count_i[first] + 1 + 1) == BASE__COUNT_I) {
                                 start context_room if (suffix_length__count_i > SUFFIX_LIMIT__COUNT_I) {
@@ -320,8 +320,8 @@ procedure copy__split_status(input__count_i range 0 .. 9_223_372_036_854_775_807
                                 leave context_advance;
                             } end context_carry
                             digits__count_i[first + place__count_i] := 0;
-                            restart context_odometer;
-                        } end context_odometer
+                            restart loop_odometer;
+                        } end loop_odometer
                         write_error("split: output file suffixes exhausted\n");
                         return FAILED__SPLIT_STATUS;
                     } end context_advance
@@ -331,26 +331,26 @@ procedure copy__split_status(input__count_i range 0 .. 9_223_372_036_854_775_807
                         return FAILED__SPLIT_STATUS;
                     } end context_long
                     name_length__count_i := 0;
-                    start context_prefix for byte__byte in prefix__byte {
+                    start loop_prefix for byte__byte in prefix__byte {
                         name__byte[first + name_length__count_i] := byte__byte;
                         name_length__count_i := name_length__count_i + 1;
-                        restart context_prefix;
-                    } end context_prefix
-                    start context_grown if context_grown.restarts() < grown__count_i {
+                        restart loop_prefix;
+                    } end loop_prefix
+                    start loop_grown if loop_grown.restarts() < grown__count_i {
                         name__byte[first + name_length__count_i] := symbol__byte(alphabet__suffix_alphabet, BASE__COUNT_I - 1);
                         name_length__count_i := name_length__count_i + 1;
-                        restart context_grown;
-                    } end context_grown
-                    start context_suffix for digit__count_i in digits__count_i[first .. first + (suffix_length__count_i - 1)] {
+                        restart loop_grown;
+                    } end loop_grown
+                    start loop_suffix for digit__count_i in digits__count_i[first .. first + (suffix_length__count_i - 1)] {
                         name__byte[first + name_length__count_i] := symbol__byte(alphabet__suffix_alphabet, digit__count_i);
                         name_length__count_i := name_length__count_i + 1;
-                        restart context_suffix;
-                    } end context_suffix
-                    start context_additional for byte__byte in additional__byte {
+                        restart loop_suffix;
+                    } end loop_suffix
+                    start loop_additional for byte__byte in additional__byte {
                         name__byte[first + name_length__count_i] := byte__byte;
                         name_length__count_i := name_length__count_i + 1;
-                        restart context_additional;
-                    } end context_additional
+                        restart loop_additional;
+                    } end loop_additional
                     create__open_result := create_file(name__byte[first .. first + (name_length__count_i - 1)]);
                     start context_create on create__open_result {
                         OPENED__OPEN_RESULT {
@@ -369,15 +369,15 @@ procedure copy__split_status(input__count_i range 0 .. 9_223_372_036_854_775_807
                 // What goes in this file from the chunk: up to the line that
                 // fills it, or the bytes that fill it.
                 start context_amount if lines__flag {
-                    start context_lines for byte__byte in read__read_result.data__byte[first + at__count_i .. first + (SIZE__COUNT_I - 1)] {
-                        restart context_lines if byte__byte != to_byte("\n");
+                    start loop_lines for byte__byte in read__read_result.data__byte[first + at__count_i .. first + (SIZE__COUNT_I - 1)] {
+                        restart loop_lines if byte__byte != to_byte("\n");
                         left__count_i := left__count_i - 1;
                         start context_full if left__count_i == 0 {
-                            take__count_i := context_lines.restarts() + 1;
-                            leave context_lines;
+                            take__count_i := loop_lines.restarts() + 1;
+                            leave loop_lines;
                         } end context_full
-                        restart context_lines;
-                    } end context_lines
+                        restart loop_lines;
+                    } end loop_lines
                     leave context_amount;
                 } else {
                     take__count_i := minimum(take__count_i, left__count_i);
@@ -404,19 +404,19 @@ procedure copy__split_status(input__count_i range 0 .. 9_223_372_036_854_775_807
                     open__flag := false;
                     leave context_close;
                 } end context_close
-                restart context_pieces;
-            } end context_pieces
+                restart loop_pieces;
+            } end loop_pieces
             read__read_result := read_chunk(input__count_i);
-            restart context_read;
+            restart loop_read;
         }
         ENDED__READ_RESULT {
-            leave context_read;
+            leave loop_read;
         }
         FAILED__READ_RESULT {
             write_file_failure("split", input_name__byte, read__read_result.read_error__file_error);
             return FAILED__SPLIT_STATUS;
         }
-    } end context_read
+    } end loop_read
     start context_last if open__flag {
         close_file(output__count_i);
         leave context_last;
@@ -484,7 +484,7 @@ procedure split__split_status(void) {
     variable input_at__count_i range -1 .. 2_147_483_647 := -1;
     variable prefix_at__count_i range -1 .. 2_147_483_647 := -1;
     variable status__split_status;
-    start context_options if k__count_i < argument_count() {
+    start loop_options if k__count_i < argument_count() {
         constant SIZE__COUNT_I := argument(k__count_i).capacity();
         // An option's value: its argument (-1: none), where it starts, and
         // which option it is for: `l`, `b`, `a`, or `s` (the additional
@@ -576,8 +576,8 @@ procedure split__split_status(void) {
             end context_long
             leave context_kind;
         } else {
-            start context_letters for letter__byte in argument(k__count_i)[first + 1 .. first + (SIZE__COUNT_I - 1)] {
-                constant AT__COUNT_I := context_letters.restarts() + 1;
+            start loop_letters for letter__byte in argument(k__count_i)[first + 1 .. first + (SIZE__COUNT_I - 1)] {
+                constant AT__COUNT_I := loop_letters.restarts() + 1;
                 constant DIGIT__COUNT_I := to_count(letter__byte) - character_code("0");
                 start context_letter if (DIGIT__COUNT_I >= 0) and (DIGIT__COUNT_I < DECIMAL_BASE__COUNT_I) {
                     // GNU's older `-N`: digits of one argument make one number.
@@ -598,10 +598,10 @@ procedure split__split_status(void) {
                     // Too many digits: held at the largest, as GNU holds them.
                     start context_large if units__count_i > ((INTEGER_LIMIT__COUNT_I - DIGIT__COUNT_I) / DECIMAL_BASE__COUNT_I).round_toward_zero() {
                         units__count_i := INTEGER_LIMIT__COUNT_I;
-                        restart context_letters;
+                        restart loop_letters;
                     } end context_large
                     units__count_i := (units__count_i * DECIMAL_BASE__COUNT_I) + DIGIT__COUNT_I;
-                    restart context_letters;
+                    restart loop_letters;
                 } else if (letter__byte == to_byte("l")) or (letter__byte == to_byte("b")) or (letter__byte == to_byte("a")) {
                     for__byte := letter__byte;
                     start context_where if (AT__COUNT_I + 1) < SIZE__COUNT_I {
@@ -617,31 +617,31 @@ procedure split__split_status(void) {
                         return FAILED__SPLIT_STATUS;
                     }
                     end context_where
-                    leave context_letters;
+                    leave loop_letters;
                 } else if (letter__byte == to_byte("d")) or (letter__byte == to_byte("x")) {
                     alphabet__suffix_alphabet := DECIMAL__SUFFIX_ALPHABET;
                     start context_hex if letter__byte == to_byte("x") {
                         alphabet__suffix_alphabet := HEXADECIMAL__SUFFIX_ALPHABET;
                         leave context_hex;
                     } end context_hex
-                    restart context_letters;
+                    restart loop_letters;
                 } else if (letter__byte == to_byte("e")) or (letter__byte == to_byte("u")) {
-                    restart context_letters;
+                    restart loop_letters;
                 } else {
-                    start context_unsupported for symbol__character in UNSUPPORTED__TEXT {
+                    start loop_unsupported for symbol__character in UNSUPPORTED__TEXT {
                         start context_known if letter__byte == to_byte(symbol__character) {
                             write_error("split: option -");
                             write_error(letter__byte);
                             write_error(" is not supported yet\n");
                             return FAILED__SPLIT_STATUS;
                         } end context_known
-                        restart context_unsupported;
-                    } end context_unsupported
+                        restart loop_unsupported;
+                    } end loop_unsupported
                     write_invalid_option("split", letter__byte);
                     return FAILED__SPLIT_STATUS;
                 }
                 end context_letter
-            } end context_letters
+            } end loop_letters
             leave context_kind;
         }
         end context_kind
@@ -671,7 +671,7 @@ procedure split__split_status(void) {
                 leave context_for;
             } else {
                 // The additional suffix: no slash, as GNU requires.
-                start context_slash for byte__byte in argument(holder__count_i)[first + skip__count_i .. first + skip__count_i + (WORD_LENGTH__COUNT_I - 1)] {
+                start loop_slash for byte__byte in argument(holder__count_i)[first + skip__count_i .. first + skip__count_i + (WORD_LENGTH__COUNT_I - 1)] {
                     start context_found if byte__byte == to_byte("/") {
                         write_error("split: invalid suffix ");
                         write_name(argument(holder__count_i)[first + skip__count_i .. first + skip__count_i + (WORD_LENGTH__COUNT_I - 1)], true);
@@ -679,8 +679,8 @@ procedure split__split_status(void) {
                         write_try_help("split");
                         return FAILED__SPLIT_STATUS;
                     } end context_found
-                    restart context_slash;
-                } end context_slash
+                    restart loop_slash;
+                } end loop_slash
                 additional_at__count_i := holder__count_i;
                 additional_skip__count_i := skip__count_i;
                 leave context_for;
@@ -689,8 +689,8 @@ procedure split__split_status(void) {
             leave context_value;
         } end context_value
         k__count_i := k__count_i + 1;
-        restart context_options;
-    } end context_options
+        restart loop_options;
+    } end loop_options
     start context_zero if (way__split_way == DIGITS__SPLIT_WAY) and (units__count_i == 0) {
         write_error("split: invalid number of lines: '0'\n");
         write_try_help("split");

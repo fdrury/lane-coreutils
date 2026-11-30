@@ -71,15 +71,15 @@ function product_mod__count_i(a__count_i range 0 .. VALUE_LIMIT__COUNT_I, b__cou
         variable small_b__count_i range 0 .. SMALL_LIMIT__COUNT_I := rest__count_i;
         return (small_a__count_i * small_b__count_i) rem m__count_i;
     } end context_small
-    start context_bits if rest__count_i > 0 {
+    start loop_bits if rest__count_i > 0 {
         start context_add if (rest__count_i rem BINARY_BASE__COUNT_I) == 1 {
             result__count_i := (result__count_i + addend__count_i) rem m__count_i;
             leave context_add;
         } end context_add
         addend__count_i := (addend__count_i + addend__count_i) rem m__count_i;
         rest__count_i := (rest__count_i / BINARY_BASE__COUNT_I).round_toward_zero();
-        restart context_bits;
-    } end context_bits
+        restart loop_bits;
+    } end loop_bits
     return result__count_i;
 }
 
@@ -88,15 +88,15 @@ function power_mod__count_i(base__count_i range 0 .. VALUE_LIMIT__COUNT_I, power
     variable result__count_i range 0 .. VALUE_LIMIT__COUNT_I := 1 rem m__count_i;
     variable square__count_i range 0 .. VALUE_LIMIT__COUNT_I := base__count_i rem m__count_i;
     variable rest__count_i range 0 .. VALUE_LIMIT__COUNT_I := power__count_i;
-    start context_bits if rest__count_i > 0 {
+    start loop_bits if rest__count_i > 0 {
         start context_multiply if (rest__count_i rem BINARY_BASE__COUNT_I) == 1 {
             result__count_i := product_mod__count_i(result__count_i, square__count_i, m__count_i);
             leave context_multiply;
         } end context_multiply
         square__count_i := product_mod__count_i(square__count_i, square__count_i, m__count_i);
         rest__count_i := (rest__count_i / BINARY_BASE__COUNT_I).round_toward_zero();
-        restart context_bits;
-    } end context_bits
+        restart loop_bits;
+    } end loop_bits
     return result__count_i;
 }
 
@@ -105,23 +105,23 @@ function power_mod__count_i(base__count_i range 0 .. VALUE_LIMIT__COUNT_I, power
 function prime__flag(n__count_i range 2 .. VALUE_LIMIT__COUNT_I) {
     variable odd__count_i range 0 .. VALUE_LIMIT__COUNT_I := n__count_i - 1;
     variable twos__count_i range 0 .. 64 := 0;
-    start context_halve if (odd__count_i > 0) and ((odd__count_i rem BINARY_BASE__COUNT_I) == 0) {
+    start loop_halve if (odd__count_i > 0) and ((odd__count_i rem BINARY_BASE__COUNT_I) == 0) {
         odd__count_i := (odd__count_i / BINARY_BASE__COUNT_I).round_toward_zero();
         twos__count_i := twos__count_i + 1;
-        restart context_halve;
-    } end context_halve
-    start context_bases for base__count_i in BASES__COUNT_I {
+        restart loop_halve;
+    } end loop_halve
+    start loop_bases for base__count_i in BASES__COUNT_I {
         variable x__count_i range 0 .. VALUE_LIMIT__COUNT_I;
         return true if base__count_i == n__count_i;
         x__count_i := power_mod__count_i(base__count_i, odd__count_i, n__count_i);
-        restart context_bases if (x__count_i == 1) or (x__count_i == (n__count_i - 1));
-        start context_square if context_square.restarts() < (twos__count_i - 1) {
+        restart loop_bases if (x__count_i == 1) or (x__count_i == (n__count_i - 1));
+        start loop_square if loop_square.restarts() < (twos__count_i - 1) {
             x__count_i := product_mod__count_i(x__count_i, x__count_i, n__count_i);
-            restart context_bases if x__count_i == (n__count_i - 1);
-            restart context_square;
-        } end context_square
+            restart loop_bases if x__count_i == (n__count_i - 1);
+            restart loop_square;
+        } end loop_square
         return false;
-    } end context_bases
+    } end loop_bases
     return true;
 }
 
@@ -129,12 +129,12 @@ function prime__flag(n__count_i range 2 .. VALUE_LIMIT__COUNT_I) {
 function divisor__count_i(a__count_i range 0 .. VALUE_LIMIT__COUNT_I, b__count_i range 0 .. VALUE_LIMIT__COUNT_I) range 0 .. VALUE_LIMIT__COUNT_I {
     variable x__count_i range 0 .. VALUE_LIMIT__COUNT_I := a__count_i;
     variable y__count_i range 0 .. VALUE_LIMIT__COUNT_I := b__count_i;
-    start context_euclid if y__count_i > 0 {
+    start loop_euclid if y__count_i > 0 {
         constant REST__COUNT_I := x__count_i rem y__count_i;
         x__count_i := y__count_i;
         y__count_i := REST__COUNT_I;
-        restart context_euclid;
-    } end context_euclid
+        restart loop_euclid;
+    } end loop_euclid
     return x__count_i;
 }
 
@@ -143,21 +143,21 @@ function divisor__count_i(a__count_i range 0 .. VALUE_LIMIT__COUNT_I, b__count_i
 // that isn't `n__count_i` itself.
 function rho_factor__count_i(n__count_i range 2 .. VALUE_LIMIT__COUNT_I) range 1 .. VALUE_LIMIT__COUNT_I {
     variable c__count_i range 1 .. VALUE_LIMIT__COUNT_I := 1;
-    start context_tries {
+    start loop_tries {
         variable x__count_i range 0 .. VALUE_LIMIT__COUNT_I := BINARY_BASE__COUNT_I;
         variable y__count_i range 0 .. VALUE_LIMIT__COUNT_I := BINARY_BASE__COUNT_I;
         variable found__count_i range 0 .. VALUE_LIMIT__COUNT_I := 1;
-        start context_walk if found__count_i == 1 {
+        start loop_walk if found__count_i == 1 {
             x__count_i := (product_mod__count_i(x__count_i, x__count_i, n__count_i) + c__count_i) rem n__count_i;
             y__count_i := (product_mod__count_i(y__count_i, y__count_i, n__count_i) + c__count_i) rem n__count_i;
             y__count_i := (product_mod__count_i(y__count_i, y__count_i, n__count_i) + c__count_i) rem n__count_i;
             found__count_i := divisor__count_i(absolute_value(x__count_i - y__count_i), n__count_i);
-            restart context_walk;
-        } end context_walk
+            restart loop_walk;
+        } end loop_walk
         return found__count_i if found__count_i != n__count_i;
         c__count_i := c__count_i + 1;
-        restart context_tries;
-    } end context_tries
+        restart loop_tries;
+    } end loop_tries
 }
 
 // Writes the line for `value__count_i`: the number, a colon, and each
@@ -172,12 +172,12 @@ procedure write_factors(value__count_i range 0 .. VALUE_LIMIT__COUNT_I, exponent
     variable rest__count_i range 0 .. VALUE_LIMIT__COUNT_I := value__count_i;
     variable trial__count_i range 2 .. TRIAL_LIMIT__COUNT_I + 1 := BINARY_BASE__COUNT_I;
     variable k__count_i range 0 .. FACTORS_LIMIT__COUNT_I := 0;
-    start context_trial if (rest__count_i > 1) and (trial__count_i <= TRIAL_LIMIT__COUNT_I) {
+    start loop_trial if (rest__count_i > 1) and (trial__count_i <= TRIAL_LIMIT__COUNT_I) {
         start context_divides if (rest__count_i rem trial__count_i) == 0 {
             primes__count_i[first + count__count_i] := trial__count_i;
             count__count_i := count__count_i + 1;
             rest__count_i := (rest__count_i / trial__count_i).round_toward_zero();
-            restart context_trial;
+            restart loop_trial;
         } end context_divides
         start context_next if trial__count_i == BINARY_BASE__COUNT_I {
             trial__count_i := FIRST_ODD__COUNT_I;
@@ -187,14 +187,14 @@ procedure write_factors(value__count_i range 0 .. VALUE_LIMIT__COUNT_I, exponent
             leave context_next;
         }
         end context_next
-        restart context_trial;
-    } end context_trial
+        restart loop_trial;
+    } end loop_trial
     start context_left if rest__count_i > 1 {
         stack__count_i[first] := rest__count_i;
         held__count_i := 1;
         leave context_left;
     } end context_left
-    start context_split if held__count_i > 0 {
+    start loop_split if held__count_i > 0 {
         constant N__COUNT_I := stack__count_i[first + (held__count_i - 1)];
         held__count_i := held__count_i - 1;
         start context_kind if (N__COUNT_I < TRIAL_SQUARE__COUNT_I) or prime__flag(N__COUNT_I) {
@@ -209,37 +209,37 @@ procedure write_factors(value__count_i range 0 .. VALUE_LIMIT__COUNT_I, exponent
             leave context_kind;
         }
         end context_kind
-        restart context_split;
-    } end context_split
+        restart loop_split;
+    } end loop_split
     // Smallest first: insertion sort.
-    start context_sort if k__count_i < count__count_i {
+    start loop_sort if k__count_i < count__count_i {
         constant KEY__COUNT_I := primes__count_i[first + k__count_i];
         variable at__count_i range 0 .. FACTORS_LIMIT__COUNT_I := k__count_i;
-        start context_shift if (at__count_i > 0) and (primes__count_i[first + (at__count_i - 1)] > KEY__COUNT_I) {
+        start loop_shift if (at__count_i > 0) and (primes__count_i[first + (at__count_i - 1)] > KEY__COUNT_I) {
             primes__count_i[first + at__count_i] := primes__count_i[first + (at__count_i - 1)];
             at__count_i := at__count_i - 1;
-            restart context_shift;
-        } end context_shift
+            restart loop_shift;
+        } end loop_shift
         primes__count_i[first + at__count_i] := KEY__COUNT_I;
         k__count_i := k__count_i + 1;
-        restart context_sort;
-    } end context_sort
+        restart loop_sort;
+    } end loop_sort
     write_output("{value__count_i}:");
     k__count_i := 0;
-    start context_write if k__count_i < count__count_i {
+    start loop_write if k__count_i < count__count_i {
         variable power__count_i range 1 .. FACTORS_LIMIT__COUNT_I := 1;
         write_output(" {primes__count_i[first + k__count_i]}");
-        start context_repeats if exponents__flag and ((k__count_i + power__count_i) < count__count_i) and (primes__count_i[first + (k__count_i + power__count_i)] == primes__count_i[first + k__count_i]) {
+        start loop_repeats if exponents__flag and ((k__count_i + power__count_i) < count__count_i) and (primes__count_i[first + (k__count_i + power__count_i)] == primes__count_i[first + k__count_i]) {
             power__count_i := power__count_i + 1;
-            restart context_repeats;
-        } end context_repeats
+            restart loop_repeats;
+        } end loop_repeats
         start context_power if power__count_i > 1 {
             write_output("^{power__count_i}");
             leave context_power;
         } end context_power
         k__count_i := k__count_i + power__count_i;
-        restart context_write;
-    } end context_write
+        restart loop_write;
+    } end loop_write
     write_output("\n");
     return;
 }
@@ -250,10 +250,10 @@ procedure factor_word__factor_status(word__byte[], exponents__flag) {
     variable at__count_i range 0 .. 65_536 := 0;
     variable value__count_i range 0 .. VALUE_LIMIT__COUNT_I := 0;
     variable large__flag := false;
-    start context_spaces if (at__count_i < word__byte.capacity()) and (word__byte[first + at__count_i] == to_byte(" ")) {
+    start loop_spaces if (at__count_i < word__byte.capacity()) and (word__byte[first + at__count_i] == to_byte(" ")) {
         at__count_i := at__count_i + 1;
-        restart context_spaces;
-    } end context_spaces
+        restart loop_spaces;
+    } end loop_spaces
     start context_plus if (at__count_i < word__byte.capacity()) and (word__byte[first + at__count_i] == to_byte("+")) {
         at__count_i := at__count_i + 1;
         leave context_plus;
@@ -264,7 +264,7 @@ procedure factor_word__factor_status(word__byte[], exponents__flag) {
         write_error(" is not a valid positive integer\n");
         return FAILED__FACTOR_STATUS;
     } end context_none
-    start context_digits for byte__byte in word__byte[first + at__count_i .. last] {
+    start loop_digits for byte__byte in word__byte[first + at__count_i .. last] {
         constant DIGIT__COUNT_I := to_count(byte__byte) - character_code("0");
         start context_bad if (DIGIT__COUNT_I < 0) or (DIGIT__COUNT_I >= DECIMAL_BASE__COUNT_I) {
             write_error("factor: ");
@@ -274,11 +274,11 @@ procedure factor_word__factor_status(word__byte[], exponents__flag) {
         } end context_bad
         start context_large if large__flag or (value__count_i > ((VALUE_LIMIT__COUNT_I - DIGIT__COUNT_I) / DECIMAL_BASE__COUNT_I).round_toward_zero()) {
             large__flag := true;
-            restart context_digits;
+            restart loop_digits;
         } end context_large
         value__count_i := (value__count_i * DECIMAL_BASE__COUNT_I) + DIGIT__COUNT_I;
-        restart context_digits;
-    } end context_digits
+        restart loop_digits;
+    } end loop_digits
     start context_limit if large__flag {
         write_error("factor: ");
         write_name(word__byte, true);
@@ -301,9 +301,9 @@ procedure factor_input__factor_status(exponents__flag) {
     variable word__byte[WORD_LIMIT__COUNT_I] := { all := 0x0 };
     variable length__count_i range 0 .. WORD_LIMIT__COUNT_I := 0;
     variable read__read_result := read_chunk(standard_input());
-    start context_read on read__read_result {
+    start loop_read on read__read_result {
         DATA__READ_RESULT {
-            start context_bytes for byte__byte in read__read_result.data__byte[first .. first + (read__read_result.size__count_i - 1)] {
+            start loop_bytes for byte__byte in read__read_result.data__byte[first .. first + (read__read_result.size__count_i - 1)] {
                 variable factored__factor_status;
                 start context_word if not separator__flag(byte__byte) {
                     start context_long if length__count_i == WORD_LIMIT__COUNT_I {
@@ -312,16 +312,16 @@ procedure factor_input__factor_status(exponents__flag) {
                     } end context_long
                     word__byte[first + length__count_i] := byte__byte;
                     length__count_i := length__count_i + 1;
-                    restart context_bytes;
+                    restart loop_bytes;
                 } end context_word
-                restart context_bytes if length__count_i == 0;
+                restart loop_bytes if length__count_i == 0;
                 factored__factor_status := factor_word__factor_status(word__byte[first .. first + (length__count_i - 1)], exponents__flag);
                 status__factor_status := maximum(status__factor_status, factored__factor_status);
                 length__count_i := 0;
-                restart context_bytes;
-            } end context_bytes
+                restart loop_bytes;
+            } end loop_bytes
             read__read_result := read_chunk(standard_input());
-            restart context_read;
+            restart loop_read;
         }
         ENDED__READ_RESULT {
             variable last__factor_status;
@@ -330,7 +330,7 @@ procedure factor_input__factor_status(exponents__flag) {
                 status__factor_status := maximum(status__factor_status, last__factor_status);
                 leave context_last;
             } end context_last
-            leave context_read;
+            leave loop_read;
         }
         FAILED__READ_RESULT {
             write_error("factor: error reading input: ");
@@ -338,7 +338,7 @@ procedure factor_input__factor_status(exponents__flag) {
             write_error("\n");
             return FAILED__FACTOR_STATUS;
         }
-    } end context_read
+    } end loop_read
     return status__factor_status;
 }
 
@@ -355,7 +355,7 @@ procedure factor__factor_status(void) {
     variable k__count_i range 0 .. 2_147_483_647 := 0;
     variable status__factor_status := SUCCESS__FACTOR_STATUS;
     // First the options, wherever they are.
-    start context_options if k__count_i < argument_count() {
+    start loop_options if k__count_i < argument_count() {
         start context_kind if ended__flag or (not option__flag(argument(k__count_i))) {
             numbers__count_i := numbers__count_i + 1;
             leave context_kind;
@@ -384,20 +384,20 @@ procedure factor__factor_status(void) {
             } end context_match
             leave context_kind;
         } else {
-            start context_letters for letter__byte in argument(k__count_i)[first + 1 .. last] {
+            start loop_letters for letter__byte in argument(k__count_i)[first + 1 .. last] {
                 start context_letter if letter__byte == to_byte("h") {
                     exponents__flag := true;
-                    restart context_letters;
+                    restart loop_letters;
                 } end context_letter
                 write_invalid_option("factor", letter__byte);
                 return FAILED__FACTOR_STATUS;
-            } end context_letters
+            } end loop_letters
             leave context_kind;
         }
         end context_kind
         k__count_i := k__count_i + 1;
-        restart context_options;
-    } end context_options
+        restart loop_options;
+    } end loop_options
     start context_none if numbers__count_i == 0 {
         status__factor_status := factor_input__factor_status(exponents__flag);
         return status__factor_status;
@@ -405,7 +405,7 @@ procedure factor__factor_status(void) {
     // Then the numbers, in order.
     k__count_i := 0;
     ended__flag := false;
-    start context_numbers if k__count_i < argument_count() {
+    start loop_numbers if k__count_i < argument_count() {
         variable factored__factor_status;
         start context_which if (not ended__flag) and same_text__flag(argument(k__count_i), "--") {
             ended__flag := true;
@@ -420,7 +420,7 @@ procedure factor__factor_status(void) {
         }
         end context_which
         k__count_i := k__count_i + 1;
-        restart context_numbers;
-    } end context_numbers
+        restart loop_numbers;
+    } end loop_numbers
     return status__factor_status;
 }

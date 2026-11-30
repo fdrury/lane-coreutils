@@ -76,11 +76,11 @@ function dash_letter__flag(word__byte[]) {
 function blanks_end__count_i(word__byte[],
         from__count_i range 0 .. 65_536) range 0 .. 65_536 {
     variable at__count_i range 0 .. 65_536 := from__count_i;
-    start context_scan if (at__count_i < word__byte.capacity())
+    start loop_scan if (at__count_i < word__byte.capacity())
             and blank__flag(word__byte[first + at__count_i]) {
         at__count_i := at__count_i + 1;
-        restart context_scan;
-    } end context_scan
+        restart loop_scan;
+    } end loop_scan
     return at__count_i;
 }
 
@@ -106,12 +106,12 @@ function integer__flag(word__byte[]) {
         at__count_i := at__count_i + 1;
         leave context_sign;
     } end context_sign
-    start context_digits if (at__count_i < word__byte.capacity())
+    start loop_digits if (at__count_i < word__byte.capacity())
             and digit__flag(word__byte[first + at__count_i]) {
         digits__flag := true;
         at__count_i := at__count_i + 1;
-        restart context_digits;
-    } end context_digits
+        restart loop_digits;
+    } end loop_digits
     return digits__flag
             and (blanks_end__count_i(word__byte, at__count_i) == word__byte.capacity());
 }
@@ -175,10 +175,10 @@ procedure unary__test_value(tool__text[], at__count_i range 0 .. ARGUMENT_LIMIT_
     constant LETTER__BYTE := argument(at__count_i)[first + 1];
     constant NEXT__COUNT_I := at__count_i + TWO__COUNT_I;
     variable file__flag := false;
-    start context_files for symbol__character in FILE_LETTERS__TEXT {
+    start loop_files for symbol__character in FILE_LETTERS__TEXT {
         file__flag := file__flag or (LETTER__BYTE == to_byte(symbol__character));
-        restart context_files;
-    } end context_files
+        restart loop_files;
+    } end loop_files
     start context_unknown if not (file__flag
             or (LETTER__BYTE == to_byte("n"))
             or (LETTER__BYTE == to_byte("z"))
@@ -433,12 +433,12 @@ procedure inside__count_i(at__count_i range 0 .. ARGUMENT_LIMIT__COUNT_I,
         count__count_i range 1 .. ARGUMENT_LIMIT__COUNT_I)
         range 1 .. ARGUMENT_LIMIT__COUNT_I {
     variable arguments__count_i range 1 .. ARGUMENT_LIMIT__COUNT_I := 1;
-    start context_count if ((at__count_i + arguments__count_i) < count__count_i)
+    start loop_count if ((at__count_i + arguments__count_i) < count__count_i)
             and (not same_text__flag(argument(at__count_i + arguments__count_i), ")")) {
         return count__count_i - at__count_i if arguments__count_i == FOUR__COUNT_I;
         arguments__count_i := arguments__count_i + 1;
-        restart context_count;
-    } end context_count
+        restart loop_count;
+    } end loop_count
     return arguments__count_i;
 }
 
@@ -473,16 +473,16 @@ procedure evaluated__test_status(tool__text[],
             return FAILED__TEST_STATUS;
         }
     } end context_first
-    start context_run {
+    start loop_run {
         start context_state if state__test_state == TERM__TEST_STATE {
             constant TOP__COUNT_I := depth__count_i - 1;
             variable negated__flag := false;
-            start context_not if (at__count_i < count__count_i)
+            start loop_not if (at__count_i < count__count_i)
                     and same_text__flag(argument(at__count_i), "!") {
                 at__count_i := at__count_i + 1;
                 negated__flag := not negated__flag;
-                restart context_not;
-            } end context_not
+                restart loop_not;
+            } end loop_not
             start context_beyond if at__count_i >= count__count_i {
                 write_beyond(tool__text, count__count_i);
                 return FAILED__TEST_STATUS;
@@ -571,7 +571,7 @@ procedure evaluated__test_status(tool__text[],
             leave context_state;
         } else {
             // An expression ended: the whole test, or one in parentheses.
-            leave context_run if depth__count_i == 0;
+            leave loop_run if depth__count_i == 0;
             start context_close if at__count_i >= argument_count() {
                 write_error(tool__text);
                 write_error(": ')' expected\n");
@@ -589,8 +589,8 @@ procedure evaluated__test_status(tool__text[],
             leave context_state;
         }
         end context_state
-        restart context_run;
-    } end context_run
+        restart loop_run;
+    } end loop_run
     start context_extra if at__count_i != count__count_i {
         write_failure(tool__text, "extra argument ", argument(at__count_i), "");
         return FAILED__TEST_STATUS;

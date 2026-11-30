@@ -84,7 +84,7 @@ procedure compare__comm_status(files__count_i[] range 0 .. 9_223_372_036_854_775
     variable seen_unpairable__flag := false;
     variable warned__flag[2] := { all := false };
     variable totals__count_i[3] range 0 .. COUNT_LIMIT__COUNT_I := { all := 0 };
-    start context_step {
+    start loop_step {
         start context_read if fill__flag[first] or fill__flag[last] {
             variable side__count_i range 0 .. 1 := 0;
             variable base__count_i range 0 .. LINE_SLOTS_LIMIT__COUNT_I;
@@ -109,7 +109,7 @@ procedure compare__comm_status(files__count_i[] range 0 .. 9_223_372_036_854_775
             } end context_turn
             base__count_i := slot_base__count_i(side__count_i, roles__count_i[first + (side__count_i * SLOTS__COUNT_I)]);
             // Takes in bytes up to the next newline, reading more as needed.
-            start context_line {
+            start loop_line {
                 constant AT__COUNT_I := chunk_at__count_i[first + side__count_i];
                 constant SIZE__COUNT_I := chunk_size__count_i[first + side__count_i];
                 variable newline__count_i range 0 .. CHUNK__COUNT_I;
@@ -131,7 +131,7 @@ procedure compare__comm_status(files__count_i[] range 0 .. 9_223_372_036_854_775
                             return FAILED__COMM_STATUS;
                         }
                     } end context_chunk
-                    restart context_line;
+                    restart loop_line;
                 } end context_more
                 newline__count_i := AT__COUNT_I + newline_at__count_i(chunks__byte[first + (side__count_i * CHUNK__COUNT_I) + AT__COUNT_I .. first + (side__count_i * CHUNK__COUNT_I) + (SIZE__COUNT_I - 1)]);
                 start context_long if (length__count_i + (newline__count_i - AT__COUNT_I)) > LINE_LIMIT__COUNT_I {
@@ -150,13 +150,13 @@ procedure compare__comm_status(files__count_i[] range 0 .. 9_223_372_036_854_775
                     // No newline in the rest of the chunk: read on, unless
                     // it was the last; a last line without one still counts.
                     chunk_at__count_i[first + side__count_i] := SIZE__COUNT_I;
-                    restart context_line if not ended__flag[first + side__count_i];
+                    restart loop_line if not ended__flag[first + side__count_i];
                     got__flag := length__count_i > 0;
                     leave context_end;
                 }
                 end context_end
-                leave context_line;
-            } end context_line
+                leave loop_line;
+            } end loop_line
             have__flag[first + side__count_i] := got__flag;
             start context_got if got__flag {
                 lengths__count_i[first + (side__count_i * SLOTS__COUNT_I) + roles__count_i[first + (side__count_i * SLOTS__COUNT_I)]] := length__count_i;
@@ -201,10 +201,10 @@ procedure compare__comm_status(files__count_i[] range 0 .. 9_223_372_036_854_775
                 } end context_disorder
                 leave context_check;
             } end context_check
-            restart context_step;
+            restart loop_step;
         } end context_read
         start context_done if (not have__flag[first]) and (not have__flag[last]) {
-            leave context_step;
+            leave loop_step;
         } end context_done
         start context_lines {
             constant FIRST_BASE__COUNT_I := slot_base__count_i(0, roles__count_i[first]);
@@ -271,8 +271,8 @@ procedure compare__comm_status(files__count_i[] range 0 .. 9_223_372_036_854_775
             } end context_write
             leave context_lines;
         } end context_lines
-        restart context_step;
-    } end context_step
+        restart loop_step;
+    } end loop_step
     start context_total if total__flag {
         write_output("{totals__count_i[first]}");
         write_output(delimiter__byte);
@@ -306,7 +306,7 @@ procedure comm__comm_status(void) {
     variable files__count_i[2] range 0 .. 9_223_372_036_854_775_807 := { all := 0 };
     delimiter__byte[first] := to_byte("\t");
     // First the options, wherever they are.
-    start context_options if k__count_i < argument_count() {
+    start loop_options if k__count_i < argument_count() {
         constant SIZE__COUNT_I := argument(k__count_i).capacity();
         start context_kind if ended__flag or (SIZE__COUNT_I < SHORTEST_OPTION__COUNT_I) or (not starts_with_text__flag(argument(k__count_i), "-")) {
             start context_room if operands__count_i < OPERANDS_HELD__COUNT_I {
@@ -388,7 +388,7 @@ procedure comm__comm_status(void) {
             end context_long
             leave context_kind;
         } else {
-            start context_letters for letter__byte in argument(k__count_i)[first + 1 .. first + (SIZE__COUNT_I - 1)] {
+            start loop_letters for letter__byte in argument(k__count_i)[first + 1 .. first + (SIZE__COUNT_I - 1)] {
                 start context_letter if letter__byte == to_byte("1") {
                     show__flag[first] := false;
                     leave context_letter;
@@ -406,14 +406,14 @@ procedure comm__comm_status(void) {
                     return FAILED__COMM_STATUS;
                 }
                 end context_letter
-                restart context_letters;
-            } end context_letters
+                restart loop_letters;
+            } end loop_letters
             leave context_kind;
         }
         end context_kind
         k__count_i := k__count_i + 1;
-        restart context_options;
-    } end context_options
+        restart loop_options;
+    } end loop_options
     start context_operands if operands__count_i == 0 {
         write_error("comm: missing operand\n");
         write_try_help("comm");
@@ -439,15 +439,15 @@ procedure comm__comm_status(void) {
         leave context_empty;
     } end context_empty
     // Both files are opened before either is read.
-    start context_open_files for position__count_i in operand__count_i[first .. first + (OPERANDS_LIMIT__COUNT_I - 1)] {
+    start loop_open_files for position__count_i in operand__count_i[first .. first + (OPERANDS_LIMIT__COUNT_I - 1)] {
         start context_which if same_text__flag(argument(position__count_i), "-") {
-            files__count_i[first + context_open_files.restarts()] := standard_input();
+            files__count_i[first + loop_open_files.restarts()] := standard_input();
             leave context_which;
         } else {
             variable open__open_result := open_file(argument(position__count_i));
             start context_open on open__open_result {
                 OPENED__OPEN_RESULT {
-                    files__count_i[first + context_open_files.restarts()] := open__open_result.file__count_i;
+                    files__count_i[first + loop_open_files.restarts()] := open__open_result.file__count_i;
                     leave context_open;
                 }
                 FAILED__OPEN_RESULT {
@@ -458,8 +458,8 @@ procedure comm__comm_status(void) {
             leave context_which;
         }
         end context_which
-        restart context_open_files;
-    } end context_open_files
+        restart loop_open_files;
+    } end loop_open_files
     status__comm_status := compare__comm_status(files__count_i, operand__count_i[first .. first + (OPERANDS_LIMIT__COUNT_I - 1)], show__flag, delimiter__byte[first .. first + (delimiter_length__count_i - 1)], total__flag, check__order_check);
     return status__comm_status;
 }

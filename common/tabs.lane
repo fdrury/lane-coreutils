@@ -19,10 +19,10 @@ function digit__flag(byte__byte) {
 
 // How many digits start the bytes.
 function digits__count_i(bytes__byte[]) range 0 .. 65_536 {
-    start context_scan for byte__byte in bytes__byte {
-        return context_scan.restarts() if not digit__flag(byte__byte);
-        restart context_scan;
-    } end context_scan
+    start loop_scan for byte__byte in bytes__byte {
+        return loop_scan.restarts() if not digit__flag(byte__byte);
+        restart loop_scan;
+    } end loop_scan
     return bytes__byte.capacity();
 }
 
@@ -30,18 +30,18 @@ function digits__count_i(bytes__byte[]) range 0 .. 65_536 {
 // reading of a stop overflows.
 function beyond_uintmax__flag(digits__byte[]) {
     variable zeros__count_i range 0 .. 65_536 := 0;
-    start context_zeros if (zeros__count_i < digits__byte.capacity()) and (digits__byte[first + zeros__count_i] == to_byte("0")) {
+    start loop_zeros if (zeros__count_i < digits__byte.capacity()) and (digits__byte[first + zeros__count_i] == to_byte("0")) {
         zeros__count_i := zeros__count_i + 1;
-        restart context_zeros;
-    } end context_zeros
+        restart loop_zeros;
+    } end loop_zeros
     return true if (digits__byte.capacity() - zeros__count_i) > UINTMAX_LENGTH__COUNT_I;
     return false if (digits__byte.capacity() - zeros__count_i) < UINTMAX_LENGTH__COUNT_I;
-    start context_compare for symbol__character in UINTMAX_DIGITS__TEXT {
-        constant DIGIT__BYTE := digits__byte[first + zeros__count_i + context_compare.restarts()];
+    start loop_compare for symbol__character in UINTMAX_DIGITS__TEXT {
+        constant DIGIT__BYTE := digits__byte[first + zeros__count_i + loop_compare.restarts()];
         return true if to_count(DIGIT__BYTE) > character_code(symbol__character);
         return false if to_count(DIGIT__BYTE) < character_code(symbol__character);
-        restart context_compare;
-    } end context_compare
+        restart loop_compare;
+    } end loop_compare
     return false;
 }
 
@@ -87,16 +87,16 @@ procedure read_tabs__parsed_tabs(tool__text[], tabs__tab_stops, stops__byte[]) {
     variable ok__flag := true;
     // After a number too large, its other digits are skipped.
     variable skip_to__count_i range 0 .. 65_536 := 0;
-    start context_scan for byte__byte in stops__byte {
-        constant AT__COUNT_I := context_scan.restarts();
-        restart context_scan if AT__COUNT_I < skip_to__count_i;
+    start loop_scan for byte__byte in stops__byte {
+        constant AT__COUNT_I := loop_scan.restarts();
+        restart loop_scan if AT__COUNT_I < skip_to__count_i;
         start context_kind if (byte__byte == to_byte(",")) or (byte__byte == to_byte(" ")) or (byte__byte == to_byte("\t")) {
             start context_have if have__flag and extend__flag {
                 start context_twice if result__tab_stops.extend__count_i != 0 {
                     write_tool(tool__text);
                     write_error("'/' specifier only allowed with the last value\n");
                     ok__flag := false;
-                    leave context_scan;
+                    leave loop_scan;
                 } end context_twice
                 result__tab_stops.extend__count_i := value__count_i;
                 leave context_have;
@@ -105,7 +105,7 @@ procedure read_tabs__parsed_tabs(tool__text[], tabs__tab_stops, stops__byte[]) {
                     write_tool(tool__text);
                     write_error("'+' specifier only allowed with the last value\n");
                     ok__flag := false;
-                    leave context_scan;
+                    leave loop_scan;
                 } end context_twice
                 result__tab_stops.increment__count_i := value__count_i;
                 leave context_have;
@@ -177,11 +177,11 @@ procedure read_tabs__parsed_tabs(tool__text[], tabs__tab_stops, stops__byte[]) {
             write_name(stops__byte[first + AT__COUNT_I .. last], true);
             write_error("\n");
             ok__flag := false;
-            leave context_scan;
+            leave loop_scan;
         }
         end context_kind
-        restart context_scan;
-    } end context_scan
+        restart loop_scan;
+    } end loop_scan
     start context_last if ok__flag and have__flag and extend__flag {
         start context_twice if result__tab_stops.extend__count_i != 0 {
             write_tool(tool__text);
@@ -212,7 +212,7 @@ procedure read_tabs__parsed_tabs(tool__text[], tabs__tab_stops, stops__byte[]) {
 procedure finished__parsed_tabs(tool__text[], tabs__tab_stops) {
     variable result__tab_stops := tabs__tab_stops;
     variable before__count_i range 0 .. NUMBER_LIMIT__COUNT_I := 0;
-    start context_check for stop__count_i in tabs__tab_stops.stops__count_i[first .. first + (tabs__tab_stops.count__count_i - 1)] {
+    start loop_check for stop__count_i in tabs__tab_stops.stops__count_i[first .. first + (tabs__tab_stops.count__count_i - 1)] {
         start context_zero if stop__count_i == 0 {
             write_tool(tool__text);
             write_error("tab size cannot be 0\n");
@@ -224,8 +224,8 @@ procedure finished__parsed_tabs(tool__text[], tabs__tab_stops) {
             return FAILED__PARSED_TABS;
         } end context_order
         before__count_i := stop__count_i;
-        restart context_check;
-    } end context_check
+        restart loop_check;
+    } end loop_check
     start context_both if (tabs__tab_stops.increment__count_i != 0) and (tabs__tab_stops.extend__count_i != 0) {
         write_tool(tool__text);
         write_error("'/' specifier is mutually exclusive with '+'\n");
@@ -260,11 +260,11 @@ function next_tab__next_tab(tabs__tab_stops, column__count_i range 0 .. COLUMN_L
     start context_single if SIZE__COUNT_I > 0 {
         return STOP__NEXT_TAB(column__count_i + (SIZE__COUNT_I - (column__count_i rem SIZE__COUNT_I)), index__count_i);
     } end context_single
-    start context_list if at__count_i < COUNT__COUNT_I {
+    start loop_list if at__count_i < COUNT__COUNT_I {
         return STOP__NEXT_TAB(tabs__tab_stops.stops__count_i[first + at__count_i], at__count_i) if column__count_i < tabs__tab_stops.stops__count_i[first + at__count_i];
         at__count_i := at__count_i + 1;
-        restart context_list;
-    } end context_list
+        restart loop_list;
+    } end loop_list
     start context_extend if EXTEND__COUNT_I > 0 {
         return STOP__NEXT_TAB(column__count_i + (EXTEND__COUNT_I - (column__count_i rem EXTEND__COUNT_I)), COUNT__COUNT_I);
     } end context_extend

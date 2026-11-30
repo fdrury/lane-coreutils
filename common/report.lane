@@ -20,21 +20,21 @@ constant OCTAL_HIGH_WEIGHT__COUNT_I := 64;
 function unquoted__flag(byte__byte) {
     constant CODE__COUNT_I := to_count(byte__byte);
     variable safe__flag := ((CODE__COUNT_I >= character_code("a")) and (CODE__COUNT_I <= character_code("z"))) or ((CODE__COUNT_I >= character_code("A")) and (CODE__COUNT_I <= character_code("Z"))) or ((CODE__COUNT_I >= character_code("0")) and (CODE__COUNT_I <= character_code("9")));
-    start context_punctuation for symbol__character in SAFE__TEXT {
+    start loop_punctuation for symbol__character in SAFE__TEXT {
         safe__flag := safe__flag or (byte__byte == to_byte(symbol__character));
-        restart context_punctuation;
-    } end context_punctuation
+        restart loop_punctuation;
+    } end loop_punctuation
     return safe__flag;
 }
 
 procedure write_name(name__byte[], always__flag) {
     variable plain__flag := (not always__flag) and (name__byte.capacity() > 0);
     variable apostrophe__flag := false;
-    start context_scan for byte__byte in name__byte {
+    start loop_scan for byte__byte in name__byte {
         plain__flag := plain__flag and unquoted__flag(byte__byte);
         apostrophe__flag := apostrophe__flag or (byte__byte == to_byte("'"));
-        restart context_scan;
-    } end context_scan
+        restart loop_scan;
+    } end loop_scan
     start context_quote if plain__flag {
         write_error(name__byte);
         leave context_quote;
@@ -55,7 +55,7 @@ procedure write_name(name__byte[], always__flag) {
 
 procedure write_quoted(word__byte[]) {
     write_error("'");
-    start context_bytes for byte__byte in word__byte {
+    start loop_bytes for byte__byte in word__byte {
         constant CODE__COUNT_I := to_count(byte__byte);
         start context_kind if (byte__byte == to_byte("'"))
                 or (byte__byte == to_byte("\\")) {
@@ -86,8 +86,8 @@ procedure write_quoted(word__byte[]) {
             leave context_kind;
         }
         end context_kind
-        restart context_bytes;
-    } end context_bytes
+        restart loop_bytes;
+    } end loop_bytes
     write_error("'");
     return;
 }

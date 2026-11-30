@@ -49,12 +49,12 @@ procedure fold_file__fold_status(file__count_i range 0 .. 9_223_372_036_854_775_
     variable column__count_i range 0 .. COLUMN_LIMIT__COUNT_I := 0;
     variable status__fold_status := SUCCESS__FOLD_STATUS;
     variable read__read_result := read_chunk(file__count_i);
-    start context_read on read__read_result {
+    start loop_read on read__read_result {
         DATA__READ_RESULT {
-            start context_bytes for byte__byte in read__read_result.data__byte[first .. first + (read__read_result.size__count_i - 1)] {
+            start loop_bytes for byte__byte in read__read_result.data__byte[first .. first + (read__read_result.size__count_i - 1)] {
                 // Restarted when a line was written, to place the byte
                 // again on the next line.
-                start context_place {
+                start loop_place {
                     variable after__count_i range 0 .. COLUMN_LIMIT__COUNT_I;
                     variable blank__count_i range 0 .. HELD_LIMIT__COUNT_I := 0;
                     variable blank__flag := false;
@@ -63,37 +63,37 @@ procedure fold_file__fold_status(file__count_i range 0 .. 9_223_372_036_854_775_
                         start context_over if after__count_i > width__count_i {
                             start context_spaces if spaces__flag {
                                 // The last blank held, if any.
-                                start context_find for each__byte in held__byte[first .. first + (held__count_i - 1)] {
+                                start loop_find for each__byte in held__byte[first .. first + (held__count_i - 1)] {
                                     start context_blank if (each__byte == to_byte(" ")) or (each__byte == to_byte("\t")) {
-                                        blank__count_i := context_find.restarts();
+                                        blank__count_i := loop_find.restarts();
                                         blank__flag := true;
                                         leave context_blank;
                                     } end context_blank
-                                    restart context_find;
-                                } end context_find
+                                    restart loop_find;
+                                } end loop_find
                                 leave context_spaces if not blank__flag;
                                 // Written up to the blank; the rest starts
                                 // the next line.
                                 write_output(held__byte[first .. first + blank__count_i]);
                                 write_output("\n");
-                                start context_move if context_move.restarts() < (held__count_i - (blank__count_i + 1)) {
-                                    held__byte[first + context_move.restarts()] := held__byte[first + ((blank__count_i + 1) + context_move.restarts())];
-                                    restart context_move;
-                                } end context_move
+                                start loop_move if loop_move.restarts() < (held__count_i - (blank__count_i + 1)) {
+                                    held__byte[first + loop_move.restarts()] := held__byte[first + ((blank__count_i + 1) + loop_move.restarts())];
+                                    restart loop_move;
+                                } end loop_move
                                 held__count_i := held__count_i - (blank__count_i + 1);
                                 column__count_i := 0;
-                                start context_recount if context_recount.restarts() < held__count_i {
-                                    column__count_i := next_column__count_i(column__count_i, held__byte[first + context_recount.restarts()], bytes__flag);
-                                    restart context_recount;
-                                } end context_recount
-                                restart context_place;
+                                start loop_recount if loop_recount.restarts() < held__count_i {
+                                    column__count_i := next_column__count_i(column__count_i, held__byte[first + loop_recount.restarts()], bytes__flag);
+                                    restart loop_recount;
+                                } end loop_recount
+                                restart loop_place;
                             } end context_spaces
                             start context_written if held__count_i > 0 {
                                 write_output(held__byte[first .. first + (held__count_i - 1)]);
                                 write_output("\n");
                                 held__count_i := 0;
                                 column__count_i := 0;
-                                restart context_place;
+                                restart loop_place;
                             } end context_written
                             leave context_over;
                         } end context_over
@@ -112,15 +112,15 @@ procedure fold_file__fold_status(file__count_i range 0 .. 9_223_372_036_854_775_
                         column__count_i := 0;
                         leave context_newline;
                     } end context_newline
-                    leave context_place;
-                } end context_place
-                restart context_bytes;
-            } end context_bytes
+                    leave loop_place;
+                } end loop_place
+                restart loop_bytes;
+            } end loop_bytes
             read__read_result := read_chunk(file__count_i);
-            restart context_read;
+            restart loop_read;
         }
         ENDED__READ_RESULT {
-            leave context_read;
+            leave loop_read;
         }
         FAILED__READ_RESULT {
             start context_name if name_at__count_i < 0 {
@@ -132,9 +132,9 @@ procedure fold_file__fold_status(file__count_i range 0 .. 9_223_372_036_854_775_
             }
             end context_name
             status__fold_status := FAILED__FOLD_STATUS;
-            leave context_read;
+            leave loop_read;
         }
-    } end context_read
+    } end loop_read
     // What is left of the last line, without a newline.
     write_output(held__byte[first .. first + (held__count_i - 1)]);
     return status__fold_status;
@@ -149,7 +149,7 @@ procedure fold__fold_status(void) {
     variable k__count_i range 0 .. 2_147_483_647 := 0;
     variable operand__count_i[FILE_LIMIT__COUNT_I] range 0 .. 2_147_483_647 := { all := 0 };
     variable operands__count_i range 0 .. FILE_LIMIT__COUNT_I := 0;
-    start context_options if k__count_i < argument_count() {
+    start loop_options if k__count_i < argument_count() {
         constant SIZE__COUNT_I := argument(k__count_i).capacity();
         start context_kind if ended__flag or (SIZE__COUNT_I < SHORTEST_OPTION__COUNT_I) or (not starts_with_text__flag(argument(k__count_i)[first .. first + (SIZE__COUNT_I - 1)], "-")) {
             start context_room if operands__count_i == FILE_LIMIT__COUNT_I {
@@ -174,18 +174,18 @@ procedure fold__fold_status(void) {
         } else {
             // Letters. `w` takes the rest of the word or the next argument;
             // a digit takes itself and the rest of the word (GNU's `-N`).
-            start context_letters if (context_letters.restarts() + 1) < SIZE__COUNT_I {
-                constant AT__COUNT_I := context_letters.restarts() + 1;
+            start loop_letters if (loop_letters.restarts() + 1) < SIZE__COUNT_I {
+                constant AT__COUNT_I := loop_letters.restarts() + 1;
                 constant LETTER__BYTE := argument(k__count_i)[first + AT__COUNT_I];
                 constant CODE__COUNT_I := to_count(LETTER__BYTE);
                 variable value_at__count_i range 0 .. 2_147_483_647 := k__count_i;
                 variable skip__count_i range 0 .. 65_536 := AT__COUNT_I;
                 start context_letter if LETTER__BYTE == to_byte("b") {
                     bytes__flag := true;
-                    restart context_letters;
+                    restart loop_letters;
                 } else if LETTER__BYTE == to_byte("s") {
                     spaces__flag := true;
-                    restart context_letters;
+                    restart loop_letters;
                 } else if LETTER__BYTE == to_byte("w") {
                     skip__count_i := AT__COUNT_I + 1;
                     start context_next_word if skip__count_i == SIZE__COUNT_I {
@@ -230,18 +230,18 @@ procedure fold__fold_status(void) {
                     } end context_valid
                     leave context_width;
                 } end context_width
-                leave context_letters;
-            } end context_letters
+                leave loop_letters;
+            } end loop_letters
             leave context_kind;
         }
         end context_kind
         k__count_i := k__count_i + 1;
-        restart context_options;
-    } end context_options
+        restart loop_options;
+    } end loop_options
     start context_none if operands__count_i == 0 {
         return fold_file__fold_status(standard_input(), -1, width__count_i, bytes__flag, spaces__flag);
     } end context_none
-    start context_files for at__count_i in operand__count_i[first .. first + (operands__count_i - 1)] {
+    start loop_files for at__count_i in operand__count_i[first .. first + (operands__count_i - 1)] {
         variable folded__fold_status := SUCCESS__FOLD_STATUS;
         start context_which if same_text__flag(argument(at__count_i), "-") {
             folded__fold_status := fold_file__fold_status(standard_input(), at__count_i, width__count_i, bytes__flag, spaces__flag);
@@ -264,7 +264,7 @@ procedure fold__fold_status(void) {
         }
         end context_which
         status__fold_status := maximum(status__fold_status, folded__fold_status);
-        restart context_files;
-    } end context_files
+        restart loop_files;
+    } end loop_files
     return status__fold_status;
 }

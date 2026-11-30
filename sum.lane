@@ -29,12 +29,12 @@ constant OTHER_LONG_OPTION__COUNT_I := 4;
 procedure write_padded(value__count_i range 0 .. SIZE_LIMIT__COUNT_I, width__count_i range 1 .. 5, zeros__flag) {
     variable digits__count_i range 1 .. 19 := 1;
     variable rest__count_i range 0 .. SIZE_LIMIT__COUNT_I := value__count_i;
-    start context_digits if rest__count_i >= DECIMAL_BASE__COUNT_I {
+    start loop_digits if rest__count_i >= DECIMAL_BASE__COUNT_I {
         rest__count_i := (rest__count_i / DECIMAL_BASE__COUNT_I).round_toward_zero();
         digits__count_i := digits__count_i + 1;
-        restart context_digits;
-    } end context_digits
-    start context_pad if digits__count_i < width__count_i {
+        restart loop_digits;
+    } end loop_digits
+    start loop_pad if digits__count_i < width__count_i {
         start context_fill if zeros__flag {
             write_output("0");
             leave context_fill;
@@ -44,8 +44,8 @@ procedure write_padded(value__count_i range 0 .. SIZE_LIMIT__COUNT_I, width__cou
         }
         end context_fill
         digits__count_i := digits__count_i + 1;
-        restart context_pad;
-    } end context_pad
+        restart loop_pad;
+    } end loop_pad
     write_output("{value__count_i}");
     return;
 }
@@ -59,7 +59,7 @@ procedure sum_file__sum_status(file__count_i range 0 .. 9_223_372_036_854_775_80
     variable sysv__count_i range 0 .. 4_294_967_295 := 0;
     variable size__count_i range 0 .. SIZE_LIMIT__COUNT_I := 0;
     variable read__read_result := read_chunk(file__count_i);
-    start context_read on read__read_result {
+    start loop_read on read__read_result {
         DATA__READ_RESULT {
             constant CHUNK_SIZE__COUNT_I := read__read_result.size__count_i;
             start context_kind if sysv__flag {
@@ -72,7 +72,7 @@ procedure sum_file__sum_status(file__count_i range 0 .. 9_223_372_036_854_775_80
             end context_kind
             size__count_i := size__count_i + CHUNK_SIZE__COUNT_I;
             read__read_result := read_chunk(file__count_i);
-            restart context_read;
+            restart loop_read;
         }
         ENDED__READ_RESULT {
             start context_kind if sysv__flag {
@@ -95,13 +95,13 @@ procedure sum_file__sum_status(file__count_i range 0 .. 9_223_372_036_854_775_80
                 leave context_name;
             } end context_name
             write_output("\n");
-            leave context_read;
+            leave loop_read;
         }
         FAILED__READ_RESULT {
             write_file_failure("sum", name__byte, read__read_result.read_error__file_error);
             return FAILED__SUM_STATUS;
         }
-    } end context_read
+    } end loop_read
     return SUCCESS__SUM_STATUS;
 }
 
@@ -124,7 +124,7 @@ procedure sum__sum_status(void) {
     variable k__count_i range 0 .. 2_147_483_647 := 0;
     variable status__sum_status := SUCCESS__SUM_STATUS;
     // First the options, wherever they are; the last one counts.
-    start context_options if k__count_i < argument_count() {
+    start loop_options if k__count_i < argument_count() {
         constant KIND__COUNT_I := argument_kind__count_i(argument(k__count_i));
         start context_kind if ended__flag or (KIND__COUNT_I == 0) {
             files__count_i := files__count_i + 1;
@@ -139,7 +139,7 @@ procedure sum__sum_status(void) {
             write_unrecognized_option("sum", argument(k__count_i));
             return FAILED__SUM_STATUS;
         } else {
-            start context_letters for letter__byte in argument(k__count_i)[first + 1 .. last] {
+            start loop_letters for letter__byte in argument(k__count_i)[first + 1 .. last] {
                 start context_letter if letter__byte == to_byte("r") {
                     sysv__flag := false;
                     leave context_letter;
@@ -151,14 +151,14 @@ procedure sum__sum_status(void) {
                     return FAILED__SUM_STATUS;
                 }
                 end context_letter
-                restart context_letters;
-            } end context_letters
+                restart loop_letters;
+            } end loop_letters
             leave context_kind;
         }
         end context_kind
         k__count_i := k__count_i + 1;
-        restart context_options;
-    } end context_options
+        restart loop_options;
+    } end loop_options
     start context_none if files__count_i == 0 {
         status__sum_status := sum_file__sum_status(standard_input(), DASH__BYTE, false, sysv__flag);
         return status__sum_status;
@@ -166,7 +166,7 @@ procedure sum__sum_status(void) {
     // Then the files, in order.
     k__count_i := 0;
     ended__flag := false;
-    start context_files if k__count_i < argument_count() {
+    start loop_files if k__count_i < argument_count() {
         variable summed__sum_status := SUCCESS__SUM_STATUS;
         constant KIND__COUNT_I := argument_kind__count_i(argument(k__count_i));
         start context_which if (not ended__flag) and (KIND__COUNT_I != 0) {
@@ -195,7 +195,7 @@ procedure sum__sum_status(void) {
         }
         end context_which
         k__count_i := k__count_i + 1;
-        restart context_files;
-    } end context_files
+        restart loop_files;
+    } end loop_files
     return status__sum_status;
 }

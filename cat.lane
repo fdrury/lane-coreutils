@@ -12,20 +12,20 @@ use local common::report { write_file_failure };
 // reports it (by `name__byte`) if reading fails: the exit status is 1.
 procedure copied__cat_status(file__count_i range 0 .. 9_223_372_036_854_775_807, name__byte[]) {
     variable read__read_result := read_chunk(file__count_i);
-    start context_copy on read__read_result {
+    start loop_copy on read__read_result {
         DATA__READ_RESULT {
             write_output(read__read_result.data__byte[first .. first + (read__read_result.size__count_i - 1)]);
             read__read_result := read_chunk(file__count_i);
-            restart context_copy;
+            restart loop_copy;
         }
         ENDED__READ_RESULT {
-            leave context_copy;
+            leave loop_copy;
         }
         FAILED__READ_RESULT {
             write_file_failure("cat", name__byte, read__read_result.read_error__file_error);
             return FAILED__CAT_STATUS;
         }
-    } end context_copy
+    } end loop_copy
     return SUCCESS__CAT_STATUS;
 }
 
@@ -61,11 +61,11 @@ procedure cat__cat_status(void) {
     start context_none if argument_count() == 0 {
         return copied__cat_status(standard_input(), DASH__BYTE);
     } end context_none
-    start context_files if k__count_i < argument_count() {
+    start loop_files if k__count_i < argument_count() {
         variable file__cat_status := copied_named__cat_status(argument(k__count_i));
         status__cat_status := maximum(status__cat_status, file__cat_status);
         k__count_i := k__count_i + 1;
-        restart context_files;
-    } end context_files
+        restart loop_files;
+    } end loop_files
     return status__cat_status;
 }

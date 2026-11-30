@@ -38,19 +38,19 @@ constant SHORTEST_OPTION__COUNT_I := 2;
 // right.
 function last_match__count_i_n(input__byte[], end__count_i range 0 .. INPUT_LIMIT__COUNT_I, separator__byte[]) range 0 .. INPUT_LIMIT__COUNT_I {
     variable at__count_i range -1 .. INPUT_LIMIT__COUNT_I := end__count_i - separator__byte.capacity();
-    start context_search if at__count_i >= 0 {
+    start loop_search if at__count_i >= 0 {
         variable same__flag := true;
-        start context_compare for byte__byte in separator__byte {
-            start context_differs if input__byte[first + at__count_i + context_compare.restarts()] != byte__byte {
+        start loop_compare for byte__byte in separator__byte {
+            start context_differs if input__byte[first + at__count_i + loop_compare.restarts()] != byte__byte {
                 same__flag := false;
-                leave context_compare;
+                leave loop_compare;
             } end context_differs
-            restart context_compare;
-        } end context_compare
+            restart loop_compare;
+        } end loop_compare
         return at__count_i if same__flag;
         at__count_i := at__count_i - 1;
-        restart context_search;
-    } end context_search
+        restart loop_search;
+    } end loop_search
     return null;
 }
 
@@ -65,12 +65,12 @@ procedure write_reversed(input__byte[], separator__byte[], before__flag) {
         write_output(input__byte);
         return;
     } end context_whole
-    start context_records {
+    start loop_records {
         constant MATCH__COUNT_I_N := last_match__count_i_n(input__byte, search_end__count_i, separator__byte);
         start context_found on MATCH__COUNT_I_N {
             null {
                 write_output(input__byte[first .. first + (record_end__count_i - 1)]);
-                leave context_records;
+                leave loop_records;
             }
             not null {
                 variable start__count_i range 0 .. INPUT_LIMIT__COUNT_I := MATCH__COUNT_I_N + separator__byte.capacity();
@@ -84,8 +84,8 @@ procedure write_reversed(input__byte[], separator__byte[], before__flag) {
                 leave context_found;
             }
         } end context_found
-        restart context_records;
-    } end context_records
+        restart loop_records;
+    } end loop_records
     return;
 }
 
@@ -96,7 +96,7 @@ procedure reversed__tac_status(file__count_i range 0 .. 9_223_372_036_854_775_80
     variable input__byte[INPUT_LIMIT__COUNT_I] := { all := 0x0 };
     variable size__count_i range 0 .. INPUT_LIMIT__COUNT_I := 0;
     variable read__read_result := read_chunk(file__count_i);
-    start context_read on read__read_result {
+    start loop_read on read__read_result {
         DATA__READ_RESULT {
             constant CHUNK_SIZE__COUNT_I := read__read_result.size__count_i;
             start context_room if (size__count_i + CHUNK_SIZE__COUNT_I) > INPUT_LIMIT__COUNT_I {
@@ -108,10 +108,10 @@ procedure reversed__tac_status(file__count_i range 0 .. 9_223_372_036_854_775_80
             input__byte[first + size__count_i .. first + size__count_i + (CHUNK_SIZE__COUNT_I - 1)] := read__read_result.data__byte[first .. first + (CHUNK_SIZE__COUNT_I - 1)];
             size__count_i := size__count_i + CHUNK_SIZE__COUNT_I;
             read__read_result := read_chunk(file__count_i);
-            restart context_read;
+            restart loop_read;
         }
         ENDED__READ_RESULT {
-            leave context_read;
+            leave loop_read;
         }
         FAILED__READ_RESULT {
             write_error("tac: ");
@@ -130,7 +130,7 @@ procedure reversed__tac_status(file__count_i range 0 .. 9_223_372_036_854_775_80
             write_error("\n");
             return FAILED__TAC_STATUS;
         }
-    } end context_read
+    } end loop_read
     write_reversed(input__byte[first .. first + (size__count_i - 1)], separator__byte, before__flag);
     return SUCCESS__TAC_STATUS;
 }
@@ -177,7 +177,7 @@ procedure tac__tac_status(void) {
     variable files__count_i range 0 .. FILE_LIMIT__COUNT_I := 0;
     separator__byte[first] := to_byte("\n");
     // First the options, wherever they are; the last separator counts.
-    start context_options if k__count_i < argument_count() {
+    start loop_options if k__count_i < argument_count() {
         constant SIZE__COUNT_I := argument(k__count_i).capacity();
         // The argument holding a separator (null: none), and the bytes
         // before it there.
@@ -241,8 +241,8 @@ procedure tac__tac_status(void) {
             end context_long
             leave context_kind;
         } else {
-            start context_letters for letter__byte in argument(k__count_i)[first + 1 .. first + (SIZE__COUNT_I - 1)] {
-                constant AT__COUNT_I := context_letters.restarts() + 1;
+            start loop_letters for letter__byte in argument(k__count_i)[first + 1 .. first + (SIZE__COUNT_I - 1)] {
+                constant AT__COUNT_I := loop_letters.restarts() + 1;
                 start context_letter if letter__byte == to_byte("b") {
                     before__flag := true;
                     leave context_letter;
@@ -261,7 +261,7 @@ procedure tac__tac_status(void) {
                         return FAILED__TAC_STATUS;
                     }
                     end context_where
-                    leave context_letters;
+                    leave loop_letters;
                 } else if letter__byte == to_byte("r") {
                     write_error("tac: option -r is not supported yet\n");
                     return FAILED__TAC_STATUS;
@@ -270,8 +270,8 @@ procedure tac__tac_status(void) {
                     return FAILED__TAC_STATUS;
                 }
                 end context_letter
-                restart context_letters;
-            } end context_letters
+                restart loop_letters;
+            } end loop_letters
             leave context_kind;
         }
         end context_kind
@@ -281,15 +281,15 @@ procedure tac__tac_status(void) {
             leave context_separator;
         } end context_separator
         k__count_i := k__count_i + 1;
-        restart context_options;
-    } end context_options
+        restart loop_options;
+    } end loop_options
     start context_none if files__count_i == 0 {
         return reversed__tac_status(standard_input(), DASH__BYTE, separator__byte[first .. first + (separator_length__count_i - 1)], before__flag);
     } end context_none
-    start context_files for input__count_i in inputs__count_i[first .. first + (files__count_i - 1)] {
+    start loop_files for input__count_i in inputs__count_i[first .. first + (files__count_i - 1)] {
         file__tac_status := reversed_named__tac_status(argument(input__count_i), separator__byte[first .. first + (separator_length__count_i - 1)], before__flag);
         status__tac_status := maximum(status__tac_status, file__tac_status);
-        restart context_files;
-    } end context_files
+        restart loop_files;
+    } end loop_files
     return status__tac_status;
 }

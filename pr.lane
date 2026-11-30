@@ -126,10 +126,10 @@ function space__flag(byte__byte) {
 
 // Whether the letter is in the text.
 function listed__flag(letter__byte, letters__text[]) {
-    start context_letters for symbol__character in letters__text {
+    start loop_letters for symbol__character in letters__text {
         return true if letter__byte == to_byte(symbol__character);
-        restart context_letters;
-    } end context_letters
+        restart loop_letters;
+    } end loop_letters
     return false;
 }
 
@@ -151,11 +151,11 @@ function option_number__count_i_n(word__byte[])
     variable at__count_i range 0 .. 65_536 := 0;
     variable negative__flag := false;
     variable value__count_i range 0 .. TOO_LARGE__COUNT_I := 0;
-    start context_space if (at__count_i < word__byte.capacity())
+    start loop_space if (at__count_i < word__byte.capacity())
             and space__flag(word__byte[first + at__count_i]) {
         at__count_i := at__count_i + 1;
-        restart context_space;
-    } end context_space
+        restart loop_space;
+    } end loop_space
     start context_sign if (at__count_i < word__byte.capacity())
             and ((word__byte[first + at__count_i] == to_byte("-"))
             or (word__byte[first + at__count_i] == to_byte("+"))) {
@@ -164,7 +164,7 @@ function option_number__count_i_n(word__byte[])
         leave context_sign;
     } end context_sign
     return null if at__count_i == word__byte.capacity();
-    start context_digits for byte__byte in word__byte[first + at__count_i .. last] {
+    start loop_digits for byte__byte in word__byte[first + at__count_i .. last] {
         return null if not digit__flag(byte__byte);
         start context_add if value__count_i >= LARGE_START__COUNT_I {
             value__count_i := TOO_LARGE__COUNT_I;
@@ -175,8 +175,8 @@ function option_number__count_i_n(word__byte[])
             leave context_add;
         }
         end context_add
-        restart context_digits;
-    } end context_digits
+        restart loop_digits;
+    } end loop_digits
     return 0 - value__count_i if negative__flag;
     return value__count_i;
 }
@@ -187,11 +187,11 @@ function option_number__count_i_n(word__byte[])
 function page_digits_at__count_i(word__byte[], from__count_i range 0 .. 65_536)
         range 0 .. 65_536 {
     variable at__count_i range 0 .. 65_536 := from__count_i;
-    start context_space if (at__count_i < word__byte.capacity())
+    start loop_space if (at__count_i < word__byte.capacity())
             and space__flag(word__byte[first + at__count_i]) {
         at__count_i := at__count_i + 1;
-        restart context_space;
-    } end context_space
+        restart loop_space;
+    } end loop_space
     start context_plus if (at__count_i < word__byte.capacity())
             and (word__byte[first + at__count_i] == to_byte("+")) {
         at__count_i := at__count_i + 1;
@@ -204,11 +204,11 @@ function page_digits_at__count_i(word__byte[], from__count_i range 0 .. 65_536)
 function digits_end__count_i(word__byte[], from__count_i range 0 .. 65_536)
         range 0 .. 65_536 {
     variable at__count_i range 0 .. 65_536 := from__count_i;
-    start context_digits if (at__count_i < word__byte.capacity())
+    start loop_digits if (at__count_i < word__byte.capacity())
             and digit__flag(word__byte[first + at__count_i]) {
         at__count_i := at__count_i + 1;
-        restart context_digits;
-    } end context_digits
+        restart loop_digits;
+    } end loop_digits
     return at__count_i;
 }
 
@@ -261,10 +261,10 @@ function byte_columns__count_i(byte__byte) range 0 .. 1 {
 // The columns the bytes take in a header.
 function columns__count_i(bytes__byte[]) range 0 .. 65_536 {
     variable total__count_i range 0 .. 65_536 := 0;
-    start context_bytes for byte__byte in bytes__byte {
+    start loop_bytes for byte__byte in bytes__byte {
         total__count_i := total__count_i + byte_columns__count_i(byte__byte);
-        restart context_bytes;
-    } end context_bytes
+        restart loop_bytes;
+    } end loop_bytes
     return total__count_i;
 }
 
@@ -272,16 +272,16 @@ function columns__count_i(bytes__byte[]) range 0 .. 65_536 {
 // `strftime` writes it: no `%` but `%%`, `%n`, `%t`, or one at the end.
 function fixed_date__flag(format__byte[]) {
     variable percent__flag := false;
-    start context_scan for byte__byte in format__byte {
+    start loop_scan for byte__byte in format__byte {
         start context_after if percent__flag {
             return false if (byte__byte != to_byte("%")) and (byte__byte != to_byte("n"))
                     and (byte__byte != to_byte("t"));
             percent__flag := false;
-            restart context_scan;
+            restart loop_scan;
         } end context_after
         percent__flag := byte__byte == to_byte("%");
-        restart context_scan;
-    } end context_scan
+        restart loop_scan;
+    } end loop_scan
     return true;
 }
 
@@ -296,7 +296,7 @@ function after_percent__byte(byte__byte) {
 function date_columns__count_i(format__byte[]) range 0 .. 65_537 {
     variable total__count_i range 0 .. 65_537 := 0;
     variable percent__flag := false;
-    start context_scan for byte__byte in format__byte {
+    start loop_scan for byte__byte in format__byte {
         start context_kind if percent__flag {
             total__count_i := total__count_i
                     + byte_columns__count_i(after_percent__byte(byte__byte));
@@ -310,8 +310,8 @@ function date_columns__count_i(format__byte[]) range 0 .. 65_537 {
             leave context_kind;
         }
         end context_kind
-        restart context_scan;
-    } end context_scan
+        restart loop_scan;
+    } end loop_scan
     start context_last if percent__flag {
         total__count_i := total__count_i + 1;
         leave context_last;
@@ -324,27 +324,27 @@ function digits__count_i(value__count_i range 0 .. PAGE_LIMIT__COUNT_I)
         range 1 .. DIGITS_LIMIT__COUNT_I {
     variable written__count_i range 1 .. DIGITS_LIMIT__COUNT_I := 1;
     variable rest__count_i range 0 .. PAGE_LIMIT__COUNT_I := value__count_i;
-    start context_digits if rest__count_i >= DECIMAL_BASE__COUNT_I {
+    start loop_digits if rest__count_i >= DECIMAL_BASE__COUNT_I {
         rest__count_i := (rest__count_i / DECIMAL_BASE__COUNT_I).round_toward_zero();
         written__count_i := written__count_i + 1;
-        restart context_digits;
-    } end context_digits
+        restart loop_digits;
+    } end loop_digits
     return written__count_i;
 }
 
 // Writes `count__count_i` copies of a byte.
 procedure write_run(byte__byte, count__count_i range 0 .. ROWS_LIMIT__COUNT_I) {
-    start context_run if context_run.restarts() < count__count_i {
+    start loop_run if loop_run.restarts() < count__count_i {
         write_output(byte__byte);
-        restart context_run;
-    } end context_run
+        restart loop_run;
+    } end loop_run
     return;
 }
 
 // Writes the date of a fixed `-D` format.
 procedure write_date(format__byte[]) {
     variable percent__flag := false;
-    start context_scan for byte__byte in format__byte {
+    start loop_scan for byte__byte in format__byte {
         start context_kind if percent__flag {
             write_output(after_percent__byte(byte__byte));
             percent__flag := false;
@@ -357,8 +357,8 @@ procedure write_date(format__byte[]) {
             leave context_kind;
         }
         end context_kind
-        restart context_scan;
-    } end context_scan
+        restart loop_scan;
+    } end loop_scan
     start context_last if percent__flag {
         write_output("%");
         leave context_last;
@@ -432,14 +432,14 @@ procedure write_number(number__count_i range INT_LOW__COUNT_I .. LINE_LIMIT__COU
     variable count__count_i range 0 .. DIGITS_LIMIT__COUNT_I := 0;
     variable rest__count_i range 0 .. LINE_LIMIT__COUNT_I := SIZE__COUNT_I;
     variable length__count_i range 1 .. DIGITS_LIMIT__COUNT_I + 1 := 1;
-    start context_digits {
+    start loop_digits {
         digits__byte[first + count__count_i] :=
                 to_byte(character_code("0") + (rest__count_i rem DECIMAL_BASE__COUNT_I));
         count__count_i := count__count_i + 1;
         rest__count_i := (rest__count_i / DECIMAL_BASE__COUNT_I).round_toward_zero();
-        restart context_digits if rest__count_i > 0;
-        leave context_digits;
-    } end context_digits
+        restart loop_digits if rest__count_i > 0;
+        leave loop_digits;
+    } end loop_digits
     length__count_i := count__count_i;
     start context_sign if number__count_i < 0 {
         length__count_i := length__count_i + 1;
@@ -451,11 +451,11 @@ procedure write_number(number__count_i range INT_LOW__COUNT_I .. LINE_LIMIT__COU
         leave context_fits;
     } else {
         // Wider: the last digits (the sign is first, so it goes).
-        start context_tail if context_tail.restarts() < width__count_i {
+        start loop_tail if loop_tail.restarts() < width__count_i {
             write_output(digits__byte[first
-                    + ((width__count_i - 1) - context_tail.restarts())]);
-            restart context_tail;
-        } end context_tail
+                    + ((width__count_i - 1) - loop_tail.restarts())]);
+            restart loop_tail;
+        } end loop_tail
         leave context_fits;
     }
     end context_fits
@@ -539,7 +539,7 @@ procedure paginated__pr_status(file__count_i range 0 .. 9_223_372_036_854_775_80
     variable form_feed_due__flag := false;
     variable number__count_i range INT_LOW__COUNT_I .. LINE_LIMIT__COUNT_I :=
             options__pr_options.first_number__count_i;
-    start context_step {
+    start loop_step {
         // The steps that look at the next byte, or at the end.
         constant WANTS__FLAG := (step__pr_step == DROP_FORM_FEED__PR_STEP)
                 or (step__pr_step == DROP_NEWLINE__PR_STEP)
@@ -575,7 +575,7 @@ procedure paginated__pr_status(file__count_i range 0 .. 9_223_372_036_854_775_80
                     return FAILED__PR_STATUS;
                 }
             } end context_read
-            restart context_step;
+            restart loop_step;
         } end context_more
         start context_act if step__pr_step == PAGE_START__PR_STEP {
             return SUCCESS__PR_STATUS if closed__flag;
@@ -704,16 +704,16 @@ procedure paginated__pr_status(file__count_i range 0 .. 9_223_372_036_854_775_80
                 // The bytes written as they are, up to the line's end or a
                 // byte that `-v` or `-c` shows.
                 variable end__count_i range 0 .. CHUNK__COUNT_I := size__count_i;
-                start context_find for each__byte in chunk__byte[first + at__count_i
+                start loop_find for each__byte in chunk__byte[first + at__count_i
                         .. first + (size__count_i - 1)] {
                     start context_stop if (each__byte == to_byte("\n"))
                             or (each__byte == to_byte("\f"))
                             or (SHOWING__FLAG and (not plain__flag(each__byte))) {
-                        end__count_i := at__count_i + context_find.restarts();
-                        leave context_find;
+                        end__count_i := at__count_i + loop_find.restarts();
+                        leave loop_find;
                     } end context_stop
-                    restart context_find;
-                } end context_find
+                    restart loop_find;
+                } end loop_find
                 start context_run if end__count_i > at__count_i {
                     write_output(chunk__byte[first + at__count_i
                             .. first + (end__count_i - 1)]);
@@ -783,8 +783,8 @@ procedure paginated__pr_status(file__count_i range 0 .. 9_223_372_036_854_775_80
             leave context_act;
         }
         end context_act
-        restart context_step;
-    } end context_step
+        restart loop_step;
+    } end loop_step
 }
 
 // The least value GNU takes for `-l`, `-w`, `-N`, or `-o`.
@@ -866,7 +866,7 @@ procedure pr__pr_status(void) {
     // First the options, wherever they are, as GNU's getopt reads them;
     // each pass finds one option, as a letter with its value, and applies
     // it.
-    start context_options if k__count_i < argument_count() {
+    start loop_options if k__count_i < argument_count() {
         constant SIZE__COUNT_I := argument(k__count_i).capacity();
         variable letter__byte := to_byte(" ");
         // The option's value: argument `holder__count_i` (-1: none) from
@@ -951,11 +951,11 @@ procedure pr__pr_status(void) {
             operand__count_i[first + operands__count_i] := k__count_i;
             operands__count_i := operands__count_i + 1;
             k__count_i := k__count_i + 1;
-            restart context_options;
+            restart loop_options;
         } else if same_text__flag(argument(k__count_i), "--") {
             ended__flag := true;
             k__count_i := k__count_i + 1;
-            restart context_options;
+            restart loop_options;
         } else if starts_with_text__flag(argument(k__count_i), "--") {
             constant MATCH__OPTION_MATCH :=
                     long_option__option_match(argument(k__count_i), LONG_NAMES__TEXT);
@@ -1016,7 +1016,7 @@ procedure pr__pr_status(void) {
             leave context_kind;
         } else {
             letter_at__count_i := 1;
-            restart context_options;
+            restart loop_options;
         }
         end context_kind
         start context_apply if letter__byte == to_byte("c") {
@@ -1150,8 +1150,8 @@ procedure pr__pr_status(void) {
             return FAILED__PR_STATUS;
         }
         end context_apply
-        restart context_options;
-    } end context_options
+        restart loop_options;
+    } end loop_options
     // The layout every file shares, as GNU's `init_parameters` sets it.
     start context_layout {
         constant BODY__COUNT_I := options__pr_options.page_length__count_i
@@ -1191,7 +1191,7 @@ procedure pr__pr_status(void) {
                 options__pr_options.header_at__count_i,
                 options__pr_options.header_skip__count_i, options__pr_options);
     } end context_none
-    start context_files for at__count_i in operand__count_i[first .. first + (operands__count_i - 1)] {
+    start loop_files for at__count_i in operand__count_i[first .. first + (operands__count_i - 1)] {
         variable printed__pr_status := SUCCESS__PR_STATUS;
         // The title: `-h`'s, else the file's name (none for `-`).
         variable title_at__count_i range -1 .. 2_147_483_647 :=
@@ -1224,7 +1224,7 @@ procedure pr__pr_status(void) {
                         leave context_warn;
                     } end context_warn
                     status__pr_status := FAILED__PR_STATUS;
-                    restart context_files;
+                    restart loop_files;
                 }
             } end context_open
             leave context_which;
@@ -1232,7 +1232,7 @@ procedure pr__pr_status(void) {
         end context_which
         // A failure while printing stops pr.
         return FAILED__PR_STATUS if printed__pr_status == FAILED__PR_STATUS;
-        restart context_files;
-    } end context_files
+        restart loop_files;
+    } end loop_files
     return status__pr_status;
 }

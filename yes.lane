@@ -16,7 +16,7 @@ procedure yes__yes_status(void) {
     variable block__byte[BLOCK__COUNT_I] := { all := 0x0 };
     variable used__count_i range 0 .. BLOCK__COUNT_I := 0;
     variable k__count_i range ? := 0;
-    start context_words if k__count_i < argument_count() {
+    start loop_words if k__count_i < argument_count() {
         start context_long if (length__count_i + argument(k__count_i).capacity()) >= LINE_LIMIT__COUNT_I {
             write_error("yes: the line is longer than 65536 bytes\n");
             return FAILED__YES_STATUS;
@@ -26,14 +26,14 @@ procedure yes__yes_status(void) {
             length__count_i := length__count_i + 1;
             leave context_space;
         } end context_space
-        start context_copy for byte__byte in argument(k__count_i) {
+        start loop_copy for byte__byte in argument(k__count_i) {
             line__byte[first + length__count_i] := byte__byte;
             length__count_i := length__count_i + 1;
-            restart context_copy;
-        } end context_copy
+            restart loop_copy;
+        } end loop_copy
         k__count_i := k__count_i + 1;
-        restart context_words;
-    } end context_words
+        restart loop_words;
+    } end loop_words
     start context_default if argument_count() == 0 {
         line__byte[first] := to_byte("y");
         length__count_i := 1;
@@ -42,21 +42,21 @@ procedure yes__yes_status(void) {
     line__byte[first + length__count_i] := to_byte("\n");
     length__count_i := length__count_i + 1;
     // As many whole lines as fit in a block; a longer line is written alone.
-    start context_fill if (used__count_i + length__count_i) <= BLOCK__COUNT_I {
-        start context_line for byte__byte in line__byte[first .. first + (length__count_i - 1)] {
+    start loop_fill if (used__count_i + length__count_i) <= BLOCK__COUNT_I {
+        start loop_line for byte__byte in line__byte[first .. first + (length__count_i - 1)] {
             block__byte[first + used__count_i] := byte__byte;
             used__count_i := used__count_i + 1;
-            restart context_line;
-        } end context_line
-        restart context_fill;
-    } end context_fill
-    start context_alone if used__count_i == 0 {
+            restart loop_line;
+        } end loop_line
+        restart loop_fill;
+    } end loop_fill
+    start loop_alone if used__count_i == 0 {
         write_output(line__byte[first .. first + (length__count_i - 1)]);
-        restart context_alone;
-    } end context_alone
-    start context_blocks if used__count_i > 0 {
+        restart loop_alone;
+    } end loop_alone
+    start loop_blocks if used__count_i > 0 {
         write_output(block__byte[first .. first + (used__count_i - 1)]);
-        restart context_blocks;
-    } end context_blocks
+        restart loop_blocks;
+    } end loop_blocks
     return SUCCESS__YES_STATUS;
 }

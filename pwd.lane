@@ -16,11 +16,11 @@ constant SHORTEST_OPTION__COUNT_I := 2;
 // Whether the option word `word__byte` (`-` and letters) is all `L` and
 // `P`; if not, the first other letter is reported, as GNU does.
 procedure letters_known__flag(word__byte[]) {
-    start context_letters for letter__byte in word__byte[first + 1 .. last] {
-        restart context_letters if (letter__byte == to_byte("L")) or (letter__byte == to_byte("P"));
+    start loop_letters for letter__byte in word__byte[first + 1 .. last] {
+        restart loop_letters if (letter__byte == to_byte("L")) or (letter__byte == to_byte("P"));
         write_invalid_option("pwd", letter__byte);
         return false;
-    } end context_letters
+    } end loop_letters
     return true;
 }
 
@@ -29,7 +29,7 @@ procedure pwd__pwd_status(void) {
     variable ignored__flag := false;
     variable k__count_i range 0 .. 2_147_483_647 := 0;
     variable here__folder_result := current_folder();
-    start context_options if k__count_i < argument_count() {
+    start loop_options if k__count_i < argument_count() {
         variable known__flag := true;
         start context_kind if ended__flag or (argument(k__count_i).capacity() < SHORTEST_OPTION__COUNT_I) or (not starts_with_text__flag(argument(k__count_i), "-")) {
             ignored__flag := true;
@@ -49,8 +49,8 @@ procedure pwd__pwd_status(void) {
         }
         end context_kind
         k__count_i := k__count_i + 1;
-        restart context_options;
-    } end context_options
+        restart loop_options;
+    } end loop_options
     start context_ignored if ignored__flag {
         write_error("pwd: ignoring non-option arguments\n");
         leave context_ignored;

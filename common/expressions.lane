@@ -18,11 +18,11 @@ function digit__flag(byte__byte) {
 function digits_end__count_i(bytes__byte[],
         from__count_i range 0 .. 65_536) range 0 .. 65_536 {
     variable at__count_i range 0 .. 65_536 := from__count_i;
-    start context_scan if (at__count_i < bytes__byte.capacity())
+    start loop_scan if (at__count_i < bytes__byte.capacity())
             and digit__flag(bytes__byte[first + at__count_i]) {
         at__count_i := at__count_i + 1;
-        restart context_scan;
-    } end context_scan
+        restart loop_scan;
+    } end loop_scan
     return at__count_i;
 }
 
@@ -30,11 +30,11 @@ function digits_end__count_i(bytes__byte[],
 function zeros_end__count_i(bytes__byte[], from__count_i range 0 .. 65_536,
         end__count_i range 0 .. 65_536) range 0 .. 65_536 {
     variable at__count_i range 0 .. 65_536 := from__count_i;
-    start context_scan if (at__count_i < end__count_i)
+    start loop_scan if (at__count_i < end__count_i)
             and (bytes__byte[first + at__count_i] == to_byte("0")) {
         at__count_i := at__count_i + 1;
-        restart context_scan;
-    } end context_scan
+        restart loop_scan;
+    } end loop_scan
     return at__count_i;
 }
 
@@ -43,12 +43,12 @@ function zeros_end__count_i(bytes__byte[], from__count_i range 0 .. 65_536,
 function magnitude_order__byte_order(left__byte[], right__byte[]) {
     return BEFORE__BYTE_ORDER if left__byte.capacity() < right__byte.capacity();
     return AFTER__BYTE_ORDER if left__byte.capacity() > right__byte.capacity();
-    start context_compare for byte__byte in left__byte {
-        constant OTHER__BYTE := right__byte[first + context_compare.restarts()];
-        restart context_compare if byte__byte == OTHER__BYTE;
+    start loop_compare for byte__byte in left__byte {
+        constant OTHER__BYTE := right__byte[first + loop_compare.restarts()];
+        restart loop_compare if byte__byte == OTHER__BYTE;
         return BEFORE__BYTE_ORDER if to_count(byte__byte) < to_count(OTHER__BYTE);
         return AFTER__BYTE_ORDER;
-    } end context_compare
+    } end loop_compare
     return SAME__BYTE_ORDER;
 }
 
@@ -101,25 +101,25 @@ function decimal__decimal_text(
     variable count__count_i range 0 .. DECIMAL_LIMIT__COUNT_I := 0;
     variable rest__count_i range 0 .. NUMBER_LIMIT__COUNT_I :=
             maximum(value__count_i, 0 - value__count_i);
-    start context_digits {
+    start loop_digits {
         constant DIGIT__COUNT_I := rest__count_i rem DECIMAL_BASE__COUNT_I;
         reversed__byte[first + count__count_i] :=
                 to_byte(character_code("0") + DIGIT__COUNT_I);
         count__count_i := count__count_i + 1;
         rest__count_i := (rest__count_i / DECIMAL_BASE__COUNT_I).round_toward_zero();
-        restart context_digits if rest__count_i > 0;
-        leave context_digits;
-    } end context_digits
+        restart loop_digits if rest__count_i > 0;
+        leave loop_digits;
+    } end loop_digits
     start context_sign if value__count_i < 0 {
         reversed__byte[first + count__count_i] := to_byte("-");
         count__count_i := count__count_i + 1;
         leave context_sign;
     } end context_sign
-    start context_turn if context_turn.restarts() < count__count_i {
-        digits__byte[first + context_turn.restarts()] :=
-                reversed__byte[first + ((count__count_i - 1) - context_turn.restarts())];
-        restart context_turn;
-    } end context_turn
+    start loop_turn if loop_turn.restarts() < count__count_i {
+        digits__byte[first + loop_turn.restarts()] :=
+                reversed__byte[first + ((count__count_i - 1) - loop_turn.restarts())];
+        restart loop_turn;
+    } end loop_turn
     return decimal_text {
         digits__byte := digits__byte,
         length__count_i := count__count_i,

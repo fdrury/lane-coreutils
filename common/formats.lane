@@ -21,7 +21,7 @@ function base_digits__digits(high__count_i range 0 .. 4_294_967_295,
     variable low_left__count_i range 0 .. 4_294_967_295 := low__count_i;
     variable length__count_i range 0 .. 24 := 0;
     // Digits from the last, dividing both halves by the base.
-    start context_digits {
+    start loop_digits {
         constant TOP__COUNT_I :=
                 (high_left__count_i rem base__count_i) * HALF_MODULUS__COUNT_I;
         constant REST__COUNT_I := TOP__COUNT_I + low_left__count_i;
@@ -39,9 +39,9 @@ function base_digits__digits(high__count_i range 0 .. 4_294_967_295,
         }
         end context_case
         length__count_i := length__count_i + 1;
-        restart context_digits if (high_left__count_i > 0) or (low_left__count_i > 0);
-        leave context_digits;
-    } end context_digits
+        restart loop_digits if (high_left__count_i > 0) or (low_left__count_i > 0);
+        leave loop_digits;
+    } end loop_digits
     result__digits.length__count_i := length__count_i;
     return result__digits;
 }
@@ -79,22 +79,22 @@ procedure write_field(prefix__byte[], zeros__count_i range 0 .. FIELD_LIMIT__COU
 
 procedure write_spaces(count__count_i range 0 .. FIELD_LIMIT__COUNT_I) {
     variable left__count_i range 0 .. FIELD_LIMIT__COUNT_I := count__count_i;
-    start context_blocks if left__count_i > 0 {
+    start loop_blocks if left__count_i > 0 {
         constant SIZE__COUNT_I := minimum(left__count_i, BLOCK__COUNT_I);
         write_output(SPACES__BYTE[first .. first + (SIZE__COUNT_I - 1)]);
         left__count_i := left__count_i - SIZE__COUNT_I;
-        restart context_blocks;
-    } end context_blocks
+        restart loop_blocks;
+    } end loop_blocks
     return;
 }
 
 procedure write_zeros(count__count_i range 0 .. FIELD_LIMIT__COUNT_I) {
     variable left__count_i range 0 .. FIELD_LIMIT__COUNT_I := count__count_i;
-    start context_blocks if left__count_i > 0 {
+    start loop_blocks if left__count_i > 0 {
         constant SIZE__COUNT_I := minimum(left__count_i, BLOCK__COUNT_I);
         write_output(ZEROS__BYTE[first .. first + (SIZE__COUNT_I - 1)]);
         left__count_i := left__count_i - SIZE__COUNT_I;
-        restart context_blocks;
-    } end context_blocks
+        restart loop_blocks;
+    } end loop_blocks
     return;
 }

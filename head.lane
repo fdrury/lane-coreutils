@@ -32,29 +32,29 @@ procedure write_lines__head_status(file__count_i range 0 .. 9_223_372_036_854_77
     // No lines: nothing is read.
     start context_some if lines__count_i > 0 {
         variable read__read_result := read_chunk(file__count_i);
-        start context_read on read__read_result {
+        start loop_read on read__read_result {
             DATA__READ_RESULT {
                 constant SIZE__COUNT_I := read__read_result.size__count_i;
                 // The whole chunk, unless the last line ends in it.
                 variable end__count_i range 0 .. 65_536 := SIZE__COUNT_I;
-                start context_scan for byte__byte in read__read_result.data__byte[first .. first + (SIZE__COUNT_I - 1)] {
+                start loop_scan for byte__byte in read__read_result.data__byte[first .. first + (SIZE__COUNT_I - 1)] {
                     start context_newline if byte__byte == to_byte("\n") {
                         left__count_i := left__count_i - 1;
                         leave context_newline;
                     } end context_newline
                     start context_last if left__count_i == 0 {
-                        end__count_i := context_scan.restarts() + 1;
-                        leave context_scan;
+                        end__count_i := loop_scan.restarts() + 1;
+                        leave loop_scan;
                     } end context_last
-                    restart context_scan;
-                } end context_scan
+                    restart loop_scan;
+                } end loop_scan
                 write_output(read__read_result.data__byte[first .. first + (end__count_i - 1)]);
                 return SUCCESS__HEAD_STATUS if left__count_i == 0;
                 read__read_result := read_chunk(file__count_i);
-                restart context_read;
+                restart loop_read;
             }
             ENDED__READ_RESULT {
-                leave context_read;
+                leave loop_read;
             }
             FAILED__READ_RESULT {
                 write_error("head: error reading ");
@@ -64,7 +64,7 @@ procedure write_lines__head_status(file__count_i range 0 .. 9_223_372_036_854_77
                 write_error("\n");
                 return FAILED__HEAD_STATUS;
             }
-        } end context_read
+        } end loop_read
         leave context_some;
     } end context_some
     return SUCCESS__HEAD_STATUS;
@@ -145,15 +145,15 @@ procedure refuse_option(position__count_i range 0 .. 2_147_483_647) {
             }
         } end context_match
     } end context_long
-    start context_unsupported for symbol__character in UNSUPPORTED__TEXT {
+    start loop_unsupported for symbol__character in UNSUPPORTED__TEXT {
         start context_known if LETTER__BYTE == to_byte(symbol__character) {
             write_error("head: option -");
             write_error(LETTER__BYTE);
             write_error(" is not supported yet\n");
             return;
         } end context_known
-        restart context_unsupported;
-    } end context_unsupported
+        restart loop_unsupported;
+    } end loop_unsupported
     write_invalid_option("head", LETTER__BYTE);
     return;
 }
@@ -167,7 +167,7 @@ procedure head__head_status(void) {
     variable shown__count_i range 0 .. 2_147_483_647 := 0;
     variable status__head_status := SUCCESS__HEAD_STATUS;
     // First the options, wherever they are; the last number counts.
-    start context_options if k__count_i < argument_count() {
+    start loop_options if k__count_i < argument_count() {
         constant KIND__HEAD_ARGUMENT := argument_kind__head_argument(argument(k__count_i));
         // Where the number is: its argument, and the bytes before it there.
         variable at__count_i range 0 .. 2_147_483_647 := k__count_i;
@@ -175,11 +175,11 @@ procedure head__head_status(void) {
         start context_kind if ended__flag or (KIND__HEAD_ARGUMENT == FILE__HEAD_ARGUMENT) {
             files__count_i := files__count_i + 1;
             k__count_i := k__count_i + 1;
-            restart context_options;
+            restart loop_options;
         } else if KIND__HEAD_ARGUMENT == END_OF_OPTIONS__HEAD_ARGUMENT {
             ended__flag := true;
             k__count_i := k__count_i + 1;
-            restart context_options;
+            restart loop_options;
         } else if (KIND__HEAD_ARGUMENT == LONG_OPTION__HEAD_ARGUMENT) or (KIND__HEAD_ARGUMENT == OTHER_OPTION__HEAD_ARGUMENT) {
             refuse_option(k__count_i);
             return FAILED__HEAD_STATUS;
@@ -221,8 +221,8 @@ procedure head__head_status(void) {
             } end context_valid
             leave context_number;
         } end context_number
-        restart context_options;
-    } end context_options
+        restart loop_options;
+    } end loop_options
     start context_none if files__count_i == 0 {
         status__head_status := write_lines__head_status(standard_input(), lines__count_i, DASH__BYTE);
         return status__head_status;
@@ -230,7 +230,7 @@ procedure head__head_status(void) {
     // Then the files, in order.
     k__count_i := 0;
     ended__flag := false;
-    start context_files if k__count_i < argument_count() {
+    start loop_files if k__count_i < argument_count() {
         constant KIND__HEAD_ARGUMENT := argument_kind__head_argument(argument(k__count_i));
         variable written__head_status := SUCCESS__HEAD_STATUS;
         start context_skip if (not ended__flag) and (KIND__HEAD_ARGUMENT != FILE__HEAD_ARGUMENT) {
@@ -240,7 +240,7 @@ procedure head__head_status(void) {
                 k__count_i := k__count_i + 1;
                 leave context_number;
             } end context_number
-            restart context_files;
+            restart loop_files;
         } end context_skip
         start context_which if same_text__flag(argument(k__count_i), "-") {
             start context_header if files__count_i > 1 {
@@ -279,7 +279,7 @@ procedure head__head_status(void) {
         }
         end context_which
         k__count_i := k__count_i + 1;
-        restart context_files;
-    } end context_files
+        restart loop_files;
+    } end loop_files
     return status__head_status;
 }

@@ -20,13 +20,13 @@ procedure sum_file__cksum_status(file__count_i range 0 .. 9_223_372_036_854_775_
     variable crc__bits32 := 0x0000_0000;
     variable size__count_i range 0 .. SIZE_LIMIT__COUNT_I := 0;
     variable read__read_result := read_chunk(file__count_i);
-    start context_read on read__read_result {
+    start loop_read on read__read_result {
         DATA__READ_RESULT {
             constant CHUNK_SIZE__COUNT_I := read__read_result.size__count_i;
             crc__bits32 := crc_after__bits32(crc__bits32, read__read_result.data__byte[first .. first + (CHUNK_SIZE__COUNT_I - 1)]);
             size__count_i := size__count_i + CHUNK_SIZE__COUNT_I;
             read__read_result := read_chunk(file__count_i);
-            restart context_read;
+            restart loop_read;
         }
         ENDED__READ_RESULT {
             write_output("{to_count(crc_finished__bits32(crc__bits32, size__count_i))} {size__count_i}");
@@ -36,13 +36,13 @@ procedure sum_file__cksum_status(file__count_i range 0 .. 9_223_372_036_854_775_
                 leave context_name;
             } end context_name
             write_output("\n");
-            leave context_read;
+            leave loop_read;
         }
         FAILED__READ_RESULT {
             write_file_failure("cksum", name__byte, read__read_result.read_error__file_error);
             return FAILED__CKSUM_STATUS;
         }
-    } end context_read
+    } end loop_read
     return SUCCESS__CKSUM_STATUS;
 }
 
@@ -57,7 +57,7 @@ procedure cksum__cksum_status(void) {
     variable k__count_i range 0 .. 2_147_483_647 := 0;
     variable status__cksum_status := SUCCESS__CKSUM_STATUS;
     // First the options: `--` only, so far.
-    start context_options if k__count_i < argument_count() {
+    start loop_options if k__count_i < argument_count() {
         start context_kind if ended__flag or (not option__flag(argument(k__count_i))) {
             files__count_i := files__count_i + 1;
             leave context_kind;
@@ -73,8 +73,8 @@ procedure cksum__cksum_status(void) {
         }
         end context_kind
         k__count_i := k__count_i + 1;
-        restart context_options;
-    } end context_options
+        restart loop_options;
+    } end loop_options
     start context_none if files__count_i == 0 {
         status__cksum_status := sum_file__cksum_status(standard_input(), DASH__BYTE, false);
         return status__cksum_status;
@@ -82,7 +82,7 @@ procedure cksum__cksum_status(void) {
     // Then the files, in order.
     k__count_i := 0;
     ended__flag := false;
-    start context_files if k__count_i < argument_count() {
+    start loop_files if k__count_i < argument_count() {
         variable summed__cksum_status := SUCCESS__CKSUM_STATUS;
         start context_which if (not ended__flag) and same_text__flag(argument(k__count_i), "--") {
             ended__flag := true;
@@ -110,7 +110,7 @@ procedure cksum__cksum_status(void) {
         }
         end context_which
         k__count_i := k__count_i + 1;
-        restart context_files;
-    } end context_files
+        restart loop_files;
+    } end loop_files
     return status__cksum_status;
 }

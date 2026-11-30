@@ -18,10 +18,10 @@ function folder_length__count_i(path__byte[]) range 0 .. 65_536 {
         } end context_slash
         leave context_absolute;
     } end context_absolute
-    start context_trim if (length__count_i > root__count_i) and (path__byte[first + (length__count_i - 1)] == to_byte("/")) {
+    start loop_trim if (length__count_i > root__count_i) and (path__byte[first + (length__count_i - 1)] == to_byte("/")) {
         length__count_i := length__count_i - 1;
-        restart context_trim;
-    } end context_trim
+        restart loop_trim;
+    } end loop_trim
     return length__count_i;
 }
 
@@ -32,7 +32,7 @@ procedure dirname__dirname_status(void) {
         write_try_help("dirname");
         return FAILED__DIRNAME_STATUS;
     } end context_operands
-    start context_names if k__count_i < argument_count() {
+    start loop_names if k__count_i < argument_count() {
         constant LENGTH__COUNT_I := folder_length__count_i(argument(k__count_i));
         start context_write if LENGTH__COUNT_I == 0 {
             // No folder: the current one.
@@ -45,7 +45,7 @@ procedure dirname__dirname_status(void) {
         end context_write
         write_output("\n");
         k__count_i := k__count_i + 1;
-        restart context_names;
-    } end context_names
+        restart loop_names;
+    } end loop_names
     return SUCCESS__DIRNAME_STATUS;
 }

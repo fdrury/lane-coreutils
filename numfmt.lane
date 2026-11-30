@@ -257,12 +257,12 @@ function wide_of__wide_number(value__count_i range 0 .. INTMAX_MAX__COUNT_I) {
     variable limbs__count_i[LIMB_COUNT__COUNT_I] range 0 .. LIMB_TOP__COUNT_I
             := { all := 0 };
     variable rest__count_i range 0 .. INTMAX_MAX__COUNT_I := value__count_i;
-    start context_limbs if rest__count_i > 0 {
-        limbs__count_i[first + context_limbs.restarts()]
+    start loop_limbs if rest__count_i > 0 {
+        limbs__count_i[first + loop_limbs.restarts()]
                 := rest__count_i rem LIMB_BASE__COUNT_I;
         rest__count_i := (rest__count_i / LIMB_BASE__COUNT_I).round_toward_zero();
-        restart context_limbs;
-    } end context_limbs
+        restart loop_limbs;
+    } end loop_limbs
     return wide_number {
         limbs__count_i := limbs__count_i,
     };
@@ -271,39 +271,39 @@ function wide_of__wide_number(value__count_i range 0 .. INTMAX_MAX__COUNT_I) {
 // The whole number a wide number below 2^63 holds.
 function count_of__count_i(value__wide_number) range 0 .. INTMAX_MAX__COUNT_I {
     variable value__count_i range 0 .. INTMAX_MAX__COUNT_I := 0;
-    start context_limbs if context_limbs.restarts() < UINTMAX_MAX_LIMBS__COUNT_I {
+    start loop_limbs if loop_limbs.restarts() < UINTMAX_MAX_LIMBS__COUNT_I {
         constant AT__COUNT_I
-                := (UINTMAX_MAX_LIMBS__COUNT_I - 1) - context_limbs.restarts();
+                := (UINTMAX_MAX_LIMBS__COUNT_I - 1) - loop_limbs.restarts();
         value__count_i := (value__count_i * LIMB_BASE__COUNT_I)
                 + value__wide_number.limbs__count_i[first + AT__COUNT_I];
-        restart context_limbs;
-    } end context_limbs
+        restart loop_limbs;
+    } end loop_limbs
     return value__count_i;
 }
 
 // How many bits the number takes: 0 for 0.
 function bit_length__count_i(value__wide_number) range 0 .. WIDE_BITS__COUNT_I {
-    start context_limbs if context_limbs.restarts() < LIMB_COUNT__COUNT_I {
-        constant AT__COUNT_I := (LIMB_COUNT__COUNT_I - 1) - context_limbs.restarts();
+    start loop_limbs if loop_limbs.restarts() < LIMB_COUNT__COUNT_I {
+        constant AT__COUNT_I := (LIMB_COUNT__COUNT_I - 1) - loop_limbs.restarts();
         constant LIMB__COUNT_I := value__wide_number.limbs__count_i[first + AT__COUNT_I];
         variable bits__count_i range 1 .. LIMB_BITS__COUNT_I := 1;
-        restart context_limbs if LIMB__COUNT_I == 0;
-        start context_bits
+        restart loop_limbs if LIMB__COUNT_I == 0;
+        start loop_bits
                 if POWERS_OF_TWO__COUNT_I[first + bits__count_i] <= LIMB__COUNT_I {
             bits__count_i := bits__count_i + 1;
-            restart context_bits;
-        } end context_bits
+            restart loop_bits;
+        } end loop_bits
         return (AT__COUNT_I * LIMB_BITS__COUNT_I) + bits__count_i;
-    } end context_limbs
+    } end loop_limbs
     return 0;
 }
 
 // Whether the number is 0.
 function wide_zero__flag(value__wide_number) {
-    start context_limbs for limb__count_i in value__wide_number.limbs__count_i {
+    start loop_limbs for limb__count_i in value__wide_number.limbs__count_i {
         return false if limb__count_i > 0;
-        restart context_limbs;
-    } end context_limbs
+        restart loop_limbs;
+    } end loop_limbs
     return true;
 }
 
@@ -325,14 +325,14 @@ function low_bits__flag(value__wide_number,
     constant LIMB_AT__COUNT_I := (bits__count_i / LIMB_BITS__COUNT_I).round_toward_zero();
     constant SCALE__COUNT_I
             := POWERS_OF_TWO__COUNT_I[first + (bits__count_i rem LIMB_BITS__COUNT_I)];
-    start context_limbs for limb__count_i in value__wide_number.limbs__count_i {
-        return false if context_limbs.restarts() > LIMB_AT__COUNT_I;
-        start context_whole if context_limbs.restarts() < LIMB_AT__COUNT_I {
+    start loop_limbs for limb__count_i in value__wide_number.limbs__count_i {
+        return false if loop_limbs.restarts() > LIMB_AT__COUNT_I;
+        start context_whole if loop_limbs.restarts() < LIMB_AT__COUNT_I {
             return true if limb__count_i > 0;
-            restart context_limbs;
+            restart loop_limbs;
         } end context_whole
         return (limb__count_i rem SCALE__COUNT_I) > 0;
-    } end context_limbs
+    } end loop_limbs
     return false;
 }
 
@@ -346,16 +346,16 @@ function shifted_left__wide_number(value__wide_number,
     variable limbs__count_i[LIMB_COUNT__COUNT_I] range 0 .. LIMB_TOP__COUNT_I
             := { all := 0 };
     variable carry__count_i range 0 .. LIMB_TOP__COUNT_I := 0;
-    start context_limbs
-            if (context_limbs.restarts() + LIMB_SHIFT__COUNT_I) < LIMB_COUNT__COUNT_I {
-        constant AT__COUNT_I := context_limbs.restarts();
+    start loop_limbs
+            if (loop_limbs.restarts() + LIMB_SHIFT__COUNT_I) < LIMB_COUNT__COUNT_I {
+        constant AT__COUNT_I := loop_limbs.restarts();
         constant MOVED__COUNT_I := SCALE__COUNT_I
                 * value__wide_number.limbs__count_i[first + AT__COUNT_I];
         limbs__count_i[first + (AT__COUNT_I + LIMB_SHIFT__COUNT_I)]
                 := (MOVED__COUNT_I rem LIMB_BASE__COUNT_I) + carry__count_i;
         carry__count_i := (MOVED__COUNT_I / LIMB_BASE__COUNT_I).round_toward_zero();
-        restart context_limbs;
-    } end context_limbs
+        restart loop_limbs;
+    } end loop_limbs
     return wide_number {
         limbs__count_i := limbs__count_i,
     };
@@ -372,9 +372,9 @@ function shifted_right__wide_number(value__wide_number,
             := (LIMB_BASE__COUNT_I / SCALE__COUNT_I).round_toward_zero();
     variable limbs__count_i[LIMB_COUNT__COUNT_I] range 0 .. LIMB_TOP__COUNT_I
             := { all := 0 };
-    start context_limbs
-            if (context_limbs.restarts() + LIMB_SHIFT__COUNT_I) < LIMB_COUNT__COUNT_I {
-        constant FROM__COUNT_I := context_limbs.restarts() + LIMB_SHIFT__COUNT_I;
+    start loop_limbs
+            if (loop_limbs.restarts() + LIMB_SHIFT__COUNT_I) < LIMB_COUNT__COUNT_I {
+        constant FROM__COUNT_I := loop_limbs.restarts() + LIMB_SHIFT__COUNT_I;
         constant LIMB__COUNT_I
                 := value__wide_number.limbs__count_i[first + FROM__COUNT_I];
         variable high__count_i range 0 .. LIMB_TOP__COUNT_I := 0;
@@ -384,10 +384,10 @@ function shifted_right__wide_number(value__wide_number,
             high__count_i := (ABOVE__COUNT_I rem SCALE__COUNT_I) * HIGH_SCALE__COUNT_I;
             leave context_high;
         } end context_high
-        limbs__count_i[first + context_limbs.restarts()]
+        limbs__count_i[first + loop_limbs.restarts()]
                 := (LIMB__COUNT_I / SCALE__COUNT_I).round_toward_zero() + high__count_i;
-        restart context_limbs;
-    } end context_limbs
+        restart loop_limbs;
+    } end loop_limbs
     return wide_number {
         limbs__count_i := limbs__count_i,
     };
@@ -395,14 +395,14 @@ function shifted_right__wide_number(value__wide_number,
 
 // How two numbers compare: -1, 0, or 1.
 function order__count_i(left__wide_number, right__wide_number) range -1 .. 1 {
-    start context_limbs if context_limbs.restarts() < LIMB_COUNT__COUNT_I {
-        constant AT__COUNT_I := (LIMB_COUNT__COUNT_I - 1) - context_limbs.restarts();
+    start loop_limbs if loop_limbs.restarts() < LIMB_COUNT__COUNT_I {
+        constant AT__COUNT_I := (LIMB_COUNT__COUNT_I - 1) - loop_limbs.restarts();
         constant LEFT__COUNT_I := left__wide_number.limbs__count_i[first + AT__COUNT_I];
         constant RIGHT__COUNT_I := right__wide_number.limbs__count_i[first + AT__COUNT_I];
         return 1 if LEFT__COUNT_I > RIGHT__COUNT_I;
         return -1 if LEFT__COUNT_I < RIGHT__COUNT_I;
-        restart context_limbs;
-    } end context_limbs
+        restart loop_limbs;
+    } end loop_limbs
     return 0;
 }
 
@@ -411,15 +411,15 @@ function sum__wide_number(left__wide_number, right__wide_number) {
     variable limbs__count_i[LIMB_COUNT__COUNT_I] range 0 .. LIMB_TOP__COUNT_I
             := { all := 0 };
     variable carry__count_i range 0 .. 1 := 0;
-    start context_limbs for left__count_i in left__wide_number.limbs__count_i {
-        constant AT__COUNT_I := context_limbs.restarts();
+    start loop_limbs for left__count_i in left__wide_number.limbs__count_i {
+        constant AT__COUNT_I := loop_limbs.restarts();
         constant TOTAL__COUNT_I
                 := left__count_i + right__wide_number.limbs__count_i[first + AT__COUNT_I]
                 + carry__count_i;
         limbs__count_i[first + AT__COUNT_I] := TOTAL__COUNT_I rem LIMB_BASE__COUNT_I;
         carry__count_i := (TOTAL__COUNT_I / LIMB_BASE__COUNT_I).round_toward_zero();
-        restart context_limbs;
-    } end context_limbs
+        restart loop_limbs;
+    } end loop_limbs
     return wide_number {
         limbs__count_i := limbs__count_i,
     };
@@ -430,8 +430,8 @@ function difference__wide_number(left__wide_number, right__wide_number) {
     variable limbs__count_i[LIMB_COUNT__COUNT_I] range 0 .. LIMB_TOP__COUNT_I
             := { all := 0 };
     variable borrow__count_i range 0 .. 1 := 0;
-    start context_limbs for left__count_i in left__wide_number.limbs__count_i {
-        constant AT__COUNT_I := context_limbs.restarts();
+    start loop_limbs for left__count_i in left__wide_number.limbs__count_i {
+        constant AT__COUNT_I := loop_limbs.restarts();
         constant TOTAL__COUNT_I
                 := (left__count_i
                 - right__wide_number.limbs__count_i[first + AT__COUNT_I])
@@ -446,8 +446,8 @@ function difference__wide_number(left__wide_number, right__wide_number) {
             leave context_borrow;
         }
         end context_borrow
-        restart context_limbs;
-    } end context_limbs
+        restart loop_limbs;
+    } end loop_limbs
     return wide_number {
         limbs__count_i := limbs__count_i,
     };
@@ -460,27 +460,27 @@ function product__wide_number(left__wide_number, right__wide_number) {
     variable limbs__count_i[LIMB_COUNT__COUNT_I] range 0 .. LIMB_TOP__COUNT_I
             := { all := 0 };
     variable carry__count_i range 0 .. COLUMN_LIMIT__COUNT_I := 0;
-    start context_rows for left__count_i in left__wide_number.limbs__count_i {
-        constant ROW__COUNT_I := context_rows.restarts();
-        restart context_rows if left__count_i == 0;
-        start context_columns
-                if (ROW__COUNT_I + context_columns.restarts()) < LIMB_COUNT__COUNT_I {
-            constant AT__COUNT_I := ROW__COUNT_I + context_columns.restarts();
+    start loop_rows for left__count_i in left__wide_number.limbs__count_i {
+        constant ROW__COUNT_I := loop_rows.restarts();
+        restart loop_rows if left__count_i == 0;
+        start loop_columns
+                if (ROW__COUNT_I + loop_columns.restarts()) < LIMB_COUNT__COUNT_I {
+            constant AT__COUNT_I := ROW__COUNT_I + loop_columns.restarts();
             columns__count_i[first + AT__COUNT_I] := columns__count_i[first + AT__COUNT_I]
                     + (left__count_i
                     * right__wide_number.limbs__count_i[first
-                    + context_columns.restarts()]);
-            restart context_columns;
-        } end context_columns
-        restart context_rows;
-    } end context_rows
-    start context_carry for column__count_i in columns__count_i {
+                    + loop_columns.restarts()]);
+            restart loop_columns;
+        } end loop_columns
+        restart loop_rows;
+    } end loop_rows
+    start loop_carry for column__count_i in columns__count_i {
         constant TOTAL__COUNT_I := column__count_i + carry__count_i;
-        limbs__count_i[first + context_carry.restarts()]
+        limbs__count_i[first + loop_carry.restarts()]
                 := TOTAL__COUNT_I rem LIMB_BASE__COUNT_I;
         carry__count_i := (TOTAL__COUNT_I / LIMB_BASE__COUNT_I).round_toward_zero();
-        restart context_carry;
-    } end context_carry
+        restart loop_carry;
+    } end loop_carry
     return wide_number {
         limbs__count_i := limbs__count_i,
     };
@@ -493,15 +493,15 @@ function short_division__wide_division(value__wide_number,
     variable limbs__count_i[LIMB_COUNT__COUNT_I] range 0 .. LIMB_TOP__COUNT_I
             := { all := 0 };
     variable remainder__count_i range 0 .. LIMB_TOP__COUNT_I := 0;
-    start context_limbs if context_limbs.restarts() < LIMB_COUNT__COUNT_I {
-        constant AT__COUNT_I := (LIMB_COUNT__COUNT_I - 1) - context_limbs.restarts();
+    start loop_limbs if loop_limbs.restarts() < LIMB_COUNT__COUNT_I {
+        constant AT__COUNT_I := (LIMB_COUNT__COUNT_I - 1) - loop_limbs.restarts();
         constant CURRENT__COUNT_I := (remainder__count_i * LIMB_BASE__COUNT_I)
                 + value__wide_number.limbs__count_i[first + AT__COUNT_I];
         limbs__count_i[first + AT__COUNT_I]
                 := (CURRENT__COUNT_I / divisor__count_i).round_toward_zero();
         remainder__count_i := CURRENT__COUNT_I rem divisor__count_i;
-        restart context_limbs;
-    } end context_limbs
+        restart loop_limbs;
+    } end loop_limbs
     return wide_division {
         quotient__wide_number := wide_number {
             limbs__count_i := limbs__count_i,
@@ -518,8 +518,8 @@ function long_division__wide_division(value__wide_number, divisor__wide_number) 
     variable remainder__wide_number := ZERO__WIDE_NUMBER;
     variable limbs__count_i[LIMB_COUNT__COUNT_I] range 0 .. LIMB_TOP__COUNT_I
             := { all := 0 };
-    start context_bits if context_bits.restarts() < LENGTH__COUNT_I {
-        constant AT__COUNT_I := (LENGTH__COUNT_I - 1) - context_bits.restarts();
+    start loop_bits if loop_bits.restarts() < LENGTH__COUNT_I {
+        constant AT__COUNT_I := (LENGTH__COUNT_I - 1) - loop_bits.restarts();
         constant LIMB_AT__COUNT_I
                 := (AT__COUNT_I / LIMB_BITS__COUNT_I).round_toward_zero();
         remainder__wide_number := shifted_left__wide_number(remainder__wide_number, 1);
@@ -539,8 +539,8 @@ function long_division__wide_division(value__wide_number, divisor__wide_number) 
                     + (AT__COUNT_I rem LIMB_BITS__COUNT_I)];
             leave context_subtract;
         } end context_subtract
-        restart context_bits;
-    } end context_bits
+        restart loop_bits;
+    } end loop_bits
     return wide_division {
         quotient__wide_number := wide_number {
             limbs__count_i := limbs__count_i,
@@ -841,13 +841,13 @@ function scaled__scaled_number(value__long_double,
     constant BASE__LONG_DOUBLE := long_double_of__long_double(base__count_i);
     variable current__long_double := value__long_double;
     variable power__count_i range 0 .. EXPONENT_LIMIT__COUNT_I := 0;
-    start context_divide
+    start loop_divide
             if not magnitude_less__flag(current__long_double, BASE__LONG_DOUBLE) {
         current__long_double
                 := short_quotient__long_double(current__long_double, base__count_i);
         power__count_i := power__count_i + 1;
-        restart context_divide;
-    } end context_divide
+        restart loop_divide;
+    } end loop_divide
     return scaled_number {
         value__long_double := current__long_double,
         power__count_i := power__count_i,
@@ -860,11 +860,11 @@ function power__long_double(base__count_i range 2 .. KIBI__COUNT_I,
     constant BASE__LONG_DOUBLE := long_double_of__long_double(base__count_i);
     variable result__long_double := BASE__LONG_DOUBLE;
     return long_double_of__long_double(1) if power__count_i == 0;
-    start context_multiply if (context_multiply.restarts() + 1) < power__count_i {
+    start loop_multiply if (loop_multiply.restarts() + 1) < power__count_i {
         result__long_double
                 := product__long_double(result__long_double, BASE__LONG_DOUBLE);
-        restart context_multiply;
-    } end context_multiply
+        restart loop_multiply;
+    } end loop_multiply
     return result__long_double;
 }
 
@@ -884,10 +884,10 @@ function with_byte__number_text(text__number_text, byte__byte) {
 // The text with bytes added, as many as fit.
 function with_bytes__number_text(text__number_text, bytes__byte[]) {
     variable result__number_text := text__number_text;
-    start context_bytes for byte__byte in bytes__byte {
+    start loop_bytes for byte__byte in bytes__byte {
         result__number_text := with_byte__number_text(result__number_text, byte__byte);
-        restart context_bytes;
-    } end context_bytes
+        restart loop_bytes;
+    } end loop_bytes
     return result__number_text;
 }
 
@@ -909,18 +909,18 @@ function digits__number_text(value__wide_number) {
     start context_small
             if bit_length__count_i(value__wide_number) <= SMALL_BITS__COUNT_I {
         rest__count_i := count_of__count_i(value__wide_number);
-        start context_count {
+        start loop_count {
             reversed__byte[first + count__count_i]
                     := digit_byte__byte(rest__count_i rem DECIMAL_BASE__COUNT_I);
             count__count_i := count__count_i + 1;
             rest__count_i := (rest__count_i / DECIMAL_BASE__COUNT_I).round_toward_zero();
-            restart context_count if rest__count_i > 0;
-            leave context_count;
-        } end context_count
+            restart loop_count if rest__count_i > 0;
+            leave loop_count;
+        } end loop_count
         rest__wide_number := ZERO__WIDE_NUMBER;
         leave context_small;
     } end context_small
-    start context_digits if not wide_zero__flag(rest__wide_number) {
+    start loop_digits if not wide_zero__flag(rest__wide_number) {
         constant DIVISION__WIDE_DIVISION
                 := short_division__wide_division(rest__wide_number,
                 DECIMAL_BASE__COUNT_I);
@@ -928,14 +928,14 @@ function digits__number_text(value__wide_number) {
                 count_of__count_i(DIVISION__WIDE_DIVISION.remainder__wide_number));
         count__count_i := count__count_i + 1;
         rest__wide_number := DIVISION__WIDE_DIVISION.quotient__wide_number;
-        restart context_digits if not wide_zero__flag(rest__wide_number);
-        leave context_digits;
-    } end context_digits
-    start context_copy if context_copy.restarts() < count__count_i {
+        restart loop_digits if not wide_zero__flag(rest__wide_number);
+        leave loop_digits;
+    } end loop_digits
+    start loop_copy if loop_copy.restarts() < count__count_i {
         text__number_text := with_byte__number_text(text__number_text,
-                reversed__byte[first + ((count__count_i - 1) - context_copy.restarts())]);
-        restart context_copy;
-    } end context_copy
+                reversed__byte[first + ((count__count_i - 1) - loop_copy.restarts())]);
+        restart loop_copy;
+    } end loop_copy
     return text__number_text;
 }
 
@@ -1015,16 +1015,16 @@ function whole_digits__number_text(value__long_double) {
                 := POWERS_OF_TWO__COUNT_I[first
                 + (EXPONENT__COUNT_I rem LIMB_BITS__COUNT_I)];
         variable carry__count_i range 0 .. LIMB_TOP__COUNT_I := 0;
-        start context_mantissa if context_mantissa.restarts() < MANTISSA_LIMBS__COUNT_I {
-            constant AT__COUNT_I := context_mantissa.restarts();
+        start loop_mantissa if loop_mantissa.restarts() < MANTISSA_LIMBS__COUNT_I {
+            constant AT__COUNT_I := loop_mantissa.restarts();
             constant MOVED__COUNT_I := SCALE__COUNT_I
                     * value__long_double.mantissa__wide_number.limbs__count_i[first
                     + AT__COUNT_I];
             limbs__count_i[first + (AT__COUNT_I + LIMB_SHIFT__COUNT_I)]
                     := (MOVED__COUNT_I rem LIMB_BASE__COUNT_I) + carry__count_i;
             carry__count_i := (MOVED__COUNT_I / LIMB_BASE__COUNT_I).round_toward_zero();
-            restart context_mantissa;
-        } end context_mantissa
+            restart loop_mantissa;
+        } end loop_mantissa
         limbs__count_i[first + (MANTISSA_LIMBS__COUNT_I + LIMB_SHIFT__COUNT_I)]
                 := carry__count_i;
         top__count_i := MANTISSA_LIMBS__COUNT_I + LIMB_SHIFT__COUNT_I + 1;
@@ -1032,41 +1032,41 @@ function whole_digits__number_text(value__long_double) {
     } else {
         constant WHOLE__WIDE_NUMBER := shifted_right__wide_number(
                 value__long_double.mantissa__wide_number, 0 - EXPONENT__COUNT_I);
-        start context_copy if context_copy.restarts() < MANTISSA_LIMBS__COUNT_I {
-            limbs__count_i[first + context_copy.restarts()]
-                    := WHOLE__WIDE_NUMBER.limbs__count_i[first + context_copy.restarts()];
-            restart context_copy;
-        } end context_copy
+        start loop_copy if loop_copy.restarts() < MANTISSA_LIMBS__COUNT_I {
+            limbs__count_i[first + loop_copy.restarts()]
+                    := WHOLE__WIDE_NUMBER.limbs__count_i[first + loop_copy.restarts()];
+            restart loop_copy;
+        } end loop_copy
         leave context_place;
     }
     end context_place
     // Divided by ten, a digit at a time, until nothing is left.
-    start context_digits {
+    start loop_digits {
         variable remainder__count_i range 0 .. 9 := 0;
-        start context_divide if context_divide.restarts() < top__count_i {
-            constant AT__COUNT_I := (top__count_i - 1) - context_divide.restarts();
+        start loop_divide if loop_divide.restarts() < top__count_i {
+            constant AT__COUNT_I := (top__count_i - 1) - loop_divide.restarts();
             constant CURRENT__COUNT_I := (remainder__count_i * LIMB_BASE__COUNT_I)
                     + limbs__count_i[first + AT__COUNT_I];
             limbs__count_i[first + AT__COUNT_I]
                     := (CURRENT__COUNT_I / DECIMAL_BASE__COUNT_I).round_toward_zero();
             remainder__count_i := CURRENT__COUNT_I rem DECIMAL_BASE__COUNT_I;
-            restart context_divide;
-        } end context_divide
+            restart loop_divide;
+        } end loop_divide
         reversed__byte[first + count__count_i] := digit_byte__byte(remainder__count_i);
         count__count_i := count__count_i + 1;
-        start context_top if (top__count_i > 0)
+        start loop_top if (top__count_i > 0)
                 and (limbs__count_i[first + (top__count_i - 1)] == 0) {
             top__count_i := top__count_i - 1;
-            restart context_top;
-        } end context_top
-        restart context_digits if top__count_i > 0;
-        leave context_digits;
-    } end context_digits
-    start context_copy if context_copy.restarts() < count__count_i {
+            restart loop_top;
+        } end loop_top
+        restart loop_digits if top__count_i > 0;
+        leave loop_digits;
+    } end loop_digits
+    start loop_copy if loop_copy.restarts() < count__count_i {
         text__number_text := with_byte__number_text(text__number_text,
-                reversed__byte[first + ((count__count_i - 1) - context_copy.restarts())]);
-        restart context_copy;
-    } end context_copy
+                reversed__byte[first + ((count__count_i - 1) - loop_copy.restarts())]);
+        restart loop_copy;
+    } end loop_copy
     return text__number_text;
 }
 
@@ -1094,13 +1094,13 @@ function general__number_text(value__long_double) {
     count__count_i
             := minimum(decimal__number_text.length__count_i, SIGNIFICANT_DIGITS__COUNT_I);
     exponent__count_i := decimal__number_text.length__count_i - 1;
-    start context_kept if context_kept.restarts() < count__count_i {
-        kept__count_i[first + context_kept.restarts()] :=
+    start loop_kept if loop_kept.restarts() < count__count_i {
+        kept__count_i[first + loop_kept.restarts()] :=
                 to_count(decimal__number_text.bytes__byte[first
-                + context_kept.restarts()])
+                + loop_kept.restarts()])
                 - character_code("0");
-        restart context_kept;
-    } end context_kept
+        restart loop_kept;
+    } end loop_kept
     start context_round
             if decimal__number_text.length__count_i > SIGNIFICANT_DIGITS__COUNT_I {
         constant NEXT__COUNT_I :=
@@ -1108,50 +1108,50 @@ function general__number_text(value__long_double) {
                 + SIGNIFICANT_DIGITS__COUNT_I])
                 - character_code("0");
         variable rest__flag := sticky__flag;
-        start context_rest for byte__byte in decimal__number_text.bytes__byte[first
+        start loop_rest for byte__byte in decimal__number_text.bytes__byte[first
                 + (SIGNIFICANT_DIGITS__COUNT_I + 1)
                 .. first + (decimal__number_text.length__count_i - 1)] {
             rest__flag := rest__flag or (byte__byte != to_byte("0"));
-            restart context_rest;
-        } end context_rest
+            restart loop_rest;
+        } end loop_rest
         up__flag := (NEXT__COUNT_I > HALF_DIGIT__COUNT_I)
                 or ((NEXT__COUNT_I == HALF_DIGIT__COUNT_I)
                 and (rest__flag
                 or ((kept__count_i[last] rem BINARY_BASE__COUNT_I) == 1)));
         leave context_round;
     } end context_round
-    start context_carry if up__flag {
-        constant AT__COUNT_I := (count__count_i - 1) - context_carry.restarts();
+    start loop_carry if up__flag {
+        constant AT__COUNT_I := (count__count_i - 1) - loop_carry.restarts();
         start context_nine
                 if kept__count_i[first + AT__COUNT_I] < (DECIMAL_BASE__COUNT_I - 1) {
             kept__count_i[first + AT__COUNT_I] := kept__count_i[first + AT__COUNT_I] + 1;
-            leave context_carry;
+            leave loop_carry;
         } end context_nine
         kept__count_i[first + AT__COUNT_I] := 0;
-        restart context_carry if AT__COUNT_I > 0;
+        restart loop_carry if AT__COUNT_I > 0;
         // Every digit was a nine: one more power of ten.
         kept__count_i[first] := 1;
         exponent__count_i := exponent__count_i + 1;
-        leave context_carry;
-    } end context_carry
-    start context_zeros if (count__count_i > 1)
+        leave loop_carry;
+    } end loop_carry
+    start loop_zeros if (count__count_i > 1)
             and (kept__count_i[first + (count__count_i - 1)] == 0) {
         count__count_i := count__count_i - 1;
-        restart context_zeros;
-    } end context_zeros
+        restart loop_zeros;
+    } end loop_zeros
     start context_sign if value__long_double.negative__flag {
         text__number_text := with_byte__number_text(text__number_text, to_byte("-"));
         leave context_sign;
     } end context_sign
-    start context_digits if context_digits.restarts() < count__count_i {
-        start context_point if context_digits.restarts() == 1 {
+    start loop_digits if loop_digits.restarts() < count__count_i {
+        start context_point if loop_digits.restarts() == 1 {
             text__number_text := with_byte__number_text(text__number_text, to_byte("."));
             leave context_point;
         } end context_point
         text__number_text := with_byte__number_text(text__number_text,
-                digit_byte__byte(kept__count_i[first + context_digits.restarts()]));
-        restart context_digits;
-    } end context_digits
+                digit_byte__byte(kept__count_i[first + loop_digits.restarts()]));
+        restart loop_digits;
+    } end loop_digits
     text__number_text := with_byte__number_text(text__number_text, to_byte("e"));
     text__number_text := with_byte__number_text(text__number_text, to_byte("+"));
     start context_exponent if exponent__count_i < DECIMAL_BASE__COUNT_I {
@@ -1261,10 +1261,10 @@ function digit__count_i_n(byte__byte) range 0 .. 9 {
 
 // The power a suffix letter stands for (`K` 1 to `Q` 10), or null.
 function suffix_power__count_i_n(byte__byte) range 1 .. LAST_POWER__COUNT_I {
-    start context_letters for letter__character in SUFFIX_LETTERS__TEXT {
-        return context_letters.restarts() + 1 if byte__byte == to_byte(letter__character);
-        restart context_letters;
-    } end context_letters
+    start loop_letters for letter__character in SUFFIX_LETTERS__TEXT {
+        return loop_letters.restarts() + 1 if byte__byte == to_byte(letter__character);
+        restart loop_letters;
+    } end loop_letters
     return null;
 }
 
@@ -1309,10 +1309,10 @@ function parsed_value__parsed_value(text__byte[], after__byte[], scale__numfmt_s
         at__count_i := 1;
         leave context_sign;
     } end context_sign
-    start context_digits if at__count_i < LENGTH__COUNT_I {
+    start loop_digits if at__count_i < LENGTH__COUNT_I {
         constant DIGIT_VALUE__COUNT_I_N
                 := digit__count_i_n(text__byte[first + at__count_i]);
-        leave context_digits if DIGIT_VALUE__COUNT_I_N is null;
+        leave loop_digits if DIGIT_VALUE__COUNT_I_N is null;
         found__flag := true;
         start context_significant if big__flag or (small__count_i > 0)
                 or (DIGIT_VALUE__COUNT_I_N > 0) {
@@ -1339,8 +1339,8 @@ function parsed_value__parsed_value(text__byte[], after__byte[], scale__numfmt_s
         }
         end context_add
         at__count_i := at__count_i + 1;
-        restart context_digits;
-    } end context_digits
+        restart loop_digits;
+    } end loop_digits
     return REFUSED__PARSED_VALUE(INVALID_NUMBER__NUMFMT_PROBLEM, 0) if (not found__flag)
             and ((at__count_i >= LENGTH__COUNT_I)
             or (text__byte[first + at__count_i] != to_byte(".")));
@@ -1363,10 +1363,10 @@ function parsed_value__parsed_value(text__byte[], after__byte[], scale__numfmt_s
             at__count_i := at__count_i + 1;
             leave context_minus;
         } end context_minus
-        start context_fraction if at__count_i < LENGTH__COUNT_I {
+        start loop_fraction if at__count_i < LENGTH__COUNT_I {
             constant DIGIT_VALUE__COUNT_I_N
                     := digit__count_i_n(text__byte[first + at__count_i]);
-            leave context_fraction if DIGIT_VALUE__COUNT_I_N is null;
+            leave loop_fraction if DIGIT_VALUE__COUNT_I_N is null;
             start context_significant if (fraction_digits__count_i > 0)
                     or (DIGIT_VALUE__COUNT_I_N > 0) {
                 return REFUSED__PARSED_VALUE(TOO_MANY_DIGITS__NUMFMT_PROBLEM, 0)
@@ -1376,8 +1376,8 @@ function parsed_value__parsed_value(text__byte[], after__byte[], scale__numfmt_s
             } end context_significant
             fraction__flag := true;
             at__count_i := at__count_i + 1;
-            restart context_fraction;
-        } end context_fraction
+            restart loop_fraction;
+        } end loop_fraction
         return REFUSED__PARSED_VALUE(INVALID_NUMBER__NUMFMT_PROBLEM, 0)
                 if (not fraction__flag)
                 and ((at__count_i >= LENGTH__COUNT_I)
@@ -1388,11 +1388,11 @@ function parsed_value__parsed_value(text__byte[], after__byte[], scale__numfmt_s
     } end context_point
     start context_suffix if at__count_i < LENGTH__COUNT_I {
         variable power__count_i_n range 1 .. LAST_POWER__COUNT_I;
-        start context_blanks if (at__count_i < LENGTH__COUNT_I)
+        start loop_blanks if (at__count_i < LENGTH__COUNT_I)
                 and blank__flag(text__byte[first + at__count_i]) {
             at__count_i := at__count_i + 1;
-            restart context_blanks;
-        } end context_blanks
+            restart loop_blanks;
+        } end loop_blanks
         start context_end if at__count_i == LENGTH__COUNT_I {
             // GNU's `valid_suffix` takes the string's end for a suffix, and
             // GNU steps past it.
@@ -1530,11 +1530,11 @@ function option_whole__parsed_whole(word__byte[], signed__flag) {
     variable digits__flag := false;
     variable overflowed__flag := false;
     variable value__wide_number := ZERO__WIDE_NUMBER;
-    start context_spaces if (at__count_i < LENGTH__COUNT_I)
+    start loop_spaces if (at__count_i < LENGTH__COUNT_I)
             and space__flag(word__byte[first + at__count_i]) {
         at__count_i := at__count_i + 1;
-        restart context_spaces;
-    } end context_spaces
+        restart loop_spaces;
+    } end loop_spaces
     start context_sign if (at__count_i < LENGTH__COUNT_I)
             and ((word__byte[first + at__count_i] == to_byte("-"))
             or (word__byte[first + at__count_i] == to_byte("+"))) {
@@ -1543,19 +1543,19 @@ function option_whole__parsed_whole(word__byte[], signed__flag) {
         at__count_i := at__count_i + 1;
         leave context_sign;
     } end context_sign
-    start context_digits if at__count_i < LENGTH__COUNT_I {
+    start loop_digits if at__count_i < LENGTH__COUNT_I {
         constant DIGIT_VALUE__COUNT_I_N
                 := digit__count_i_n(word__byte[first + at__count_i]);
-        leave context_digits if DIGIT_VALUE__COUNT_I_N is null;
+        leave loop_digits if DIGIT_VALUE__COUNT_I_N is null;
         digits__flag := true;
         at__count_i := at__count_i + 1;
-        restart context_digits if overflowed__flag;
+        restart loop_digits if overflowed__flag;
         value__wide_number := sum__wide_number(product__wide_number(value__wide_number,
                 TEN__WIDE_NUMBER), wide_of__wide_number(DIGIT_VALUE__COUNT_I_N));
         overflowed__flag
                 := bit_length__count_i(value__wide_number) > MANTISSA_BITS__COUNT_I;
-        restart context_digits;
-    } end context_digits
+        restart loop_digits;
+    } end loop_digits
     return INVALID__PARSED_WHOLE if (not digits__flag) or (at__count_i < LENGTH__COUNT_I);
     return WHOLE__PARSED_WHOLE(INTMAX_MAX__COUNT_I, negative__flag, true,
             overflowed__flag)
@@ -1607,12 +1607,12 @@ function unit_size__parsed_value(word__byte[]) {
         size__count_i := end__count_i + 1;
         leave context_added;
     } end context_added
-    start context_spaces if (at__count_i < size__count_i)
+    start loop_spaces if (at__count_i < size__count_i)
             and space__flag(unit_byte__byte(word__byte, end__count_i, added__flag,
             at__count_i)) {
         at__count_i := at__count_i + 1;
-        restart context_spaces;
-    } end context_spaces
+        restart loop_spaces;
+    } end loop_spaces
     return INVALID__PARSED_VALUE
             if unit_byte__byte(word__byte, end__count_i, added__flag, at__count_i)
             == to_byte("-");
@@ -1622,19 +1622,19 @@ function unit_size__parsed_value(word__byte[]) {
         at__count_i := at__count_i + 1;
         leave context_plus;
     } end context_plus
-    start context_digits if at__count_i < size__count_i {
+    start loop_digits if at__count_i < size__count_i {
         constant DIGIT_VALUE__COUNT_I_N
                 := digit__count_i_n(unit_byte__byte(word__byte, end__count_i,
                 added__flag, at__count_i));
-        leave context_digits if DIGIT_VALUE__COUNT_I_N is null;
+        leave loop_digits if DIGIT_VALUE__COUNT_I_N is null;
         digits__flag := true;
         at__count_i := at__count_i + 1;
         return INVALID__PARSED_VALUE
                 if bit_length__count_i(value__wide_number) > MANTISSA_BITS__COUNT_I;
         value__wide_number := sum__wide_number(product__wide_number(value__wide_number,
                 TEN__WIDE_NUMBER), wide_of__wide_number(DIGIT_VALUE__COUNT_I_N));
-        restart context_digits;
-    } end context_digits
+        restart loop_digits;
+    } end loop_digits
     start context_none if not digits__flag {
         // No digits: a suffix letter at the very start stands for 1.
         return INVALID__PARSED_VALUE if suffix_power__count_i_n(unit_byte__byte(word__byte,
@@ -1669,13 +1669,13 @@ function unit_size__parsed_value(word__byte[]) {
             leave context_second;
         }
         end context_second
-        start context_scale if context_scale.restarts() < POWER__COUNT_I_N {
+        start loop_scale if loop_scale.restarts() < POWER__COUNT_I_N {
             value__wide_number := product__wide_number(value__wide_number,
                     wide_of__wide_number(base__count_i));
             return INVALID__PARSED_VALUE
                     if bit_length__count_i(value__wide_number) > MANTISSA_BITS__COUNT_I;
-            restart context_scale;
-        } end context_scale
+            restart loop_scale;
+        } end loop_scale
         at__count_i := at__count_i + letters__count_i;
         leave context_suffix;
     } end context_suffix
@@ -1689,20 +1689,20 @@ function unit_size__parsed_value(word__byte[]) {
 // GNU's `set_fields` refuses as too large.
 function too_large__flag(digits__byte[]) {
     variable at__count_i range 0 .. LINE_LIMIT__COUNT_I := 0;
-    start context_zeros if (at__count_i < digits__byte.capacity())
+    start loop_zeros if (at__count_i < digits__byte.capacity())
             and (digits__byte[first + at__count_i] == to_byte("0")) {
         at__count_i := at__count_i + 1;
-        restart context_zeros;
-    } end context_zeros
+        restart loop_zeros;
+    } end loop_zeros
     return true if (digits__byte.capacity() - at__count_i) > UINTMAX_MAX__TEXT.capacity();
     return false if (digits__byte.capacity() - at__count_i) < UINTMAX_MAX__TEXT.capacity();
-    start context_compare for symbol__character in UINTMAX_MAX__TEXT {
+    start loop_compare for symbol__character in UINTMAX_MAX__TEXT {
         constant BYTE__BYTE
-                := digits__byte[first + (at__count_i + context_compare.restarts())];
+                := digits__byte[first + (at__count_i + loop_compare.restarts())];
         return true if to_count(BYTE__BYTE) > character_code(symbol__character);
         return false if to_count(BYTE__BYTE) < character_code(symbol__character);
-        restart context_compare;
-    } end context_compare
+        restart loop_compare;
+    } end loop_compare
     return true;
 }
 
@@ -1737,7 +1737,7 @@ function field_list__cut_list(list__byte[]) {
         at__count_i := 1;
         leave context_dash;
     } end context_dash
-    start context_list {
+    start loop_list {
         variable low__count_i range 1 .. FIELD_END__COUNT_I;
         variable high__count_i range 1 .. FIELD_END__COUNT_I;
         variable digit_value__count_i_n range 0 .. 9;
@@ -1760,7 +1760,7 @@ function field_list__cut_list(list__byte[]) {
                 leave context_initial;
             } end context_initial
             value__count_i := 0;
-            restart context_list;
+            restart loop_list;
         } else if (at__count_i == LENGTH__COUNT_I)
                 or (list__byte[first + at__count_i] == to_byte(","))
                 or blank__flag(list__byte[first + at__count_i]) {
@@ -1807,11 +1807,11 @@ function field_list__cut_list(list__byte[]) {
                     := high__count_i;
             result__cut_list.count__count_i := result__cut_list.count__count_i + 1;
             value__count_i := 0;
-            leave context_list if at__count_i == LENGTH__COUNT_I;
+            leave loop_list if at__count_i == LENGTH__COUNT_I;
             at__count_i := at__count_i + 1;
             left__flag := false;
             right__flag := false;
-            restart context_list;
+            restart loop_list;
         } else {
             digit_value__count_i_n := digit__count_i_n(list__byte[first + at__count_i]);
             start context_bad if digit_value__count_i_n is null {
@@ -1821,12 +1821,12 @@ function field_list__cut_list(list__byte[]) {
             } end context_bad
             start context_first if not in_digits__flag {
                 variable run__count_i range 0 .. LINE_LIMIT__COUNT_I := 0;
-                start context_run if ((at__count_i + run__count_i) < LENGTH__COUNT_I)
+                start loop_run if ((at__count_i + run__count_i) < LENGTH__COUNT_I)
                         and (digit__count_i_n(list__byte[first
                         + (at__count_i + run__count_i)]) is not null) {
                     run__count_i := run__count_i + 1;
-                    restart context_run;
-                } end context_run
+                    restart loop_run;
+                } end loop_run
                 start context_large
                         if too_large__flag(list__byte[first
                         + at__count_i .. first + at__count_i + (run__count_i - 1)]) {
@@ -1858,10 +1858,10 @@ function field_list__cut_list(list__byte[]) {
             }
             end context_add
             at__count_i := at__count_i + 1;
-            restart context_list;
+            restart loop_list;
         }
         end context_kind
-    } end context_list
+    } end loop_list
     start context_none if result__cut_list.count__count_i == 0 {
         result__cut_list.failure__count_i := FIELD_NONE__COUNT_I;
         leave context_none;
@@ -1874,14 +1874,14 @@ function field_list__cut_list(list__byte[]) {
 function included__flag(field__count_i range 1 .. LINE_LIMIT__COUNT_I, fields__cut_list,
         given__flag) {
     return field__count_i == 1 if not given__flag;
-    start context_ranges if context_ranges.restarts() < fields__cut_list.count__count_i {
-        constant AT__COUNT_I := context_ranges.restarts();
+    start loop_ranges if loop_ranges.restarts() < fields__cut_list.count__count_i {
+        constant AT__COUNT_I := loop_ranges.restarts();
         return true
                 if (fields__cut_list.lows__count_i[first + AT__COUNT_I] <= field__count_i)
                 and (fields__cut_list.highs__count_i[first + AT__COUNT_I]
                 >= field__count_i);
-        restart context_ranges;
-    } end context_ranges
+        restart loop_ranges;
+    } end loop_ranges
     return false;
 }
 
@@ -1894,19 +1894,19 @@ function argmatch__count_i(value__byte[],
     variable start__count_i range 0 .. LINE_LIMIT__COUNT_I := 0;
     variable k__count_i range 0 .. 64 := 0;
     variable found__count_i range AMBIGUOUS_MATCH__COUNT_I .. 64 := NO_MATCH__COUNT_I;
-    start context_names for symbol__character in names__text {
-        constant AT__COUNT_I := context_names.restarts();
+    start loop_names for symbol__character in names__text {
+        constant AT__COUNT_I := loop_names.restarts();
         constant NAME_LENGTH__COUNT_I := AT__COUNT_I - start__count_i;
         variable prefix__flag := value__byte.capacity() <= NAME_LENGTH__COUNT_I;
-        restart context_names if symbol__character != " ";
-        start context_compare for byte__byte in value__byte {
-            leave context_compare if not prefix__flag;
+        restart loop_names if symbol__character != " ";
+        start loop_compare for byte__byte in value__byte {
+            leave loop_compare if not prefix__flag;
             prefix__flag
                     := byte__byte
                     == to_byte(names__text[first
-                    + (start__count_i + context_compare.restarts())]);
-            restart context_compare;
-        } end context_compare
+                    + (start__count_i + loop_compare.restarts())]);
+            restart loop_compare;
+        } end loop_compare
         start context_match if prefix__flag {
             return k__count_i if value__byte.capacity() == NAME_LENGTH__COUNT_I;
             start context_second if found__count_i != NO_MATCH__COUNT_I {
@@ -1918,8 +1918,8 @@ function argmatch__count_i(value__byte[],
         } end context_match
         start__count_i := AT__COUNT_I + 1;
         k__count_i := k__count_i + 1;
-        restart context_names;
-    } end context_names
+        restart loop_names;
+    } end loop_names
     return found__count_i;
 }
 
@@ -1955,12 +1955,12 @@ function value_follows__flag(word__byte[]) {
             }
         } end context_match
     } end context_long
-    start context_letters
+    start loop_letters
             for letter__byte in word__byte[first + 1 .. last] {
-        return (context_letters.restarts() + 1 + 1) == word__byte.capacity()
+        return (loop_letters.restarts() + 1 + 1) == word__byte.capacity()
                 if letter__byte == to_byte("d");
-        restart context_letters;
-    } end context_letters
+        restart loop_letters;
+    } end loop_letters
     return false;
 }
 
@@ -1971,7 +1971,7 @@ function value_follows__flag(word__byte[]) {
 // aren't printable (`\n`, `\001`, `\200`).
 procedure write_quoted(bytes__byte[]) {
     write_error("'");
-    start context_bytes for byte__byte in bytes__byte {
+    start loop_bytes for byte__byte in bytes__byte {
         constant CODE__COUNT_I := to_count(byte__byte);
         start context_kind if (byte__byte == to_byte("'"))
                 or (byte__byte == to_byte("\\")) {
@@ -1998,8 +1998,8 @@ procedure write_quoted(bytes__byte[]) {
             leave context_kind;
         }
         end context_kind
-        restart context_bytes;
-    } end context_bytes
+        restart loop_bytes;
+    } end loop_bytes
     write_error("'");
     return;
 }
@@ -2022,15 +2022,15 @@ procedure write_bad_value(match__count_i range AMBIGUOUS_MATCH__COUNT_I .. 64,
     write_error(" for '");
     write_error(option__text);
     write_error("'\nValid arguments are:");
-    start context_names for symbol__character in names__text {
-        constant AT__COUNT_I := context_names.restarts();
-        restart context_names if symbol__character != " ";
+    start loop_names for symbol__character in names__text {
+        constant AT__COUNT_I := loop_names.restarts();
+        restart loop_names if symbol__character != " ";
         write_error("\n  - '");
         write_error(names__text[first + start__count_i .. first + (AT__COUNT_I - 1)]);
         write_error("'");
         start__count_i := AT__COUNT_I + 1;
-        restart context_names;
-    } end context_names
+        restart loop_names;
+    } end loop_names
     write_error("\n");
     write_try_help("numfmt");
     return;
@@ -2154,12 +2154,12 @@ procedure write_failure(failure__numfmt_problem,
 // Writes `count__count_i` spaces.
 procedure write_spaces(count__count_i range 0 .. INTMAX_MAX__COUNT_I) {
     variable left__count_i range 0 .. INTMAX_MAX__COUNT_I := count__count_i;
-    start context_spaces if left__count_i > 0 {
+    start loop_spaces if left__count_i > 0 {
         constant TAKE__COUNT_I := minimum(left__count_i, SPACES__TEXT.capacity());
         write_output(SPACES__TEXT[first .. first + (TAKE__COUNT_I - 1)]);
         left__count_i := left__count_i - TAKE__COUNT_I;
-        restart context_spaces;
-    } end context_spaces
+        restart loop_spaces;
+    } end loop_spaces
     return;
 }
 
@@ -2231,11 +2231,11 @@ procedure field__numfmt_status(text__byte[], after__byte[],
     variable width__count_i range 0 .. INTMAX_MAX__COUNT_I
             := options__numfmt_options.padding__count_i;
     variable converted__numfmt_status;
-    start context_blanks if (start__count_i < TRIMMED__COUNT_I)
+    start loop_blanks if (start__count_i < TRIMMED__COUNT_I)
             and blank__flag(text__byte[first + start__count_i]) {
         start__count_i := start__count_i + 1;
-        restart context_blanks;
-    } end context_blanks
+        restart loop_blanks;
+    } end loop_blanks
     start context_automatic if (options__numfmt_options.padding__count_i == 0)
             and (not options__numfmt_options.delimiter__flag) {
         start context_padded if (start__count_i > 0) or (field__count_i > 1) {
@@ -2277,36 +2277,36 @@ procedure line__numfmt_status(line__byte[], newline__flag, options__numfmt_optio
     variable at__count_i range 0 .. LINE_LIMIT__COUNT_I := 0;
     variable field__count_i range 0 .. LINE_LIMIT__COUNT_I := 0;
     variable status__numfmt_status := SUCCESS__NUMFMT_STATUS;
-    start context_end for byte__byte in line__byte {
+    start loop_end for byte__byte in line__byte {
         start context_zero if byte__byte == 0x00 {
-            length__count_i := context_end.restarts();
-            leave context_end;
+            length__count_i := loop_end.restarts();
+            leave loop_end;
         } end context_zero
-        restart context_end;
-    } end context_end
-    start context_fields {
+        restart loop_end;
+    } end loop_end
+    start loop_fields {
         constant FROM__COUNT_I := at__count_i;
         variable field_result__numfmt_status;
         field__count_i := field__count_i + 1;
         start context_split if options__numfmt_options.delimiter__flag {
-            start context_scan if (at__count_i < length__count_i)
+            start loop_scan if (at__count_i < length__count_i)
                     and (line__byte[first + at__count_i]
                     != options__numfmt_options.delimiter__byte) {
                 at__count_i := at__count_i + 1;
-                restart context_scan;
-            } end context_scan
+                restart loop_scan;
+            } end loop_scan
             leave context_split;
         } else {
-            start context_blanks if (at__count_i < length__count_i)
+            start loop_blanks if (at__count_i < length__count_i)
                     and separator__flag(line__byte[first + at__count_i]) {
                 at__count_i := at__count_i + 1;
-                restart context_blanks;
-            } end context_blanks
-            start context_word if (at__count_i < length__count_i)
+                restart loop_blanks;
+            } end loop_blanks
+            start loop_word if (at__count_i < length__count_i)
                     and (not separator__flag(line__byte[first + at__count_i])) {
                 at__count_i := at__count_i + 1;
-                restart context_word;
-            } end context_word
+                restart loop_word;
+            } end loop_word
             leave context_split;
         }
         end context_split
@@ -2343,10 +2343,10 @@ procedure line__numfmt_status(line__byte[], newline__flag, options__numfmt_optio
             }
             end context_delimiter
             at__count_i := at__count_i + 1;
-            restart context_fields;
+            restart loop_fields;
         } end context_more
-        leave context_fields;
-    } end context_fields
+        leave loop_fields;
+    } end loop_fields
     start context_newline if newline__flag and options__numfmt_options.zero__flag {
         write_output(0x00);
         leave context_newline;
@@ -2378,9 +2378,9 @@ procedure input__numfmt_status(options__numfmt_options, fields__cut_list,
         leave context_zero;
     } end context_zero
     read__read_result := read_chunk(standard_input());
-    start context_read on read__read_result {
+    start loop_read on read__read_result {
         DATA__READ_RESULT {
-            start context_bytes
+            start loop_bytes
                     for byte__byte in read__read_result.data__byte[first
                     .. first + (read__read_result.size__count_i - 1)] {
                 variable line_result__numfmt_status;
@@ -2395,7 +2395,7 @@ procedure input__numfmt_status(options__numfmt_options, fields__cut_list,
                         cut__flag := false;
                         leave context_end;
                     } end context_end
-                    restart context_bytes;
+                    restart loop_bytes;
                 } end context_header
                 start context_line if byte__byte != delimiter__byte {
                     start context_long if length__count_i == LINE_LIMIT__COUNT_I {
@@ -2405,7 +2405,7 @@ procedure input__numfmt_status(options__numfmt_options, fields__cut_list,
                     } end context_long
                     line__byte[first + length__count_i] := byte__byte;
                     length__count_i := length__count_i + 1;
-                    restart context_bytes;
+                    restart loop_bytes;
                 } end context_line
                 line_result__numfmt_status
                         := line__numfmt_status(line__byte[first .. first + (length__count_i - 1)],
@@ -2421,10 +2421,10 @@ procedure input__numfmt_status(options__numfmt_options, fields__cut_list,
                 status__numfmt_status
                         := maximum(status__numfmt_status,
                         line_result__numfmt_status);
-                restart context_bytes;
-            } end context_bytes
+                restart loop_bytes;
+            } end loop_bytes
             read__read_result := read_chunk(standard_input());
-            restart context_read;
+            restart loop_read;
         }
         ENDED__READ_RESULT {
             variable last__numfmt_status;
@@ -2438,7 +2438,7 @@ procedure input__numfmt_status(options__numfmt_options, fields__cut_list,
                         last__numfmt_status);
                 leave context_last;
             } end context_last
-            leave context_read;
+            leave loop_read;
         }
         FAILED__READ_RESULT {
             write_error("numfmt: error reading input: ");
@@ -2446,7 +2446,7 @@ procedure input__numfmt_status(options__numfmt_options, fields__cut_list,
             write_error("\n");
             return FAILED__NUMFMT_STATUS;
         }
-    } end context_read
+    } end loop_read
     return status__numfmt_status;
 }
 
@@ -2468,7 +2468,7 @@ procedure numfmt__numfmt_status(void) {
     variable status__numfmt_status := SUCCESS__NUMFMT_STATUS;
     options__numfmt_options.from_unit__long_double := ONE__LONG_DOUBLE;
     options__numfmt_options.to_unit__long_double := ONE__LONG_DOUBLE;
-    start context_options if k__count_i < argument_count() {
+    start loop_options if k__count_i < argument_count() {
         constant SIZE__COUNT_I := argument(k__count_i).capacity();
         // An option's value: its argument (-1: none), where it starts, and
         // which option it is for.
@@ -2551,12 +2551,12 @@ procedure numfmt__numfmt_status(void) {
             end context_long
             leave context_kind;
         } else {
-            start context_letters
+            start loop_letters
                     for letter__byte in argument(k__count_i)[first + 1 .. first + (SIZE__COUNT_I - 1)] {
-                constant AT__COUNT_I := context_letters.restarts() + 1;
+                constant AT__COUNT_I := loop_letters.restarts() + 1;
                 start context_letter if letter__byte == to_byte("z") {
                     options__numfmt_options.zero__flag := true;
-                    restart context_letters;
+                    restart loop_letters;
                 } else if letter__byte == to_byte("d") {
                     option__count_i := DELIMITER_OPTION__COUNT_I;
                     start context_where if (AT__COUNT_I + 1) < SIZE__COUNT_I {
@@ -2572,13 +2572,13 @@ procedure numfmt__numfmt_status(void) {
                         return FAILED__NUMFMT_STATUS;
                     }
                     end context_where
-                    leave context_letters;
+                    leave loop_letters;
                 } else {
                     write_invalid_option("numfmt", letter__byte);
                     return FAILED__NUMFMT_STATUS;
                 }
                 end context_letter
-            } end context_letters
+            } end loop_letters
             leave context_kind;
         }
         end context_kind
@@ -2773,8 +2773,8 @@ procedure numfmt__numfmt_status(void) {
             leave context_value;
         } end context_value
         k__count_i := k__count_i + 1;
-        restart context_options;
-    } end context_options
+        restart loop_options;
+    } end loop_options
     start context_grouping if options__numfmt_options.grouping__flag
             and (options__numfmt_options.to__numfmt_scale != NONE__NUMFMT_SCALE) {
         write_error("numfmt: grouping cannot be combined with --to\n");
@@ -2794,7 +2794,7 @@ procedure numfmt__numfmt_status(void) {
     // Then the numbers, in order, each a line.
     k__count_i := 0;
     ended__flag := false;
-    start context_numbers if k__count_i < argument_count() {
+    start loop_numbers if k__count_i < argument_count() {
         variable line_result__numfmt_status;
         start context_which if (not ended__flag)
                 and same_text__flag(argument(k__count_i), "--") {
@@ -2826,7 +2826,7 @@ procedure numfmt__numfmt_status(void) {
         }
         end context_which
         k__count_i := k__count_i + 1;
-        restart context_numbers;
-    } end context_numbers
+        restart loop_numbers;
+    } end loop_numbers
     return status__numfmt_status;
 }

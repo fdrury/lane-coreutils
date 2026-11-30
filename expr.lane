@@ -162,10 +162,10 @@ function sign_length__count_i(bytes__byte[]) range 0 .. 1 {
 function integer_text__flag(text__byte[]) {
     constant FROM__COUNT_I := sign_length__count_i(text__byte);
     return false if FROM__COUNT_I == text__byte.capacity();
-    start context_digits for byte__byte in text__byte[first + FROM__COUNT_I .. last] {
+    start loop_digits for byte__byte in text__byte[first + FROM__COUNT_I .. last] {
         return false if not digit__flag(byte__byte);
-        restart context_digits;
-    } end context_digits
+        restart loop_digits;
+    } end loop_digits
     return true;
 }
 
@@ -175,10 +175,10 @@ function null_text__flag(text__byte[]) {
     constant FROM__COUNT_I := sign_length__count_i(text__byte);
     return true if text__byte.capacity() == 0;
     return false if FROM__COUNT_I == text__byte.capacity();
-    start context_zeros for byte__byte in text__byte[first + FROM__COUNT_I .. last] {
+    start loop_zeros for byte__byte in text__byte[first + FROM__COUNT_I .. last] {
         return false if byte__byte != to_byte("0");
-        restart context_zeros;
-    } end context_zeros
+        restart loop_zeros;
+    } end loop_zeros
     return true;
 }
 
@@ -203,14 +203,14 @@ function integer__flag(value__expr_value, pool__byte[]) {
 function digit_count__count_i(text__byte[]) range 0 .. 65_536 {
     constant SIGN__COUNT_I := sign_length__count_i(text__byte);
     variable count__count_i range 0 .. 65_536 := 0;
-    start context_digits for byte__byte in text__byte[first + SIGN__COUNT_I .. last] {
+    start loop_digits for byte__byte in text__byte[first + SIGN__COUNT_I .. last] {
         start context_significant if (count__count_i > 0)
                 or (byte__byte != to_byte("0")) {
             count__count_i := count__count_i + 1;
             leave context_significant;
         } end context_significant
-        restart context_digits;
-    } end context_digits
+        restart loop_digits;
+    } end loop_digits
     return count__count_i;
 }
 
@@ -230,11 +230,11 @@ function whole_text__count_i(text__byte[])
         range -NUMBER_LIMIT__COUNT_I .. NUMBER_LIMIT__COUNT_I {
     constant SIGN__COUNT_I := sign_length__count_i(text__byte);
     variable result__count_i range 0 .. NUMBER_LIMIT__COUNT_I := 0;
-    start context_digits for byte__byte in text__byte[first + SIGN__COUNT_I .. last] {
+    start loop_digits for byte__byte in text__byte[first + SIGN__COUNT_I .. last] {
         result__count_i := (result__count_i * DECIMAL_BASE__COUNT_I)
                 + (to_count(byte__byte) - character_code("0"));
-        restart context_digits;
-    } end context_digits
+        restart loop_digits;
+    } end loop_digits
     return 0 - result__count_i if SIGN__COUNT_I == 1;
     return result__count_i;
 }
@@ -254,13 +254,13 @@ function whole__count_i(value__expr_value, pool__byte[])
 function size_text__count_i(text__byte[]) range -1 .. FAR__COUNT_I {
     constant SIGN__COUNT_I := sign_length__count_i(text__byte);
     variable result__count_i range 0 .. FAR__COUNT_I := 0;
-    start context_digits for byte__byte in text__byte[first + SIGN__COUNT_I .. last] {
+    start loop_digits for byte__byte in text__byte[first + SIGN__COUNT_I .. last] {
         constant DIGIT__COUNT_I := to_count(byte__byte) - character_code("0");
         constant NEXT__COUNT_I := (result__count_i * DECIMAL_BASE__COUNT_I)
                 + DIGIT__COUNT_I;
         result__count_i := minimum(NEXT__COUNT_I, FAR__COUNT_I);
-        restart context_digits;
-    } end context_digits
+        restart loop_digits;
+    } end loop_digits
     // -0 is 0, as GMP has it.
     return -1 if (SIGN__COUNT_I == 1) and (result__count_i > 0);
     return result__count_i;
@@ -306,13 +306,13 @@ function substring__expr_value(string__expr_value, start__expr_value, length__ex
 // `index STRING CHARS`: where the first byte of the string that is one of
 // the bytes of CHARS is, counting from 1; 0 if there is none.
 function index__count_i(string__byte[], bytes__byte[]) range 0 .. 65_536 {
-    start context_string for byte__byte in string__byte {
-        start context_bytes for other__byte in bytes__byte {
-            return context_string.restarts() + 1 if byte__byte == other__byte;
-            restart context_bytes;
-        } end context_bytes
-        restart context_string;
-    } end context_string
+    start loop_string for byte__byte in string__byte {
+        start loop_bytes for other__byte in bytes__byte {
+            return loop_string.restarts() + 1 if byte__byte == other__byte;
+            restart loop_bytes;
+        } end loop_bytes
+        restart loop_string;
+    } end loop_string
     return 0;
 }
 
@@ -566,7 +566,7 @@ procedure expr__expr_status(void) {
         write_try_help("expr");
         return INVALID__EXPR_STATUS;
     } end context_missing
-    start context_run {
+    start loop_run {
         // A number the last operation made is written out in the pool.
         start context_text if current__expr_value.number__flag
                 and (current__expr_value.length__count_i == 0) {
@@ -775,7 +775,7 @@ procedure expr__expr_status(void) {
             // No operator: the end of the whole expression, or of one in
             // parentheses (the only entry left on the stack then).
             start context_whole if depth__count_i == 0 {
-                leave context_run if at__count_i >= argument_count();
+                leave loop_run if at__count_i >= argument_count();
                 write_failure("syntax error: unexpected argument ",
                         argument(at__count_i));
                 return INVALID__EXPR_STATUS;
@@ -796,8 +796,8 @@ procedure expr__expr_status(void) {
             leave context_state;
         }
         end context_state
-        restart context_run;
-    } end context_run
+        restart loop_run;
+    } end loop_run
     write_value(current__expr_value, pool__byte[first .. first + (used__count_i - 1)]);
     return NULL_VALUE__EXPR_STATUS
             if null__flag(current__expr_value, pool__byte[first .. first + (used__count_i - 1)]);

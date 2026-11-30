@@ -42,12 +42,12 @@ function digit__flag(byte__byte) {
 // Writes `count__count_i` spaces.
 procedure write_spaces(count__count_i range 0 .. COLUMN_LIMIT__COUNT_I) {
     variable left__count_i range 0 .. COLUMN_LIMIT__COUNT_I := count__count_i;
-    start context_pieces if left__count_i > 0 {
+    start loop_pieces if left__count_i > 0 {
         constant PIECE__COUNT_I := minimum(left__count_i, SPACES__BYTE.capacity());
         write_output(SPACES__BYTE[first .. first + (PIECE__COUNT_I - 1)]);
         left__count_i := left__count_i - PIECE__COUNT_I;
-        restart context_pieces;
-    } end context_pieces
+        restart loop_pieces;
+    } end loop_pieces
     return;
 }
 
@@ -62,7 +62,7 @@ procedure expanded__expand_status(tabs__tab_stops, initial__flag, inputs__count_
     variable column__count_i range 0 .. COLUMN_LIMIT__COUNT_I := 0;
     variable index__count_i range 0 .. 1024 := 0;
     variable k__count_i range 0 .. FILE_LIMIT__COUNT_I := 0;
-    start context_files if (k__count_i < files__count_i) or ((files__count_i == 0) and (k__count_i == 0)) {
+    start loop_files if (k__count_i < files__count_i) or ((files__count_i == 0) and (k__count_i == 0)) {
         variable file__count_i range 0 .. 9_223_372_036_854_775_807 := standard_input();
         variable named__flag := false;
         variable name_at__count_i range 0 .. 2_147_483_647 := 0;
@@ -82,19 +82,19 @@ procedure expanded__expand_status(tabs__tab_stops, initial__flag, inputs__count_
                     write_file_failure("expand", argument(name_at__count_i), open__open_result.open_error__file_error);
                     status__expand_status := FAILED__EXPAND_STATUS;
                     k__count_i := k__count_i + 1;
-                    restart context_files;
+                    restart loop_files;
                 }
             } end context_opened
             leave context_open;
         } end context_open
         read__read_result := read_chunk(file__count_i);
-        start context_read on read__read_result {
+        start loop_read on read__read_result {
             DATA__READ_RESULT {
                 constant SIZE__COUNT_I := read__read_result.size__count_i;
                 // Where the bytes not yet written start.
                 variable run__count_i range 0 .. 65_536 := 0;
-                start context_bytes for byte__byte in read__read_result.data__byte[first .. first + (SIZE__COUNT_I - 1)] {
-                    constant AT__COUNT_I := context_bytes.restarts();
+                start loop_bytes for byte__byte in read__read_result.data__byte[first .. first + (SIZE__COUNT_I - 1)] {
+                    constant AT__COUNT_I := loop_bytes.restarts();
                     start context_convert if convert__flag and (byte__byte == to_byte("\t")) {
                         variable next__count_i range 0 .. 5_611_686_018_427_387_902;
                         constant NEXT__NEXT_TAB := next_tab__next_tab(tabs__tab_stops, column__count_i, index__count_i);
@@ -143,14 +143,14 @@ procedure expanded__expand_status(tabs__tab_stops, initial__flag, inputs__count_
                         index__count_i := 0;
                         leave context_line;
                     } end context_line
-                    restart context_bytes;
-                } end context_bytes
+                    restart loop_bytes;
+                } end loop_bytes
                 write_output(read__read_result.data__byte[first + run__count_i .. first + (SIZE__COUNT_I - 1)]);
                 read__read_result := read_chunk(file__count_i);
-                restart context_read;
+                restart loop_read;
             }
             ENDED__READ_RESULT {
-                leave context_read;
+                leave loop_read;
             }
             FAILED__READ_RESULT {
                 start context_name if named__flag {
@@ -162,16 +162,16 @@ procedure expanded__expand_status(tabs__tab_stops, initial__flag, inputs__count_
                 }
                 end context_name
                 status__expand_status := FAILED__EXPAND_STATUS;
-                leave context_read;
+                leave loop_read;
             }
-        } end context_read
+        } end loop_read
         start context_close if named__flag {
             close_file(file__count_i);
             leave context_close;
         } end context_close
         k__count_i := k__count_i + 1;
-        restart context_files;
-    } end context_files
+        restart loop_files;
+    } end loop_files
     return status__expand_status;
 }
 
@@ -183,7 +183,7 @@ procedure expand__expand_status(void) {
     variable k__count_i range 0 .. 2_147_483_647 := 0;
     variable inputs__count_i[FILE_LIMIT__COUNT_I] range 0 .. 2_147_483_647 := { all := 0 };
     variable files__count_i range 0 .. FILE_LIMIT__COUNT_I := 0;
-    start context_options if k__count_i < argument_count() {
+    start loop_options if k__count_i < argument_count() {
         constant SIZE__COUNT_I := argument(k__count_i).capacity();
         // The argument holding a list of stops (-1: none), and where it
         // starts there.
@@ -247,8 +247,8 @@ procedure expand__expand_status(void) {
             end context_long
             leave context_kind;
         } else {
-            start context_letters for letter__byte in argument(k__count_i)[first + 1 .. first + (SIZE__COUNT_I - 1)] {
-                constant AT__COUNT_I := context_letters.restarts() + 1;
+            start loop_letters for letter__byte in argument(k__count_i)[first + 1 .. first + (SIZE__COUNT_I - 1)] {
+                constant AT__COUNT_I := loop_letters.restarts() + 1;
                 start context_letter if letter__byte == to_byte("i") {
                     initial__flag := true;
                     leave context_letter;
@@ -267,20 +267,20 @@ procedure expand__expand_status(void) {
                         return FAILED__EXPAND_STATUS;
                     }
                     end context_where
-                    leave context_letters;
+                    leave loop_letters;
                 } else if digit__flag(letter__byte) {
                     // `-N`, the older form: the list is this digit and the
                     // rest of the word.
                     value__count_i := k__count_i;
                     skip__count_i := AT__COUNT_I;
-                    leave context_letters;
+                    leave loop_letters;
                 } else {
                     write_invalid_option("expand", letter__byte);
                     return FAILED__EXPAND_STATUS;
                 }
                 end context_letter
-                restart context_letters;
-            } end context_letters
+                restart loop_letters;
+            } end loop_letters
             leave context_kind;
         }
         end context_kind
@@ -298,8 +298,8 @@ procedure expand__expand_status(void) {
             leave context_list;
         } end context_list
         k__count_i := k__count_i + 1;
-        restart context_options;
-    } end context_options
+        restart loop_options;
+    } end loop_options
     got__parsed_tabs := finished__parsed_tabs("expand", tabs__tab_stops);
     start context_finished on got__parsed_tabs {
         PARSED__PARSED_TABS {
