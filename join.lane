@@ -702,8 +702,8 @@ procedure join__join_status(void) {
             end context_long
             leave context_kind;
         } else {
-            start context_letters for letter__byte in argument(k__count_i)[first + 1__count_i .. first + (SIZE__COUNT_I - 1__count_i)] {
-                constant AT__COUNT_I := context_letters.restarts() + 1__count_i;
+            start loop_letters for letter__byte in argument(k__count_i)[first + 1__count_i .. first + (SIZE__COUNT_I - 1__count_i)] {
+                constant AT__COUNT_I := loop_letters.restarts() + 1__count_i;
                 // The value: the rest of the word, or the next argument.
                 variable holder__count_i range 0 .. 2_147_483_647__count_i := k__count_i;
                 variable skip__count_i range 0 .. 65_536__count_i := AT__COUNT_I + 1__count_i;
@@ -817,8 +817,8 @@ procedure join__join_status(void) {
                     end context_letter
                     leave context_value;
                 } end context_value
-                leave context_letters;
-            } end context_letters
+                leave loop_letters;
+            } end loop_letters
             leave context_kind;
         }
         end context_kind
