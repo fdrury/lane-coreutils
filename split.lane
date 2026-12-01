@@ -33,8 +33,8 @@ constant SCALE_LIMIT__COUNT_I := 4_503_599_627_370_495__count_i;
 // Size suffixes: `b` is 512; the others are powers of 1024, or of 1000
 // when `B` or `D` follows.
 constant BLOCK__COUNT_I := 512__count_i;
-constant KIBI__COUNT_I := 1024__count_i;
-constant KILO__COUNT_I := 1000__count_i;
+constant KIBI__COUNT_I := 1_024__count_i;
+constant KILO__COUNT_I := 1_000__count_i;
 constant POWER_LETTERS__TEXT := "KMGTPEZYRQ";
 // Which power each letter of POWER_LETTERS__TEXT is, and `k`, `m` the
 // lowercase forms of the first two.
@@ -44,11 +44,11 @@ constant MEGA_POWER__COUNT_I := 2__count_i;
 // one further below as "too large" (`INT_MIN / 2`).
 constant RANGE_FLOOR__COUNT_I := -1_073_741_824__count_i;
 // The lines in each file when no way is chosen.
-constant DEFAULT_LINES__COUNT_I := 1000__count_i;
+constant DEFAULT_LINES__COUNT_I := 1_000__count_i;
 // The suffix length when `-a` doesn't give one.
 constant DEFAULT_SUFFIX__COUNT_I := 2__count_i;
-constant SUFFIX_LIMIT__COUNT_I := 4096__count_i;
-constant NAME_LIMIT__COUNT_I := 4096__count_i;
+constant SUFFIX_LIMIT__COUNT_I := 4_096__count_i;
+constant NAME_LIMIT__COUNT_I := 4_096__count_i;
 // The operands, FILE and PREFIX; one more is held to be reported.
 constant OPERANDS_LIMIT__COUNT_I := 2__count_i;
 constant OPERANDS_HELD__COUNT_I := 3__count_i;

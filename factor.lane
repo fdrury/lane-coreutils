@@ -31,7 +31,7 @@ constant VALUE_LIMIT__COUNT_I := 4_611_686_018_427_387_903__count_i;
 constant FACTORS_LIMIT__COUNT_I := 62__count_i;
 // Trial division goes up to this divisor; what is left after it, if
 // below its square, is prime.
-constant TRIAL_LIMIT__COUNT_I := 4096__count_i;
+constant TRIAL_LIMIT__COUNT_I := 4_096__count_i;
 constant TRIAL_SQUARE__COUNT_I := 16_777_216__count_i;
 // Two numbers up to this one multiply within 63 bits.
 constant SMALL_LIMIT__COUNT_I := 3_037_000_499__count_i;

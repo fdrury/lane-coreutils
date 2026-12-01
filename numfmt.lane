@@ -63,10 +63,10 @@ constant POWERS_OF_TWO__COUNT_I[17__count_i] := {
     128__count_i,
     256__count_i,
     512__count_i,
-    1024__count_i,
-    2048__count_i,
-    4096__count_i,
-    8192__count_i,
+    1_024__count_i,
+    2_048__count_i,
+    4_096__count_i,
+    8_192__count_i,
     16_384__count_i,
     32_768__count_i,
     65_536__count_i,
@@ -108,8 +108,8 @@ constant SMALL_LIMIT__COUNT_I := 100_000_000_000_000_000__count_i;
 constant UNSCALED_SAFE__COUNT_I := 9_000_000_000_000_000_000__count_i;
 // The scale bases, the suffix letters (powers 1 to 10), and the most
 // bytes GNU's buffer holds for a number with its suffix.
-constant KILO__COUNT_I := 1000__count_i;
-constant KIBI__COUNT_I := 1024__count_i;
+constant KILO__COUNT_I := 1_000__count_i;
+constant KIBI__COUNT_I := 1_024__count_i;
 constant SUFFIX_LETTERS__TEXT := "KMGTPEZYRQ";
 constant TEXT_LIMIT__COUNT_I := 127__count_i;
 constant NO_BYTES__BYTE[128__count_i] := { all := 0x00 };
@@ -203,7 +203,7 @@ constant AMBIGUOUS_MATCH__COUNT_I := -2__count_i;
 
 // The field ranges `--field` may give (static memory), and the end of a
 // range open .. the end of the line.
-constant RANGES_LIMIT__COUNT_I := 1024__count_i;
+constant RANGES_LIMIT__COUNT_I := 1_024__count_i;
 constant FIELD_END__COUNT_I := 4_611_686_018_427_387_903__count_i;
 // Up to this, a field number gains a digit and stays below the last.
 constant FIELD_GROWTH__COUNT_I := 461_168_601_842_738_789__count_i;

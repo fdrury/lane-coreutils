@@ -13,7 +13,7 @@ use local common::report { write_file_failure, write_invalid_option, write_unrec
 
 constant SIZE_LIMIT__COUNT_I := 4_611_686_018_427_387_903__count_i;
 // The blocks the sizes are given in: BSD's and System V's.
-constant BSD_BLOCK__COUNT_I := 1024__count_i;
+constant BSD_BLOCK__COUNT_I := 1_024__count_i;
 constant SYSV_BLOCK__COUNT_I := 512__count_i;
 // BSD's sum and size are each written 5 columns wide.
 constant BSD_COLUMN_WIDTH__COUNT_I := 5__count_i;

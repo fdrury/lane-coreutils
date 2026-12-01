@@ -40,13 +40,13 @@ constant GOAL_ROOM__COUNT_I := 10__count_i;
 // GNU's DEF_INDENT: the second indent of a one-line tagged paragraph.
 constant DEFAULT_INDENT__COUNT_I := 3__count_i;
 // The widest width: GNU's MAXCHARS / 2.
-constant WIDTH_LIMIT__COUNT_I := 2500__count_i;
+constant WIDTH_LIMIT__COUNT_I := 2_500__count_i;
 // Half of C's largest `int`: GNU calls a width past it too large for its
 // type, not just out of range.
 constant INT_HALF__COUNT_I := 1_073_741_823__count_i;
 // GNU's paragraph buffers: MAXCHARS bytes, MAXWORDS words, and the last
 // word before the paragraph is written in part (MAXWORDS - 2).
-constant TEXT_LIMIT__COUNT_I := 5000__count_i;
+constant TEXT_LIMIT__COUNT_I := 5_000__count_i;
 constant LAST_WORD__COUNT_I := 998__count_i;
 constant TAB_WIDTH__COUNT_I := 8__count_i;
 // The widest indent or run of blanks weighed. With it, the longest line
@@ -66,21 +66,21 @@ constant COST_LIMIT__COUNT_I := 4_611_686_018_427_387_903__count_i;
 // LINE_CREDIT EQUIV(3).
 constant SHORT_TENTHS__COUNT_I := 10__count_i;
 constant RAGGED_SHARES__COUNT_I := 2__count_i;
-constant LINE_COST__COUNT_I := 4900__count_i;
+constant LINE_COST__COUNT_I := 4_900__count_i;
 constant WIDOW_COST__COUNT_I := 40_000__count_i;
 constant ORPHAN_COST__COUNT_I := 22_500__count_i;
 constant WORD_EXTRA__COUNT_I := 2__count_i;
-constant SENTENCE_BONUS__COUNT_I := 2500__count_i;
+constant SENTENCE_BONUS__COUNT_I := 2_500__count_i;
 constant NOBREAK_COST__COUNT_I := 360_000__count_i;
-constant PAREN_BONUS__COUNT_I := 1600__count_i;
-constant PUNCT_BONUS__COUNT_I := 1600__count_i;
+constant PAREN_BONUS__COUNT_I := 1_600__count_i;
+constant PUNCT_BONUS__COUNT_I := 1_600__count_i;
 constant LINE_CREDIT__COUNT_I := 9__count_i;
 // The blanks after a sentence's end, when fmt chooses them.
 constant SENTENCE_SPACE__COUNT_I := 2__count_i;
 // C's vertical tab and form feed, white space to `isspace`.
 constant VERTICAL_TAB_CODE__COUNT_I := 11__count_i;
 constant FORM_FEED_CODE__COUNT_I := 12__count_i;
-constant FILE_LIMIT__COUNT_I := 1024__count_i;
+constant FILE_LIMIT__COUNT_I := 1_024__count_i;
 // GNU's long options, in its order (`common::options`), and the option
 // letter each is: `?` for those this fmt doesn't support yet.
 constant LONG_NAMES__TEXT := "crown-margin prefix split-only tagged-paragraph"
@@ -91,9 +91,9 @@ constant OPENING__TEXT := "(['`\"";
 constant CLOSING__TEXT := ")]'\"";
 constant PERIODS__TEXT := ".?!";
 
-constant NO_TEXT__BYTE[5000__count_i] := { all := 0x0 };
-constant NO_COUNTS__COUNT_I[1000__count_i] := { all := 0 };
-constant NO_FLAGS__FLAG[1000__count_i] := { all := false };
+constant NO_TEXT__BYTE[5_000__count_i] := { all := 0x0 };
+constant NO_COUNTS__COUNT_I[1_000__count_i] := { all := 0 };
+constant NO_FLAGS__FLAG[1_000__count_i] := { all := false };
 
 constant EMPTY__FMT_PARAGRAPH := fmt_paragraph {
     text__byte := NO_TEXT__BYTE,

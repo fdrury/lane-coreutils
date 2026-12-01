@@ -409,7 +409,7 @@ constant DECODED_HELD__COUNT_I := 65_536__count_i;
 // at a time (newlines included), and to fail such a block, before
 // writing any of it, if a `+` or `/` (base64's two characters that
 // base64url replaces) is anywhere in it.
-constant URL_BLOCK__COUNT_I := 5600__count_i;
+constant URL_BLOCK__COUNT_I := 5_600__count_i;
 
 // Whether a `=` may pad the end of the encoding's groups: RFC 4648's
 // base64 and base32 (and their variants) pad; base16 and base2 groups are
@@ -479,7 +479,7 @@ function bit_group__group_bytes(characters__byte[], values__count_i[] range -1__
     };
     // The bits read but not yet made into a byte, as a number, and how
     // many there are (fewer than 8 between characters).
-    variable pending__count_i range 0 .. 8191__count_i := 0;
+    variable pending__count_i range 0 .. 8_191__count_i := 0;
     variable pending_bits__count_i range 0 .. 13__count_i := 0;
     start loop_characters for byte__byte in characters__byte {
         constant AT__COUNT_I := loop_characters.restarts();

@@ -30,7 +30,7 @@ constant FIRST_ONLY_OPTION__COUNT_I := 2__count_i;
 // The shortest option word, `-a`: a lone `-` is a file.
 constant SHORTEST_OPTION__COUNT_I := 2__count_i;
 // The most files named.
-constant FILE_LIMIT__COUNT_I := 1024__count_i;
+constant FILE_LIMIT__COUNT_I := 1_024__count_i;
 // The code of a backspace (text has no escape for it, LN-077).
 constant BACKSPACE__COUNT_I := 8__count_i;
 // Spaces, written a piece at a time for pending blanks.
@@ -68,7 +68,7 @@ procedure unexpanded__unexpand_status(tabs__tab_stops, all__flag, inputs__count_
     // tab (the others are spaces).
     variable convert__flag := true;
     variable column__count_i range 0 .. COLUMN_LIMIT__COUNT_I := 0;
-    variable index__count_i range 0 .. 1024__count_i := 0;
+    variable index__count_i range 0 .. 1_024__count_i := 0;
     variable one_blank__flag := false;
     variable after_blank__flag := true;
     variable pending__count_i range 0 .. COLUMN_LIMIT__COUNT_I := 0;

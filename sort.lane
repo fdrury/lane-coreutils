@@ -41,7 +41,7 @@ constant LINE_LIMIT__COUNT_I := 1_048_576__count_i;
 constant WIDTH_LIMIT__COUNT_I := 2_097_152__count_i;
 // The most keys (as `sort_options` holds them) and files.
 constant KEY_LIMIT__COUNT_I := 64__count_i;
-constant FILE_LIMIT__COUNT_I := 1024__count_i;
+constant FILE_LIMIT__COUNT_I := 1_024__count_i;
 // A field or byte count too large to hold is held as this, as GNU holds
 // it as SIZE_MAX: no line has that many.
 constant FIELD_LIMIT__COUNT_I := 4_611_686_018_427_387_903__count_i;
@@ -49,7 +49,7 @@ constant FIELD_LIMIT__COUNT_I := 4_611_686_018_427_387_903__count_i;
 constant OPTION_LENGTH__COUNT_I := 2__count_i;
 // GNU writes `-o FILE` through a buffer of this many bytes, so a failure
 // to write shows when the buffer is first written out.
-constant FILE_BUFFER__COUNT_I := 4096__count_i;
+constant FILE_BUFFER__COUNT_I := 4_096__count_i;
 // C's white space for a count (`isspace`): space, and tab to carriage
 // return.
 constant TAB_CODE__COUNT_I := 9__count_i;

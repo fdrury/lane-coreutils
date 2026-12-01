@@ -25,7 +25,7 @@ use local common::report { write_invalid_option, write_missing_argument, write_n
 
 // The bytes the ring keeps: the most the last N lines (or bytes) may take.
 constant RING_LIMIT__COUNT_I := 1_048_576__count_i;
-constant FILE_LIMIT__COUNT_I := 1024__count_i;
+constant FILE_LIMIT__COUNT_I := 1_024__count_i;
 // GNU's long options, in GNU's order (two hidden ones, starting with `-`,
 // included): 0 bytes, 2 lines, 7 quiet, 9 silent, 11 verbose.
 constant LONG_NAMES__TEXT[157__count_i] := "bytes follow lines max-unchanged-stats -disable-inotify pid -presume-input-pipe quiet retry silent sleep-interval verbose debug zero-terminated help version ";

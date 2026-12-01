@@ -17,7 +17,7 @@ use local common::report { write_file_failure, write_invalid_option, write_missi
 
 constant HELD_LIMIT__COUNT_I := 65_536__count_i;
 constant CHUNK__COUNT_I := 65_536__count_i;
-constant FILE_LIMIT__COUNT_I := 1024__count_i;
+constant FILE_LIMIT__COUNT_I := 1_024__count_i;
 // The furthest column counted: a column is at most the width plus a tab
 // (a byte placed alone on a line), and one byte more goes at most a tab
 // further.

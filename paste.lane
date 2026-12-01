@@ -21,7 +21,7 @@ use local common::report { write_file_failure, write_invalid_option, write_missi
 // Files side by side; one more is refused.
 constant FILE_LIMIT__COUNT_I := 32__count_i;
 // Files named, in all.
-constant STORE_LIMIT__COUNT_I := 4096__count_i;
+constant STORE_LIMIT__COUNT_I := 4_096__count_i;
 // Delimiters: at most one per byte of an argument.
 constant DELIMITER_LIMIT__COUNT_I := 65_536__count_i;
 // A delimiter that stands for no byte (`\0`).

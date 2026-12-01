@@ -51,7 +51,7 @@ constant LONG_LETTERS__TEXT := "??acdDefhiJlmnNorsStTvwW??";
 constant WITH_VALUE__TEXT := "DhlNow";
 constant UNSUPPORTED__TEXT := "abeiJmsSW";
 constant CHUNK__COUNT_I := 65_536__count_i;
-constant FILE_LIMIT__COUNT_I := 1024__count_i;
+constant FILE_LIMIT__COUNT_I := 1_024__count_i;
 // The shortest option word, `-t`: a lone `-` is a file.
 constant SHORTEST_OPTION__COUNT_I := 2__count_i;
 // C's `int`, which holds GNU's numbers, and half its range either way:

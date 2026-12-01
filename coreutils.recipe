@@ -60,9 +60,9 @@ record set_bytes {
 // messages refuses it (cut.lane lists them), and `at__count_i` and
 // `length__count_i` locate the part of the list the message quotes.
 record cut_list {
-    lows__count_i[1025__count_i] range 1__count_i .. 4_611_686_018_427_387_903__count_i;
-    highs__count_i[1025__count_i] range 1__count_i .. 4_611_686_018_427_387_903__count_i;
-    count__count_i range 0 .. 1024__count_i;
+    lows__count_i[1_025__count_i] range 1__count_i .. 4_611_686_018_427_387_903__count_i;
+    highs__count_i[1_025__count_i] range 1__count_i .. 4_611_686_018_427_387_903__count_i;
+    count__count_i range 0 .. 1_024__count_i;
     failure__count_i range 0 .. 7__count_i;
     at__count_i range 0 .. 65_536__count_i;
     length__count_i range 0 .. 65_536__count_i;
@@ -235,8 +235,8 @@ choice join_step {
 // multiple of it (0 when the list is used), set once the options are
 // read. A stop is at most 18 digits (`common::bytes`' NUMBER_LIMIT).
 record tab_stops {
-    stops__count_i[1024__count_i] range 0 .. 999_999_999_999_999_999__count_i;
-    count__count_i range 0 .. 1024__count_i;
+    stops__count_i[1_024__count_i] range 0 .. 999_999_999_999_999_999__count_i;
+    count__count_i range 0 .. 1_024__count_i;
     extend__count_i range 0 .. 999_999_999_999_999_999__count_i;
     increment__count_i range 0 .. 999_999_999_999_999_999__count_i;
     size__count_i range 0 .. 999_999_999_999_999_999__count_i;
@@ -252,7 +252,7 @@ outcome parsed_tabs {
 // the list to look from next time (GNU's `get_next_tab_column`); or none,
 // past the last stop of a list with no `/N` or `+N`.
 outcome next_tab {
-    STOP__NEXT_TAB gives (column__count_i range 0 .. 5_611_686_018_427_387_902__count_i, index__count_i range 0 .. 1024__count_i),
+    STOP__NEXT_TAB gives (column__count_i range 0 .. 5_611_686_018_427_387_902__count_i, index__count_i range 0 .. 1_024__count_i),
     PAST_LAST__NEXT_TAB,
 }
 
@@ -574,15 +574,15 @@ outcome tag_bits {
 // the word after them may be part read); and the length of the last
 // line written from it (`last_line_length`, 0 for none).
 record fmt_paragraph {
-    text__byte[5000__count_i];
-    used__count_i range 0 .. 5000__count_i;
-    starts__count_i[1000__count_i] range 0 .. 5000__count_i;
-    lengths__count_i[1000__count_i] range 0 .. 5000__count_i;
-    spaces__count_i[1000__count_i] range 0 .. 1_000_000__count_i;
-    parens__flag[1000__count_i];
-    periods__flag[1000__count_i];
-    puncts__flag[1000__count_i];
-    finals__flag[1000__count_i];
+    text__byte[5_000__count_i];
+    used__count_i range 0 .. 5_000__count_i;
+    starts__count_i[1_000__count_i] range 0 .. 5_000__count_i;
+    lengths__count_i[1_000__count_i] range 0 .. 5_000__count_i;
+    spaces__count_i[1_000__count_i] range 0 .. 1_000_000__count_i;
+    parens__flag[1_000__count_i];
+    periods__flag[1_000__count_i];
+    puncts__flag[1_000__count_i];
+    finals__flag[1_000__count_i];
     count__count_i range 0 .. 999__count_i;
     last_line_length__count_i range 0 .. 4_611_686_018_427_387_903__count_i;
 }
@@ -592,9 +592,9 @@ record fmt_paragraph {
 // that line's length, and the cost of the best lines from it to the
 // paragraph's end.
 record fmt_breaks {
-    next_breaks__count_i[1000__count_i] range 0 .. 999__count_i;
-    line_lengths__count_i[1000__count_i] range 0 .. 4_611_686_018_427_387_903__count_i;
-    best_costs__count_i[1000__count_i] range 0 .. 4_611_686_018_427_387_903__count_i;
+    next_breaks__count_i[1_000__count_i] range 0 .. 999__count_i;
+    line_lengths__count_i[1_000__count_i] range 0 .. 4_611_686_018_427_387_903__count_i;
+    best_costs__count_i[1_000__count_i] range 0 .. 4_611_686_018_427_387_903__count_i;
 }
 
 // What `fmt`'s options asked for: the widest line and the goal; `-c`,
@@ -603,8 +603,8 @@ record fmt_breaks {
 // the spaces before it), its length without the spaces after it, its
 // length with them, and the spaces before it.
 record fmt_options {
-    width__count_i range 0 .. 2500__count_i;
-    goal__count_i range 0 .. 2500__count_i;
+    width__count_i range 0 .. 2_500__count_i;
+    goal__count_i range 0 .. 2_500__count_i;
     crown__flag;
     tagged__flag;
     split__flag;
@@ -621,7 +621,7 @@ record fmt_options {
 // ("Numerical result out of range"); or one past 1073741823, half of C's
 // largest `int` ("Value too large for defined data type").
 outcome parsed_width {
-    WIDTH__PARSED_WIDTH gives width__count_i range 0 .. 2500__count_i,
+    WIDTH__PARSED_WIDTH gives width__count_i range 0 .. 2_500__count_i,
     INVALID__PARSED_WIDTH,
     OUT_OF_RANGE__PARSED_WIDTH,
     TOO_LARGE__PARSED_WIDTH,

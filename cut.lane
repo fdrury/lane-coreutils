@@ -28,11 +28,11 @@ use local common::report { write_file_failure, write_invalid_option, write_missi
 
 // The most ranges a list may give, and the slots a cut_list has for its
 // ranges: one more for `--complement`, one more past any line.
-constant LIST_LIMIT__COUNT_I := 1023__count_i;
-constant SLOTS__COUNT_I := 1025__count_i;
+constant LIST_LIMIT__COUNT_I := 1_023__count_i;
+constant SLOTS__COUNT_I := 1_025__count_i;
 // The end of `N-`: past any line.
 constant ENDLESS__COUNT_I := 4_611_686_018_427_387_903__count_i;
-constant FILE_LIMIT__COUNT_I := 1024__count_i;
+constant FILE_LIMIT__COUNT_I := 1_024__count_i;
 // The most bytes of a first field `-f` holds before its delimiter.
 constant HOLD_LIMIT__COUNT_I := 65_536__count_i;
 // GNU's long options, in GNU's order: 0 bytes, 1 characters, 2 fields,
@@ -105,7 +105,7 @@ function parsed__cut_list(list__byte[], complement__flag) {
     variable digits_at__count_i range 0 .. 65_536__count_i := 0;
     variable at__count_i range 0 .. 65_536__count_i := 0;
     variable merged__count_i range 0 .. LIST_LIMIT__COUNT_I := 0;
-    variable outside__count_i range 0 .. 1024__count_i := 0;
+    variable outside__count_i range 0 .. 1_024__count_i := 0;
     variable outside_lows__count_i[SLOTS__COUNT_I] range 1__count_i .. ENDLESS__COUNT_I := { all := 1__count_i };
     variable outside_highs__count_i[SLOTS__COUNT_I] range 1__count_i .. ENDLESS__COUNT_I := { all := 1__count_i };
     // Byte by byte, with the end of the list read as a comma.
@@ -333,7 +333,7 @@ procedure write_failure(list__cut_list, text__byte[], bytes__flag) {
 procedure cut_bytes__cut_status(file__count_i range 0 .. 9_223_372_036_854_775_807__count_i, name__byte[], list__cut_list, delimiter__byte[], delimited__flag, end__byte) {
     variable position__count_i range 0 .. ENDLESS__COUNT_I := 0;
     // The range position is in, or the first after it.
-    variable range__count_i range 0 .. 1024__count_i := 0;
+    variable range__count_i range 0 .. 1_024__count_i := 0;
     variable started__flag := false;
     variable read__read_result := read_chunk(file__count_i);
     start loop_read on read__read_result {
@@ -394,7 +394,7 @@ procedure cut_fields__cut_status(file__count_i range 0 .. 9_223_372_036_854_775_
     variable held__byte[HOLD_LIMIT__COUNT_I] := { all := 0x0 };
     variable held__count_i range 0 .. HOLD_LIMIT__COUNT_I := 0;
     variable field__count_i range 1__count_i .. ENDLESS__COUNT_I := 1__count_i;
-    variable range__count_i range 0 .. 1024__count_i := 0;
+    variable range__count_i range 0 .. 1_024__count_i := 0;
     // Whether a chosen field was written on this line, whether the field
     // being read is chosen, and whether the line has a byte yet.
     variable written__flag;

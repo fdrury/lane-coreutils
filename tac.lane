@@ -23,7 +23,7 @@ constant CHUNK__COUNT_I := 65_536__count_i;
 // The longest separator: an argument's length.
 constant SEPARATOR_LIMIT__COUNT_I := 65_536__count_i;
 // The most files named.
-constant FILE_LIMIT__COUNT_I := 1024__count_i;
+constant FILE_LIMIT__COUNT_I := 1_024__count_i;
 // GNU's long options, in its order (`common::options`), and the position
 // of each this tac reads.
 constant LONG_NAMES__TEXT := "before regex separator help version ";

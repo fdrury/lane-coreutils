@@ -10,7 +10,7 @@
 use local common::bytes { same_text__flag, starts_with_text__flag };
 use local common::report { write_file_failure, write_invalid_option, write_reason, write_unrecognized_option };
 
-constant FILE_LIMIT__COUNT_I := 1024__count_i;
+constant FILE_LIMIT__COUNT_I := 1_024__count_i;
 
 // The shortest option word, `-a`: a lone `-` is a file.
 constant SHORTEST_OPTION__COUNT_I := 2__count_i;

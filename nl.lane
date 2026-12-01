@@ -21,7 +21,7 @@ use local common::report { write_file_failure, write_invalid_option, write_missi
 constant CHUNK__COUNT_I := 65_536__count_i;
 constant WIDTH_LIMIT__COUNT_I := 2_147_483_647__count_i;
 constant LINE_LIMIT__COUNT_I := 4_611_686_018_427_387_903__count_i;
-constant FILE_LIMIT__COUNT_I := 1024__count_i;
+constant FILE_LIMIT__COUNT_I := 1_024__count_i;
 // The number's width without `-w`.
 constant DEFAULT_WIDTH__COUNT_I := 6__count_i;
 // The styles of the header, body, and footer without `-h`, `-b`, `-f`:

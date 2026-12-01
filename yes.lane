@@ -7,7 +7,7 @@
 // Run: lane run yes.lane --main yes__yes_status -- [WORD...]
 
 // The output is written in blocks of whole lines, as GNU's is.
-constant BLOCK__COUNT_I := 8192__count_i;
+constant BLOCK__COUNT_I := 8_192__count_i;
 constant LINE_LIMIT__COUNT_I := 65_536__count_i;
 
 procedure yes__yes_status(void) {

@@ -35,7 +35,7 @@ constant WIDTH_OPTION__COUNT_I := 7__count_i;
 // The shortest option word, `-c`: a lone `-` is a file.
 constant SHORTEST_OPTION__COUNT_I := 2__count_i;
 // The most files named, and formats given.
-constant FILE_LIMIT__COUNT_I := 1024__count_i;
+constant FILE_LIMIT__COUNT_I := 1_024__count_i;
 constant FORMAT_LIMIT__COUNT_I := 64__count_i;
 // The bytes a line holds: by default, with `-w` alone, and at most.
 constant DEFAULT_WIDTH__COUNT_I := 16__count_i;
