@@ -407,18 +407,18 @@ procedure factor__factor_status(void) {
     ended__flag := false;
     start loop_numbers if k__count_i < argument_count() {
         variable factored__factor_status;
-        start context_which if (not ended__flag) and same_text__flag(argument(k__count_i), "--") {
+        start context_which_2 if (not ended__flag) and same_text__flag(argument(k__count_i), "--") {
             ended__flag := true;
-            leave context_which;
+            leave context_which_2;
         } else if (not ended__flag) and option__flag(argument(k__count_i)) {
             // An option, read above.
-            leave context_which;
+            leave context_which_2;
         } else {
             factored__factor_status := factor_word__factor_status(argument(k__count_i), exponents__flag);
             status__factor_status := maximum(status__factor_status, factored__factor_status);
-            leave context_which;
+            leave context_which_2;
         }
-        end context_which
+        end context_which_2
         k__count_i := k__count_i + 1__count_i;
         restart loop_numbers;
     } end loop_numbers

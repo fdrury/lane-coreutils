@@ -236,7 +236,7 @@ procedure checked_format__seq_format(format__byte[]) {
     at__count_i := at__count_i + 1__count_i;
     // After it, only `%%`.
     start loop_rest if at__count_i < format__byte.capacity() {
-        start context_percent if format__byte[first + at__count_i] == to_byte("%") {
+        start context_percent_2 if format__byte[first + at__count_i] == to_byte("%") {
             start context_more if ((at__count_i + 1__count_i) == format__byte.capacity())
                     or (format__byte[first + (at__count_i + 1__count_i)] != to_byte("%")) {
                 write_error("seq: format ");
@@ -245,8 +245,8 @@ procedure checked_format__seq_format(format__byte[]) {
                 return FAILED__SEQ_FORMAT;
             } end context_more
             at__count_i := at__count_i + 1__count_i;
-            leave context_percent;
-        } end context_percent
+            leave context_percent_2;
+        } end context_percent_2
         at__count_i := at__count_i + 1__count_i;
         restart loop_rest;
     } end loop_rest
@@ -757,18 +757,18 @@ procedure seq__seq_status(void) {
                     valued__flag := true;
                     format_value__flag := letter__byte == to_byte("f");
                     // The value: the rest of the word, or the next argument.
-                    start context_where if (LETTER_AT__COUNT_I + 1__count_i) < LENGTH__COUNT_I {
+                    start context_where_2 if (LETTER_AT__COUNT_I + 1__count_i) < LENGTH__COUNT_I {
                         skip__count_i := LETTER_AT__COUNT_I + 1__count_i;
-                        leave context_where;
+                        leave context_where_2;
                     } else if (k__count_i + 1__count_i) < argument_count() {
                         k__count_i := k__count_i + 1__count_i;
                         holder__count_i := k__count_i;
-                        leave context_where;
+                        leave context_where_2;
                     } else {
                         write_missing_argument("seq", letter__byte);
                         return FAILED__SEQ_STATUS;
                     }
-                    end context_where
+                    end context_where_2
                     leave loop_letters;
                 } else {
                     write_invalid_option("seq", letter__byte);
@@ -780,21 +780,21 @@ procedure seq__seq_status(void) {
             leave context_kind;
         }
         end context_kind
-        start context_value if valued__flag and format_value__flag {
+        start context_value_2 if valued__flag and format_value__flag {
             format__flag := true;
             format_at__count_i := holder__count_i;
             format_skip__count_i := skip__count_i;
-            leave context_value;
+            leave context_value_2;
         } else if valued__flag {
             separator__flag := true;
             separator_at__count_i := holder__count_i;
             separator_skip__count_i := skip__count_i;
-            leave context_value;
+            leave context_value_2;
         } else {
             // No value: `-w` alone.
-            leave context_value;
+            leave context_value_2;
         }
-        end context_value
+        end context_value_2
         k__count_i := k__count_i + 1__count_i;
         restart loop_options;
     } end loop_options

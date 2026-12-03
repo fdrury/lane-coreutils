@@ -732,15 +732,15 @@ procedure decode__shared_run(tool__text[],
                 failed__flag := true;
                 leave context_short;
             } end context_short
-            start context_spoiled if block_spoiled__flag {
+            start context_spoiled_2 if block_spoiled__flag {
                 write_invalid_input(tool__text);
                 return FAILED__SHARED_RUN;
-            } end context_spoiled
+            } end context_spoiled_2
             write_output(held__byte[first .. first + (held__count_i - 1__count_i)]);
-            start context_failed if failed__flag {
+            start context_failed_2 if failed__flag {
                 write_invalid_input(tool__text);
                 return FAILED__SHARED_RUN;
-            } end context_failed
+            } end context_failed_2
             leave loop_read;
         }
         FAILED__READ_RESULT {
@@ -967,20 +967,20 @@ procedure run_options__shared_run(tool__text[], kind__encoding_kind, choose__fla
                     leave context_letter;
                 } else if letter__byte == to_byte("w") {
                     // The value: the rest of the word, or the next argument.
-                    start context_where
+                    start context_where_2
                             if (AT__COUNT_I + 1__count_i) < argument(k__count_i).capacity() {
                         holder__count_i := k__count_i;
                         skip__count_i := AT__COUNT_I + 1__count_i;
-                        leave context_where;
+                        leave context_where_2;
                     } else if (k__count_i + 1__count_i) < argument_count() {
                         k__count_i := k__count_i + 1__count_i;
                         holder__count_i := k__count_i;
-                        leave context_where;
+                        leave context_where_2;
                     } else {
                         write_missing_argument(tool__text, letter__byte);
                         return FAILED__SHARED_RUN;
                     }
-                    end context_where
+                    end context_where_2
                     leave loop_letters;
                 } else {
                     write_invalid_option(tool__text, letter__byte);
@@ -1041,18 +1041,18 @@ procedure run_options__shared_run(tool__text[], kind__encoding_kind, choose__fla
     open__open_result := open_file(argument(file_at__count_i));
     start context_open on open__open_result {
         OPENED__OPEN_RESULT {
-            start context_how if decode__flag {
+            start context_how_2 if decode__flag {
                 status__shared_run := decode__shared_run(tool__text,
                         open__open_result.file__count_i, kind_now__encoding_kind,
                         ignore__flag);
-                leave context_how;
+                leave context_how_2;
             } else {
                 status__shared_run := encode__shared_run(tool__text,
                         open__open_result.file__count_i, kind_now__encoding_kind,
                         wrap__count_i);
-                leave context_how;
+                leave context_how_2;
             }
-            end context_how
+            end context_how_2
             close_file(open__open_result.file__count_i);
             leave context_open;
         }

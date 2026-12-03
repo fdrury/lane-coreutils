@@ -167,10 +167,10 @@ procedure unexpanded__unexpand_status(tabs__tab_stops, all__flag, inputs__count_
                             index__count_i := maximum(index__count_i - 1__count_i, 0);
                             leave context_kind;
                         } else {
-                            start context_long if column__count_i == COLUMN_LIMIT__COUNT_I {
+                            start context_long_2 if column__count_i == COLUMN_LIMIT__COUNT_I {
                                 write_error("unexpand: input line is too long\n");
                                 return FAILED__UNEXPAND_STATUS;
-                            } end context_long
+                            } end context_long_2
                             column__count_i := column__count_i + 1__count_i;
                             leave context_kind;
                         }
@@ -229,10 +229,10 @@ procedure unexpanded__unexpand_status(tabs__tab_stops, all__flag, inputs__count_
     } end loop_files
     // At the end, the blanks still held are written.
     start context_end if pending__count_i > 0 {
-        start context_tab if (pending__count_i > 1__count_i) and one_blank__flag {
+        start context_tab_2 if (pending__count_i > 1__count_i) and one_blank__flag {
             first__byte := to_byte("\t");
-            leave context_tab;
-        } end context_tab
+            leave context_tab_2;
+        } end context_tab_2
         write_pending(first__byte, pending__count_i);
         leave context_end;
     } end context_end
@@ -324,19 +324,19 @@ procedure unexpand__unexpand_status(void) {
                     leave context_letter;
                 } else if letter__byte == to_byte("t") {
                     // The list: the rest of the word, or the next argument.
-                    start context_where if (AT__COUNT_I + 1__count_i) < SIZE__COUNT_I {
+                    start context_where_2 if (AT__COUNT_I + 1__count_i) < SIZE__COUNT_I {
                         value__count_i := k__count_i;
                         skip__count_i := AT__COUNT_I + 1__count_i;
-                        leave context_where;
+                        leave context_where_2;
                     } else if (k__count_i + 1__count_i) < argument_count() {
                         k__count_i := k__count_i + 1__count_i;
                         value__count_i := k__count_i;
-                        leave context_where;
+                        leave context_where_2;
                     } else {
                         write_missing_argument("unexpand", letter__byte);
                         return FAILED__UNEXPAND_STATUS;
                     }
-                    end context_where
+                    end context_where_2
                     all__flag := true;
                     leave loop_letters;
                 } else if letter__byte == to_byte(",") {
@@ -396,15 +396,15 @@ procedure unexpand__unexpand_status(void) {
     } end loop_options
     start context_digits if have__flag {
         got__parsed_tabs := added__parsed_tabs("unexpand", tabs__tab_stops, stop__count_i);
-        start context_added on got__parsed_tabs {
+        start context_added_2 on got__parsed_tabs {
             PARSED__PARSED_TABS {
                 tabs__tab_stops := got__parsed_tabs.tabs__tab_stops;
-                leave context_added;
+                leave context_added_2;
             }
             FAILED__PARSED_TABS {
                 return FAILED__UNEXPAND_STATUS;
             }
-        } end context_added
+        } end context_added_2
         leave context_digits;
     } end context_digits
     got__parsed_tabs := finished__parsed_tabs("unexpand", tabs__tab_stops);

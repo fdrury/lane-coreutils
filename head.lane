@@ -236,10 +236,10 @@ procedure head__head_status(void) {
         start context_skip if (not ended__flag) and (KIND__HEAD_ARGUMENT != FILE__HEAD_ARGUMENT) {
             ended__flag := KIND__HEAD_ARGUMENT == END_OF_OPTIONS__HEAD_ARGUMENT;
             k__count_i := k__count_i + 1__count_i;
-            start context_number if KIND__HEAD_ARGUMENT == SEPARATE_NUMBER__HEAD_ARGUMENT {
+            start context_number_2 if KIND__HEAD_ARGUMENT == SEPARATE_NUMBER__HEAD_ARGUMENT {
                 k__count_i := k__count_i + 1__count_i;
-                leave context_number;
-            } end context_number
+                leave context_number_2;
+            } end context_number_2
             restart loop_files;
         } end context_skip
         start context_which if same_text__flag(argument(k__count_i), "-") {
@@ -255,11 +255,11 @@ procedure head__head_status(void) {
             variable open__open_result := open_file(argument(k__count_i));
             start context_open on open__open_result {
                 OPENED__OPEN_RESULT {
-                    start context_header if files__count_i > 1__count_i {
+                    start context_header_2 if files__count_i > 1__count_i {
                         write_header(argument(k__count_i), shown__count_i == 0);
                         shown__count_i := shown__count_i + 1__count_i;
-                        leave context_header;
-                    } end context_header
+                        leave context_header_2;
+                    } end context_header_2
                     written__head_status := write_lines__head_status(open__open_result.file__count_i, lines__count_i, argument(k__count_i));
                     status__head_status := maximum(status__head_status, written__head_status);
                     close_file(open__open_result.file__count_i);

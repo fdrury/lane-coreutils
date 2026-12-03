@@ -391,22 +391,22 @@ procedure run__tail_status(inputs__count_i[] range 0 .. 2_147_483_647__count_i, 
         constant STANDARD__FLAG := same_text__flag(argument(at__count_i), "-");
         variable written__tail_status := SUCCESS__TAIL_STATUS;
         start context_which if STANDARD__FLAG {
-            start context_header if HEADERS__FLAG {
+            start context_header_2 if HEADERS__FLAG {
                 write_header(argument(at__count_i), true, shown__count_i == 0);
                 shown__count_i := shown__count_i + 1__count_i;
-                leave context_header;
-            } end context_header
+                leave context_header_2;
+            } end context_header_2
             written__tail_status := write_input__tail_status(standard_input(), argument(at__count_i), true, lines__flag, from_start__flag, count__count_i);
             leave context_which;
         } else {
             variable open__open_result := open_file(argument(at__count_i));
             start context_open on open__open_result {
                 OPENED__OPEN_RESULT {
-                    start context_header if HEADERS__FLAG {
+                    start context_header_3 if HEADERS__FLAG {
                         write_header(argument(at__count_i), false, shown__count_i == 0);
                         shown__count_i := shown__count_i + 1__count_i;
-                        leave context_header;
-                    } end context_header
+                        leave context_header_3;
+                    } end context_header_3
                     written__tail_status := write_input__tail_status(open__open_result.file__count_i, argument(at__count_i), false, lines__flag, from_start__flag, count__count_i);
                     close_file(open__open_result.file__count_i);
                     leave context_open;
@@ -575,19 +575,19 @@ procedure tail__tail_status(void) {
                 start context_letter if (letter__byte == to_byte("n")) or (letter__byte == to_byte("c")) {
                     // The count: the rest of the word, or the next argument.
                     lines__flag := letter__byte == to_byte("n");
-                    start context_where if (AT__COUNT_I + 1__count_i) < SIZE__COUNT_I {
+                    start context_where_2 if (AT__COUNT_I + 1__count_i) < SIZE__COUNT_I {
                         value__count_i := k__count_i;
                         skip__count_i := AT__COUNT_I + 1__count_i;
-                        leave context_where;
+                        leave context_where_2;
                     } else if (k__count_i + 1__count_i) < argument_count() {
                         k__count_i := k__count_i + 1__count_i;
                         value__count_i := k__count_i;
-                        leave context_where;
+                        leave context_where_2;
                     } else {
                         write_missing_argument("tail", letter__byte);
                         return FAILED__TAIL_STATUS;
                     }
-                    end context_where
+                    end context_where_2
                     leave loop_letters;
                 } else if letter__byte == to_byte("q") {
                     headers__count_i := 1__count_i;

@@ -1119,19 +1119,19 @@ procedure fmt__fmt_status(void) {
                         or (letter__byte == to_byte("g")) {
                     // The rest of the word, or the next argument.
                     for__byte := letter__byte;
-                    start context_where if (AT__COUNT_I + 1__count_i) < SIZE__COUNT_I {
+                    start context_where_2 if (AT__COUNT_I + 1__count_i) < SIZE__COUNT_I {
                         holder__count_i := k__count_i;
                         skip__count_i := AT__COUNT_I + 1__count_i;
-                        leave context_where;
+                        leave context_where_2;
                     } else if (k__count_i + 1__count_i) < argument_count() {
                         k__count_i := k__count_i + 1__count_i;
                         holder__count_i := k__count_i;
-                        leave context_where;
+                        leave context_where_2;
                     } else {
                         write_missing_argument("fmt", letter__byte);
                         return FAILED__FMT_STATUS;
                     }
-                    end context_where
+                    end context_where_2
                     leave loop_letters;
                 } else if digit__flag(letter__byte) {
                     write_error("fmt: invalid option -- ");
@@ -1196,10 +1196,10 @@ procedure fmt__fmt_status(void) {
                 argument(goal_at__count_i)[first + goal_from__count_i
                 .. last],
                 options__fmt_options.width__count_i);
-        start context_parsed on PARSED__PARSED_WIDTH {
+        start context_parsed_2 on PARSED__PARSED_WIDTH {
             WIDTH__PARSED_WIDTH {
                 options__fmt_options.goal__count_i := PARSED__PARSED_WIDTH.width__count_i;
-                leave context_parsed;
+                leave context_parsed_2;
             }
             INVALID__PARSED_WIDTH, OUT_OF_RANGE__PARSED_WIDTH, TOO_LARGE__PARSED_WIDTH {
                 return refused_width__fmt_status(argument(goal_at__count_i)[
@@ -1207,7 +1207,7 @@ procedure fmt__fmt_status(void) {
                         .. last],
                         PARSED__PARSED_WIDTH);
             }
-        } end context_parsed
+        } end context_parsed_2
         start context_only_goal if width_at__count_i < 0 {
             options__fmt_options.width__count_i := options__fmt_options.goal__count_i
                     + GOAL_ROOM__COUNT_I;

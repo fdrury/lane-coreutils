@@ -281,38 +281,38 @@ procedure write_failure(list__cut_list, text__byte[], bytes__flag) {
         write_error("invalid decreasing range");
         leave context_which;
     } else if list__cut_list.failure__count_i == INVALID_RANGE__COUNT_I {
-        start context_words if bytes__flag {
+        start context_words_2 if bytes__flag {
             write_error("invalid byte or character range");
-            leave context_words;
+            leave context_words_2;
         } else {
             write_error("invalid field range");
-            leave context_words;
+            leave context_words_2;
         }
-        end context_words
+        end context_words_2
         leave context_which;
     } else if list__cut_list.failure__count_i == NO_ENDPOINT__COUNT_I {
         write_error("invalid range with no endpoint: -");
         leave context_which;
     } else if list__cut_list.failure__count_i == INVALID_POSITION__COUNT_I {
-        start context_words if bytes__flag {
+        start context_words_3 if bytes__flag {
             write_error("invalid byte/character position ");
-            leave context_words;
+            leave context_words_3;
         } else {
             write_error("invalid field value ");
-            leave context_words;
+            leave context_words_3;
         }
-        end context_words
+        end context_words_3
         write_name(text__byte[first + list__cut_list.at__count_i .. first + list__cut_list.at__count_i + (list__cut_list.length__count_i - 1__count_i)], true);
         leave context_which;
     } else if list__cut_list.failure__count_i == TOO_LARGE__COUNT_I {
-        start context_words if bytes__flag {
+        start context_words_4 if bytes__flag {
             write_error("byte/character offset ");
-            leave context_words;
+            leave context_words_4;
         } else {
             write_error("field number ");
-            leave context_words;
+            leave context_words_4;
         }
-        end context_words
+        end context_words_4
         write_name(text__byte[first + list__cut_list.at__count_i .. first + list__cut_list.at__count_i + (list__cut_list.length__count_i - 1__count_i)], true);
         write_error(" is too large");
         leave context_which;
@@ -491,11 +491,11 @@ procedure cut_fields__cut_status(file__count_i range 0 .. 9_223_372_036_854_775_
     } end loop_read
     // A last line without its end gets one, if it is written.
     start context_last if HOLD__FLAG and (field__count_i == 1__count_i) and (held__count_i > 0) {
-        start context_whole if not only_delimited__flag {
+        start context_whole_2 if not only_delimited__flag {
             write_output(held__byte[first .. first + (held__count_i - 1__count_i)]);
             write_output(end__byte);
-            leave context_whole;
-        } end context_whole
+            leave context_whole_2;
+        } end context_whole_2
         leave context_last;
     } else if started__flag and (written__flag or (not (only_delimited__flag and (field__count_i == 1__count_i)))) {
         write_output(end__byte);
@@ -542,14 +542,14 @@ procedure run__cut_status(inputs__count_i[] range 0 .. 2_147_483_647__count_i, f
             } end context_opened
             leave context_open;
         } end context_open
-        start context_mode if bytes__flag {
+        start context_mode_2 if bytes__flag {
             input__cut_status := cut_bytes__cut_status(file__count_i, argument(at__count_i), list__cut_list, output__byte, delimited__flag, end__byte);
-            leave context_mode;
+            leave context_mode_2;
         } else {
             input__cut_status := cut_fields__cut_status(file__count_i, argument(at__count_i), list__cut_list, delimiter__byte, output__byte, only_delimited__flag, end__byte);
-            leave context_mode;
+            leave context_mode_2;
         }
-        end context_mode
+        end context_mode_2
         status__cut_status := maximum(status__cut_status, input__cut_status);
         start context_close if not same_text__flag(argument(at__count_i), "-") {
             close_file(file__count_i);
@@ -682,31 +682,31 @@ procedure cut__cut_status(void) {
                 constant AT__COUNT_I := loop_letters.restarts() + 1__count_i;
                 start context_letter if (letter__byte == to_byte("b")) or (letter__byte == to_byte("c")) or (letter__byte == to_byte("f")) or (letter__byte == to_byte("d")) {
                     takes__count_i := 1__count_i;
-                    start context_takes if letter__byte == to_byte("f") {
+                    start context_takes_2 if letter__byte == to_byte("f") {
                         takes__count_i := TAKES_FIELD_LIST__COUNT_I;
-                        leave context_takes;
+                        leave context_takes_2;
                     } else if letter__byte == to_byte("d") {
                         takes__count_i := TAKES_DELIMITER__COUNT_I;
-                        leave context_takes;
+                        leave context_takes_2;
                     } else {
                         // `-b` and `-c`, as set above.
-                        leave context_takes;
+                        leave context_takes_2;
                     }
-                    end context_takes
+                    end context_takes_2
                     // The value: the rest of the word, or the next argument.
-                    start context_where if (AT__COUNT_I + 1__count_i) < SIZE__COUNT_I {
+                    start context_where_2 if (AT__COUNT_I + 1__count_i) < SIZE__COUNT_I {
                         holder__count_i := k__count_i;
                         skip__count_i := AT__COUNT_I + 1__count_i;
-                        leave context_where;
+                        leave context_where_2;
                     } else if (k__count_i + 1__count_i) < argument_count() {
                         k__count_i := k__count_i + 1__count_i;
                         holder__count_i := k__count_i;
-                        leave context_where;
+                        leave context_where_2;
                     } else {
                         write_missing_argument("cut", letter__byte);
                         return FAILED__CUT_STATUS;
                     }
-                    end context_where
+                    end context_where_2
                     leave loop_letters;
                 } else if letter__byte == to_byte("s") {
                     only_delimited__flag := true;
@@ -728,9 +728,9 @@ procedure cut__cut_status(void) {
         }
         end context_kind
         // An option's value, checked as GNU's cut checks it, in order.
-        start context_value if takes__count_i > 0 {
+        start context_value_2 if takes__count_i > 0 {
             constant LENGTH__COUNT_I := argument(holder__count_i).capacity() - skip__count_i;
-            start context_which if takes__count_i <= TAKES_FIELD_LIST__COUNT_I {
+            start context_which_2 if takes__count_i <= TAKES_FIELD_LIST__COUNT_I {
                 bytes__flag := bytes__flag or (takes__count_i == 1__count_i);
                 start context_twice if list_at__count_i >= 0 {
                     refuse("only one list may be specified");
@@ -738,7 +738,7 @@ procedure cut__cut_status(void) {
                 } end context_twice
                 list_at__count_i := holder__count_i;
                 list_skip__count_i := skip__count_i;
-                leave context_which;
+                leave context_which_2;
             } else if takes__count_i == TAKES_DELIMITER__COUNT_I {
                 start context_single if LENGTH__COUNT_I > 1__count_i {
                     refuse("the delimiter must be a single character");
@@ -751,15 +751,15 @@ procedure cut__cut_status(void) {
                     leave context_byte;
                 } end context_byte
                 delimiter_given__flag := true;
-                leave context_which;
+                leave context_which_2;
             } else {
                 output_at__count_i := holder__count_i;
                 output_skip__count_i := skip__count_i;
-                leave context_which;
+                leave context_which_2;
             }
-            end context_which
-            leave context_value;
-        } end context_value
+            end context_which_2
+            leave context_value_2;
+        } end context_value_2
         k__count_i := k__count_i + 1__count_i;
         restart loop_options;
     } end loop_options

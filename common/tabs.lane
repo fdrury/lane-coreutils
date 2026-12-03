@@ -101,12 +101,12 @@ procedure read_tabs__parsed_tabs(tool__text[], tabs__tab_stops, stops__byte[]) {
                 result__tab_stops.extend__count_i := value__count_i;
                 leave context_have;
             } else if have__flag and increment__flag {
-                start context_twice if result__tab_stops.increment__count_i != 0 {
+                start context_twice_2 if result__tab_stops.increment__count_i != 0 {
                     write_tool(tool__text);
                     write_error("'+' specifier only allowed with the last value\n");
                     ok__flag := false;
                     leave loop_scan;
-                } end context_twice
+                } end context_twice_2
                 result__tab_stops.increment__count_i := value__count_i;
                 leave context_have;
             } else if have__flag {
@@ -183,19 +183,19 @@ procedure read_tabs__parsed_tabs(tool__text[], tabs__tab_stops, stops__byte[]) {
         restart loop_scan;
     } end loop_scan
     start context_last if ok__flag and have__flag and extend__flag {
-        start context_twice if result__tab_stops.extend__count_i != 0 {
+        start context_twice_3 if result__tab_stops.extend__count_i != 0 {
             write_tool(tool__text);
             write_error("'/' specifier only allowed with the last value\n");
             return FAILED__PARSED_TABS;
-        } end context_twice
+        } end context_twice_3
         result__tab_stops.extend__count_i := value__count_i;
         leave context_last;
     } else if ok__flag and have__flag and increment__flag {
-        start context_twice if result__tab_stops.increment__count_i != 0 {
+        start context_twice_4 if result__tab_stops.increment__count_i != 0 {
             write_tool(tool__text);
             write_error("'+' specifier only allowed with the last value\n");
             return FAILED__PARSED_TABS;
-        } end context_twice
+        } end context_twice_4
         result__tab_stops.increment__count_i := value__count_i;
         leave context_last;
     } else if ok__flag and have__flag {

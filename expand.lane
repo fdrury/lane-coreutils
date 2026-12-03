@@ -125,10 +125,10 @@ procedure expanded__expand_status(tabs__tab_stops, initial__flag, inputs__count_
                         convert__flag := not initial__flag;
                         leave context_convert;
                     } else if convert__flag {
-                        start context_long if column__count_i == COLUMN_LIMIT__COUNT_I {
+                        start context_long_2 if column__count_i == COLUMN_LIMIT__COUNT_I {
                             write_error("expand: input line is too long\n");
                             return FAILED__EXPAND_STATUS;
-                        } end context_long
+                        } end context_long_2
                         column__count_i := column__count_i + 1__count_i;
                         convert__flag := (not initial__flag) or (byte__byte == to_byte(" "));
                         leave context_convert;
@@ -254,19 +254,19 @@ procedure expand__expand_status(void) {
                     leave context_letter;
                 } else if letter__byte == to_byte("t") {
                     // The list: the rest of the word, or the next argument.
-                    start context_where if (AT__COUNT_I + 1__count_i) < SIZE__COUNT_I {
+                    start context_where_2 if (AT__COUNT_I + 1__count_i) < SIZE__COUNT_I {
                         value__count_i := k__count_i;
                         skip__count_i := AT__COUNT_I + 1__count_i;
-                        leave context_where;
+                        leave context_where_2;
                     } else if (k__count_i + 1__count_i) < argument_count() {
                         k__count_i := k__count_i + 1__count_i;
                         value__count_i := k__count_i;
-                        leave context_where;
+                        leave context_where_2;
                     } else {
                         write_missing_argument("expand", letter__byte);
                         return FAILED__EXPAND_STATUS;
                     }
-                    end context_where
+                    end context_where_2
                     leave loop_letters;
                 } else if digit__flag(letter__byte) {
                     // `-N`, the older form: the list is this digit and the

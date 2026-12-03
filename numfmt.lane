@@ -815,18 +815,18 @@ function simple_round__long_double(value__long_double, round__numfmt_round) {
             leave context_round;
         }
         NEAREST__NUMFMT_ROUND {
-            start context_sign if rest__long_double.negative__flag {
+            start context_sign_2 if rest__long_double.negative__flag {
                 round_result__long_double
                         := truncated__long_double(sum__long_double(rest__long_double,
                         negated__long_double(HALF__LONG_DOUBLE)));
-                leave context_sign;
+                leave context_sign_2;
             } else {
                 round_result__long_double
                         := truncated__long_double(sum__long_double(rest__long_double,
                         HALF__LONG_DOUBLE));
-                leave context_sign;
+                leave context_sign_2;
             }
-            end context_sign
+            end context_sign_2
             leave context_round;
         }
     } end context_round
@@ -1062,11 +1062,11 @@ function whole_digits__number_text(value__long_double) {
         restart loop_digits if top__count_i > 0;
         leave loop_digits;
     } end loop_digits
-    start loop_copy if loop_copy.restarts() < count__count_i {
+    start loop_copy_2 if loop_copy_2.restarts() < count__count_i {
         text__number_text := with_byte__number_text(text__number_text,
-                reversed__byte[first + ((count__count_i - 1__count_i) - loop_copy.restarts())]);
-        restart loop_copy;
-    } end loop_copy
+                reversed__byte[first + ((count__count_i - 1__count_i) - loop_copy_2.restarts())]);
+        restart loop_copy_2;
+    } end loop_copy_2
     return text__number_text;
 }
 
@@ -1367,13 +1367,13 @@ function parsed_value__parsed_value(text__byte[], after__byte[], scale__numfmt_s
             constant DIGIT_VALUE__COUNT_I_N
                     := digit__count_i_n(text__byte[first + at__count_i]);
             leave loop_fraction if DIGIT_VALUE__COUNT_I_N is null;
-            start context_significant if (fraction_digits__count_i > 0)
+            start context_significant_2 if (fraction_digits__count_i > 0)
                     or (DIGIT_VALUE__COUNT_I_N > 0) {
                 return REFUSED__PARSED_VALUE(TOO_MANY_DIGITS__NUMFMT_PROBLEM, 0)
                         if fraction_digits__count_i == ACCEPTABLE_DIGITS__COUNT_I;
                 fraction_digits__count_i := fraction_digits__count_i + 1__count_i;
-                leave context_significant;
-            } end context_significant
+                leave context_significant_2;
+            } end context_significant_2
             fraction__flag := true;
             at__count_i := at__count_i + 1__count_i;
             restart loop_fraction;
@@ -1416,13 +1416,13 @@ function parsed_value__parsed_value(text__byte[], after__byte[], scale__numfmt_s
                 if scale__numfmt_scale == NONE__NUMFMT_SCALE;
         power__count_i := power__count_i_n;
         at__count_i := at__count_i + 1__count_i;
-        start context_auto if (scale__numfmt_scale == AUTO__NUMFMT_SCALE)
+        start context_auto_2 if (scale__numfmt_scale == AUTO__NUMFMT_SCALE)
                 and (at__count_i < LENGTH__COUNT_I)
                 and (text__byte[first + at__count_i] == to_byte("i")) {
             base__count_i := KIBI__COUNT_I;
             at__count_i := at__count_i + 1__count_i;
-            leave context_auto;
-        } end context_auto
+            leave context_auto_2;
+        } end context_auto_2
         leave context_suffix;
     } end context_suffix
     start context_iec_i if scale__numfmt_scale == IEC_I__NUMFMT_SCALE {
@@ -1787,10 +1787,10 @@ function field_list__cut_list(list__byte[]) {
                 end context_open
                 leave context_range;
             } else {
-                start context_zero if value__count_i == 0 {
+                start context_zero_2 if value__count_i == 0 {
                     result__cut_list.failure__count_i := FIELD_ZERO__COUNT_I;
                     return result__cut_list;
-                } end context_zero
+                } end context_zero_2
                 low__count_i := value__count_i;
                 high__count_i := value__count_i;
                 leave context_range;
@@ -2522,11 +2522,11 @@ procedure numfmt__numfmt_status(void) {
                 leave context_long;
             } else if option__count_i == HEADER_OPTION__COUNT_I {
                 // An optional value, after `=` only.
-                start context_where if VALUE__FLAG {
+                start context_where_2 if VALUE__FLAG {
                     holder__count_i := k__count_i;
                     skip__count_i := value_at__count_i(argument(k__count_i));
-                    leave context_where;
-                } end context_where
+                    leave context_where_2;
+                } end context_where_2
                 options__numfmt_options.header__count_i := 1__count_i;
                 leave context_long;
             } else {
@@ -2559,19 +2559,19 @@ procedure numfmt__numfmt_status(void) {
                     restart loop_letters;
                 } else if letter__byte == to_byte("d") {
                     option__count_i := DELIMITER_OPTION__COUNT_I;
-                    start context_where if (AT__COUNT_I + 1__count_i) < SIZE__COUNT_I {
+                    start context_where_3 if (AT__COUNT_I + 1__count_i) < SIZE__COUNT_I {
                         holder__count_i := k__count_i;
                         skip__count_i := AT__COUNT_I + 1__count_i;
-                        leave context_where;
+                        leave context_where_3;
                     } else if (k__count_i + 1__count_i) < argument_count() {
                         k__count_i := k__count_i + 1__count_i;
                         holder__count_i := k__count_i;
-                        leave context_where;
+                        leave context_where_3;
                     } else {
                         write_missing_argument("numfmt", letter__byte);
                         return FAILED__NUMFMT_STATUS;
                     }
-                    end context_where
+                    end context_where_3
                     leave loop_letters;
                 } else {
                     write_invalid_option("numfmt", letter__byte);
@@ -2583,7 +2583,7 @@ procedure numfmt__numfmt_status(void) {
         }
         end context_kind
         // The option's value, if it has one.
-        start context_value if holder__count_i >= 0 {
+        start context_value_2 if holder__count_i >= 0 {
             start context_option if (option__count_i == FROM_OPTION__COUNT_I)
                     or (option__count_i == TO_OPTION__COUNT_I)
                     or (option__count_i == ROUND_OPTION__COUNT_I)
@@ -2608,12 +2608,12 @@ procedure numfmt__numfmt_status(void) {
                             := argmatch__count_i(argument(holder__count_i)[first
                             + skip__count_i .. last],
                             TO_NAMES__TEXT);
-                    start context_bad if match__count_i < 0 {
+                    start context_bad_2 if match__count_i < 0 {
                         write_bad_value(match__count_i,
                                 argument(holder__count_i)[first + skip__count_i .. last],
                                 "--to", TO_NAMES__TEXT);
                         return FAILED__NUMFMT_STATUS;
-                    } end context_bad
+                    } end context_bad_2
                     options__numfmt_options.to__numfmt_scale
                             := TO_SCALES__NUMFMT_SCALE[first + match__count_i];
                     leave context_names;
@@ -2622,12 +2622,12 @@ procedure numfmt__numfmt_status(void) {
                             := argmatch__count_i(argument(holder__count_i)[first
                             + skip__count_i .. last],
                             ROUND_NAMES__TEXT);
-                    start context_bad if match__count_i < 0 {
+                    start context_bad_3 if match__count_i < 0 {
                         write_bad_value(match__count_i,
                                 argument(holder__count_i)[first + skip__count_i .. last],
                                 "--round", ROUND_NAMES__TEXT);
                         return FAILED__NUMFMT_STATUS;
-                    } end context_bad
+                    } end context_bad_3
                     options__numfmt_options.round__numfmt_round
                             := ROUNDS__NUMFMT_ROUND[first + match__count_i];
                     leave context_names;
@@ -2636,12 +2636,12 @@ procedure numfmt__numfmt_status(void) {
                             := argmatch__count_i(argument(holder__count_i)[first
                             + skip__count_i .. last],
                             INVALID_NAMES__TEXT);
-                    start context_bad if match__count_i < 0 {
+                    start context_bad_4 if match__count_i < 0 {
                         write_bad_value(match__count_i,
                                 argument(holder__count_i)[first + skip__count_i .. last],
                                 "--invalid", INVALID_NAMES__TEXT);
                         return FAILED__NUMFMT_STATUS;
-                    } end context_bad
+                    } end context_bad_4
                     options__numfmt_options.invalid__numfmt_invalid
                             := INVALIDS__NUMFMT_INVALID[first + match__count_i];
                     leave context_names;
@@ -2699,24 +2699,24 @@ procedure numfmt__numfmt_status(void) {
                         leave context_padding;
                     }
                 } end context_padding
-                start context_bad if options__numfmt_options.padding__count_i == 0 {
+                start context_bad_5 if options__numfmt_options.padding__count_i == 0 {
                     write_error("numfmt: invalid padding value ");
                     write_quoted(argument(holder__count_i)[first
                             + skip__count_i .. last]);
                     write_error("\n");
                     return FAILED__NUMFMT_STATUS;
-                } end context_bad
+                } end context_bad_5
                 leave context_option;
             } else if option__count_i == SUFFIX_OPTION__COUNT_I {
                 options__numfmt_options.suffix_at__count_i := holder__count_i;
                 options__numfmt_options.suffix_skip__count_i := skip__count_i;
                 leave context_option;
             } else if option__count_i == DELIMITER_OPTION__COUNT_I {
-                start context_long
+                start context_long_2
                         if (argument(holder__count_i).capacity() - skip__count_i) > 1__count_i {
                     write_error("numfmt: the delimiter must be a single character\n");
                     return FAILED__NUMFMT_STATUS;
-                } end context_long
+                } end context_long_2
                 options__numfmt_options.delimiter__flag := true;
                 options__numfmt_options.delimiter__byte := 0x00;
                 start context_byte if argument(holder__count_i).capacity() > skip__count_i {
@@ -2733,11 +2733,11 @@ procedure numfmt__numfmt_status(void) {
                 fields__cut_list
                         := field_list__cut_list(argument(holder__count_i)[first
                         + skip__count_i .. last]);
-                start context_bad if fields__cut_list.failure__count_i > 0 {
+                start context_bad_6 if fields__cut_list.failure__count_i > 0 {
                     write_bad_fields(fields__cut_list,
                             argument(holder__count_i)[first + skip__count_i .. last]);
                     return FAILED__NUMFMT_STATUS;
-                } end context_bad
+                } end context_bad_6
                 fields_given__flag := true;
                 leave context_option;
             } else {
@@ -2749,29 +2749,29 @@ procedure numfmt__numfmt_status(void) {
                 options__numfmt_options.header__count_i := 0;
                 start context_header on HEADER__PARSED_WHOLE {
                     WHOLE__PARSED_WHOLE {
-                        start context_valid if not HEADER__PARSED_WHOLE.overflowed__flag {
+                        start context_valid_2 if not HEADER__PARSED_WHOLE.overflowed__flag {
                             options__numfmt_options.header__count_i
                                     := HEADER__PARSED_WHOLE.magnitude__count_i;
                             leave context_header;
-                        } end context_valid
+                        } end context_valid_2
                         leave context_header;
                     }
                     INVALID__PARSED_WHOLE {
                         leave context_header;
                     }
                 } end context_header
-                start context_bad if options__numfmt_options.header__count_i == 0 {
+                start context_bad_7 if options__numfmt_options.header__count_i == 0 {
                     write_error("numfmt: invalid header value ");
                     write_quoted(argument(holder__count_i)[first
                             + skip__count_i .. last]);
                     write_error("\n");
                     return FAILED__NUMFMT_STATUS;
-                } end context_bad
+                } end context_bad_7
                 leave context_option;
             }
             end context_option
-            leave context_value;
-        } end context_value
+            leave context_value_2;
+        } end context_value_2
         k__count_i := k__count_i + 1__count_i;
         restart loop_options;
     } end loop_options
@@ -2796,10 +2796,10 @@ procedure numfmt__numfmt_status(void) {
     ended__flag := false;
     start loop_numbers if k__count_i < argument_count() {
         variable line_result__numfmt_status;
-        start context_which if (not ended__flag)
+        start context_which_2 if (not ended__flag)
                 and same_text__flag(argument(k__count_i), "--") {
             ended__flag := true;
-            leave context_which;
+            leave context_which_2;
         } else if (not ended__flag)
                 and (argument(k__count_i).capacity() >= BINARY_BASE__COUNT_I)
                 and starts_with_text__flag(argument(k__count_i), "-") {
@@ -2807,7 +2807,7 @@ procedure numfmt__numfmt_status(void) {
                 k__count_i := k__count_i + 1__count_i;
                 leave context_skip;
             } end context_skip
-            leave context_which;
+            leave context_which_2;
         } else {
             line_result__numfmt_status
                     := line__numfmt_status(argument(k__count_i), true,
@@ -2822,9 +2822,9 @@ procedure numfmt__numfmt_status(void) {
             status__numfmt_status
                     := maximum(status__numfmt_status,
                     line_result__numfmt_status);
-            leave context_which;
+            leave context_which_2;
         }
-        end context_which
+        end context_which_2
         k__count_i := k__count_i + 1__count_i;
         restart loop_numbers;
     } end loop_numbers

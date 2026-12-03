@@ -1373,10 +1373,10 @@ function digest_hex__byte(state__digest_state, kind__digest_kind) {
                     + (BYTE_AT__COUNT_I / WORD_BYTES__COUNT_I).round_toward_zero()];
             variable place__count_i range 0 .. 3__count_i :=
                     BYTE_AT__COUNT_I rem WORD_BYTES__COUNT_I;
-            start context_order if not LITTLE__FLAG {
+            start context_order_2 if not LITTLE__FLAG {
                 place__count_i := FOURTH_BYTE__COUNT_I - place__count_i;
-                leave context_order;
-            } end context_order
+                leave context_order_2;
+            } end context_order_2
             value__count_i := to_count((WORD__BITS32
                     >> (BYTE_BITS__COUNT_I * place__count_i)) and LOW_BYTE__BITS32);
             leave context_width;

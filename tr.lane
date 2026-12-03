@@ -334,13 +334,13 @@ function parsed__set_bytes(word__unescaped, fill__count_i range 0 .. 65_536__cou
         // `[c*n]` or `[c*]`.
         start context_repeat if (not done__flag) and bracket__flag and plain__flag(word__unescaped, at__count_i + STAR_AT__COUNT_I, "*") {
             variable close__count_i range 0 .. 65_537__count_i := at__count_i + REPEAT_COUNT_AT__COUNT_I;
-            start loop_find if (close__count_i < N__COUNT_I) and (not word__unescaped.escaped__flag[first + close__count_i]) {
-                start context_match if word__unescaped.bytes__byte[first + close__count_i] == to_byte("]") {
-                    leave loop_find;
-                } end context_match
+            start loop_find_2 if (close__count_i < N__COUNT_I) and (not word__unescaped.escaped__flag[first + close__count_i]) {
+                start context_match_2 if word__unescaped.bytes__byte[first + close__count_i] == to_byte("]") {
+                    leave loop_find_2;
+                } end context_match_2
                 close__count_i := close__count_i + 1__count_i;
-                restart loop_find;
-            } end loop_find
+                restart loop_find_2;
+            } end loop_find_2
             leave context_repeat if not plain__flag(word__unescaped, close__count_i, "]");
             start context_count {
                 constant COUNT__COUNT_I_N := repeat_count__count_i_n(word__unescaped.bytes__byte[first + (at__count_i + REPEAT_COUNT_AT__COUNT_I) .. first + (close__count_i - 1__count_i)]);
@@ -661,21 +661,21 @@ procedure run__tr_status(at__count_i range 0 .. 2_147_483_647__count_i, second__
         } end context_squeeze
         leave context_tables;
     } else if delete__flag {
-        start loop_codes for in__flag in in_first__flag {
-            deleted__flag[first + loop_codes.restarts()] := in__flag xor complement__flag;
-            restart loop_codes;
-        } end loop_codes
-        start context_squeeze if squeeze__flag {
+        start loop_codes_2 for in__flag in in_first__flag {
+            deleted__flag[first + loop_codes_2.restarts()] := in__flag xor complement__flag;
+            restart loop_codes_2;
+        } end loop_codes_2
+        start context_squeeze_2 if squeeze__flag {
             squeezed__flag := in_second__flag;
-            leave context_squeeze;
-        } end context_squeeze
+            leave context_squeeze_2;
+        } end context_squeeze_2
         leave context_tables;
     } else {
         // `-s` alone: squeeze SET1.
-        start loop_codes for in__flag in in_first__flag {
-            squeezed__flag[first + loop_codes.restarts()] := in__flag xor complement__flag;
-            restart loop_codes;
-        } end loop_codes
+        start loop_codes_3 for in__flag in in_first__flag {
+            squeezed__flag[first + loop_codes_3.restarts()] := in__flag xor complement__flag;
+            restart loop_codes_3;
+        } end loop_codes_3
         leave context_tables;
     }
     end context_tables
@@ -686,19 +686,19 @@ procedure run__tr_status(at__count_i range 0 .. 2_147_483_647__count_i, second__
             DATA__READ_RESULT {
                 variable out__byte[65_536__count_i] := { all := 0x0 };
                 variable size__count_i range 0 .. 65_536__count_i := 0;
-                start loop_bytes for byte__byte in read__read_result.data__byte[first .. first + (read__read_result.size__count_i - 1__count_i)] {
+                start loop_bytes_2 for byte__byte in read__read_result.data__byte[first .. first + (read__read_result.size__count_i - 1__count_i)] {
                     constant CODE__COUNT_I := to_count(byte__byte);
-                    restart loop_bytes if deleted__flag[first + CODE__COUNT_I];
+                    restart loop_bytes_2 if deleted__flag[first + CODE__COUNT_I];
                     start context_out {
                         constant MAPPED__COUNT_I := map__count_i[first + CODE__COUNT_I];
-                        restart loop_bytes if squeezed__flag[first + MAPPED__COUNT_I] and (MAPPED__COUNT_I == last__count_i);
+                        restart loop_bytes_2 if squeezed__flag[first + MAPPED__COUNT_I] and (MAPPED__COUNT_I == last__count_i);
                         out__byte[first + size__count_i] := to_byte(MAPPED__COUNT_I);
                         size__count_i := size__count_i + 1__count_i;
                         last__count_i := MAPPED__COUNT_I;
                         leave context_out;
                     } end context_out
-                    restart loop_bytes;
-                } end loop_bytes
+                    restart loop_bytes_2;
+                } end loop_bytes_2
                 write_output(out__byte[first .. first + (size__count_i - 1__count_i)]);
                 read__read_result := read_chunk(standard_input());
                 restart loop_read;

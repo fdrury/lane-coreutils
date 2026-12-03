@@ -75,20 +75,20 @@ procedure sum_file__sum_status(file__count_i range 0 .. 9_223_372_036_854_775_80
             restart loop_read;
         }
         ENDED__READ_RESULT {
-            start context_kind if sysv__flag {
+            start context_kind_2 if sysv__flag {
                 start context_blocks {
                     constant BLOCKS__COUNT_I := (size__count_i / SYSV_BLOCK__COUNT_I).round_toward_positive();
                     write_output("{sysv_folded__count_i(sysv__count_i)} {BLOCKS__COUNT_I}");
                     leave context_blocks;
                 } end context_blocks
-                leave context_kind;
+                leave context_kind_2;
             } else {
                 write_padded(bsd__count_i, BSD_COLUMN_WIDTH__COUNT_I, true);
                 write_output(" ");
                 write_padded((size__count_i / BSD_BLOCK__COUNT_I).round_toward_positive(), BSD_COLUMN_WIDTH__COUNT_I, false);
-                leave context_kind;
+                leave context_kind_2;
             }
-            end context_kind
+            end context_kind_2
             start context_name if named__flag {
                 write_output(" ");
                 write_output(name__byte);

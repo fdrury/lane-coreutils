@@ -338,7 +338,7 @@ procedure uniq__uniq_status(void) {
         leave context_input;
     } end context_input
     start context_output if operands__count_i > 1__count_i {
-        start context_named if not same_text__flag(argument(operand__count_i[first + 1__count_i]), "-") {
+        start context_named_2 if not same_text__flag(argument(operand__count_i[first + 1__count_i]), "-") {
             variable create__open_result := create_file(argument(operand__count_i[first + 1__count_i]));
             start context_create on create__open_result {
                 OPENED__OPEN_RESULT {
@@ -351,8 +351,8 @@ procedure uniq__uniq_status(void) {
                     return status__uniq_status;
                 }
             } end context_create
-            leave context_named;
-        } end context_named
+            leave context_named_2;
+        } end context_named_2
         leave context_output;
     } end context_output
     filtered__uniq_status := filter__uniq_status(input__count_i, input_at__count_i, output__count_i, count__flag, repeated__flag, unique__flag);

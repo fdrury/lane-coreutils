@@ -702,10 +702,10 @@ procedure check_one__check_result(tool__text[], kind__digest_kind,
                 } end context_differs
                 restart loop_compare;
             } end loop_compare
-            start context_say if (not flags__sum_flags.status__flag) and (not flags__sum_flags.quiet__flag) {
+            start context_say_2 if (not flags__sum_flags.status__flag) and (not flags__sum_flags.quiet__flag) {
                 write_verdict(name__byte, "OK", flags__sum_flags);
-                leave context_say;
-            } end context_say
+                leave context_say_2;
+            } end context_say_2
             return MATCHED__CHECK_RESULT;
         }
         OPEN_FAILED__FILE_DIGEST {
@@ -719,10 +719,10 @@ procedure check_one__check_result(tool__text[], kind__digest_kind,
         }
     } end context_digest
     write_file_failure(tool__text, name__byte, error__file_error);
-    start context_say if not flags__sum_flags.status__flag {
+    start context_say_3 if not flags__sum_flags.status__flag {
         write_verdict(name__byte, "FAILED open or read", flags__sum_flags);
-        leave context_say;
-    } end context_say
+        leave context_say_3;
+    } end context_say_3
     return UNREADABLE__CHECK_RESULT;
 }
 
@@ -1175,10 +1175,10 @@ procedure run_sums__shared_run(tool__text[], tag__text[], kind__digest_kind) {
                     value_from__count_i :=
                             loop_letters.restarts() + SHORTEST_OPTION__COUNT_I;
                     leave loop_letters if value_from__count_i < SIZE__COUNT_I;
-                    start context_missing if (k__count_i + 1__count_i) == argument_count() {
+                    start context_missing_2 if (k__count_i + 1__count_i) == argument_count() {
                         write_missing_argument(tool__text, letter__byte);
                         return FAILED__SHARED_RUN;
-                    } end context_missing
+                    } end context_missing_2
                     value_word__count_i := k__count_i + 1__count_i;
                     value_from__count_i := 0;
                     leave loop_letters;
@@ -1192,7 +1192,7 @@ procedure run_sums__shared_run(tool__text[], tag__text[], kind__digest_kind) {
             leave context_kind;
         }
         end context_kind
-        start context_value if value__flag {
+        start context_value_2 if value__flag {
             constant VALUE_SIZE__COUNT_I :=
                     argument(value_word__count_i).capacity() - value_from__count_i;
             constant LENGTH__PARSED_LENGTH := parsed_length__parsed_length(
@@ -1233,8 +1233,8 @@ procedure run_sums__shared_run(tool__text[], tag__text[], kind__digest_kind) {
                 }
             } end context_parsed
             k__count_i := value_word__count_i;
-            leave context_value;
-        } end context_value
+            leave context_value_2;
+        } end context_value_2
         k__count_i := k__count_i + 1__count_i;
         restart loop_options;
     } end loop_options
@@ -1274,10 +1274,10 @@ procedure run_sums__shared_run(tool__text[], tag__text[], kind__digest_kind) {
         } end context_mode
         leave context_checking;
     } else {
-        start context_missing if flags__sum_flags.ignore_missing__flag {
+        start context_missing_3 if flags__sum_flags.ignore_missing__flag {
             write_only_checking(tool__text, "ignore-missing");
             return FAILED__SHARED_RUN;
-        } end context_missing
+        } end context_missing_3
         start context_status if flags__sum_flags.status__flag {
             write_only_checking(tool__text, "status");
             return FAILED__SHARED_RUN;
@@ -1322,10 +1322,10 @@ procedure run_sums__shared_run(tool__text[], tag__text[], kind__digest_kind) {
         } else if (not ended__flag) and option__flag(argument(k__count_i)) {
             // An option, read above, and the value after it if it takes
             // one.
-            start context_value if takes_next__flag(argument(k__count_i), SIZED__FLAG) {
+            start context_value_3 if takes_next__flag(argument(k__count_i), SIZED__FLAG) {
                 k__count_i := k__count_i + 1__count_i;
-                leave context_value;
-            } end context_value
+                leave context_value_3;
+            } end context_value_3
             leave context_which;
         } else if flags__sum_flags.check__flag {
             file__shared_run := check_list__shared_run(tool__text, tag__text, kind__digest_kind, argument(k__count_i), flags__sum_flags);

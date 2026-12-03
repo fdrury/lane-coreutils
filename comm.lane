@@ -245,26 +245,26 @@ procedure compare__comm_status(files__count_i[] range 0 .. 9_223_372_036_854_775
                 BEFORE__BYTE_ORDER {
                     seen_unpairable__flag := true;
                     totals__count_i[first] := totals__count_i[first] + 1__count_i;
-                    start context_shown if show__flag[first] {
+                    start context_shown_2 if show__flag[first] {
                         write_output(lines__byte[first + FIRST_BASE__COUNT_I .. first + FIRST_BASE__COUNT_I + (FIRST_LENGTH__COUNT_I - 1__count_i)]);
                         write_output("\n");
-                        leave context_shown;
-                    } end context_shown
+                        leave context_shown_2;
+                    } end context_shown_2
                     fill__flag[first] := true;
                     leave context_write;
                 }
                 AFTER__BYTE_ORDER {
                     seen_unpairable__flag := true;
                     totals__count_i[first + 1__count_i] := totals__count_i[first + 1__count_i] + 1__count_i;
-                    start context_shown if show__flag[first + 1__count_i] {
-                        start context_one if show__flag[first] {
+                    start context_shown_3 if show__flag[first + 1__count_i] {
+                        start context_one_2 if show__flag[first] {
                             write_output(delimiter__byte);
-                            leave context_one;
-                        } end context_one
+                            leave context_one_2;
+                        } end context_one_2
                         write_output(lines__byte[first + SECOND_BASE__COUNT_I .. first + SECOND_BASE__COUNT_I + (SECOND_LENGTH__COUNT_I - 1__count_i)]);
                         write_output("\n");
-                        leave context_shown;
-                    } end context_shown
+                        leave context_shown_3;
+                    } end context_shown_3
                     fill__flag[last] := true;
                     leave context_write;
                 }
@@ -365,10 +365,10 @@ procedure comm__comm_status(void) {
                 } end context_value
                 leave context_long;
             } else if option__count_i <= TOTAL_OPTION__COUNT_I {
-                start context_value if VALUE__FLAG {
+                start context_value_2 if VALUE__FLAG {
                     write_long_failure("comm", LONG_NAMES__TEXT, option__count_i, "doesn't allow an argument");
                     return FAILED__COMM_STATUS;
-                } end context_value
+                } end context_value_2
                 start context_which if option__count_i == CHECK_ORDER_OPTION__COUNT_I {
                     check__order_check := ENABLED__ORDER_CHECK;
                     leave context_which;
@@ -440,9 +440,9 @@ procedure comm__comm_status(void) {
     } end context_empty
     // Both files are opened before either is read.
     start loop_open_files for position__count_i in operand__count_i[first .. first + (OPERANDS_LIMIT__COUNT_I - 1__count_i)] {
-        start context_which if same_text__flag(argument(position__count_i), "-") {
+        start context_which_2 if same_text__flag(argument(position__count_i), "-") {
             files__count_i[first + loop_open_files.restarts()] := standard_input();
-            leave context_which;
+            leave context_which_2;
         } else {
             variable open__open_result := open_file(argument(position__count_i));
             start context_open on open__open_result {
@@ -455,9 +455,9 @@ procedure comm__comm_status(void) {
                     return FAILED__COMM_STATUS;
                 }
             } end context_open
-            leave context_which;
+            leave context_which_2;
         }
-        end context_which
+        end context_which_2
         restart loop_open_files;
     } end loop_open_files
     status__comm_status := compare__comm_status(files__count_i, operand__count_i[first .. first + (OPERANDS_LIMIT__COUNT_I - 1__count_i)], show__flag, delimiter__byte[first .. first + (delimiter_length__count_i - 1__count_i)], total__flag, check__order_check);

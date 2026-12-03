@@ -630,12 +630,12 @@ procedure expr__expr_status(void) {
                 leave context_kind;
             }
             end context_kind
-            start context_room if (used__count_i + argument(token__count_i).capacity())
+            start context_room_2 if (used__count_i + argument(token__count_i).capacity())
                     > POOL_LIMIT__COUNT_I {
                 write_error("expr: the strings are longer than 4194304 bytes in all,"
                         " the most this expr holds (a static memory limit)\n");
                 return FAILED__EXPR_STATUS;
-            } end context_room
+            } end context_room_2
             pool__byte[first + used__count_i .. first + used__count_i + (argument(token__count_i).capacity() - 1__count_i)] :=
                     argument(token__count_i);
             current__expr_value := expr_value {
@@ -714,14 +714,14 @@ procedure expr__expr_status(void) {
                 leave context_reduce if (next__expr_mark != NONE__EXPR_MARK)
                         and (level__count_i(TOP__EXPR_ENTRY.mark__expr_mark)
                         < level__count_i(next__expr_mark));
-                start context_apply {
+                start context_apply_2 {
                     constant RESULT__EXPR_STEP :=
                             applied__expr_step(TOP__EXPR_ENTRY.mark__expr_mark,
                             TOP__EXPR_ENTRY.left__expr_value, EMPTY__EXPR_VALUE,
                             current__expr_value,
                             TOP__EXPR_ENTRY.evaluate__flag,
                             pool__byte[first .. first + (used__count_i - 1__count_i)]);
-                    start context_applied on RESULT__EXPR_STEP {
+                    start context_applied_2 on RESULT__EXPR_STEP {
                         VALUE__EXPR_STEP {
                             current__expr_value := RESULT__EXPR_STEP.value__expr_value;
                             depth__count_i := depth__count_i - 1__count_i;
@@ -733,17 +733,17 @@ procedure expr__expr_status(void) {
                         FAILED__EXPR_STEP {
                             return FAILED__EXPR_STATUS;
                         }
-                    } end context_applied
-                } end context_apply
+                    } end context_applied_2
+                } end context_apply_2
             } end context_reduce
             start context_push if next__expr_mark != NONE__EXPR_MARK {
                 constant EVALUATED__FLAG :=
                         inner__flag(stack__expr_entry, depth__count_i);
                 variable right_evaluate__flag := EVALUATED__FLAG;
-                start context_full if depth__count_i == STACK_LIMIT__COUNT_I {
+                start context_full_2 if depth__count_i == STACK_LIMIT__COUNT_I {
                     write_deep();
                     return FAILED__EXPR_STATUS;
-                } end context_full
+                } end context_full_2
                 start context_logic if next__expr_mark == OR__EXPR_MARK {
                     right_evaluate__flag := EVALUATED__FLAG
                             and null__flag(current__expr_value,

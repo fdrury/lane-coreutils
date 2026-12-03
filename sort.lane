@@ -800,10 +800,10 @@ procedure sorted__sort_status(options__sort_options, files__count_i[] range 0 ..
     // Where each line starts: at the start, and after each newline.
     start loop_lines for byte__byte in text__byte[first .. first + (used__count_i - 1__count_i)] {
         restart loop_lines if byte__byte != to_byte("\n");
-        start context_room if lines__count_i == LINE_LIMIT__COUNT_I {
+        start context_room_2 if lines__count_i == LINE_LIMIT__COUNT_I {
             write_error("sort: the input has more than 1048576 lines, the most this sort holds (a static memory limit)\n");
             return FAILED__SORT_STATUS;
-        } end context_room
+        } end context_room_2
         orders__count_i[copy: first, line: first + lines__count_i] := lines__count_i;
         lines__count_i := lines__count_i + 1__count_i;
         starts__count_i[first + lines__count_i] := loop_lines.restarts() + 1__count_i;
@@ -994,34 +994,34 @@ procedure sort__sort_status(void) {
                 variable holder__count_i range 0 .. 2_147_483_647__count_i := k__count_i;
                 variable skip__count_i range 0 .. 65_536__count_i := at__count_i + 1__count_i;
                 variable taken__flag := false;
-                start context_value if one_of__flag(LETTER__BYTE, "kot") and ((at__count_i + 1__count_i) == SIZE__COUNT_I) {
-                    start context_missing if (k__count_i + 1__count_i) == argument_count() {
+                start context_value_2 if one_of__flag(LETTER__BYTE, "kot") and ((at__count_i + 1__count_i) == SIZE__COUNT_I) {
+                    start context_missing_2 if (k__count_i + 1__count_i) == argument_count() {
                         write_missing_argument("sort", LETTER__BYTE);
                         return FAILED__SORT_STATUS;
-                    } end context_missing
+                    } end context_missing_2
                     k__count_i := k__count_i + 1__count_i;
                     holder__count_i := k__count_i;
                     skip__count_i := 0;
                     taken__flag := true;
-                    leave context_value;
+                    leave context_value_2;
                 } else if one_of__flag(LETTER__BYTE, "kot") {
                     taken__flag := true;
-                    leave context_value;
+                    leave context_value_2;
                 } else {
                     // A letter with no value.
-                    leave context_value;
+                    leave context_value_2;
                 }
-                end context_value
+                end context_value_2
                 setup__sort_setup := with_option__sort_setup(options__sort_options, LETTER__BYTE, holder__count_i, skip__count_i);
-                start context_set on setup__sort_setup {
+                start context_set_2 on setup__sort_setup {
                     SET__SORT_SETUP {
                         options__sort_options := setup__sort_setup.options__sort_options;
-                        leave context_set;
+                        leave context_set_2;
                     }
                     REFUSED__SORT_SETUP {
                         return FAILED__SORT_STATUS;
                     }
-                } end context_set
+                } end context_set_2
                 leave loop_letters if taken__flag;
                 at__count_i := at__count_i + 1__count_i;
                 restart loop_letters;

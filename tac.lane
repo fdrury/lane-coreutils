@@ -248,19 +248,19 @@ procedure tac__tac_status(void) {
                     leave context_letter;
                 } else if letter__byte == to_byte("s") {
                     // The separator: the rest of the word, or the next argument.
-                    start context_where if (AT__COUNT_I + 1__count_i) < SIZE__COUNT_I {
+                    start context_where_2 if (AT__COUNT_I + 1__count_i) < SIZE__COUNT_I {
                         value__count_i_n := k__count_i;
                         skip__count_i := AT__COUNT_I + 1__count_i;
-                        leave context_where;
+                        leave context_where_2;
                     } else if (k__count_i + 1__count_i) < argument_count() {
                         k__count_i := k__count_i + 1__count_i;
                         value__count_i_n := k__count_i;
-                        leave context_where;
+                        leave context_where_2;
                     } else {
                         write_missing_argument("tac", letter__byte);
                         return FAILED__TAC_STATUS;
                     }
-                    end context_where
+                    end context_where_2
                     leave loop_letters;
                 } else if letter__byte == to_byte("r") {
                     write_error("tac: option -r is not supported yet\n");

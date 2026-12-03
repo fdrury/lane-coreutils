@@ -258,15 +258,15 @@ procedure number_all__nl_status(operand__count_i[] range 0 .. 2_147_483_647__cou
                 constant LINE_STYLE__COUNT_I := style__count_i[first + section__count_i];
                 constant NUMBERED__FLAG := LINE_STYLE__COUNT_I != NO_LINES_STYLE__COUNT_I;
                 write_prefix(NUMBERED__FLAG, number__count_i, width__count_i, format__count_i, separator_at__count_i, separator_skip__count_i, separator_size__count_i);
-                start context_next if NUMBERED__FLAG {
-                    start context_overflow if ((increment__count_i > 0) and (number__count_i > (LINE_LIMIT__COUNT_I - increment__count_i))) or ((increment__count_i < 0) and (number__count_i < ((0 - LINE_LIMIT__COUNT_I) - increment__count_i))) {
+                start context_next_2 if NUMBERED__FLAG {
+                    start context_overflow_2 if ((increment__count_i > 0) and (number__count_i > (LINE_LIMIT__COUNT_I - increment__count_i))) or ((increment__count_i < 0) and (number__count_i < ((0 - LINE_LIMIT__COUNT_I) - increment__count_i))) {
                         write_error("nl: line number overflow\n");
                         status__nl_status := FAILED__NL_STATUS;
                         return status__nl_status;
-                    } end context_overflow
+                    } end context_overflow_2
                     number__count_i := number__count_i + increment__count_i;
-                    leave context_next;
-                } end context_next
+                    leave context_next_2;
+                } end context_next_2
                 write_output(pending__byte[first .. first + (pending__count_i - 1__count_i)]);
                 pending__count_i := 0;
                 deciding__flag := false;

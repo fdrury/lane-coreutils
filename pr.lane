@@ -732,32 +732,32 @@ procedure paginated__pr_status(file__count_i range 0 .. 9_223_372_036_854_775_80
             leave context_act;
         } else if step__pr_step == ROW_END__PR_STEP {
             page_written__flag := page_written__flag or row_written__flag;
-            start context_newline if row_written__flag {
+            start context_newline_2 if row_written__flag {
                 write_output("\n");
                 rows_left__count_i := rows_left__count_i - 1__count_i;
-                leave context_newline;
-            } end context_newline
+                leave context_newline_2;
+            } end context_newline_2
             step__pr_step := ROW_START__PR_STEP;
-            start context_stop if (held__flag or closed__flag) and OMIT__FLAG {
+            start context_stop_2 if (held__flag or closed__flag) and OMIT__FLAG {
                 step__pr_step := PAGE_END__PR_STEP;
-                leave context_stop;
+                leave context_stop_2;
             } else if options__pr_options.double_space__flag and page_written__flag {
                 write_output("\n");
                 rows_left__count_i := rows_left__count_i - 1__count_i;
-                leave context_stop;
+                leave context_stop_2;
             } else {
                 // A single-spaced row, or nothing written on the page yet.
-                leave context_stop;
+                leave context_stop_2;
             }
-            end context_stop
+            end context_stop_2
             leave context_act;
         } else {
             // The end of a page.
-            start context_full if (rows_left__count_i == 0) and (not held__flag)
+            start context_full_2 if (rows_left__count_i == 0) and (not held__flag)
                     and (not closed__flag) {
                 full_page__flag := true;
-                leave context_full;
-            } end context_full
+                leave context_full_2;
+            } end context_full_2
             start context_pad if page_written__flag and (not OMIT__FLAG) {
                 start context_how if options__pr_options.form_feed__flag {
                     write_output("\f");
@@ -981,27 +981,27 @@ procedure pr__pr_status(void) {
                 write_unsupported("pr", LONG_NAMES__TEXT, option__count_i);
                 return FAILED__PR_STATUS;
             } else if listed__flag(letter__byte, WITH_VALUE__TEXT) {
-                start context_where if VALUE__FLAG {
+                start context_where_2 if VALUE__FLAG {
                     holder__count_i := k__count_i;
                     holder_skip__count_i := value_at__count_i(argument(k__count_i));
-                    leave context_where;
+                    leave context_where_2;
                 } else if (k__count_i + 1__count_i) < argument_count() {
                     k__count_i := k__count_i + 1__count_i;
                     holder__count_i := k__count_i;
-                    leave context_where;
+                    leave context_where_2;
                 } else {
                     write_long_failure("pr", LONG_NAMES__TEXT, option__count_i,
                             "requires an argument");
                     return FAILED__PR_STATUS;
                 }
-                end context_where
+                end context_where_2
                 leave context_long;
             } else if letter__byte == to_byte("n") {
-                start context_where if VALUE__FLAG {
+                start context_where_3 if VALUE__FLAG {
                     holder__count_i := k__count_i;
                     holder_skip__count_i := value_at__count_i(argument(k__count_i));
-                    leave context_where;
-                } end context_where
+                    leave context_where_3;
+                } end context_where_3
                 leave context_long;
             } else if VALUE__FLAG {
                 write_long_failure("pr", LONG_NAMES__TEXT, option__count_i,

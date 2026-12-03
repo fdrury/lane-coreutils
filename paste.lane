@@ -144,12 +144,12 @@ procedure paste_serial__paste_status(files__count_i[] range -1__count_i .. 2_147
                         restart loop_bytes;
                     } end loop_bytes
                     start context_rest if SIZE__COUNT_I > from__count_i {
-                        start context_before if pending__flag {
+                        start context_before_2 if pending__flag {
                             write_delimiter(delimiters__count_i[first + next__count_i]);
                             next__count_i := (next__count_i + 1__count_i) mod delimiters__count_i.capacity();
                             pending__flag := false;
-                            leave context_before;
-                        } end context_before
+                            leave context_before_2;
+                        } end context_before_2
                         write_output(read__read_result.data__byte[first + from__count_i .. first + (SIZE__COUNT_I - 1__count_i)]);
                         leave context_rest;
                     } end context_rest
@@ -309,10 +309,10 @@ procedure paste_parallel__paste_status(files__count_i[] range -1__count_i .. 2_1
                     leave context_close;
                 } end context_close
                 start context_end if LAST__FLAG and (files_open__count_i > 0) {
-                    start loop_saved for delimiter__count_i in saved__count_i[first .. first + (saved_count__count_i - 1__count_i)] {
+                    start loop_saved_2 for delimiter__count_i in saved__count_i[first .. first + (saved_count__count_i - 1__count_i)] {
                         write_delimiter(delimiter__count_i);
-                        restart loop_saved;
-                    } end loop_saved
+                        restart loop_saved_2;
+                    } end loop_saved_2
                     saved_count__count_i := 0;
                     write_output("\n");
                     leave context_end;
