@@ -53,7 +53,7 @@ function digits__count_i(value__count_i range 0 .. LINE_LIMIT__COUNT_I) range 1_
         rest__count_i := (rest__count_i / DECIMAL_BASE__COUNT_I).round_toward_zero();
         written__count_i := written__count_i + 1__count_i;
         restart loop_digits;
-    } end loop_digits
+    } end loop_digits;
     return written__count_i;
 }
 
@@ -62,7 +62,7 @@ procedure write_run(byte__byte, count__count_i range 0 .. 2_147_549_183__count_i
     start loop_run if loop_run.restarts() < count__count_i {
         write_output(byte__byte);
         restart loop_run;
-    } end loop_run
+    } end loop_run;
     return;
 }
 
@@ -76,7 +76,7 @@ procedure write_separator(at__count_i range -1__count_i .. 2_147_483_647__count_
         write_output(argument(at__count_i)[first + skip__count_i .. last]);
         leave context_which;
     }
-    end context_which
+    end context_which;
     return;
 }
 
@@ -91,11 +91,11 @@ procedure write_prefix(numbered__flag, number__count_i range -LINE_LIMIT__COUNT_
     start context_unnumbered if not numbered__flag {
         write_run(to_byte(" "), width__count_i + separator_size__count_i);
         return;
-    } end context_unnumbered
+    } end context_unnumbered;
     start context_sign if NEGATIVE__FLAG {
         length__count_i := length__count_i + 1__count_i;
         leave context_sign;
-    } end context_sign
+    } end context_sign;
     pad__count_i := maximum(width__count_i - length__count_i, 0);
     start context_format if format__count_i == 0 {
         write_output("{number__count_i}");
@@ -109,12 +109,12 @@ procedure write_prefix(numbered__flag, number__count_i range -LINE_LIMIT__COUNT_
         start context_minus if NEGATIVE__FLAG {
             write_output("-");
             leave context_minus;
-        } end context_minus
+        } end context_minus;
         write_run(to_byte("0"), pad__count_i);
         write_output("{SIZE__COUNT_I}");
         leave context_format;
     }
-    end context_format
+    end context_format;
     write_separator(separator_at__count_i, separator_skip__count_i);
     return;
 }
@@ -137,7 +137,7 @@ procedure number_all__nl_status(operand__count_i[] range 0 .. 2_147_483_647__cou
     start context_size if separator_at__count_i >= 0 {
         separator_size__count_i := argument(separator_at__count_i).capacity() - separator_skip__count_i;
         leave context_size;
-    } end context_size
+    } end context_size;
     start loop_inputs if loop_inputs.restarts() < inputs__count_i {
         constant INDEX__COUNT_I := loop_inputs.restarts();
         variable file__count_i range 0 .. 9_223_372_036_854_775_807__count_i := standard_input();
@@ -162,11 +162,11 @@ procedure number_all__nl_status(operand__count_i[] range 0 .. 2_147_483_647__cou
                         status__nl_status := FAILED__NL_STATUS;
                         restart loop_inputs;
                     }
-                } end context_opened
+                } end context_opened;
                 leave context_named;
-            } end context_named
+            } end context_named;
             leave context_open;
-        } end context_open
+        } end context_open;
         // Each pass reads a chunk, or handles one byte or one run of a
         // line's bytes; at the end, a line still open is ended.
         start loop_step {
@@ -193,28 +193,28 @@ procedure number_all__nl_status(operand__count_i[] range 0 .. 2_147_483_647__cou
                             write_file_failure("nl", argument(operand__count_i[first + INDEX__COUNT_I]), read__read_result.read_error__file_error);
                             leave context_name;
                         }
-                        end context_name
+                        end context_name;
                         status__nl_status := FAILED__NL_STATUS;
                         ended__flag := true;
                         leave context_read;
                     }
-                } end context_read
+                } end context_read;
                 restart loop_step;
-            } end context_more
+            } end context_more;
             start context_end if at__count_i == size__count_i {
                 // The end of the input: a line still open gets a newline.
                 leave loop_step if deciding__flag and (pending__count_i == 0);
                 start context_open_line if not deciding__flag {
                     write_output("\n");
                     leave loop_step;
-                } end context_open_line
+                } end context_open_line;
                 end_of_input__flag := true;
                 leave context_end;
             } else {
                 byte__byte := chunk__byte[first + at__count_i];
                 leave context_end;
             }
-            end context_end
+            end context_end;
             start context_mode if deciding__flag and (byte__byte == to_byte("\n")) {
                 // A whole line of at most 6 bytes: a delimiter, or text.
                 start context_kind if (pending__count_i > 0) and ((pending__count_i rem DELIMITER_PAIR__COUNT_I) == 0) {
@@ -223,7 +223,7 @@ procedure number_all__nl_status(operand__count_i[] range 0 .. 2_147_483_647__cou
                     start context_reset if restart__flag {
                         number__count_i := start__count_i;
                         leave context_reset;
-                    } end context_reset
+                    } end context_reset;
                     leave context_kind;
                 } else {
                     constant LINE_STYLE__COUNT_I := style__count_i[first + section__count_i];
@@ -234,15 +234,15 @@ procedure number_all__nl_status(operand__count_i[] range 0 .. 2_147_483_647__cou
                             write_error("nl: line number overflow\n");
                             status__nl_status := FAILED__NL_STATUS;
                             return status__nl_status;
-                        } end context_overflow
+                        } end context_overflow;
                         number__count_i := number__count_i + increment__count_i;
                         leave context_next;
-                    } end context_next
+                    } end context_next;
                     write_output(pending__byte[first .. first + (pending__count_i - 1__count_i)]);
                     write_output("\n");
                     leave context_kind;
                 }
-                end context_kind
+                end context_kind;
                 pending__count_i := 0;
                 leave loop_step if end_of_input__flag;
                 at__count_i := at__count_i + 1__count_i;
@@ -263,10 +263,10 @@ procedure number_all__nl_status(operand__count_i[] range 0 .. 2_147_483_647__cou
                         write_error("nl: line number overflow\n");
                         status__nl_status := FAILED__NL_STATUS;
                         return status__nl_status;
-                    } end context_overflow_2
+                    } end context_overflow_2;
                     number__count_i := number__count_i + increment__count_i;
                     leave context_next_2;
-                } end context_next_2
+                } end context_next_2;
                 write_output(pending__byte[first .. first + (pending__count_i - 1__count_i)]);
                 pending__count_i := 0;
                 deciding__flag := false;
@@ -278,9 +278,9 @@ procedure number_all__nl_status(operand__count_i[] range 0 .. 2_147_483_647__cou
                     start context_newline if each__byte == to_byte("\n") {
                         newline_at__count_i := at__count_i + loop_find.restarts();
                         leave loop_find;
-                    } end context_newline
+                    } end context_newline;
                     restart loop_find;
-                } end loop_find
+                } end loop_find;
                 start context_found if newline_at__count_i < size__count_i {
                     write_output(chunk__byte[first + at__count_i .. first + newline_at__count_i]);
                     at__count_i := newline_at__count_i + 1__count_i;
@@ -291,17 +291,17 @@ procedure number_all__nl_status(operand__count_i[] range 0 .. 2_147_483_647__cou
                     at__count_i := size__count_i;
                     leave context_found;
                 }
-                end context_found
+                end context_found;
                 restart loop_step;
             }
-            end context_mode
-        } end loop_step
+            end context_mode;
+        } end loop_step;
         start context_close if named__flag {
             close_file(file__count_i);
             leave context_close;
-        } end context_close
+        } end context_close;
         restart loop_inputs;
-    } end loop_inputs
+    } end loop_inputs;
     return status__nl_status;
 }
 
@@ -324,7 +324,7 @@ procedure refuse(message__text[], word__byte[], hint__flag) {
     start context_hint if hint__flag {
         write_try_help("nl");
         leave context_hint;
-    } end context_hint
+    } end context_hint;
     return;
 }
 
@@ -352,7 +352,7 @@ procedure nl__nl_status(void) {
                 write_error("nl: too many files (the limit is 1024)\n");
                 status__nl_status := FAILED__NL_STATUS;
                 return status__nl_status;
-            } end context_room
+            } end context_room;
             operand__count_i[first + operands__count_i] := k__count_i;
             operands__count_i := operands__count_i + 1__count_i;
             leave context_kind;
@@ -375,27 +375,27 @@ procedure nl__nl_status(void) {
                 start loop_takes for symbol__character in WITH_ARGUMENT__TEXT {
                     takes__flag := takes__flag or (LETTER__BYTE == to_byte(symbol__character));
                     restart loop_takes;
-                } end loop_takes
+                } end loop_takes;
                 start context_flag if not takes__flag {
                     start context_p if LETTER__BYTE == to_byte("p") {
                         restart__flag := false;
                         restart loop_letters;
-                    } end context_p
+                    } end context_p;
                     write_invalid_option("nl", LETTER__BYTE);
                     status__nl_status := FAILED__NL_STATUS;
                     return status__nl_status;
-                } end context_flag
+                } end context_flag;
                 start context_next_word if skip__count_i == SIZE__COUNT_I {
                     start context_missing if (k__count_i + 1__count_i) == argument_count() {
                         write_missing_argument("nl", LETTER__BYTE);
                         status__nl_status := FAILED__NL_STATUS;
                         return status__nl_status;
-                    } end context_missing
+                    } end context_missing;
                     k__count_i := k__count_i + 1__count_i;
                     value_at__count_i := k__count_i;
                     skip__count_i := 0;
                     leave context_next_word;
-                } end context_next_word
+                } end context_next_word;
                 start context_value {
                     constant VALUE_SIZE__COUNT_I := argument(value_at__count_i).capacity() - skip__count_i;
                     constant NAMED_STYLE__COUNT_I_N := style__count_i_n(argument(value_at__count_i)[first + skip__count_i .. first + skip__count_i + (VALUE_SIZE__COUNT_I - 1__count_i)]);
@@ -413,14 +413,14 @@ procedure nl__nl_status(void) {
                             // The body, as set above.
                             leave context_which;
                         }
-                        end context_which
+                        end context_which;
                         start context_style on NAMED_STYLE__COUNT_I_N {
                             null {
                                 start context_regex if (VALUE_SIZE__COUNT_I > 0) and (argument(value_at__count_i)[first + skip__count_i] == to_byte("p")) {
                                     write_error("nl: numbering styles by regular expression (pBRE) are not supported yet\n");
                                     status__nl_status := FAILED__NL_STATUS;
                                     return status__nl_status;
-                                } end context_regex
+                                } end context_regex;
                                 start context_message if section__count_i == 0 {
                                     refuse("invalid header numbering style", argument(value_at__count_i)[first + skip__count_i .. first + skip__count_i + (VALUE_SIZE__COUNT_I - 1__count_i)], true);
                                     status__nl_status := FAILED__NL_STATUS;
@@ -434,14 +434,14 @@ procedure nl__nl_status(void) {
                                     status__nl_status := FAILED__NL_STATUS;
                                     leave context_message;
                                 }
-                                end context_message
+                                end context_message;
                                 return status__nl_status;
                             }
                             not null {
                                 style__count_i[first + section__count_i] := NAMED_STYLE__COUNT_I_N;
                                 leave context_style;
                             }
-                        } end context_style
+                        } end context_style;
                         leave context_letter;
                     } else if LETTER__BYTE == to_byte("n") {
                         start context_format if same_text__flag(argument(value_at__count_i)[first + skip__count_i .. first + skip__count_i + (VALUE_SIZE__COUNT_I - 1__count_i)], "ln") {
@@ -458,7 +458,7 @@ procedure nl__nl_status(void) {
                             status__nl_status := FAILED__NL_STATUS;
                             return status__nl_status;
                         }
-                        end context_format
+                        end context_format;
                         leave context_letter;
                     } else if LETTER__BYTE == to_byte("s") {
                         separator_at__count_i := value_at__count_i;
@@ -478,11 +478,11 @@ procedure nl__nl_status(void) {
                                     write_error(": Numerical result out of range\n");
                                     status__nl_status := FAILED__NL_STATUS;
                                     return status__nl_status;
-                                } end context_range
+                                } end context_range;
                                 width__count_i := VALUE__COUNT_I_N;
                                 leave context_width;
                             }
-                        } end context_width
+                        } end context_width;
                         leave context_letter;
                     } else if LETTER__BYTE == to_byte("v") {
                         start context_first on VALUE__COUNT_I_N {
@@ -495,7 +495,7 @@ procedure nl__nl_status(void) {
                                 start__count_i := VALUE__COUNT_I_N;
                                 leave context_first;
                             }
-                        } end context_first
+                        } end context_first;
                         leave context_letter;
                     } else if LETTER__BYTE == to_byte("i") {
                         start context_step on VALUE__COUNT_I_N {
@@ -508,7 +508,7 @@ procedure nl__nl_status(void) {
                                 increment__count_i := VALUE__COUNT_I_N;
                                 leave context_step;
                             }
-                        } end context_step
+                        } end context_step;
                         leave context_letter;
                     } else {
                         write_error("nl: option -");
@@ -517,17 +517,17 @@ procedure nl__nl_status(void) {
                         status__nl_status := FAILED__NL_STATUS;
                         return status__nl_status;
                     }
-                    end context_letter
+                    end context_letter;
                     leave context_value;
-                } end context_value
+                } end context_value;
                 leave loop_letters;
-            } end loop_letters
+            } end loop_letters;
             leave context_kind;
         }
-        end context_kind
+        end context_kind;
         k__count_i := k__count_i + 1__count_i;
         restart loop_options;
-    } end loop_options
+    } end loop_options;
     numbered__nl_status := number_all__nl_status(operand__count_i, operands__count_i, style__count_i, width__count_i, format__count_i, separator_at__count_i, separator_skip__count_i, start__count_i, increment__count_i, restart__flag);
     status__nl_status := maximum(status__nl_status, numbered__nl_status);
     return status__nl_status;

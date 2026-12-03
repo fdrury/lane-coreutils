@@ -51,7 +51,7 @@ procedure tee__tee_status(void) {
                 write_error("tee: too many files (the limit is 1024)\n");
                 status__tee_status := FAILED__TEE_STATUS;
                 return status__tee_status;
-            } end context_room
+            } end context_room;
             argument__count_i[first + files__count_i] := k__count_i;
             files__count_i := files__count_i + 1__count_i;
             leave context_kind;
@@ -75,15 +75,15 @@ procedure tee__tee_status(void) {
                     status__tee_status := FAILED__TEE_STATUS;
                     return status__tee_status;
                 }
-                end context_letter
+                end context_letter;
                 restart loop_letters;
-            } end loop_letters
+            } end loop_letters;
             leave context_kind;
         }
-        end context_kind
+        end context_kind;
         k__count_i := k__count_i + 1__count_i;
         restart loop_options;
-    } end loop_options
+    } end loop_options;
     // Then the files, in order: emptied, or added to.
     start loop_open for at__count_i in argument__count_i[first .. first + (files__count_i - 1__count_i)] {
         // Assigned by one of the two arms below (R112).
@@ -95,7 +95,7 @@ procedure tee__tee_status(void) {
             open__open_result := create_file(argument(at__count_i));
             leave context_how;
         }
-        end context_how
+        end context_how;
         start context_opened on open__open_result {
             OPENED__OPEN_RESULT {
                 number__count_i[first + loop_open.restarts()] := open__open_result.file__count_i;
@@ -107,9 +107,9 @@ procedure tee__tee_status(void) {
                 status__tee_status := FAILED__TEE_STATUS;
                 leave context_opened;
             }
-        } end context_opened
+        } end context_opened;
         restart loop_open;
-    } end loop_open
+    } end loop_open;
     // Then the copy, a chunk at a time, to standard output and each file.
     start context_copy {
         variable read__read_result := read_chunk(standard_input());
@@ -133,11 +133,11 @@ procedure tee__tee_status(void) {
                                 close_file(each__count_i);
                                 leave context_written;
                             }
-                        } end context_written
+                        } end context_written;
                         leave context_write;
-                    } end context_write
+                    } end context_write;
                     restart loop_files;
-                } end loop_files
+                } end loop_files;
                 read__read_result := read_chunk(standard_input());
                 restart loop_read;
             }
@@ -151,15 +151,15 @@ procedure tee__tee_status(void) {
                 status__tee_status := FAILED__TEE_STATUS;
                 leave loop_read;
             }
-        } end loop_read
+        } end loop_read;
         leave context_copy;
-    } end context_copy
+    } end context_copy;
     start loop_close for each__count_i in number__count_i[first .. first + (files__count_i - 1__count_i)] {
         start context_shut if open__flag[first + loop_close.restarts()] {
             close_file(each__count_i);
             leave context_shut;
-        } end context_shut
+        } end context_shut;
         restart loop_close;
-    } end loop_close
+    } end loop_close;
     return status__tee_status;
 }

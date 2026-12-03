@@ -39,7 +39,7 @@ function option__flag(word__byte[]) {
     start loop_letters for byte__byte in word__byte[first + 1__count_i .. last] {
         return false if (byte__byte != to_byte("n")) and (byte__byte != to_byte("e")) and (byte__byte != to_byte("E"));
         restart loop_letters;
-    } end loop_letters
+    } end loop_letters;
     return true;
 }
 
@@ -52,10 +52,10 @@ function stop_position__count_i_n(word__byte[]) range 0 .. 65_536__count_i {
             return at__count_i if word__byte[first + (at__count_i + 1__count_i)] == to_byte("c");
             at__count_i := at__count_i + LETTER_ESCAPE_LENGTH__COUNT_I;
             restart loop_scan;
-        } end context_escape
+        } end context_escape;
         at__count_i := at__count_i + 1__count_i;
         restart loop_scan;
-    } end loop_scan
+    } end loop_scan;
     return null;
 }
 
@@ -84,12 +84,12 @@ function escape_at__escape(word__byte[], at__count_i range 0 .. 65_534__count_i)
             code__count_i := (code__count_i * HEX_BASE__COUNT_I) + LOW__COUNT_I_N;
             length__count_i := TWO_HEX_LENGTH__COUNT_I;
             leave context_low;
-        } end context_low
+        } end context_low;
         return escape {
             code__count_i := code__count_i,
             length__count_i := length__count_i,
         };
-    } end context_hex
+    } end context_hex;
     start context_octal on OCTAL__COUNT_I_N {
         null {
             leave context_octal;
@@ -100,7 +100,7 @@ function escape_at__escape(word__byte[], at__count_i range 0 .. 65_534__count_i)
             start context_one if OCTAL__COUNT_I_N > 0 {
                 digits__count_i := AFTER_DIGIT_DIGITS__COUNT_I;
                 leave context_one;
-            } end context_one
+            } end context_one;
             start loop_more if (digits__count_i > 0) and ((at__count_i + length__count_i) < word__byte.capacity()) {
                 constant DIGIT__COUNT_I_N := octal_digit__count_i_n(word__byte[first + (at__count_i + length__count_i)]);
                 leave loop_more if DIGIT__COUNT_I_N is null;
@@ -108,14 +108,14 @@ function escape_at__escape(word__byte[], at__count_i range 0 .. 65_534__count_i)
                 length__count_i := length__count_i + 1__count_i;
                 digits__count_i := digits__count_i - 1__count_i;
                 restart loop_more;
-            } end loop_more
+            } end loop_more;
             // A byte keeps the low 8 bits, as in C.
             return escape {
                 code__count_i := code__count_i mod BYTE_VALUES__COUNT_I,
                 length__count_i := length__count_i,
             };
         }
-    } end context_octal
+    } end context_octal;
     return escape {
         code__count_i := NO_ESCAPE__COUNT_I,
         length__count_i := LETTER_ESCAPE_LENGTH__COUNT_I,
@@ -141,13 +141,13 @@ procedure write_escaped(word__byte[]) {
                 write_output(to_byte(ESCAPE__ESCAPE.code__count_i));
                 leave context_kept;
             }
-            end context_kept
+            end context_kept;
             at__count_i := at__count_i + ESCAPE__ESCAPE.length__count_i;
             leave context_kind;
         }
-        end context_kind
+        end context_kind;
         restart loop_bytes;
-    } end loop_bytes
+    } end loop_bytes;
     return;
 }
 
@@ -176,10 +176,10 @@ procedure echo__echo_status(void) {
             newline__flag := newline__flag and (byte__byte != to_byte("n"));
             escapes__flag := (escapes__flag or (byte__byte == to_byte("e"))) and (byte__byte != to_byte("E"));
             restart loop_letters;
-        } end loop_letters
+        } end loop_letters;
         k__count_i := k__count_i + 1__count_i;
         restart loop_options;
-    } end loop_options
+    } end loop_options;
     start loop_words if k__count_i < argument_count() {
         constant STOP__COUNT_I_N := stop_position__count_i_n(argument(k__count_i));
         start context_write if not escapes__flag {
@@ -196,20 +196,20 @@ procedure echo__echo_status(void) {
                     write_escaped(argument(k__count_i)[first .. first + (STOP__COUNT_I_N - 1__count_i)]);
                     return SUCCESS__ECHO_STATUS;
                 }
-            } end context_escapes
+            } end context_escapes;
             leave context_write;
         }
-        end context_write
+        end context_write;
         k__count_i := k__count_i + 1__count_i;
         start context_space if k__count_i < argument_count() {
             write_output(" ");
             leave context_space;
-        } end context_space
+        } end context_space;
         restart loop_words;
-    } end loop_words
+    } end loop_words;
     start context_newline if newline__flag {
         write_output("\n");
         leave context_newline;
-    } end context_newline
+    } end context_newline;
     return SUCCESS__ECHO_STATUS;
 }

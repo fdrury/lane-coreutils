@@ -11,7 +11,7 @@ function same_bytes__flag(left__byte[], right__byte[]) {
     start loop_compare for byte__byte in left__byte {
         return false if byte__byte != right__byte[first + loop_compare.restarts()];
         restart loop_compare;
-    } end loop_compare
+    } end loop_compare;
     return true;
 }
 
@@ -20,7 +20,7 @@ function starts_with_text__flag(bytes__byte[], text__text[]) {
     start loop_compare for symbol__character in text__text {
         return false if bytes__byte[first + loop_compare.restarts()] != to_byte(symbol__character);
         restart loop_compare;
-    } end loop_compare
+    } end loop_compare;
     return true;
 }
 
@@ -33,7 +33,7 @@ function number__count_i_n(bytes__byte[]) range -NUMBER_LIMIT__COUNT_I .. NUMBER
         negative__flag := bytes__byte[first] == to_byte("-");
         at__count_i := 1__count_i;
         leave context_sign;
-    } end context_sign
+    } end context_sign;
     return null if at__count_i == bytes__byte.capacity();
     start loop_digits for byte__byte in bytes__byte[first + at__count_i .. last] {
         constant DIGIT__COUNT_I := to_count(byte__byte) - character_code("0");
@@ -42,7 +42,7 @@ function number__count_i_n(bytes__byte[]) range -NUMBER_LIMIT__COUNT_I .. NUMBER
         return null if value__count_i > ((NUMBER_LIMIT__COUNT_I - DIGIT__COUNT_I) / DECIMAL_BASE__COUNT_I).round_toward_zero();
         value__count_i := (value__count_i * DECIMAL_BASE__COUNT_I) + DIGIT__COUNT_I;
         restart loop_digits;
-    } end loop_digits
+    } end loop_digits;
     return 0 - value__count_i if negative__flag;
     return value__count_i;
 }
@@ -88,9 +88,9 @@ function last_part__count_i(path__byte[]) range 0 .. 65_536__count_i {
             // Inside a part: nothing changes.
             leave context_kind;
         }
-        end context_kind
+        end context_kind;
         restart loop_scan;
-    } end loop_scan
+    } end loop_scan;
     // A path of slashes only (or none) has no last part.
     return path__byte.capacity() if not part__flag;
     return base__count_i;
@@ -101,6 +101,6 @@ function without_slashes__count_i(path__byte[]) range 0 .. 65_536__count_i {
     start loop_trim if (length__count_i > 1__count_i) and (path__byte[first + (length__count_i - 1__count_i)] == to_byte("/")) {
         length__count_i := length__count_i - 1__count_i;
         restart loop_trim;
-    } end loop_trim
+    } end loop_trim;
     return length__count_i;
 }

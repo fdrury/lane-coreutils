@@ -100,7 +100,7 @@ function bytes_per_group__count_i(kind__encoding_kind) range 1__count_i .. 5__co
         Z85__ENCODING_KIND {
             return Z85_BYTES__COUNT_I;
         }
-    } end context_kind
+    } end context_kind;
 }
 
 // The characters in a group.
@@ -124,7 +124,7 @@ function characters_per_group__count_i(kind__encoding_kind) range 2__count_i .. 
         Z85__ENCODING_KIND {
             return Z85_CHARACTERS__COUNT_I;
         }
-    } end context_kind
+    } end context_kind;
 }
 
 // How many values a character stands for.
@@ -145,7 +145,7 @@ function radix_of__count_i(kind__encoding_kind) range 2__count_i .. 85__count_i 
         Z85__ENCODING_KIND {
             return Z85_RADIX__COUNT_I;
         }
-    } end context_kind
+    } end context_kind;
 }
 
 // The character that stands for a value.
@@ -176,7 +176,7 @@ function character_of__byte(value__count_i range 0 .. 84__count_i, kind__encodin
         Z85__ENCODING_KIND {
             return to_byte(Z85_ALPHABET__TEXT[first + value__count_i]);
         }
-    } end context_kind
+    } end context_kind;
 }
 
 // The characters of a group of `count__count_i` bytes (all of a group,
@@ -201,25 +201,25 @@ function encoded_group__byte(bytes__byte[], count__count_i range 1__count_i .. 5
         start context_given if loop_bytes.restarts() < count__count_i {
             byte__count_i := to_count(bytes__byte[first + loop_bytes.restarts()]);
             leave context_given;
-        } end context_given
+        } end context_given;
         value__count_i := (value__count_i * BYTE_VALUES__COUNT_I) + byte__count_i;
         restart loop_bytes;
-    } end loop_bytes
+    } end loop_bytes;
     start loop_characters if loop_characters.restarts() < CHARACTERS__COUNT_I {
         variable at__count_i range 0 .. 7__count_i :=
                 CHARACTERS__COUNT_I - (loop_characters.restarts() + 1__count_i);
         start context_reversed if kind__encoding_kind == BASE2LSBF__ENCODING_KIND {
             at__count_i := loop_characters.restarts();
             leave context_reversed;
-        } end context_reversed
+        } end context_reversed;
         start context_used if at__count_i < USED__COUNT_I {
             characters__byte[first + at__count_i] := character_of__byte(
                     value__count_i rem RADIX__COUNT_I, kind__encoding_kind);
             leave context_used;
-        } end context_used
+        } end context_used;
         value__count_i := (value__count_i / RADIX__COUNT_I).round_toward_zero();
         restart loop_characters;
-    } end loop_characters
+    } end loop_characters;
     return characters__byte;
 }
 
@@ -230,7 +230,7 @@ function power_of_two__count_i(exponent__count_i range 0 .. 40__count_i)
     start loop_double if loop_double.restarts() < exponent__count_i {
         value__count_i := value__count_i * BINARY_BASE__COUNT_I;
         restart loop_double;
-    } end loop_double
+    } end loop_double;
     return value__count_i;
 }
 
@@ -246,7 +246,7 @@ procedure wrapped__count_i(bytes__byte[], wrap__count_i range 0 .. NUMBER_LIMIT_
     start context_plain if wrap__count_i == 0 {
         write_output(bytes__byte);
         return column__count_i;
-    } end context_plain
+    } end context_plain;
     start loop_write if written__count_i < bytes__byte.capacity() {
         constant PIECE__COUNT_I := minimum(wrap__count_i - column_now__count_i,
                 bytes__byte.capacity() - written__count_i);
@@ -260,9 +260,9 @@ procedure wrapped__count_i(bytes__byte[], wrap__count_i range 0 .. NUMBER_LIMIT_
             written__count_i := written__count_i + PIECE__COUNT_I;
             leave context_piece;
         }
-        end context_piece
+        end context_piece;
         restart loop_write;
-    } end loop_write
+    } end loop_write;
     return column_now__count_i;
 }
 
@@ -323,9 +323,9 @@ procedure encode__shared_run(tool__text[],
                                 column__count_i);
                         size__count_i := 0;
                         leave context_full;
-                    } end context_full
+                    } end context_full;
                     leave context_whole;
-                } end context_whole
+                } end context_whole;
                 start context_block if BLOCKS__FLAG {
                     block__count_i := block__count_i + 1__count_i;
                     start context_end if block__count_i == ENCODE_BLOCK__COUNT_I {
@@ -335,18 +335,18 @@ procedure encode__shared_run(tool__text[],
                         size__count_i := 0;
                         block__count_i := 0;
                         leave context_end;
-                    } end context_end
+                    } end context_end;
                     leave context_block;
-                } end context_block
+                } end context_block;
                 restart loop_bytes;
-            } end loop_bytes
+            } end loop_bytes;
             start context_chunk if not BLOCKS__FLAG {
                 column__count_i := wrapped__count_i(
                         encoded__byte[first .. first + (size__count_i - 1__count_i)], wrap__count_i,
                         column__count_i);
                 size__count_i := 0;
                 leave context_chunk;
-            } end context_chunk
+            } end context_chunk;
             read__read_result := read_chunk(file__count_i);
             restart loop_read;
         }
@@ -356,27 +356,27 @@ procedure encode__shared_run(tool__text[],
                 write_error(": invalid input (length must be multiple of 4 "
                         "characters)\n");
                 return FAILED__SHARED_RUN;
-            } end context_part
+            } end context_part;
             start context_last if held__count_i > 0 {
                 encoded__byte[first + size__count_i .. first + size__count_i + (CHARACTERS__COUNT_I - 1__count_i)] :=
                         encoded_group__byte(held__byte, held__count_i,
                         kind__encoding_kind)[first .. first + (CHARACTERS__COUNT_I - 1__count_i)];
                 size__count_i := size__count_i + CHARACTERS__COUNT_I;
                 leave context_last;
-            } end context_last
+            } end context_last;
             column__count_i := wrapped__count_i(encoded__byte[first .. first + (size__count_i - 1__count_i)],
                     wrap__count_i, column__count_i);
             start context_newline if (wrap__count_i > 0) and (column__count_i > 0) {
                 write_output("\n");
                 leave context_newline;
-            } end context_newline
+            } end context_newline;
             leave loop_read;
         }
         FAILED__READ_RESULT {
             write_read_error(tool__text, read__read_result.read_error__file_error);
             return FAILED__SHARED_RUN;
         }
-    } end loop_read
+    } end loop_read;
     return SUCCEEDED__SHARED_RUN;
 }
 
@@ -424,7 +424,7 @@ function pads__flag(kind__encoding_kind) {
                 Z85__ENCODING_KIND {
             return false;
         }
-    } end context_kind
+    } end context_kind;
 }
 
 // The bits a character carries in the encodings that are bit strings
@@ -443,7 +443,7 @@ function bits_per_character__count_i(kind__encoding_kind) range 1__count_i .. 6_
         BASE2MSBF__ENCODING_KIND, BASE2LSBF__ENCODING_KIND, Z85__ENCODING_KIND {
             return 1__count_i;
         }
-    } end context_kind
+    } end context_kind;
 }
 
 // Whether every character from `from__count_i` on is `=`.
@@ -451,7 +451,7 @@ function only_padding_from__flag(characters__byte[], from__count_i range 0 .. 8_
     start loop_rest for byte__byte in characters__byte[first + from__count_i .. last] {
         return false if byte__byte != PAD__BYTE;
         restart loop_rest;
-    } end loop_rest
+    } end loop_rest;
     return true;
 }
 
@@ -491,7 +491,7 @@ function bit_group__group_bytes(characters__byte[], values__count_i[] range -1__
                     and (characters__byte.capacity() == full__count_i)
                     and only_padding_from__flag(characters__byte, AT__COUNT_I);
             return result__group_bytes;
-        } end context_padding
+        } end context_padding;
         return result__group_bytes if VALUE__COUNT_I == NOT_IN_ALPHABET__COUNT_I;
         start context_add if LOW_FIRST__FLAG {
             pending__count_i := pending__count_i
@@ -503,7 +503,7 @@ function bit_group__group_bytes(characters__byte[], values__count_i[] range -1__
                     + VALUE__COUNT_I;
             leave context_add;
         }
-        end context_add
+        end context_add;
         pending_bits__count_i := pending_bits__count_i + BITS__COUNT_I;
         start context_byte if pending_bits__count_i >= BYTE_BITS__COUNT_I {
             constant MADE__COUNT_I := result__group_bytes.made__count_i;
@@ -522,13 +522,13 @@ function bit_group__group_bytes(characters__byte[], values__count_i[] range -1__
                 pending__count_i := pending__count_i rem SCALE__COUNT_I;
                 leave context_order;
             }
-            end context_order
+            end context_order;
             pending_bits__count_i := LEFT__COUNT_I;
             result__group_bytes.made__count_i := MADE__COUNT_I + 1__count_i;
             leave context_byte;
-        } end context_byte
+        } end context_byte;
         restart loop_characters;
-    } end loop_characters
+    } end loop_characters;
     result__group_bytes.sound__flag := characters__byte.capacity() == full__count_i;
     return result__group_bytes;
 }
@@ -552,7 +552,7 @@ function z85_group__group_bytes(characters__byte[], values__count_i[] range -1__
         return result__group_bytes if VALUE__COUNT_I == NOT_IN_ALPHABET__COUNT_I;
         number__count_i := (number__count_i * Z85_RADIX__COUNT_I) + VALUE__COUNT_I;
         restart loop_digits;
-    } end loop_digits
+    } end loop_digits;
     return result__group_bytes if number__count_i > LARGEST_FOUR_BYTES__COUNT_I;
     rest__count_i := number__count_i;
     start loop_bytes if loop_bytes.restarts() < Z85_BYTES__COUNT_I {
@@ -562,7 +562,7 @@ function z85_group__group_bytes(characters__byte[], values__count_i[] range -1__
                 to_byte(rest__count_i rem BYTE_VALUES__COUNT_I);
         rest__count_i := (rest__count_i / BYTE_VALUES__COUNT_I).round_toward_zero();
         restart loop_bytes;
-    } end loop_bytes
+    } end loop_bytes;
     result__group_bytes.made__count_i := Z85_BYTES__COUNT_I;
     result__group_bytes.sound__flag := true;
     return result__group_bytes;
@@ -597,7 +597,7 @@ function group__group_bytes(characters__byte[], values__count_i[] range -1__coun
             return NOTHING__GROUP_BYTES if characters__byte.capacity() < FULL__COUNT_I;
             return z85_group__group_bytes(characters__byte, values__count_i);
         }
-    } end context_kind
+    } end context_kind;
 }
 
 // Decodes the open file, a chunk at a time. Newlines are skipped; with
@@ -636,20 +636,20 @@ procedure decode__shared_run(tool__text[],
         values__count_i[first + CODE__COUNT_I] := VALUE__COUNT_I;
         allowed__flag[first + CODE__COUNT_I] := true;
         restart loop_alphabet;
-    } end loop_alphabet
+    } end loop_alphabet;
     allowed__flag[first + to_count(PAD__BYTE)] := true;
     start context_stray if kind__encoding_kind == BASE32HEX__ENCODING_KIND {
         start loop_letters if loop_letters.restarts() < STRAY_LETTERS__COUNT_I {
             values__count_i[first + character_code("W") + loop_letters.restarts()] :=
                     FIRST_STRAY_LETTER__COUNT_I + loop_letters.restarts();
             restart loop_letters;
-        } end loop_letters
+        } end loop_letters;
         leave context_stray;
-    } end context_stray
+    } end context_stray;
     start context_zero if kind__encoding_kind == Z85__ENCODING_KIND {
         allowed__flag[first] := true;
         leave context_zero;
-    } end context_zero
+    } end context_zero;
     read__read_result := read_chunk(file__count_i);
     start loop_read on read__read_result {
         DATA__READ_RESULT {
@@ -663,7 +663,7 @@ procedure decode__shared_run(tool__text[],
                             and ((byte__byte == to_byte("+")) or (byte__byte == to_byte("/"))) {
                         block_spoiled__flag := true;
                         leave context_spoils;
-                    } end context_spoils
+                    } end context_spoils;
                     leave context_take if failed__flag;
                     group__byte[first + gathered__count_i] := byte__byte;
                     gathered__count_i := gathered__count_i + 1__count_i;
@@ -679,38 +679,38 @@ procedure decode__shared_run(tool__text[],
                         gathered__count_i := 0;
                         failed__flag := not MADE__GROUP_BYTES.sound__flag;
                         leave context_decode;
-                    } end context_decode
+                    } end context_decode;
                     // Without blocks to wait for, a failure is reported now.
                     start context_now if failed__flag and (not BLOCKS__FLAG) {
                         write_output(held__byte[first .. first + (held__count_i - 1__count_i)]);
                         write_invalid_input(tool__text);
                         return FAILED__SHARED_RUN;
-                    } end context_now
+                    } end context_now;
                     leave context_take;
-                } end context_take
+                } end context_take;
                 start context_block if BLOCKS__FLAG {
                     block_seen__count_i := block_seen__count_i + 1__count_i;
                     leave context_block if block_seen__count_i < URL_BLOCK__COUNT_I;
                     start context_spoiled if block_spoiled__flag {
                         write_invalid_input(tool__text);
                         return FAILED__SHARED_RUN;
-                    } end context_spoiled
+                    } end context_spoiled;
                     write_output(held__byte[first .. first + (held__count_i - 1__count_i)]);
                     held__count_i := 0;
                     block_seen__count_i := 0;
                     start context_failed if failed__flag {
                         write_invalid_input(tool__text);
                         return FAILED__SHARED_RUN;
-                    } end context_failed
+                    } end context_failed;
                     leave context_block;
-                } end context_block
+                } end context_block;
                 restart loop_bytes;
-            } end loop_bytes
+            } end loop_bytes;
             start context_chunk if not BLOCKS__FLAG {
                 write_output(held__byte[first .. first + (held__count_i - 1__count_i)]);
                 held__count_i := 0;
                 leave context_chunk;
-            } end context_chunk
+            } end context_chunk;
             read__read_result := read_chunk(file__count_i);
             restart loop_read;
         }
@@ -731,23 +731,23 @@ procedure decode__shared_run(tool__text[],
                 held__count_i := held__count_i + MADE__COUNT_I;
                 failed__flag := true;
                 leave context_short;
-            } end context_short
+            } end context_short;
             start context_spoiled_2 if block_spoiled__flag {
                 write_invalid_input(tool__text);
                 return FAILED__SHARED_RUN;
-            } end context_spoiled_2
+            } end context_spoiled_2;
             write_output(held__byte[first .. first + (held__count_i - 1__count_i)]);
             start context_failed_2 if failed__flag {
                 write_invalid_input(tool__text);
                 return FAILED__SHARED_RUN;
-            } end context_failed_2
+            } end context_failed_2;
             leave loop_read;
         }
         FAILED__READ_RESULT {
             write_read_error(tool__text, read__read_result.read_error__file_error);
             return FAILED__SHARED_RUN;
         }
-    } end loop_read
+    } end loop_read;
     return SUCCEEDED__SHARED_RUN;
 }
 
@@ -772,14 +772,14 @@ function wrap_of__count_i_n(word__byte[]) range 0 .. NUMBER_LIMIT__COUNT_I {
             and space__flag(word__byte[first + at__count_i]) {
         at__count_i := at__count_i + 1__count_i;
         restart loop_space;
-    } end loop_space
+    } end loop_space;
     start context_sign if (at__count_i < word__byte.capacity())
             and ((word__byte[first + at__count_i] == to_byte("-"))
             or (word__byte[first + at__count_i] == to_byte("+"))) {
         negative__flag := word__byte[first + at__count_i] == to_byte("-");
         at__count_i := at__count_i + 1__count_i;
         leave context_sign;
-    } end context_sign
+    } end context_sign;
     return null if at__count_i == word__byte.capacity();
     start loop_digits for byte__byte in
             word__byte[first + at__count_i .. last] {
@@ -790,10 +790,10 @@ function wrap_of__count_i_n(word__byte[]) range 0 .. NUMBER_LIMIT__COUNT_I {
                 .round_toward_zero()) {
             huge__flag := true;
             restart loop_digits;
-        } end context_room
+        } end context_room;
         value__count_i := (value__count_i * DECIMAL_BASE__COUNT_I) + DIGIT__COUNT_I;
         restart loop_digits;
-    } end loop_digits
+    } end loop_digits;
     return null if negative__flag and (huge__flag or (value__count_i > 0));
     return 0 if huge__flag;
     return value__count_i;
@@ -844,7 +844,7 @@ function kind_of__encoding_kind(option__encoding_option) {
                 VERSION__ENCODING_OPTION {
             return BASE64__ENCODING_KIND;
         }
-    } end context_option
+    } end context_option;
 }
 
 // Runs the tool on its arguments: its long options are `names__text`,
@@ -882,7 +882,7 @@ procedure run_options__shared_run(tool__text[], kind__encoding_kind, choose__fla
                 // Only the second is reported.
                 leave context_first;
             }
-            end context_first
+            end context_first;
             files__count_i := files__count_i + 1__count_i;
             leave context_kind;
         } else if same_text__flag(argument(k__count_i), "--") {
@@ -902,7 +902,7 @@ procedure run_options__shared_run(tool__text[], kind__encoding_kind, choose__fla
                         write_long_failure(tool__text, names__text, AT__COUNT_I,
                                 "doesn't allow an argument");
                         return FAILED__SHARED_RUN;
-                    } end context_value
+                    } end context_value;
                     start context_option on OPTION__ENCODING_OPTION {
                         DECODE__ENCODING_OPTION {
                             decode__flag := true;
@@ -926,7 +926,7 @@ procedure run_options__shared_run(tool__text[], kind__encoding_kind, choose__fla
                                         "requires an argument");
                                 return FAILED__SHARED_RUN;
                             }
-                            end context_where
+                            end context_where;
                             leave context_option;
                         }
                         BASE64__ENCODING_OPTION, BASE64URL__ENCODING_OPTION,
@@ -942,7 +942,7 @@ procedure run_options__shared_run(tool__text[], kind__encoding_kind, choose__fla
                             write_unsupported(tool__text, names__text, AT__COUNT_I);
                             return FAILED__SHARED_RUN;
                         }
-                    } end context_option
+                    } end context_option;
                     leave context_match;
                 }
                 UNKNOWN__OPTION_MATCH {
@@ -953,7 +953,7 @@ procedure run_options__shared_run(tool__text[], kind__encoding_kind, choose__fla
                     write_ambiguous(tool__text, argument(k__count_i), names__text);
                     return FAILED__SHARED_RUN;
                 }
-            } end context_match
+            } end context_match;
             leave context_kind;
         } else {
             start loop_letters for letter__byte in
@@ -980,18 +980,18 @@ procedure run_options__shared_run(tool__text[], kind__encoding_kind, choose__fla
                         write_missing_argument(tool__text, letter__byte);
                         return FAILED__SHARED_RUN;
                     }
-                    end context_where_2
+                    end context_where_2;
                     leave loop_letters;
                 } else {
                     write_invalid_option(tool__text, letter__byte);
                     return FAILED__SHARED_RUN;
                 }
-                end context_letter
+                end context_letter;
                 restart loop_letters;
-            } end loop_letters
+            } end loop_letters;
             leave context_kind;
         }
-        end context_kind
+        end context_kind;
         start context_wrap if holder__count_i >= 0 {
             constant VALUE_LENGTH__COUNT_I :=
                     argument(holder__count_i).capacity() - skip__count_i;
@@ -1008,22 +1008,22 @@ procedure run_options__shared_run(tool__text[], kind__encoding_kind, choose__fla
                     wrap__count_i := WRAP__COUNT_I_N;
                     leave context_valid;
                 }
-            } end context_valid
+            } end context_valid;
             leave context_wrap;
-        } end context_wrap
+        } end context_wrap;
         k__count_i := k__count_i + 1__count_i;
         restart loop_options;
-    } end loop_options
+    } end loop_options;
     start context_missing if not chosen__flag {
         write_error(tool__text);
         write_error(": missing encoding type\n");
         write_try_help(tool__text);
         return FAILED__SHARED_RUN;
-    } end context_missing
+    } end context_missing;
     start context_extra if files__count_i > 1__count_i {
         write_extra_operand(tool__text, argument(second_at__count_i));
         return FAILED__SHARED_RUN;
-    } end context_extra
+    } end context_extra;
     start context_input if (files__count_i == 0)
             or same_text__flag(argument(file_at__count_i), "-") {
         start context_how if decode__flag {
@@ -1035,9 +1035,9 @@ procedure run_options__shared_run(tool__text[], kind__encoding_kind, choose__fla
                     kind_now__encoding_kind, wrap__count_i);
             leave context_how;
         }
-        end context_how
+        end context_how;
         return status__shared_run;
-    } end context_input
+    } end context_input;
     open__open_result := open_file(argument(file_at__count_i));
     start context_open on open__open_result {
         OPENED__OPEN_RESULT {
@@ -1052,7 +1052,7 @@ procedure run_options__shared_run(tool__text[], kind__encoding_kind, choose__fla
                         wrap__count_i);
                 leave context_how_2;
             }
-            end context_how_2
+            end context_how_2;
             close_file(open__open_result.file__count_i);
             leave context_open;
         }
@@ -1061,7 +1061,7 @@ procedure run_options__shared_run(tool__text[], kind__encoding_kind, choose__fla
                     open__open_result.open_error__file_error);
             return FAILED__SHARED_RUN;
         }
-    } end context_open
+    } end context_open;
     return status__shared_run;
 }
 

@@ -20,7 +20,7 @@ procedure letters_known__flag(word__byte[]) {
         restart loop_letters if (letter__byte == to_byte("L")) or (letter__byte == to_byte("P"));
         write_invalid_option("pwd", letter__byte);
         return false;
-    } end loop_letters
+    } end loop_letters;
     return true;
 }
 
@@ -47,14 +47,14 @@ procedure pwd__pwd_status(void) {
             return FAILED__PWD_STATUS if not known__flag;
             leave context_kind;
         }
-        end context_kind
+        end context_kind;
         k__count_i := k__count_i + 1__count_i;
         restart loop_options;
-    } end loop_options
+    } end loop_options;
     start context_ignored if ignored__flag {
         write_error("pwd: ignoring non-option arguments\n");
         leave context_ignored;
-    } end context_ignored
+    } end context_ignored;
     start context_here on here__folder_result {
         FOUND__FOLDER_RESULT {
             write_output(here__folder_result.folder__byte[first .. first + (here__folder_result.folder_size__count_i - 1__count_i)]);
@@ -67,6 +67,6 @@ procedure pwd__pwd_status(void) {
             write_error("\n");
             return FAILED__PWD_STATUS;
         }
-    } end context_here
+    } end context_here;
     return SUCCESS__PWD_STATUS;
 }

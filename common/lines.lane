@@ -8,7 +8,7 @@ function order__byte_order(left__byte[], right__byte[]) {
         restart loop_compare if byte__byte == OTHER__BYTE;
         return BEFORE__BYTE_ORDER if to_count(byte__byte) < to_count(OTHER__BYTE);
         return AFTER__BYTE_ORDER;
-    } end loop_compare
+    } end loop_compare;
     return BEFORE__BYTE_ORDER if left__byte.capacity() < right__byte.capacity();
     return AFTER__BYTE_ORDER if left__byte.capacity() > right__byte.capacity();
     return SAME__BYTE_ORDER;
@@ -18,6 +18,6 @@ function newline_at__count_i(bytes__byte[]) range 0 .. 65_536__count_i {
     start loop_find for byte__byte in bytes__byte {
         return loop_find.restarts() if byte__byte == to_byte("\n");
         restart loop_find;
-    } end loop_find
+    } end loop_find;
     return bytes__byte.capacity();
 }

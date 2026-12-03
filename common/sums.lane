@@ -141,7 +141,7 @@ function with_option__sum_flags(flags__sum_flags, option__sum_option) {
             // Refused, or read with its value, before they get here.
             leave context_option;
         }
-    } end context_option
+    } end context_option;
     return next__sum_flags;
 }
 
@@ -169,7 +169,7 @@ function hex_digits__flag(bytes__byte[], count__count_i range 2__count_i .. 128_
     start loop_digits for byte__byte in bytes__byte {
         return false if not hex_digit__flag(byte__byte);
         restart loop_digits;
-    } end loop_digits
+    } end loop_digits;
     return true;
 }
 
@@ -179,7 +179,7 @@ function problematic__flag(name__byte[]) {
     start loop_scan for byte__byte in name__byte {
         return true if (byte__byte == to_byte("\\")) or (byte__byte == to_byte("\n")) or (byte__byte == to_byte("\r"));
         restart loop_scan;
-    } end loop_scan
+    } end loop_scan;
     return false;
 }
 
@@ -200,9 +200,9 @@ function unescapable__flag(name__byte[]) {
             return false if byte__byte == NUL__BYTE;
             leave context_kind;
         }
-        end context_kind
+        end context_kind;
         restart loop_scan;
-    } end loop_scan
+    } end loop_scan;
     return not after_backslash__flag;
 }
 
@@ -212,7 +212,7 @@ function after_blanks__count_i(line__byte[], at__count_i range 0 .. 65_536__coun
     start loop_skip if (end__count_i < line__byte.capacity()) and white__flag(line__byte[first + end__count_i]) {
         end__count_i := end__count_i + 1__count_i;
         restart loop_skip;
-    } end loop_skip
+    } end loop_skip;
     return end__count_i;
 }
 
@@ -240,7 +240,7 @@ function after_spaces__count_i(bytes__byte[], at__count_i range 0 .. 65_536__cou
             and c_space__flag(bytes__byte[first + end__count_i]) {
         end__count_i := end__count_i + 1__count_i;
         restart loop_skip;
-    } end loop_skip
+    } end loop_skip;
     return end__count_i;
 }
 
@@ -273,7 +273,7 @@ function tag_bits__tag_bits(line__byte[], from__count_i range 0 .. 65_536__count
     start context_plus if byte_at__flag(line__byte, at__count_i, to_byte("+")) {
         at__count_i := at__count_i + 1__count_i;
         leave context_plus;
-    } end context_plus
+    } end context_plus;
     start context_base if byte_at__flag(line__byte, at__count_i, to_byte("0")) {
         base__count_i := OCTAL_BASE__COUNT_I;
         start context_hex if ((line__byte.capacity() - at__count_i) > HEX_PREFIX__COUNT_I)
@@ -283,9 +283,9 @@ function tag_bits__tag_bits(line__byte[], from__count_i range 0 .. 65_536__count
             base__count_i := HEX_BASE__COUNT_I;
             at__count_i := at__count_i + HEX_PREFIX__COUNT_I;
             leave context_hex;
-        } end context_hex
+        } end context_hex;
         leave context_base;
-    } end context_base
+    } end context_base;
     digits_at__count_i := at__count_i;
     // Past the longest length, the value stays one more than it.
     start loop_digits if (at__count_i < line__byte.capacity())
@@ -295,7 +295,7 @@ function tag_bits__tag_bits(line__byte[], from__count_i range 0 .. 65_536__count
                 MOST_BITS__COUNT_I + 1__count_i);
         at__count_i := at__count_i + 1__count_i;
         restart loop_digits;
-    } end loop_digits
+    } end loop_digits;
     return BAD__TAG_BITS if at__count_i == digits_at__count_i;
     return BAD__TAG_BITS if (value__count_i == 0) or (value__count_i > MOST_BITS__COUNT_I)
             or ((value__count_i rem BYTE_BITS__COUNT_I) != 0);
@@ -309,7 +309,7 @@ function leading_hex__count_i(bytes__byte[]) range 0 .. 129__count_i {
         return loop_count.restarts() if not hex_digit__flag(byte__byte);
         return MOST_HEX__COUNT_I + 1__count_i if loop_count.restarts() == MOST_HEX__COUNT_I;
         restart loop_count;
-    } end loop_count
+    } end loop_count;
     return bytes__byte.capacity();
 }
 
@@ -327,14 +327,14 @@ function parsed_length__parsed_length(word__byte[]) {
     start context_plus if byte_at__flag(word__byte, at__count_i, to_byte("+")) {
         at__count_i := at__count_i + 1__count_i;
         leave context_plus;
-    } end context_plus
+    } end context_plus;
     digits_at__count_i := at__count_i;
     start loop_digits if (at__count_i < LENGTH__COUNT_I)
             and (digit_value__count_i(word__byte[first + at__count_i])
             < DECIMAL_BASE__COUNT_I) {
         at__count_i := at__count_i + 1__count_i;
         restart loop_digits;
-    } end loop_digits
+    } end loop_digits;
     return INVALID__PARSED_LENGTH
             if (at__count_i == digits_at__count_i) or (at__count_i < LENGTH__COUNT_I);
     // The digits without their leading zeros, keeping one.
@@ -342,7 +342,7 @@ function parsed_length__parsed_length(word__byte[]) {
             and (word__byte[first + digits_at__count_i] == to_byte("0")) {
         digits_at__count_i := digits_at__count_i + 1__count_i;
         restart loop_zeros;
-    } end loop_zeros
+    } end loop_zeros;
     count__count_i := at__count_i - digits_at__count_i;
     return OVERFLOWED__PARSED_LENGTH if count__count_i > UINTMAX_DIGITS__TEXT.used();
     start context_largest if count__count_i == UINTMAX_DIGITS__TEXT.used() {
@@ -354,16 +354,16 @@ function parsed_length__parsed_length(word__byte[]) {
             return OVERFLOWED__PARSED_LENGTH if DIGIT__COUNT_I > MOST__COUNT_I;
             leave context_largest if DIGIT__COUNT_I < MOST__COUNT_I;
             restart loop_compare;
-        } end loop_compare
+        } end loop_compare;
         leave context_largest;
-    } end context_largest
+    } end context_largest;
     last__count_i := minimum(count__count_i, LAST_DIGITS__COUNT_I);
     start loop_last for digit__byte in word__byte[first + (at__count_i - last__count_i)
             .. first + (at__count_i - 1__count_i)] {
         value__count_i := (value__count_i * DECIMAL_BASE__COUNT_I)
                 + digit_value__count_i(digit__byte);
         restart loop_last;
-    } end loop_last
+    } end loop_last;
     return UNEVEN__PARSED_LENGTH if (value__count_i rem BYTE_BITS__COUNT_I) != 0;
     return OVER__PARSED_LENGTH
             if (count__count_i > LAST_DIGITS__COUNT_I)
@@ -394,7 +394,7 @@ function parsed_sum__parsed_sum(line__byte[], hex_count__count_i range 32__count
         at__count_i := at__count_i + 1__count_i;
         escaped__flag := true;
         leave context_escape;
-    } end context_escape
+    } end context_escape;
     start context_tagged if starts_with_text__flag(line__byte[first + at__count_i .. first + (LENGTH__COUNT_I - 1__count_i)], tag__text) {
         variable open__count_i range 0 .. 65_536__count_i := at__count_i + tag__text.used();
         variable close__count_i range 0 .. 65_536__count_i;
@@ -416,7 +416,7 @@ function parsed_sum__parsed_sum(line__byte[], hex_count__count_i range 32__count
                     BAD__TAG_BITS {
                         return MALFORMED__PARSED_SUM;
                     }
-                } end context_read
+                } end context_read;
                 leave context_bits;
             } else if line__byte[first + open__count_i] != to_byte("(") {
                 open__count_i := open__count_i + 1__count_i;
@@ -425,13 +425,13 @@ function parsed_sum__parsed_sum(line__byte[], hex_count__count_i range 32__count
                 // A `(` stays, to be read below.
                 leave context_bits;
             }
-            end context_bits
+            end context_bits;
             leave context_sized;
-        } end context_sized
+        } end context_sized;
         start context_space if (open__count_i < LENGTH__COUNT_I) and (line__byte[first + open__count_i] == to_byte(" ")) {
             open__count_i := open__count_i + 1__count_i;
             leave context_space;
-        } end context_space
+        } end context_space;
         return MALFORMED__PARSED_SUM if (open__count_i >= LENGTH__COUNT_I) or (line__byte[first + open__count_i] != to_byte("("));
         open__count_i := open__count_i + 1__count_i;
         return MALFORMED__PARSED_SUM if open__count_i == LENGTH__COUNT_I;
@@ -440,7 +440,7 @@ function parsed_sum__parsed_sum(line__byte[], hex_count__count_i range 32__count
         start loop_close if (close__count_i > open__count_i) and (line__byte[first + close__count_i] != to_byte(")")) {
             close__count_i := close__count_i - 1__count_i;
             restart loop_close;
-        } end loop_close
+        } end loop_close;
         return MALFORMED__PARSED_SUM if line__byte[first + close__count_i] != to_byte(")");
         return MALFORMED__PARSED_SUM if escaped__flag and (not unescapable__flag(line__byte[first + open__count_i .. first + (close__count_i - 1__count_i)]));
         equals__count_i := after_blanks__count_i(line__byte, close__count_i + 1__count_i);
@@ -452,11 +452,11 @@ function parsed_sum__parsed_sum(line__byte[], hex_count__count_i range 32__count
         return MALFORMED__PARSED_SUM if stdin__flag and same_text__flag(line__byte[first + open__count_i .. first + (close__count_i - 1__count_i)], "-");
         return SUM__PARSED_SUM(hex_at__count_i, open__count_i, close__count_i,
                 escaped__flag, format__sum_format, count__count_i);
-    } end context_tagged
+    } end context_tagged;
     start context_backslash if (at__count_i < LENGTH__COUNT_I) and (line__byte[first + at__count_i] == to_byte("\\")) {
         extra__count_i := 1__count_i;
         leave context_backslash;
-    } end context_backslash
+    } end context_backslash;
     start context_least if sized__flag {
         // As many hex digits as the line starts with, an even number.
         constant HEX__COUNT_I := leading_hex__count_i(
@@ -474,7 +474,7 @@ function parsed_sum__parsed_sum(line__byte[], hex_count__count_i range 32__count
                 < (hex_count__count_i + LINE_EXTRA__COUNT_I + extra__count_i);
         leave context_least;
     }
-    end context_least
+    end context_least;
     hex_at__count_i := at__count_i;
     at__count_i := at__count_i + count__count_i;
     return MALFORMED__PARSED_SUM if not white__flag(line__byte[first + at__count_i]);
@@ -498,7 +498,7 @@ function parsed_sum__parsed_sum(line__byte[], hex_count__count_i range 32__count
         // A reversed file: the space or `*` is part of the name.
         leave context_form;
     }
-    end context_form
+    end context_form;
     return MALFORMED__PARSED_SUM if escaped__flag and (not unescapable__flag(line__byte[first + at__count_i .. first + (LENGTH__COUNT_I - 1__count_i)]));
     return MALFORMED__PARSED_SUM if stdin__flag and same_text__flag(line__byte[first + at__count_i .. first + (LENGTH__COUNT_I - 1__count_i)], "-");
     return SUM__PARSED_SUM(hex_at__count_i, at__count_i, LENGTH__COUNT_I, escaped__flag,
@@ -511,7 +511,7 @@ procedure write_escaped(name__byte[], escape__flag) {
     start context_plain if not escape__flag {
         write_output(name__byte);
         return;
-    } end context_plain
+    } end context_plain;
     start loop_bytes for byte__byte in name__byte {
         start context_byte if byte__byte == to_byte("\\") {
             write_output("\\\\");
@@ -526,9 +526,9 @@ procedure write_escaped(name__byte[], escape__flag) {
             write_output(byte__byte);
             leave context_byte;
         }
-        end context_byte
+        end context_byte;
         restart loop_bytes;
-    } end loop_bytes
+    } end loop_bytes;
     return;
 }
 
@@ -550,7 +550,7 @@ procedure digest_open__file_digest(file__count_i range 0 .. 9_223_372_036_854_77
                 (hex_length__count_i(kind__digest_kind) / HEX_PER_BYTE__COUNT_I)
                 .round_toward_zero());
         leave context_start;
-    } end context_start
+    } end context_start;
     start loop_read on read__read_result {
         DATA__READ_RESULT {
             state__digest_state := digest_after__digest_state(state__digest_state, kind__digest_kind, read__read_result.data__byte[first .. first + (read__read_result.size__count_i - 1__count_i)]);
@@ -563,7 +563,7 @@ procedure digest_open__file_digest(file__count_i range 0 .. 9_223_372_036_854_77
         FAILED__READ_RESULT {
             return READ_FAILED__FILE_DIGEST(read__read_result.read_error__file_error);
         }
-    } end loop_read
+    } end loop_read;
     return DIGESTED__FILE_DIGEST(digest_hex__byte(state__digest_state, kind__digest_kind));
 }
 
@@ -590,10 +590,10 @@ procedure digest_named__file_digest(name__byte[], kind__digest_kind,
             FAILED__OPEN_RESULT {
                 return OPEN_FAILED__FILE_DIGEST(open__open_result.open_error__file_error);
             }
-        } end context_open
+        } end context_open;
         leave context_which;
     }
-    end context_which
+    end context_which;
     return result__file_digest;
 }
 
@@ -614,7 +614,7 @@ procedure sum_named__shared_run(tool__text[], tag__text[], kind__digest_kind,
             start context_escape if ESCAPE__FLAG {
                 write_output("\\");
                 leave context_escape;
-            } end context_escape
+            } end context_escape;
             start context_form if flags__sum_flags.tag__flag {
                 write_output(tag__text);
                 start context_bits if (kind__digest_kind == BLAKE2B__DIGEST_KIND)
@@ -622,7 +622,7 @@ procedure sum_named__shared_run(tool__text[], tag__text[], kind__digest_kind,
                     constant BITS__COUNT_I := size__count_i * BYTE_BITS__COUNT_I;
                     write_output("-{BITS__COUNT_I}");
                     leave context_bits;
-                } end context_bits
+                } end context_bits;
                 write_output(" (");
                 write_escaped(name__byte, ESCAPE__FLAG);
                 write_output(") = ");
@@ -638,11 +638,11 @@ procedure sum_named__shared_run(tool__text[], tag__text[], kind__digest_kind,
                     write_output(" ");
                     leave context_mode;
                 }
-                end context_mode
+                end context_mode;
                 write_escaped(name__byte, ESCAPE__FLAG);
                 leave context_form;
             }
-            end context_form
+            end context_form;
             start context_end if flags__sum_flags.zero__flag {
                 write_output(NUL__BYTE);
                 leave context_end;
@@ -650,7 +650,7 @@ procedure sum_named__shared_run(tool__text[], tag__text[], kind__digest_kind,
                 write_output("\n");
                 leave context_end;
             }
-            end context_end
+            end context_end;
             leave context_digest;
         }
         OPEN_FAILED__FILE_DIGEST {
@@ -661,7 +661,7 @@ procedure sum_named__shared_run(tool__text[], tag__text[], kind__digest_kind,
             write_file_failure(tool__text, name__byte, DIGEST__FILE_DIGEST.read_error__file_error);
             return FAILED__SHARED_RUN;
         }
-    } end context_digest
+    } end context_digest;
     return SUCCEEDED__SHARED_RUN;
 }
 
@@ -672,7 +672,7 @@ procedure write_verdict(name__byte[], verdict__text[], flags__sum_flags) {
     start context_escape if ESCAPE__FLAG {
         write_output("\\");
         leave context_escape;
-    } end context_escape
+    } end context_escape;
     write_escaped(name__byte, ESCAPE__FLAG);
     write_output(": ");
     write_output(verdict__text);
@@ -697,15 +697,15 @@ procedure check_one__check_result(tool__text[], kind__digest_kind,
                     start context_say if not flags__sum_flags.status__flag {
                         write_verdict(name__byte, "FAILED", flags__sum_flags);
                         leave context_say;
-                    } end context_say
+                    } end context_say;
                     return MISMATCHED__CHECK_RESULT;
-                } end context_differs
+                } end context_differs;
                 restart loop_compare;
-            } end loop_compare
+            } end loop_compare;
             start context_say_2 if (not flags__sum_flags.status__flag) and (not flags__sum_flags.quiet__flag) {
                 write_verdict(name__byte, "OK", flags__sum_flags);
                 leave context_say_2;
-            } end context_say_2
+            } end context_say_2;
             return MATCHED__CHECK_RESULT;
         }
         OPEN_FAILED__FILE_DIGEST {
@@ -717,12 +717,12 @@ procedure check_one__check_result(tool__text[], kind__digest_kind,
             error__file_error := DIGEST__FILE_DIGEST.read_error__file_error;
             leave context_digest;
         }
-    } end context_digest
+    } end context_digest;
     write_file_failure(tool__text, name__byte, error__file_error);
     start context_say_3 if not flags__sum_flags.status__flag {
         write_verdict(name__byte, "FAILED open or read", flags__sum_flags);
         leave context_say_3;
-    } end context_say_3
+    } end context_say_3;
     return UNREADABLE__CHECK_RESULT;
 }
 
@@ -737,7 +737,7 @@ procedure write_list_name(name__byte[], stdin__flag) {
         write_name(name__byte, false);
         leave context_which;
     }
-    end context_which
+    end context_which;
     return;
 }
 
@@ -753,7 +753,7 @@ procedure write_warning(tool__text[], count__count_i range 0 .. COUNT_LIMIT__COU
         write_error(many__text);
         leave context_plural;
     }
-    end context_plural
+    end context_plural;
     write_error("\n");
     return;
 }
@@ -790,9 +790,9 @@ procedure check_list__shared_run(tool__text[], tag__text[], kind__digest_kind, n
                 write_file_failure(tool__text, name__byte, open__open_result.open_error__file_error);
                 return FAILED__SHARED_RUN;
             }
-        } end context_opened
+        } end context_opened;
         leave context_open;
-    } end context_open
+    } end context_open;
     // Each pass takes in one line, then checks it.
     start loop_lines {
         variable length__count_i range 0 .. LINE_LIMIT__COUNT_I;
@@ -822,16 +822,16 @@ procedure check_list__shared_run(tool__text[], tag__text[], kind__digest_kind, n
                         failed_read__flag := true;
                         leave loop_lines;
                     }
-                } end context_read
+                } end context_read;
                 restart loop_gather;
-            } end context_more
+            } end context_more;
             start loop_find for byte__byte in chunk__byte[first + at__count_i .. first + (size__count_i - 1__count_i)] {
                 start context_newline if byte__byte == to_byte("\n") {
                     newline_at__count_i := at__count_i + loop_find.restarts();
                     leave loop_find;
-                } end context_newline
+                } end context_newline;
                 restart loop_find;
-            } end loop_find
+            } end loop_find;
             piece__count_i := newline_at__count_i - at__count_i;
             start context_long if (line_length__count_i + piece__count_i) > LINE_LIMIT__COUNT_I {
                 write_error(tool__text);
@@ -841,16 +841,16 @@ procedure check_list__shared_run(tool__text[], tag__text[], kind__digest_kind, n
                 write_error(tool__text);
                 write_error(" holds (a static memory limit)\n");
                 return FAILED__SHARED_RUN;
-            } end context_long
+            } end context_long;
             line__byte[first + line_length__count_i .. first + line_length__count_i + (piece__count_i - 1__count_i)] := chunk__byte[first + at__count_i .. first + at__count_i + (piece__count_i - 1__count_i)];
             line_length__count_i := line_length__count_i + piece__count_i;
             start context_end if newline_at__count_i < size__count_i {
                 at__count_i := newline_at__count_i + 1__count_i;
                 leave loop_gather;
-            } end context_end
+            } end context_end;
             at__count_i := size__count_i;
             restart loop_gather;
-        } end loop_gather
+        } end loop_gather;
         line_number__count_i := line_number__count_i + 1__count_i;
         length__count_i := line_length__count_i;
         // A comment, a carriage return before the newline, an empty line.
@@ -858,7 +858,7 @@ procedure check_list__shared_run(tool__text[], tag__text[], kind__digest_kind, n
         start context_return if (length__count_i > 0) and (line__byte[first + (length__count_i - 1__count_i)] == to_byte("\r")) {
             length__count_i := length__count_i - 1__count_i;
             leave context_return;
-        } end context_return
+        } end context_return;
         restart loop_lines if length__count_i == 0;
         parsed__parsed_sum := parsed_sum__parsed_sum(
                 line__byte[first .. first + (length__count_i - 1__count_i)], HEX_COUNT__COUNT_I, tag__text,
@@ -892,7 +892,7 @@ procedure check_list__shared_run(tool__text[], tag__text[], kind__digest_kind, n
                                 // A backslash stands for itself.
                                 leave context_which;
                             }
-                            end context_which
+                            end context_which;
                             leave context_kind;
                         } else if byte__byte == to_byte("\\") {
                             after_backslash__flag := true;
@@ -901,11 +901,11 @@ procedure check_list__shared_run(tool__text[], tag__text[], kind__digest_kind, n
                             // Any other byte stands for itself.
                             leave context_kind;
                         }
-                        end context_kind
+                        end context_kind;
                         unescaped__byte[first + unescaped_length__count_i] := value__byte;
                         unescaped_length__count_i := unescaped_length__count_i + 1__count_i;
                         restart loop_unescape;
-                    } end loop_unescape
+                    } end loop_unescape;
                     result__check_result := check_one__check_result(tool__text,
                             kind__digest_kind, DIGEST_SIZE__COUNT_I,
                             unescaped__byte[first .. first + (unescaped_length__count_i - 1__count_i)],
@@ -921,7 +921,7 @@ procedure check_list__shared_run(tool__text[], tag__text[], kind__digest_kind, n
                             flags__sum_flags);
                     leave context_escaped;
                 }
-                end context_escaped
+                end context_escaped;
                 start context_result on result__check_result {
                     MATCHED__CHECK_RESULT {
                         matched__flag := true;
@@ -938,7 +938,7 @@ procedure check_list__shared_run(tool__text[], tag__text[], kind__digest_kind, n
                         unreadable__count_i := unreadable__count_i + 1__count_i;
                         leave context_result;
                     }
-                } end context_result
+                } end context_result;
                 leave context_parsed;
             }
             MALFORMED__PARSED_SUM {
@@ -951,52 +951,52 @@ procedure check_list__shared_run(tool__text[], tag__text[], kind__digest_kind, n
                     write_error(tag__text);
                     write_error(" checksum line\n");
                     leave context_warn;
-                } end context_warn
+                } end context_warn;
                 leave context_parsed;
             }
-        } end context_parsed
+        } end context_parsed;
         restart loop_lines;
-    } end loop_lines
+    } end loop_lines;
     start context_close if not STDIN__FLAG {
         close_file(file__count_i);
         leave context_close;
-    } end context_close
+    } end context_close;
     start context_failed if failed_read__flag {
         write_error(tool__text);
         write_error(": ");
         write_list_name(name__byte, STDIN__FLAG);
         write_error(": read error\n");
         return FAILED__SHARED_RUN;
-    } end context_failed
+    } end context_failed;
     start context_none if not properly__flag {
         write_error(tool__text);
         write_error(": ");
         write_list_name(name__byte, STDIN__FLAG);
         write_error(": no properly formatted checksum lines found\n");
         return FAILED__SHARED_RUN;
-    } end context_none
+    } end context_none;
     start context_warnings if not flags__sum_flags.status__flag {
         start context_misformatted if misformatted__count_i > 0 {
             write_warning(tool__text, misformatted__count_i, "line is improperly formatted", "lines are improperly formatted");
             leave context_misformatted;
-        } end context_misformatted
+        } end context_misformatted;
         start context_unreadable if unreadable__count_i > 0 {
             write_warning(tool__text, unreadable__count_i, "listed file could not be read", "listed files could not be read");
             leave context_unreadable;
-        } end context_unreadable
+        } end context_unreadable;
         start context_mismatched if mismatched__count_i > 0 {
             write_warning(tool__text, mismatched__count_i, "computed checksum did NOT match", "computed checksums did NOT match");
             leave context_mismatched;
-        } end context_mismatched
+        } end context_mismatched;
         start context_verified if flags__sum_flags.ignore_missing__flag and (not matched__flag) {
             write_error(tool__text);
             write_error(": ");
             write_list_name(name__byte, STDIN__FLAG);
             write_error(": no file was verified\n");
             leave context_verified;
-        } end context_verified
+        } end context_verified;
         leave context_warnings;
-    } end context_warnings
+    } end context_warnings;
     return FAILED__SHARED_RUN if (mismatched__count_i > 0) or (unreadable__count_i > 0);
     return FAILED__SHARED_RUN if flags__sum_flags.strict__flag and (misformatted__count_i > 0);
     return FAILED__SHARED_RUN if flags__sum_flags.ignore_missing__flag and (not matched__flag);
@@ -1048,14 +1048,14 @@ function takes_next__flag(word__byte[], sized__flag) {
             UNKNOWN__OPTION_MATCH, AMBIGUOUS__OPTION_MATCH {
                 return false;
             }
-        } end context_match
-    } end context_long
+        } end context_match;
+    } end context_long;
     start loop_letters for letter__byte in word__byte[first + 1__count_i
             .. first + (SIZE__COUNT_I - 1__count_i)] {
         return (loop_letters.restarts() + SHORTEST_OPTION__COUNT_I) == SIZE__COUNT_I
                 if letter__byte == to_byte("l");
         restart loop_letters;
-    } end loop_letters
+    } end loop_letters;
     return false;
 }
 
@@ -1107,7 +1107,7 @@ procedure run_sums__shared_run(tool__text[], tag__text[], kind__digest_kind) {
                         start context_other if not SIZED__FLAG {
                             write_unrecognized_option(tool__text, argument(k__count_i));
                             return FAILED__SHARED_RUN;
-                        } end context_other
+                        } end context_other;
                         value__flag := true;
                         start context_where if has_value__flag(argument(k__count_i)) {
                             value_from__count_i :=
@@ -1120,22 +1120,22 @@ procedure run_sums__shared_run(tool__text[], tag__text[], kind__digest_kind) {
                                         MATCH__OPTION_MATCH.option__count_i,
                                         "requires an argument");
                                 return FAILED__SHARED_RUN;
-                            } end context_missing
+                            } end context_missing;
                             k__count_i := k__count_i + 1__count_i;
                             value_word__count_i := k__count_i;
                             leave context_where;
                         }
-                        end context_where
+                        end context_where;
                         leave context_match;
-                    } end context_length
+                    } end context_length;
                     start context_value if has_value__flag(argument(k__count_i)) {
                         write_long_failure(tool__text, LONG_NAMES__TEXT, MATCH__OPTION_MATCH.option__count_i, "doesn't allow an argument");
                         return FAILED__SHARED_RUN;
-                    } end context_value
+                    } end context_value;
                     start context_unsupported if (OPTION__SUM_OPTION == HELP__SUM_OPTION) or (OPTION__SUM_OPTION == VERSION__SUM_OPTION) {
                         write_unsupported(tool__text, LONG_NAMES__TEXT, MATCH__OPTION_MATCH.option__count_i);
                         return FAILED__SHARED_RUN;
-                    } end context_unsupported
+                    } end context_unsupported;
                     flags__sum_flags := with_option__sum_flags(flags__sum_flags, OPTION__SUM_OPTION);
                     leave context_match;
                 }
@@ -1147,7 +1147,7 @@ procedure run_sums__shared_run(tool__text[], tag__text[], kind__digest_kind) {
                     write_ambiguous(tool__text, argument(k__count_i), LONG_NAMES__TEXT);
                     return FAILED__SHARED_RUN;
                 }
-            } end context_match
+            } end context_match;
             leave context_kind;
         } else {
             constant SIZE__COUNT_I := argument(k__count_i).capacity();
@@ -1178,7 +1178,7 @@ procedure run_sums__shared_run(tool__text[], tag__text[], kind__digest_kind) {
                     start context_missing_2 if (k__count_i + 1__count_i) == argument_count() {
                         write_missing_argument(tool__text, letter__byte);
                         return FAILED__SHARED_RUN;
-                    } end context_missing_2
+                    } end context_missing_2;
                     value_word__count_i := k__count_i + 1__count_i;
                     value_from__count_i := 0;
                     leave loop_letters;
@@ -1186,12 +1186,12 @@ procedure run_sums__shared_run(tool__text[], tag__text[], kind__digest_kind) {
                     write_invalid_option(tool__text, letter__byte);
                     return FAILED__SHARED_RUN;
                 }
-                end context_letter
+                end context_letter;
                 restart loop_letters;
-            } end loop_letters
+            } end loop_letters;
             leave context_kind;
         }
-        end context_kind
+        end context_kind;
         start context_value_2 if value__flag {
             constant VALUE_SIZE__COUNT_I :=
                     argument(value_word__count_i).capacity() - value_from__count_i;
@@ -1231,13 +1231,13 @@ procedure run_sums__shared_run(tool__text[], tag__text[], kind__digest_kind) {
                             .. first + value_from__count_i + (VALUE_SIZE__COUNT_I - 1__count_i)], "");
                     return FAILED__SHARED_RUN;
                 }
-            } end context_parsed
+            } end context_parsed;
             k__count_i := value_word__count_i;
             leave context_value_2;
-        } end context_value_2
+        } end context_value_2;
         k__count_i := k__count_i + 1__count_i;
         restart loop_options;
-    } end loop_options
+    } end loop_options;
     // Then the options that don't go together, in GNU's order.
     start context_long if too_long__flag {
         write_invalid_length(tool__text,
@@ -1246,7 +1246,7 @@ procedure run_sums__shared_run(tool__text[], tag__text[], kind__digest_kind) {
         write_error(tool__text);
         write_error(": maximum digest length for 'BLAKE2b' is 512 bits\n");
         return FAILED__SHARED_RUN;
-    } end context_long
+    } end context_long;
     // The digest's size in bytes: the kind's own, or `-l`'s.
     digest_size__count_i :=
             (hex_length__count_i(kind__digest_kind) / HEX_PER_BYTE__COUNT_I)
@@ -1254,49 +1254,49 @@ procedure run_sums__shared_run(tool__text[], tag__text[], kind__digest_kind) {
     start context_bits if bits__count_i > 0 {
         digest_size__count_i := (bits__count_i / BYTE_BITS__COUNT_I).round_toward_zero();
         leave context_bits;
-    } end context_bits
+    } end context_bits;
     start context_text if flags__sum_flags.tag__flag and (not flags__sum_flags.binary__flag) {
         write_usage(tool__text, "--tag does not support --text mode");
         return FAILED__SHARED_RUN;
-    } end context_text
+    } end context_text;
     start context_checking if flags__sum_flags.check__flag {
         start context_zero if flags__sum_flags.zero__flag {
             write_usage(tool__text, "the --zero option is not supported when verifying checksums");
             return FAILED__SHARED_RUN;
-        } end context_zero
+        } end context_zero;
         start context_tag if flags__sum_flags.tag__flag {
             write_usage(tool__text, "the --tag option is meaningless when verifying checksums");
             return FAILED__SHARED_RUN;
-        } end context_tag
+        } end context_tag;
         start context_mode if flags__sum_flags.mode_given__flag {
             write_usage(tool__text, "the --binary and --text options are meaningless when verifying checksums");
             return FAILED__SHARED_RUN;
-        } end context_mode
+        } end context_mode;
         leave context_checking;
     } else {
         start context_missing_3 if flags__sum_flags.ignore_missing__flag {
             write_only_checking(tool__text, "ignore-missing");
             return FAILED__SHARED_RUN;
-        } end context_missing_3
+        } end context_missing_3;
         start context_status if flags__sum_flags.status__flag {
             write_only_checking(tool__text, "status");
             return FAILED__SHARED_RUN;
-        } end context_status
+        } end context_status;
         start context_warn if flags__sum_flags.warn__flag {
             write_only_checking(tool__text, "warn");
             return FAILED__SHARED_RUN;
-        } end context_warn
+        } end context_warn;
         start context_quiet if flags__sum_flags.quiet__flag {
             write_only_checking(tool__text, "quiet");
             return FAILED__SHARED_RUN;
-        } end context_quiet
+        } end context_quiet;
         start context_strict if flags__sum_flags.strict__flag {
             write_only_checking(tool__text, "strict");
             return FAILED__SHARED_RUN;
-        } end context_strict
+        } end context_strict;
         leave context_checking;
     }
-    end context_checking
+    end context_checking;
     start context_none if files__count_i == 0 {
         start context_how if flags__sum_flags.check__flag {
             status__shared_run := check_list__shared_run(tool__text, tag__text,
@@ -1308,9 +1308,9 @@ procedure run_sums__shared_run(tool__text[], tag__text[], kind__digest_kind) {
                     flags__sum_flags);
             leave context_how;
         }
-        end context_how
+        end context_how;
         return status__shared_run;
-    } end context_none
+    } end context_none;
     // Then the files, in order.
     k__count_i := 0;
     ended__flag := false;
@@ -1325,7 +1325,7 @@ procedure run_sums__shared_run(tool__text[], tag__text[], kind__digest_kind) {
             start context_value_3 if takes_next__flag(argument(k__count_i), SIZED__FLAG) {
                 k__count_i := k__count_i + 1__count_i;
                 leave context_value_3;
-            } end context_value_3
+            } end context_value_3;
             leave context_which;
         } else if flags__sum_flags.check__flag {
             file__shared_run := check_list__shared_run(tool__text, tag__text, kind__digest_kind, argument(k__count_i), flags__sum_flags);
@@ -1336,10 +1336,10 @@ procedure run_sums__shared_run(tool__text[], tag__text[], kind__digest_kind) {
                     flags__sum_flags);
             leave context_which;
         }
-        end context_which
+        end context_which;
         status__shared_run := maximum(status__shared_run, file__shared_run);
         k__count_i := k__count_i + 1__count_i;
         restart loop_files;
-    } end loop_files
+    } end loop_files;
     return status__shared_run;
 }

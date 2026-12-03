@@ -22,7 +22,7 @@ function digits_end__count_i(bytes__byte[],
             and digit__flag(bytes__byte[first + at__count_i]) {
         at__count_i := at__count_i + 1__count_i;
         restart loop_scan;
-    } end loop_scan
+    } end loop_scan;
     return at__count_i;
 }
 
@@ -34,7 +34,7 @@ function zeros_end__count_i(bytes__byte[], from__count_i range 0 .. 65_536__coun
             and (bytes__byte[first + at__count_i] == to_byte("0")) {
         at__count_i := at__count_i + 1__count_i;
         restart loop_scan;
-    } end loop_scan
+    } end loop_scan;
     return at__count_i;
 }
 
@@ -48,7 +48,7 @@ function magnitude_order__byte_order(left__byte[], right__byte[]) {
         restart loop_compare if byte__byte == OTHER__BYTE;
         return BEFORE__BYTE_ORDER if to_count(byte__byte) < to_count(OTHER__BYTE);
         return AFTER__BYTE_ORDER;
-    } end loop_compare
+    } end loop_compare;
     return SAME__BYTE_ORDER;
 }
 
@@ -90,7 +90,7 @@ function integer_order__byte_order(left__byte[], right__byte[]) {
         return AFTER__BYTE_ORDER if magnitude__byte_order == BEFORE__BYTE_ORDER;
         return BEFORE__BYTE_ORDER if magnitude__byte_order == AFTER__BYTE_ORDER;
         return SAME__BYTE_ORDER;
-    } end context_reverse
+    } end context_reverse;
     return magnitude__byte_order;
 }
 
@@ -109,17 +109,17 @@ function decimal__decimal_text(
         rest__count_i := (rest__count_i / DECIMAL_BASE__COUNT_I).round_toward_zero();
         restart loop_digits if rest__count_i > 0;
         leave loop_digits;
-    } end loop_digits
+    } end loop_digits;
     start context_sign if value__count_i < 0 {
         reversed__byte[first + count__count_i] := to_byte("-");
         count__count_i := count__count_i + 1__count_i;
         leave context_sign;
-    } end context_sign
+    } end context_sign;
     start loop_turn if loop_turn.restarts() < count__count_i {
         digits__byte[first + loop_turn.restarts()] :=
                 reversed__byte[first + ((count__count_i - 1__count_i) - loop_turn.restarts())];
         restart loop_turn;
-    } end loop_turn
+    } end loop_turn;
     return decimal_text {
         digits__byte := digits__byte,
         length__count_i := count__count_i,

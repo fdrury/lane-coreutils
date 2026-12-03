@@ -33,7 +33,7 @@ procedure write_padded(value__count_i range 0 .. SIZE_LIMIT__COUNT_I, width__cou
         rest__count_i := (rest__count_i / DECIMAL_BASE__COUNT_I).round_toward_zero();
         digits__count_i := digits__count_i + 1__count_i;
         restart loop_digits;
-    } end loop_digits
+    } end loop_digits;
     start loop_pad if digits__count_i < width__count_i {
         start context_fill if zeros__flag {
             write_output("0");
@@ -42,10 +42,10 @@ procedure write_padded(value__count_i range 0 .. SIZE_LIMIT__COUNT_I, width__cou
             write_output(" ");
             leave context_fill;
         }
-        end context_fill
+        end context_fill;
         digits__count_i := digits__count_i + 1__count_i;
         restart loop_pad;
-    } end loop_pad
+    } end loop_pad;
     write_output("{value__count_i}");
     return;
 }
@@ -69,7 +69,7 @@ procedure sum_file__sum_status(file__count_i range 0 .. 9_223_372_036_854_775_80
                 bsd__count_i := bsd_sum_after__count_i(bsd__count_i, read__read_result.data__byte[first .. first + (CHUNK_SIZE__COUNT_I - 1__count_i)]);
                 leave context_kind;
             }
-            end context_kind
+            end context_kind;
             size__count_i := size__count_i + CHUNK_SIZE__COUNT_I;
             read__read_result := read_chunk(file__count_i);
             restart loop_read;
@@ -80,7 +80,7 @@ procedure sum_file__sum_status(file__count_i range 0 .. 9_223_372_036_854_775_80
                     constant BLOCKS__COUNT_I := (size__count_i / SYSV_BLOCK__COUNT_I).round_toward_positive();
                     write_output("{sysv_folded__count_i(sysv__count_i)} {BLOCKS__COUNT_I}");
                     leave context_blocks;
-                } end context_blocks
+                } end context_blocks;
                 leave context_kind_2;
             } else {
                 write_padded(bsd__count_i, BSD_COLUMN_WIDTH__COUNT_I, true);
@@ -88,12 +88,12 @@ procedure sum_file__sum_status(file__count_i range 0 .. 9_223_372_036_854_775_80
                 write_padded((size__count_i / BSD_BLOCK__COUNT_I).round_toward_positive(), BSD_COLUMN_WIDTH__COUNT_I, false);
                 leave context_kind_2;
             }
-            end context_kind_2
+            end context_kind_2;
             start context_name if named__flag {
                 write_output(" ");
                 write_output(name__byte);
                 leave context_name;
-            } end context_name
+            } end context_name;
             write_output("\n");
             leave loop_read;
         }
@@ -101,7 +101,7 @@ procedure sum_file__sum_status(file__count_i range 0 .. 9_223_372_036_854_775_80
             write_file_failure("sum", name__byte, read__read_result.read_error__file_error);
             return FAILED__SUM_STATUS;
         }
-    } end loop_read
+    } end loop_read;
     return SUCCESS__SUM_STATUS;
 }
 
@@ -150,19 +150,19 @@ procedure sum__sum_status(void) {
                     write_invalid_option("sum", letter__byte);
                     return FAILED__SUM_STATUS;
                 }
-                end context_letter
+                end context_letter;
                 restart loop_letters;
-            } end loop_letters
+            } end loop_letters;
             leave context_kind;
         }
-        end context_kind
+        end context_kind;
         k__count_i := k__count_i + 1__count_i;
         restart loop_options;
-    } end loop_options
+    } end loop_options;
     start context_none if files__count_i == 0 {
         status__sum_status := sum_file__sum_status(standard_input(), DASH__BYTE, false, sysv__flag);
         return status__sum_status;
-    } end context_none
+    } end context_none;
     // Then the files, in order.
     k__count_i := 0;
     ended__flag := false;
@@ -190,12 +190,12 @@ procedure sum__sum_status(void) {
                     status__sum_status := FAILED__SUM_STATUS;
                     leave context_open;
                 }
-            } end context_open
+            } end context_open;
             leave context_which;
         }
-        end context_which
+        end context_which;
         k__count_i := k__count_i + 1__count_i;
         restart loop_files;
-    } end loop_files
+    } end loop_files;
     return status__sum_status;
 }

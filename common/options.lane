@@ -14,7 +14,7 @@ function name_end__count_i(word__byte[]) range 0 .. 65_536__count_i {
     start loop_scan for byte__byte in word__byte {
         return loop_scan.restarts() if byte__byte == to_byte("=");
         restart loop_scan;
-    } end loop_scan
+    } end loop_scan;
     return word__byte.capacity();
 }
 
@@ -26,7 +26,7 @@ function starts_name__flag(word__byte[], end__count_i range 0 .. 65_536__count_i
     start loop_compare for byte__byte in word__byte[first + DASHES__COUNT_I .. first + (end__count_i - 1__count_i)] {
         return false if byte__byte != to_byte(name__text[first + loop_compare.restarts()]);
         restart loop_compare;
-    } end loop_compare
+    } end loop_compare;
     return true;
 }
 
@@ -50,11 +50,11 @@ function long_option__option_match(word__byte[], names__text[]) {
             found__flag := true;
             found__count_i := k__count_i;
             leave context_match;
-        } end context_match
+        } end context_match;
         start__count_i := AT__COUNT_I + 1__count_i;
         k__count_i := k__count_i + 1__count_i;
         restart loop_names;
-    } end loop_names
+    } end loop_names;
     return UNKNOWN__OPTION_MATCH if not found__flag;
     return AMBIGUOUS__OPTION_MATCH if ambiguous__flag;
     return FOUND__OPTION_MATCH(found__count_i);
@@ -92,10 +92,10 @@ procedure write_ambiguous(tool__text[], word__byte[], names__text[]) {
             write_error(names__text[first + start__count_i .. first + (AT__COUNT_I - 1__count_i)]);
             write_error("'");
             leave context_match;
-        } end context_match
+        } end context_match;
         start__count_i := AT__COUNT_I + 1__count_i;
         restart loop_names;
-    } end loop_names
+    } end loop_names;
     write_error("\n");
     write_try_help(tool__text);
     return;
@@ -111,11 +111,11 @@ procedure write_option_name(names__text[], option__count_i range 0 .. 64__count_
         start context_this if k__count_i == option__count_i {
             write_error(names__text[first + start__count_i .. first + (AT__COUNT_I - 1__count_i)]);
             return;
-        } end context_this
+        } end context_this;
         start__count_i := AT__COUNT_I + 1__count_i;
         k__count_i := k__count_i + 1__count_i;
         restart loop_names;
-    } end loop_names
+    } end loop_names;
     return;
 }
 

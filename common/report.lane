@@ -23,7 +23,7 @@ function unquoted__flag(byte__byte) {
     start loop_punctuation for symbol__character in SAFE__TEXT {
         safe__flag := safe__flag or (byte__byte == to_byte(symbol__character));
         restart loop_punctuation;
-    } end loop_punctuation
+    } end loop_punctuation;
     return safe__flag;
 }
 
@@ -34,7 +34,7 @@ procedure write_name(name__byte[], always__flag) {
         plain__flag := plain__flag and unquoted__flag(byte__byte);
         apostrophe__flag := apostrophe__flag or (byte__byte == to_byte("'"));
         restart loop_scan;
-    } end loop_scan
+    } end loop_scan;
     start context_quote if plain__flag {
         write_error(name__byte);
         leave context_quote;
@@ -49,7 +49,7 @@ procedure write_name(name__byte[], always__flag) {
         write_error("'");
         leave context_quote;
     }
-    end context_quote
+    end context_quote;
     return;
 }
 
@@ -85,9 +85,9 @@ procedure write_quoted(word__byte[]) {
                     + (CODE__COUNT_I rem OCTAL_BASE__COUNT_I)));
             leave context_kind;
         }
-        end context_kind
+        end context_kind;
         restart loop_bytes;
-    } end loop_bytes
+    } end loop_bytes;
     write_error("'");
     return;
 }
@@ -118,7 +118,7 @@ procedure write_reason(error__file_error) {
             write_error("No space left on device");
             leave context_reason;
         }
-    } end context_reason
+    } end context_reason;
     return;
 }
 

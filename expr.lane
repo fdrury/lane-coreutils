@@ -165,7 +165,7 @@ function integer_text__flag(text__byte[]) {
     start loop_digits for byte__byte in text__byte[first + FROM__COUNT_I .. last] {
         return false if not digit__flag(byte__byte);
         restart loop_digits;
-    } end loop_digits
+    } end loop_digits;
     return true;
 }
 
@@ -178,7 +178,7 @@ function null_text__flag(text__byte[]) {
     start loop_zeros for byte__byte in text__byte[first + FROM__COUNT_I .. last] {
         return false if byte__byte != to_byte("0");
         restart loop_zeros;
-    } end loop_zeros
+    } end loop_zeros;
     return true;
 }
 
@@ -208,9 +208,9 @@ function digit_count__count_i(text__byte[]) range 0 .. 65_536__count_i {
                 or (byte__byte != to_byte("0")) {
             count__count_i := count__count_i + 1__count_i;
             leave context_significant;
-        } end context_significant
+        } end context_significant;
         restart loop_digits;
-    } end loop_digits
+    } end loop_digits;
     return count__count_i;
 }
 
@@ -234,7 +234,7 @@ function whole_text__count_i(text__byte[])
         result__count_i := (result__count_i * DECIMAL_BASE__COUNT_I)
                 + (to_count(byte__byte) - character_code("0"));
         restart loop_digits;
-    } end loop_digits
+    } end loop_digits;
     return 0 - result__count_i if SIGN__COUNT_I == 1__count_i;
     return result__count_i;
 }
@@ -260,7 +260,7 @@ function size_text__count_i(text__byte[]) range -1__count_i .. FAR__COUNT_I {
                 + DIGIT__COUNT_I;
         result__count_i := minimum(NEXT__COUNT_I, FAR__COUNT_I);
         restart loop_digits;
-    } end loop_digits
+    } end loop_digits;
     // -0 is 0, as GMP has it.
     return -1__count_i if (SIGN__COUNT_I == 1__count_i) and (result__count_i > 0);
     return result__count_i;
@@ -274,7 +274,7 @@ function size__count_i(value__expr_value, pool__byte[]) range -1__count_i .. FAR
     start context_number if value__expr_value.number__flag {
         return -1__count_i if value__expr_value.number__count_i < 0;
         return minimum(value__expr_value.number__count_i, FAR__COUNT_I);
-    } end context_number
+    } end context_number;
     return size_text__count_i(pool__byte[first + AT__COUNT_I .. first + AT__COUNT_I + (LENGTH__COUNT_I - 1__count_i)]);
 }
 
@@ -310,9 +310,9 @@ function index__count_i(string__byte[], bytes__byte[]) range 0 .. 65_536__count_
         start loop_bytes for other__byte in bytes__byte {
             return loop_string.restarts() + 1__count_i if byte__byte == other__byte;
             restart loop_bytes;
-        } end loop_bytes
+        } end loop_bytes;
         restart loop_string;
-    } end loop_string
+    } end loop_string;
     return 0;
 }
 
@@ -350,7 +350,7 @@ function compared__flag(mark__expr_mark, left__expr_value, right__expr_value,
                 pool__byte[first + RIGHT_AT__COUNT_I .. first + RIGHT_AT__COUNT_I + (RIGHT_LENGTH__COUNT_I - 1__count_i)]);
         leave context_kind;
     }
-    end context_kind
+    end context_kind;
     return found__byte_order == BEFORE__BYTE_ORDER if mark__expr_mark == LESS__EXPR_MARK;
     return found__byte_order != AFTER__BYTE_ORDER if mark__expr_mark
             == LESS_EQUAL__EXPR_MARK;
@@ -401,19 +401,19 @@ procedure arithmetic__expr_step(mark__expr_mark, left__expr_value, right__expr_v
             and integer__flag(right__expr_value, pool__byte)) {
         write_error("expr: non-integer argument\n");
         return INVALID__EXPR_STEP;
-    } end context_integers
+    } end context_integers;
     start context_zero if DIVISION__FLAG and null__flag(right__expr_value, pool__byte) {
         write_error("expr: division by zero\n");
         return INVALID__EXPR_STEP;
-    } end context_zero
+    } end context_zero;
     start context_left if not within__flag(left__expr_value, pool__byte) {
         write_large(left__expr_value, pool__byte);
         return FAILED__EXPR_STEP;
-    } end context_left
+    } end context_left;
     start context_right if not within__flag(right__expr_value, pool__byte) {
         write_large(right__expr_value, pool__byte);
         return FAILED__EXPR_STEP;
-    } end context_right
+    } end context_right;
     left__count_i := whole__count_i(left__expr_value, pool__byte);
     right__count_i := whole__count_i(right__expr_value, pool__byte);
     start context_operator if mark__expr_mark == PLUS__EXPR_MARK {
@@ -433,7 +433,7 @@ procedure arithmetic__expr_step(mark__expr_mark, left__expr_value, right__expr_v
             write_error("expr: the result");
             write_beyond_limit();
             return FAILED__EXPR_STEP;
-        } end context_large
+        } end context_large;
         result__count_i := left__count_i * right__count_i;
         leave context_operator;
     } else if mark__expr_mark == DIVIDE__EXPR_MARK {
@@ -445,13 +445,13 @@ procedure arithmetic__expr_step(mark__expr_mark, left__expr_value, right__expr_v
         result__count_i := left__count_i rem right__count_i;
         leave context_operator;
     }
-    end context_operator
+    end context_operator;
     start context_result if (result__count_i < -NUMBER_LIMIT__COUNT_I)
             or (result__count_i > NUMBER_LIMIT__COUNT_I) {
         write_error("expr: the result");
         write_beyond_limit();
         return FAILED__EXPR_STEP;
-    } end context_result
+    } end context_result;
     return VALUE__EXPR_STEP(number__expr_value(result__count_i));
 }
 
@@ -501,7 +501,7 @@ procedure applied__expr_step(mark__expr_mark, left__expr_value, middle__expr_val
                 pool__byte);
         return VALUE__EXPR_STEP(number__expr_value(0));
     }
-    end context_mark
+    end context_mark;
 }
 
 // Whether what follows the top of the stack is evaluated.
@@ -553,19 +553,19 @@ procedure expr__expr_status(void) {
             AMBIGUOUS__OPTION_MATCH {
                 leave context_match;
             }
-        } end context_match
+        } end context_match;
         leave context_option;
-    } end context_option
+    } end context_option;
     start context_dashes if (argument_count() > 0)
             and same_text__flag(argument(0), "--") {
         at__count_i := 1__count_i;
         leave context_dashes;
-    } end context_dashes
+    } end context_dashes;
     start context_missing if at__count_i >= argument_count() {
         write_error("expr: missing operand\n");
         write_try_help("expr");
         return INVALID__EXPR_STATUS;
-    } end context_missing
+    } end context_missing;
     start loop_run {
         // A number the last operation made is written out in the pool.
         start context_text if current__expr_value.number__flag
@@ -578,14 +578,14 @@ procedure expr__expr_status(void) {
                 write_error("expr: the strings are longer than 4194304 bytes in all,"
                         " the most this expr holds (a static memory limit)\n");
                 return FAILED__EXPR_STATUS;
-            } end context_room
+            } end context_room;
             pool__byte[first + used__count_i .. first + used__count_i + (WRITTEN__COUNT_I - 1__count_i)] :=
                     TEXT__DECIMAL_TEXT.digits__byte[first .. first + (WRITTEN__COUNT_I - 1__count_i)];
             current__expr_value.from__count_i := used__count_i;
             current__expr_value.length__count_i := WRITTEN__COUNT_I;
             used__count_i := used__count_i + WRITTEN__COUNT_I;
             leave context_text;
-        } end context_text
+        } end context_text;
         start context_state if state__expr_state == OPERAND__EXPR_STATE {
             // GNU's `eval6` and `eval7`.
             variable opened__expr_mark := NONE__EXPR_MARK;
@@ -594,14 +594,14 @@ procedure expr__expr_status(void) {
                 write_failure("syntax error: missing argument after ",
                         argument(at__count_i - 1__count_i));
                 return INVALID__EXPR_STATUS;
-            } end context_end
+            } end context_end;
             opened__expr_mark := opening__expr_mark(argument(at__count_i));
             start context_kind if same_text__flag(argument(at__count_i), "+") {
                 start context_quoted if (at__count_i + 1__count_i) >= argument_count() {
                     write_failure("syntax error: missing argument after ",
                             argument(at__count_i));
                     return INVALID__EXPR_STATUS;
-                } end context_quoted
+                } end context_quoted;
                 token__count_i := at__count_i + 1__count_i;
                 leave context_kind;
             } else if opened__expr_mark != NONE__EXPR_MARK {
@@ -610,7 +610,7 @@ procedure expr__expr_status(void) {
                 start context_full if depth__count_i == STACK_LIMIT__COUNT_I {
                     write_deep();
                     return FAILED__EXPR_STATUS;
-                } end context_full
+                } end context_full;
                 stack__expr_entry[first + depth__count_i] := expr_entry {
                     mark__expr_mark := opened__expr_mark,
                     left__expr_value := EMPTY__EXPR_VALUE,
@@ -629,13 +629,13 @@ procedure expr__expr_status(void) {
                 // A string.
                 leave context_kind;
             }
-            end context_kind
+            end context_kind;
             start context_room_2 if (used__count_i + argument(token__count_i).capacity())
                     > POOL_LIMIT__COUNT_I {
                 write_error("expr: the strings are longer than 4194304 bytes in all,"
                         " the most this expr holds (a static memory limit)\n");
                 return FAILED__EXPR_STATUS;
-            } end context_room_2
+            } end context_room_2;
             pool__byte[first + used__count_i .. first + used__count_i + (argument(token__count_i).capacity() - 1__count_i)] :=
                     argument(token__count_i);
             current__expr_value := expr_value {
@@ -667,12 +667,12 @@ procedure expr__expr_status(void) {
                                 current__expr_value;
                         leave context_slot;
                     }
-                    end context_slot
+                    end context_slot;
                     stack__expr_entry[first + TOP__COUNT_I].operands__count_i :=
                             TOP__EXPR_ENTRY.operands__count_i + 1__count_i;
                     state__expr_state := OPERAND__EXPR_STATE;
                     leave context_state;
-                } end context_more
+                } end context_more;
                 start context_apply {
                     constant RESULT__EXPR_STEP :=
                             applied__expr_step(TOP__EXPR_ENTRY.mark__expr_mark,
@@ -692,9 +692,9 @@ procedure expr__expr_status(void) {
                         FAILED__EXPR_STEP {
                             return FAILED__EXPR_STATUS;
                         }
-                    } end context_applied
-                } end context_apply
-            } end context_waiting
+                    } end context_applied;
+                } end context_apply;
+            } end context_waiting;
             state__expr_state := OPERATOR__EXPR_STATE;
             leave context_state;
         } else {
@@ -704,7 +704,7 @@ procedure expr__expr_status(void) {
             start context_word if at__count_i < argument_count() {
                 next__expr_mark := operator__expr_mark(argument(at__count_i));
                 leave context_word;
-            } end context_word
+            } end context_word;
             // An operator waiting on the stack, as tight as this one or
             // tighter, is applied first.
             start context_reduce if depth__count_i > 0 {
@@ -733,9 +733,9 @@ procedure expr__expr_status(void) {
                         FAILED__EXPR_STEP {
                             return FAILED__EXPR_STATUS;
                         }
-                    } end context_applied_2
-                } end context_apply_2
-            } end context_reduce
+                    } end context_applied_2;
+                } end context_apply_2;
+            } end context_reduce;
             start context_push if next__expr_mark != NONE__EXPR_MARK {
                 constant EVALUATED__FLAG :=
                         inner__flag(stack__expr_entry, depth__count_i);
@@ -743,7 +743,7 @@ procedure expr__expr_status(void) {
                 start context_full_2 if depth__count_i == STACK_LIMIT__COUNT_I {
                     write_deep();
                     return FAILED__EXPR_STATUS;
-                } end context_full_2
+                } end context_full_2;
                 start context_logic if next__expr_mark == OR__EXPR_MARK {
                     right_evaluate__flag := EVALUATED__FLAG
                             and null__flag(current__expr_value,
@@ -758,7 +758,7 @@ procedure expr__expr_status(void) {
                     // Every other operator's right side is evaluated as it is.
                     leave context_logic;
                 }
-                end context_logic
+                end context_logic;
                 stack__expr_entry[first + depth__count_i] := expr_entry {
                     mark__expr_mark := next__expr_mark,
                     left__expr_value := current__expr_value,
@@ -771,7 +771,7 @@ procedure expr__expr_status(void) {
                 at__count_i := at__count_i + 1__count_i;
                 state__expr_state := OPERAND__EXPR_STATE;
                 leave context_state;
-            } end context_push
+            } end context_push;
             // No operator: the end of the whole expression, or of one in
             // parentheses (the only entry left on the stack then).
             start context_whole if depth__count_i == 0 {
@@ -779,25 +779,25 @@ procedure expr__expr_status(void) {
                 write_failure("syntax error: unexpected argument ",
                         argument(at__count_i));
                 return INVALID__EXPR_STATUS;
-            } end context_whole
+            } end context_whole;
             start context_after if at__count_i >= argument_count() {
                 write_failure("syntax error: expecting ')' after ",
                         argument(at__count_i - 1__count_i));
                 return INVALID__EXPR_STATUS;
-            } end context_after
+            } end context_after;
             start context_instead if not same_text__flag(argument(at__count_i), ")") {
                 write_failure("syntax error: expecting ')' instead of ",
                         argument(at__count_i));
                 return INVALID__EXPR_STATUS;
-            } end context_instead
+            } end context_instead;
             at__count_i := at__count_i + 1__count_i;
             depth__count_i := depth__count_i - 1__count_i;
             state__expr_state := COMPLETE__EXPR_STATE;
             leave context_state;
         }
-        end context_state
+        end context_state;
         restart loop_run;
-    } end loop_run
+    } end loop_run;
     write_value(current__expr_value, pool__byte[first .. first + (used__count_i - 1__count_i)]);
     return NULL_VALUE__EXPR_STATUS
             if null__flag(current__expr_value, pool__byte[first .. first + (used__count_i - 1__count_i)]);

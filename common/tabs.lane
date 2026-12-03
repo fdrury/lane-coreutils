@@ -22,7 +22,7 @@ function digits__count_i(bytes__byte[]) range 0 .. 65_536__count_i {
     start loop_scan for byte__byte in bytes__byte {
         return loop_scan.restarts() if not digit__flag(byte__byte);
         restart loop_scan;
-    } end loop_scan
+    } end loop_scan;
     return bytes__byte.capacity();
 }
 
@@ -33,7 +33,7 @@ function beyond_uintmax__flag(digits__byte[]) {
     start loop_zeros if (zeros__count_i < digits__byte.capacity()) and (digits__byte[first + zeros__count_i] == to_byte("0")) {
         zeros__count_i := zeros__count_i + 1__count_i;
         restart loop_zeros;
-    } end loop_zeros
+    } end loop_zeros;
     return true if (digits__byte.capacity() - zeros__count_i) > UINTMAX_LENGTH__COUNT_I;
     return false if (digits__byte.capacity() - zeros__count_i) < UINTMAX_LENGTH__COUNT_I;
     start loop_compare for symbol__character in UINTMAX_DIGITS__TEXT {
@@ -41,7 +41,7 @@ function beyond_uintmax__flag(digits__byte[]) {
         return true if to_count(DIGIT__BYTE) > character_code(symbol__character);
         return false if to_count(DIGIT__BYTE) < character_code(symbol__character);
         restart loop_compare;
-    } end loop_compare
+    } end loop_compare;
     return false;
 }
 
@@ -68,7 +68,7 @@ procedure added__parsed_tabs(tool__text[], tabs__tab_stops, stop__count_i range 
         write_tool(tool__text);
         write_error("more than 1024 tab stops (a static memory limit)\n");
         return FAILED__PARSED_TABS;
-    } end context_full
+    } end context_full;
     result__tab_stops.stops__count_i[first + tabs__tab_stops.count__count_i] := stop__count_i;
     result__tab_stops.count__count_i := tabs__tab_stops.count__count_i + 1__count_i;
     return PARSED__PARSED_TABS(result__tab_stops);
@@ -97,7 +97,7 @@ procedure read_tabs__parsed_tabs(tool__text[], tabs__tab_stops, stops__byte[]) {
                     write_error("'/' specifier only allowed with the last value\n");
                     ok__flag := false;
                     leave loop_scan;
-                } end context_twice
+                } end context_twice;
                 result__tab_stops.extend__count_i := value__count_i;
                 leave context_have;
             } else if have__flag and increment__flag {
@@ -106,7 +106,7 @@ procedure read_tabs__parsed_tabs(tool__text[], tabs__tab_stops, stops__byte[]) {
                     write_error("'+' specifier only allowed with the last value\n");
                     ok__flag := false;
                     leave loop_scan;
-                } end context_twice_2
+                } end context_twice_2;
                 result__tab_stops.increment__count_i := value__count_i;
                 leave context_have;
             } else if have__flag {
@@ -119,13 +119,13 @@ procedure read_tabs__parsed_tabs(tool__text[], tabs__tab_stops, stops__byte[]) {
                     FAILED__PARSED_TABS {
                         return FAILED__PARSED_TABS;
                     }
-                } end context_added
+                } end context_added;
                 leave context_have;
             } else {
                 // A separator with no number before it adds nothing.
                 leave context_have;
             }
-            end context_have
+            end context_have;
             have__flag := false;
             leave context_kind;
         } else if (byte__byte == to_byte("/")) or (byte__byte == to_byte("+")) {
@@ -138,7 +138,7 @@ procedure read_tabs__parsed_tabs(tool__text[], tabs__tab_stops, stops__byte[]) {
                 write_error("\n");
                 ok__flag := false;
                 leave context_late;
-            } end context_late
+            } end context_late;
             extend__flag := byte__byte == to_byte("/");
             increment__flag := byte__byte == to_byte("+");
             leave context_kind;
@@ -149,7 +149,7 @@ procedure read_tabs__parsed_tabs(tool__text[], tabs__tab_stops, stops__byte[]) {
                 have__flag := true;
                 from__count_i := AT__COUNT_I;
                 leave context_new;
-            } end context_new
+            } end context_new;
             start context_large if value__count_i > ((NUMBER_LIMIT__COUNT_I - DIGIT__COUNT_I) / DECIMAL_BASE__COUNT_I).round_toward_zero() {
                 constant LENGTH__COUNT_I := digits__count_i(stops__byte[first + from__count_i .. last]);
                 start context_ours if not beyond_uintmax__flag(stops__byte[first + from__count_i .. first + from__count_i + (LENGTH__COUNT_I - 1__count_i)]) {
@@ -160,7 +160,7 @@ procedure read_tabs__parsed_tabs(tool__text[], tabs__tab_stops, stops__byte[]) {
                     write_error(tool__text);
                     write_error(" takes\n");
                     return FAILED__PARSED_TABS;
-                } end context_ours
+                } end context_ours;
                 write_tool(tool__text);
                 write_error("tab stop is too large ");
                 write_name(stops__byte[first + from__count_i .. first + from__count_i + (LENGTH__COUNT_I - 1__count_i)], true);
@@ -168,7 +168,7 @@ procedure read_tabs__parsed_tabs(tool__text[], tabs__tab_stops, stops__byte[]) {
                 ok__flag := false;
                 skip_to__count_i := from__count_i + LENGTH__COUNT_I;
                 leave context_kind;
-            } end context_large
+            } end context_large;
             value__count_i := (value__count_i * DECIMAL_BASE__COUNT_I) + DIGIT__COUNT_I;
             leave context_kind;
         } else {
@@ -179,15 +179,15 @@ procedure read_tabs__parsed_tabs(tool__text[], tabs__tab_stops, stops__byte[]) {
             ok__flag := false;
             leave loop_scan;
         }
-        end context_kind
+        end context_kind;
         restart loop_scan;
-    } end loop_scan
+    } end loop_scan;
     start context_last if ok__flag and have__flag and extend__flag {
         start context_twice_3 if result__tab_stops.extend__count_i != 0 {
             write_tool(tool__text);
             write_error("'/' specifier only allowed with the last value\n");
             return FAILED__PARSED_TABS;
-        } end context_twice_3
+        } end context_twice_3;
         result__tab_stops.extend__count_i := value__count_i;
         leave context_last;
     } else if ok__flag and have__flag and increment__flag {
@@ -195,7 +195,7 @@ procedure read_tabs__parsed_tabs(tool__text[], tabs__tab_stops, stops__byte[]) {
             write_tool(tool__text);
             write_error("'+' specifier only allowed with the last value\n");
             return FAILED__PARSED_TABS;
-        } end context_twice_4
+        } end context_twice_4;
         result__tab_stops.increment__count_i := value__count_i;
         leave context_last;
     } else if ok__flag and have__flag {
@@ -204,7 +204,7 @@ procedure read_tabs__parsed_tabs(tool__text[], tabs__tab_stops, stops__byte[]) {
         // No number at the end, or a problem already reported.
         leave context_last;
     }
-    end context_last
+    end context_last;
     return FAILED__PARSED_TABS if not ok__flag;
     return PARSED__PARSED_TABS(result__tab_stops);
 }
@@ -217,20 +217,20 @@ procedure finished__parsed_tabs(tool__text[], tabs__tab_stops) {
             write_tool(tool__text);
             write_error("tab size cannot be 0\n");
             return FAILED__PARSED_TABS;
-        } end context_zero
+        } end context_zero;
         start context_order if stop__count_i <= before__count_i {
             write_tool(tool__text);
             write_error("tab sizes must be ascending\n");
             return FAILED__PARSED_TABS;
-        } end context_order
+        } end context_order;
         before__count_i := stop__count_i;
         restart loop_check;
-    } end loop_check
+    } end loop_check;
     start context_both if (tabs__tab_stops.increment__count_i != 0) and (tabs__tab_stops.extend__count_i != 0) {
         write_tool(tool__text);
         write_error("'/' specifier is mutually exclusive with '+'\n");
         return FAILED__PARSED_TABS;
-    } end context_both
+    } end context_both;
     start context_size if (tabs__tab_stops.count__count_i == 0) and (tabs__tab_stops.extend__count_i != 0) {
         result__tab_stops.size__count_i := tabs__tab_stops.extend__count_i;
         leave context_size;
@@ -247,7 +247,7 @@ procedure finished__parsed_tabs(tool__text[], tabs__tab_stops) {
         result__tab_stops.size__count_i := 0;
         leave context_size;
     }
-    end context_size
+    end context_size;
     return PARSED__PARSED_TABS(result__tab_stops);
 }
 
@@ -259,18 +259,18 @@ function next_tab__next_tab(tabs__tab_stops, column__count_i range 0 .. COLUMN_L
     variable at__count_i range 0 .. 1_024__count_i := index__count_i;
     start context_single if SIZE__COUNT_I > 0 {
         return STOP__NEXT_TAB(column__count_i + (SIZE__COUNT_I - (column__count_i rem SIZE__COUNT_I)), index__count_i);
-    } end context_single
+    } end context_single;
     start loop_list if at__count_i < COUNT__COUNT_I {
         return STOP__NEXT_TAB(tabs__tab_stops.stops__count_i[first + at__count_i], at__count_i) if column__count_i < tabs__tab_stops.stops__count_i[first + at__count_i];
         at__count_i := at__count_i + 1__count_i;
         restart loop_list;
-    } end loop_list
+    } end loop_list;
     start context_extend if EXTEND__COUNT_I > 0 {
         return STOP__NEXT_TAB(column__count_i + (EXTEND__COUNT_I - (column__count_i rem EXTEND__COUNT_I)), COUNT__COUNT_I);
-    } end context_extend
+    } end context_extend;
     start context_increment if INCREMENT__COUNT_I > 0 {
         constant END__COUNT_I := tabs__tab_stops.stops__count_i[first + (COUNT__COUNT_I - 1__count_i)];
         return STOP__NEXT_TAB(column__count_i + (INCREMENT__COUNT_I - ((column__count_i - END__COUNT_I) rem INCREMENT__COUNT_I)), COUNT__COUNT_I);
-    } end context_increment
+    } end context_increment;
     return PAST_LAST__NEXT_TAB;
 }

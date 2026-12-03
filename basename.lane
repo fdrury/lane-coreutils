@@ -23,14 +23,14 @@ procedure basename__basename_status(void) {
         write_error("basename: missing operand\n");
         write_try_help("basename");
         return FAILED__BASENAME_STATUS;
-    } end context_operands
+    } end context_operands;
     start context_extra if argument_count() > OPERANDS_LIMIT__COUNT_I {
         write_error("basename: extra operand ");
         write_name(argument(OPERANDS_LIMIT__COUNT_I), true);
         write_error("\n");
         write_try_help("basename");
         return FAILED__BASENAME_STATUS;
-    } end context_extra
+    } end context_extra;
     write_base();
     return SUCCESS__BASENAME_STATUS;
 }
@@ -44,15 +44,15 @@ procedure write_base(void) {
         write_output(argument(0)[first .. first + (without_slashes__count_i(argument(0)) - 1__count_i)]);
         write_output("\n");
         return;
-    } end context_root
+    } end context_root;
     start context_suffix if argument_count() == OPERANDS_LIMIT__COUNT_I {
         start context_strip if strips__flag(argument(0)[first + PART__COUNT_I .. first + PART__COUNT_I + (LENGTH__COUNT_I - 1__count_i)], argument(1__count_i)) {
             write_output(argument(0)[first + PART__COUNT_I .. first + PART__COUNT_I + ((LENGTH__COUNT_I - argument(1__count_i).capacity()) - 1__count_i)]);
             write_output("\n");
             return;
-        } end context_strip
+        } end context_strip;
         leave context_suffix;
-    } end context_suffix
+    } end context_suffix;
     write_output(argument(0)[first + PART__COUNT_I .. first + PART__COUNT_I + (LENGTH__COUNT_I - 1__count_i)]);
     write_output("\n");
     return;

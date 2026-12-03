@@ -19,18 +19,18 @@ procedure bracket__test_status(void) {
         start context_help if same_text__flag(argument(0), "--help") {
             write_unsupported("[", LONG_NAMES__TEXT, 0);
             return FAILED__TEST_STATUS;
-        } end context_help
+        } end context_help;
         start context_version if same_text__flag(argument(0), "--version") {
             write_unsupported("[", LONG_NAMES__TEXT, VERSION_OPTION__COUNT_I);
             return FAILED__TEST_STATUS;
-        } end context_version
+        } end context_version;
         leave context_option;
-    } end context_option
+    } end context_option;
     start context_missing if (argument_count() == 0)
             or (not same_text__flag(argument(argument_count() - 1__count_i), "]")) {
         write_error("[: missing ']'\n");
         return FAILED__TEST_STATUS;
-    } end context_missing
+    } end context_missing;
     return FAILS__TEST_STATUS if argument_count() == 1__count_i;
     return evaluated__test_status("[", argument_count() - 1__count_i);
 }

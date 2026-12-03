@@ -73,7 +73,7 @@ function first_start__count_i_n(line__byte[], fields__join_fields) range 0 .. LI
     start loop_skip for byte__byte in line__byte {
         return loop_skip.restarts() if not blank__flag(byte__byte);
         restart loop_skip;
-    } end loop_skip
+    } end loop_skip;
     return null;
 }
 
@@ -84,7 +84,7 @@ function field_end__count_i(line__byte[], start__count_i range 0 .. LINE_LIMIT__
         return start__count_i + loop_find.restarts() if (fields__join_fields == CHARACTER__JOIN_FIELDS) and (byte__byte == tab__byte);
         return start__count_i + loop_find.restarts() if (fields__join_fields == BLANKS__JOIN_FIELDS) and blank__flag(byte__byte);
         restart loop_find;
-    } end loop_find
+    } end loop_find;
     return line__byte.capacity();
 }
 
@@ -98,7 +98,7 @@ function next_start__count_i_n(line__byte[], end__count_i range 0 .. LINE_LIMIT_
     start loop_skip if (at__count_i < line__byte.capacity()) and blank__flag(line__byte[first + at__count_i]) {
         at__count_i := at__count_i + 1__count_i;
         restart loop_skip;
-    } end loop_skip
+    } end loop_skip;
     return at__count_i;
 }
 
@@ -112,7 +112,7 @@ function field_start__count_i_n(line__byte[], field__count_i range 0 .. FIELD_LI
         start__count_i_n := next_start__count_i_n(line__byte, field_end__count_i(line__byte, start__count_i_n, fields__join_fields, tab__byte), fields__join_fields);
         k__count_i := k__count_i + 1__count_i;
         restart loop_walk;
-    } end loop_walk
+    } end loop_walk;
     return start__count_i_n;
 }
 
@@ -163,10 +163,10 @@ procedure write_field(line__byte[], start__count_i_n range 0 .. LINE_LIMIT__COUN
                 write_output(line__byte[first + start__count_i_n .. first + (END__COUNT_I - 1__count_i)]);
                 leave context_empty;
             }
-            end context_empty
+            end context_empty;
             leave context_field;
         }
-    } end context_field
+    } end context_field;
     return;
 }
 
@@ -180,11 +180,11 @@ procedure write_others(line__byte[], join_field__count_i range 0 .. FIELD_LIMIT_
             write_output(separator__byte);
             write_field(line__byte, start__count_i_n, fields__join_fields, tab__byte, filler__byte);
             leave context_other;
-        } end context_other
+        } end context_other;
         start__count_i_n := next_start__count_i_n(line__byte, field_end__count_i(line__byte, start__count_i_n, fields__join_fields, tab__byte), fields__join_fields);
         k__count_i := k__count_i + 1__count_i;
         restart loop_fields;
-    } end loop_fields
+    } end loop_fields;
     return;
 }
 
@@ -197,7 +197,7 @@ procedure write_joined(first__byte[], first__flag, second__byte[], second__flag,
     start context_separator if fields__join_fields != BLANKS__JOIN_FIELDS {
         separator__byte := tab__byte;
         leave context_separator;
-    } end context_separator
+    } end context_separator;
     start context_key if first__flag {
         write_field(first__byte, field_start__count_i_n(first__byte, join_fields__count_i[first], fields__join_fields, tab__byte), fields__join_fields, tab__byte, filler__byte);
         write_others(first__byte, join_fields__count_i[first], fields__join_fields, tab__byte, separator__byte, filler__byte);
@@ -206,11 +206,11 @@ procedure write_joined(first__byte[], first__flag, second__byte[], second__flag,
         write_field(second__byte, field_start__count_i_n(second__byte, join_fields__count_i[last], fields__join_fields, tab__byte), fields__join_fields, tab__byte, filler__byte);
         leave context_key;
     }
-    end context_key
+    end context_key;
     start context_second if second__flag {
         write_others(second__byte, join_fields__count_i[last], fields__join_fields, tab__byte, separator__byte, filler__byte);
         leave context_second;
-    } end context_second
+    } end context_second;
     write_output("\n");
     return;
 }
@@ -265,7 +265,7 @@ procedure joined__join_status(files__count_i[] range 0 .. 9_223_372_036_854_775_
                 write_name(argument(names__count_i[first + SIDE__COUNT_I]), false);
                 write_error(": more than 16384 lines share a key (a static memory limit)\n");
                 return FAILED__JOIN_STATUS;
-            } end context_room
+            } end context_room;
             // Takes in bytes up to the next newline, reading more as needed.
             start loop_line {
                 constant AT__COUNT_I := chunk_at__count_i[first + SIDE__COUNT_I];
@@ -291,9 +291,9 @@ procedure joined__join_status(files__count_i[] range 0 .. 9_223_372_036_854_775_
                             write_error("\n");
                             return FAILED__JOIN_STATUS;
                         }
-                    } end context_chunk
+                    } end context_chunk;
                     restart loop_line;
-                } end context_more
+                } end context_more;
                 newline__count_i := AT__COUNT_I + newline_at__count_i(chunks__byte[first + CHUNK_BASE__COUNT_I + AT__COUNT_I .. first + CHUNK_BASE__COUNT_I + (SIZE__COUNT_I - 1__count_i)]);
                 piece__count_i := newline__count_i - AT__COUNT_I;
                 start context_long if (length__count_i + piece__count_i) > LINE_LIMIT__COUNT_I {
@@ -301,13 +301,13 @@ procedure joined__join_status(files__count_i[] range 0 .. 9_223_372_036_854_775_
                     write_name(argument(names__count_i[first + SIDE__COUNT_I]), false);
                     write_error(": a line is longer than 65536 bytes (a static memory limit)\n");
                     return FAILED__JOIN_STATUS;
-                } end context_long
+                } end context_long;
                 start context_full if (LINE_START__COUNT_I + length__count_i + piece__count_i) > GROUP_LIMIT__COUNT_I {
                     write_error("join: ");
                     write_name(argument(names__count_i[first + SIDE__COUNT_I]), false);
                     write_error(": lines sharing a key take more than 1048576 bytes (a static memory limit)\n");
                     return FAILED__JOIN_STATUS;
-                } end context_full
+                } end context_full;
                 group__byte[first + GROUP_BASE__COUNT_I + LINE_START__COUNT_I + length__count_i .. first + GROUP_BASE__COUNT_I + LINE_START__COUNT_I + length__count_i + (piece__count_i - 1__count_i)] := chunks__byte[first + CHUNK_BASE__COUNT_I + AT__COUNT_I .. first + CHUNK_BASE__COUNT_I + AT__COUNT_I + (piece__count_i - 1__count_i)];
                 length__count_i := length__count_i + piece__count_i;
                 start context_end if newline__count_i < SIZE__COUNT_I {
@@ -322,9 +322,9 @@ procedure joined__join_status(files__count_i[] range 0 .. 9_223_372_036_854_775_
                     got__flag := length__count_i > 0;
                     leave context_end;
                 }
-                end context_end
+                end context_end;
                 leave loop_line;
-            } end loop_line
+            } end loop_line;
             start context_got if got__flag {
                 constant FIELD__COUNT_I := join_fields__count_i[first + SIDE__COUNT_I];
                 constant KEY_FROM__COUNT_I := key_start__count_i(group__byte[first + GROUP_BASE__COUNT_I + LINE_START__COUNT_I .. first + GROUP_BASE__COUNT_I + LINE_START__COUNT_I + (length__count_i - 1__count_i)], FIELD__COUNT_I, fields__join_fields, tab__byte);
@@ -348,16 +348,16 @@ procedure joined__join_status(files__count_i[] range 0 .. 9_223_372_036_854_775_
                         return FAILED__JOIN_STATUS if check__order_check == ENABLED__ORDER_CHECK;
                         warned__flag[first + SIDE__COUNT_I] := true;
                         leave context_disorder;
-                    } end context_disorder
+                    } end context_disorder;
                     leave context_check;
-                } end context_check
+                } end context_check;
                 previous__byte[first + (SIDE__COUNT_I * LINE_LIMIT__COUNT_I) .. first + (SIDE__COUNT_I * LINE_LIMIT__COUNT_I) + (KEY_SIZE__COUNT_I - 1__count_i)] := group__byte[first + KEY_AT__COUNT_I .. first + KEY_AT__COUNT_I + (KEY_SIZE__COUNT_I - 1__count_i)];
                 previous_length__count_i[first + SIDE__COUNT_I] := KEY_SIZE__COUNT_I;
                 previous__flag[first + SIDE__COUNT_I] := true;
                 leave context_got;
-            } end context_got
+            } end context_got;
             leave context_read;
-        } end context_read
+        } end context_read;
         start context_do on step__join_step {
             FIRST_LINE__JOIN_STEP {
                 read_side__count_i := 0;
@@ -376,14 +376,14 @@ procedure joined__join_status(files__count_i[] range 0 .. 9_223_372_036_854_775_
                 start context_held if (counts__count_i[first] == 0) or (counts__count_i[last] == 0) {
                     step__join_step := REST__JOIN_STEP;
                     leave context_do;
-                } end context_held
+                } end context_held;
                 keys__byte_order := key_order__byte_order(group__byte[first + starts__count_i[first] .. first + starts__count_i[first] + (lengths__count_i[first] - 1__count_i)], join_fields__count_i[first], group__byte[first + GROUP_LIMIT__COUNT_I + starts__count_i[first + GROUP_LINES__COUNT_I] .. first + GROUP_LIMIT__COUNT_I + starts__count_i[first + GROUP_LINES__COUNT_I] + (lengths__count_i[first + GROUP_LINES__COUNT_I] - 1__count_i)], join_fields__count_i[last], fields__join_fields, tab__byte);
                 start context_order on keys__byte_order {
                     BEFORE__BYTE_ORDER {
                         start context_write if unpaired__flag[first] {
                             write_joined(group__byte[first + starts__count_i[first] .. first + starts__count_i[first] + (lengths__count_i[first] - 1__count_i)], true, group__byte[first .. first - 1__count_i], false, join_fields__count_i, fields__join_fields, tab__byte, filler__byte);
                             leave context_write;
-                        } end context_write
+                        } end context_write;
                         counts__count_i[first] := 0;
                         used__count_i[first] := 0;
                         seen_unpairable__flag := true;
@@ -395,7 +395,7 @@ procedure joined__join_status(files__count_i[] range 0 .. 9_223_372_036_854_775_
                         start context_write_2 if unpaired__flag[last] {
                             write_joined(group__byte[first .. first - 1__count_i], false, group__byte[first + GROUP_LIMIT__COUNT_I + starts__count_i[first + GROUP_LINES__COUNT_I] .. first + GROUP_LIMIT__COUNT_I + starts__count_i[first + GROUP_LINES__COUNT_I] + (lengths__count_i[first + GROUP_LINES__COUNT_I] - 1__count_i)], true, join_fields__count_i, fields__join_fields, tab__byte, filler__byte);
                             leave context_write_2;
-                        } end context_write_2
+                        } end context_write_2;
                         counts__count_i[last] := 0;
                         used__count_i[last] := 0;
                         seen_unpairable__flag := true;
@@ -409,7 +409,7 @@ procedure joined__join_status(files__count_i[] range 0 .. 9_223_372_036_854_775_
                         step__join_step := GROUP_1__JOIN_STEP;
                         leave context_order;
                     }
-                } end context_order
+                } end context_order;
                 leave context_do;
             }
             GROUP_1__JOIN_STEP {
@@ -426,7 +426,7 @@ procedure joined__join_status(files__count_i[] range 0 .. 9_223_372_036_854_775_
                     ended_group__flag[first] := false;
                     leave context_more_2;
                 }
-                end context_more_2
+                end context_more_2;
                 read_side__count_i := 1__count_i;
                 reading__flag := true;
                 step__join_step := GROUP_2__JOIN_STEP;
@@ -446,7 +446,7 @@ procedure joined__join_status(files__count_i[] range 0 .. 9_223_372_036_854_775_
                     ended_group__flag[last] := false;
                     leave context_more_3;
                 }
-                end context_more_3
+                end context_more_3;
                 step__join_step := JOINED__JOIN_STEP;
                 leave context_do;
             }
@@ -460,9 +460,9 @@ procedure joined__join_status(files__count_i[] range 0 .. 9_223_372_036_854_775_
                     start context_last if not ended_group__flag[first + SIDE__COUNT_I] {
                         paired__count_i[first + SIDE__COUNT_I] := counts__count_i[first + SIDE__COUNT_I] - 1__count_i;
                         leave context_last;
-                    } end context_last
+                    } end context_last;
                     restart loop_sides;
-                } end loop_sides
+                } end loop_sides;
                 start context_pairs if pairs__flag {
                     start loop_ones if loop_ones.restarts() < paired__count_i[first] {
                         constant ONE__COUNT_I := loop_ones.restarts();
@@ -470,11 +470,11 @@ procedure joined__join_status(files__count_i[] range 0 .. 9_223_372_036_854_775_
                             constant TWO__COUNT_I := GROUP_LINES__COUNT_I + loop_twos.restarts();
                             write_joined(group__byte[first + starts__count_i[first + ONE__COUNT_I] .. first + starts__count_i[first + ONE__COUNT_I] + (lengths__count_i[first + ONE__COUNT_I] - 1__count_i)], true, group__byte[first + GROUP_LIMIT__COUNT_I + starts__count_i[first + TWO__COUNT_I] .. first + GROUP_LIMIT__COUNT_I + starts__count_i[first + TWO__COUNT_I] + (lengths__count_i[first + TWO__COUNT_I] - 1__count_i)], true, join_fields__count_i, fields__join_fields, tab__byte, filler__byte);
                             restart loop_twos;
-                        } end loop_twos
+                        } end loop_twos;
                         restart loop_ones;
-                    } end loop_ones
+                    } end loop_ones;
                     leave context_pairs;
-                } end context_pairs
+                } end context_pairs;
                 // Each file keeps its last line, moved to the front, unless
                 // it ended.
                 start loop_keep if loop_keep.restarts() < OPERANDS_LIMIT__COUNT_I {
@@ -487,18 +487,18 @@ procedure joined__join_status(files__count_i[] range 0 .. 9_223_372_036_854_775_
                         counts__count_i[first + SIDE__COUNT_I] := 0;
                         used__count_i[first + SIDE__COUNT_I] := 0;
                         restart loop_keep;
-                    } end context_ended
+                    } end context_ended;
                     // Forward, byte by byte: the line moves toward the front.
                     start loop_move if loop_move.restarts() < LENGTH__COUNT_I {
                         group__byte[first + TO__COUNT_I + loop_move.restarts()] := group__byte[first + FROM__COUNT_I + loop_move.restarts()];
                         restart loop_move;
-                    } end loop_move
+                    } end loop_move;
                     starts__count_i[first + (SIDE__COUNT_I * GROUP_LINES__COUNT_I)] := 0;
                     lengths__count_i[first + (SIDE__COUNT_I * GROUP_LINES__COUNT_I)] := LENGTH__COUNT_I;
                     counts__count_i[first + SIDE__COUNT_I] := 1__count_i;
                     used__count_i[first + SIDE__COUNT_I] := LENGTH__COUNT_I;
                     restart loop_keep;
-                } end loop_keep
+                } end loop_keep;
                 step__join_step := COMPARE__JOIN_STEP;
                 leave context_do;
             }
@@ -512,18 +512,18 @@ procedure joined__join_status(files__count_i[] range 0 .. 9_223_372_036_854_775_
                     start context_write_3 if unpaired__flag[first] {
                         write_joined(group__byte[first + starts__count_i[first] .. first + starts__count_i[first] + (lengths__count_i[first] - 1__count_i)], true, group__byte[first .. first - 1__count_i], false, join_fields__count_i, fields__join_fields, tab__byte, filler__byte);
                         leave context_write_3;
-                    } end context_write_3
+                    } end context_write_3;
                     start context_other if counts__count_i[last] > 0 {
                         seen_unpairable__flag := true;
                         leave context_other;
-                    } end context_other
+                    } end context_other;
                     counts__count_i[first] := 0;
                     used__count_i[first] := 0;
                     read_side__count_i := 0;
                     reading__flag := true;
                     step__join_step := REST_1__JOIN_STEP;
                     leave context_tail;
-                } end context_tail
+                } end context_tail;
                 leave context_do;
             }
             REST_1__JOIN_STEP {
@@ -531,17 +531,17 @@ procedure joined__join_status(files__count_i[] range 0 .. 9_223_372_036_854_775_
                     start context_write_4 if unpaired__flag[first] {
                         write_joined(group__byte[first .. first + (lengths__count_i[first] - 1__count_i)], true, group__byte[first .. first - 1__count_i], false, join_fields__count_i, fields__join_fields, tab__byte, filler__byte);
                         leave context_write_4;
-                    } end context_write_4
+                    } end context_write_4;
                     start context_enough if warned__flag[first] and (not unpaired__flag[first]) {
                         step__join_step := REST_2_START__JOIN_STEP;
                         leave context_do;
-                    } end context_enough
+                    } end context_enough;
                     counts__count_i[first] := 0;
                     used__count_i[first] := 0;
                     read_side__count_i := 0;
                     reading__flag := true;
                     leave context_do;
-                } end context_more_4
+                } end context_more_4;
                 step__join_step := REST_2_START__JOIN_STEP;
                 leave context_do;
             }
@@ -551,18 +551,18 @@ procedure joined__join_status(files__count_i[] range 0 .. 9_223_372_036_854_775_
                     start context_write_5 if unpaired__flag[last] {
                         write_joined(group__byte[first .. first - 1__count_i], false, group__byte[first + GROUP_LIMIT__COUNT_I + starts__count_i[first + GROUP_LINES__COUNT_I] .. first + GROUP_LIMIT__COUNT_I + starts__count_i[first + GROUP_LINES__COUNT_I] + (lengths__count_i[first + GROUP_LINES__COUNT_I] - 1__count_i)], true, join_fields__count_i, fields__join_fields, tab__byte, filler__byte);
                         leave context_write_5;
-                    } end context_write_5
+                    } end context_write_5;
                     start context_other_2 if first_held__flag {
                         seen_unpairable__flag := true;
                         leave context_other_2;
-                    } end context_other_2
+                    } end context_other_2;
                     counts__count_i[last] := 0;
                     used__count_i[last] := 0;
                     read_side__count_i := 1__count_i;
                     reading__flag := true;
                     step__join_step := REST_2__JOIN_STEP;
                     leave context_tail_2;
-                } end context_tail_2
+                } end context_tail_2;
                 leave context_do;
             }
             REST_2__JOIN_STEP {
@@ -570,30 +570,30 @@ procedure joined__join_status(files__count_i[] range 0 .. 9_223_372_036_854_775_
                     start context_write_6 if unpaired__flag[last] {
                         write_joined(group__byte[first .. first - 1__count_i], false, group__byte[first + GROUP_LIMIT__COUNT_I .. first + GROUP_LIMIT__COUNT_I + (lengths__count_i[first + GROUP_LINES__COUNT_I] - 1__count_i)], true, join_fields__count_i, fields__join_fields, tab__byte, filler__byte);
                         leave context_write_6;
-                    } end context_write_6
+                    } end context_write_6;
                     start context_enough_2 if warned__flag[last] and (not unpaired__flag[last]) {
                         step__join_step := DONE__JOIN_STEP;
                         leave context_do;
-                    } end context_enough_2
+                    } end context_enough_2;
                     counts__count_i[last] := 0;
                     used__count_i[last] := 0;
                     read_side__count_i := 1__count_i;
                     reading__flag := true;
                     leave context_do;
-                } end context_more_5
+                } end context_more_5;
                 step__join_step := DONE__JOIN_STEP;
                 leave context_do;
             }
             DONE__JOIN_STEP {
                 leave loop_step;
             }
-        } end context_do
+        } end context_do;
         restart loop_step;
-    } end loop_step
+    } end loop_step;
     start context_disordered if warned__flag[first] or warned__flag[last] {
         write_error("join: input is not in sorted order\n");
         return FAILED__JOIN_STATUS;
-    } end context_disordered
+    } end context_disordered;
     return SUCCESS__JOIN_STATUS;
 }
 
@@ -607,7 +607,7 @@ function field_number__count_i_n(bytes__byte[]) range 0 .. FIELD_LIMIT__COUNT_I 
     start context_sign if (bytes__byte.capacity() > 0) and (bytes__byte[first] == to_byte("+")) {
         at__count_i := 1__count_i;
         leave context_sign;
-    } end context_sign
+    } end context_sign;
     start loop_digits for byte__byte in bytes__byte[first + at__count_i .. last] {
         constant DIGIT__COUNT_I := to_count(byte__byte) - character_code("0");
         constant DECIMAL_BASE__COUNT_I := 10__count_i;
@@ -616,10 +616,10 @@ function field_number__count_i_n(bytes__byte[]) range 0 .. FIELD_LIMIT__COUNT_I 
         start context_large if value__count_i > ((FIELD_LIMIT__COUNT_I - DIGIT__COUNT_I) / DECIMAL_BASE__COUNT_I).round_toward_zero() {
             value__count_i := FIELD_LIMIT__COUNT_I;
             restart loop_digits;
-        } end context_large
+        } end context_large;
         value__count_i := (value__count_i * DECIMAL_BASE__COUNT_I) + DIGIT__COUNT_I;
         restart loop_digits;
-    } end loop_digits
+    } end loop_digits;
     return null if (not digits__flag) or (value__count_i == 0);
     return value__count_i - 1__count_i;
 }
@@ -660,7 +660,7 @@ procedure join__join_status(void) {
                 write_error("\n");
                 write_try_help("join");
                 return FAILED__JOIN_STATUS;
-            } end context_extra
+            } end context_extra;
             operand__count_i[first + operands__count_i] := k__count_i;
             operands__count_i := operands__count_i + 1__count_i;
             leave context_kind;
@@ -683,23 +683,23 @@ procedure join__join_status(void) {
                     write_ambiguous("join", argument(k__count_i), LONG_NAMES__TEXT);
                     return FAILED__JOIN_STATUS;
                 }
-            } end context_match
+            } end context_match;
             start context_long if (option__count_i == CHECK_ORDER_OPTION__COUNT_I) or (option__count_i == NOCHECK_ORDER_OPTION__COUNT_I) {
                 start context_value if has_value__flag(argument(k__count_i)) {
                     write_long_failure("join", LONG_NAMES__TEXT, option__count_i, "doesn't allow an argument");
                     return FAILED__JOIN_STATUS;
-                } end context_value
+                } end context_value;
                 check__order_check := ENABLED__ORDER_CHECK;
                 start context_which if option__count_i == NOCHECK_ORDER_OPTION__COUNT_I {
                     check__order_check := DISABLED__ORDER_CHECK;
                     leave context_which;
-                } end context_which
+                } end context_which;
                 leave context_long;
             } else {
                 write_unsupported("join", LONG_NAMES__TEXT, option__count_i);
                 return FAILED__JOIN_STATUS;
             }
-            end context_long
+            end context_long;
             leave context_kind;
         } else {
             start loop_letters for letter__byte in argument(k__count_i)[first + 1__count_i .. first + (SIZE__COUNT_I - 1__count_i)] {
@@ -714,17 +714,17 @@ procedure join__join_status(void) {
                         write_error(letter__byte);
                         write_error(" is not supported yet\n");
                         return FAILED__JOIN_STATUS;
-                    } end context_known
+                    } end context_known;
                     restart loop_unsupported;
-                } end loop_unsupported
+                } end loop_unsupported;
                 start loop_takes for symbol__character in VALUE_LETTERS__TEXT {
                     takes__flag := takes__flag or (letter__byte == to_byte(symbol__character));
                     restart loop_takes;
-                } end loop_takes
+                } end loop_takes;
                 start context_plain if not takes__flag {
                     write_invalid_option("join", letter__byte);
                     return FAILED__JOIN_STATUS;
-                } end context_plain
+                } end context_plain;
                 start context_where if (AT__COUNT_I + 1__count_i) < SIZE__COUNT_I {
                     leave context_where;
                 } else if (k__count_i + 1__count_i) < argument_count() {
@@ -736,7 +736,7 @@ procedure join__join_status(void) {
                     write_missing_argument("join", letter__byte);
                     return FAILED__JOIN_STATUS;
                 }
-                end context_where
+                end context_where;
                 start context_value_2 {
                     constant LENGTH__COUNT_I := argument(holder__count_i).capacity() - skip__count_i;
                     start context_letter if (letter__byte == to_byte("a")) or (letter__byte == to_byte("v")) {
@@ -750,17 +750,17 @@ procedure join__join_status(void) {
                             refuse_field(argument(holder__count_i)[first + skip__count_i .. first + skip__count_i + (LENGTH__COUNT_I - 1__count_i)]);
                             return FAILED__JOIN_STATUS;
                         }
-                        end context_file
+                        end context_file;
                         start context_only if letter__byte == to_byte("v") {
                             pairs__flag := false;
                             leave context_only;
-                        } end context_only
+                        } end context_only;
                         leave context_letter;
                     } else if letter__byte == to_byte("e") {
                         start context_conflict if filler_given__flag and (not same_bytes__flag(argument(holder__count_i)[first + skip__count_i .. first + skip__count_i + (LENGTH__COUNT_I - 1__count_i)], filler__byte[first .. first + (filler_length__count_i - 1__count_i)])) {
                             write_error("join: conflicting empty-field replacement strings\n");
                             return FAILED__JOIN_STATUS;
-                        } end context_conflict
+                        } end context_conflict;
                         filler__byte[first .. first + (LENGTH__COUNT_I - 1__count_i)] := argument(holder__count_i)[first + skip__count_i .. first + skip__count_i + (LENGTH__COUNT_I - 1__count_i)];
                         filler_length__count_i := LENGTH__COUNT_I;
                         filler_given__flag := true;
@@ -783,11 +783,11 @@ procedure join__join_status(void) {
                             write_error("\n");
                             return FAILED__JOIN_STATUS;
                         }
-                        end context_tab
+                        end context_tab;
                         start context_incompatible if (fields__join_fields != BLANKS__JOIN_FIELDS) and ((fields__join_fields != new_fields__join_fields) or (tab__byte != new_tab__byte)) {
                             write_error("join: incompatible tabs\n");
                             return FAILED__JOIN_STATUS;
-                        } end context_incompatible
+                        } end context_incompatible;
                         fields__join_fields := new_fields__join_fields;
                         tab__byte := new_tab__byte;
                         leave context_letter;
@@ -797,7 +797,7 @@ procedure join__join_status(void) {
                         start context_valid if FIELD__COUNT_I_N is null {
                             refuse_field(argument(holder__count_i)[first + skip__count_i .. first + skip__count_i + (LENGTH__COUNT_I - 1__count_i)]);
                             return FAILED__JOIN_STATUS;
-                        } end context_valid
+                        } end context_valid;
                         start loop_sides if loop_sides.restarts() < OPERANDS_LIMIT__COUNT_I {
                             constant SIDE__COUNT_I := loop_sides.restarts();
                             constant NAMED__FLAG := (letter__byte == to_byte("j")) or ((SIDE__COUNT_I == 0) and (letter__byte == to_byte("1"))) or ((SIDE__COUNT_I == 1__count_i) and (letter__byte == to_byte("2")));
@@ -805,26 +805,26 @@ procedure join__join_status(void) {
                                 start context_incompatible_2 if field_given__flag[first + SIDE__COUNT_I] and (join_fields__count_i[first + SIDE__COUNT_I] != FIELD__COUNT_I_N) {
                                     write_error("join: incompatible join fields {join_fields__count_i[first + SIDE__COUNT_I]}, {FIELD__COUNT_I_N}\n");
                                     return FAILED__JOIN_STATUS;
-                                } end context_incompatible_2
+                                } end context_incompatible_2;
                                 join_fields__count_i[first + SIDE__COUNT_I] := FIELD__COUNT_I_N;
                                 field_given__flag[first + SIDE__COUNT_I] := true;
                                 leave context_set;
-                            } end context_set
+                            } end context_set;
                             restart loop_sides;
-                        } end loop_sides
+                        } end loop_sides;
                         leave context_letter;
                     }
-                    end context_letter
+                    end context_letter;
                     leave context_value_2;
-                } end context_value_2
+                } end context_value_2;
                 leave loop_letters;
-            } end loop_letters
+            } end loop_letters;
             leave context_kind;
         }
-        end context_kind
+        end context_kind;
         k__count_i := k__count_i + 1__count_i;
         restart loop_arguments;
-    } end loop_arguments
+    } end loop_arguments;
     start context_operands if operands__count_i == 0 {
         write_error("join: missing operand\n");
         write_try_help("join");
@@ -839,7 +839,7 @@ procedure join__join_status(void) {
         // Two operands, as join needs.
         leave context_operands;
     }
-    end context_operands
+    end context_operands;
     // Both files are opened before either is read.
     start loop_open_files for position__count_i in operand__count_i {
         start context_which_2 if same_text__flag(argument(position__count_i), "-") {
@@ -856,12 +856,12 @@ procedure join__join_status(void) {
                     write_file_failure("join", argument(position__count_i), open__open_result.open_error__file_error);
                     return FAILED__JOIN_STATUS;
                 }
-            } end context_open
+            } end context_open;
             leave context_which_2;
         }
-        end context_which_2
+        end context_which_2;
         restart loop_open_files;
-    } end loop_open_files
+    } end loop_open_files;
     status__join_status := joined__join_status(files__count_i, operand__count_i, join_fields__count_i, fields__join_fields, tab__byte, unpaired__flag, pairs__flag, filler__byte[first .. first + (filler_length__count_i - 1__count_i)], check__order_check);
     return status__join_status;
 }

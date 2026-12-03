@@ -57,7 +57,7 @@ procedure write_delimiter(delimiter__count_i range -1__count_i .. 255__count_i) 
     start context_byte if delimiter__count_i >= 0 {
         write_output(to_byte(delimiter__count_i));
         leave context_byte;
-    } end context_byte
+    } end context_byte;
     return;
 }
 
@@ -67,7 +67,7 @@ procedure write_delimiter(delimiter__count_i range -1__count_i .. 255__count_i) 
 procedure dash__flag(position__count_i range -1__count_i .. 2_147_483_647__count_i) {
     start context_named if position__count_i >= 0 {
         return same_text__flag(argument(position__count_i), "-");
-    } end context_named
+    } end context_named;
     return true;
 }
 
@@ -81,7 +81,7 @@ procedure report(position__count_i range -1__count_i .. 2_147_483_647__count_i, 
         write_file_failure("paste", argument(position__count_i), error__file_error);
         leave context_name;
     }
-    end context_name
+    end context_name;
     return;
 }
 
@@ -110,9 +110,9 @@ procedure paste_serial__paste_status(files__count_i[] range -1__count_i .. 2_147
                     opened__flag := false;
                     leave context_opened;
                 }
-            } end context_opened
+            } end context_opened;
             leave context_open;
-        } end context_open
+        } end context_open;
         restart loop_files if not opened__flag;
         start context_read {
             variable read__read_result := read_chunk(file__count_i);
@@ -130,29 +130,29 @@ procedure paste_serial__paste_status(files__count_i[] range -1__count_i .. 2_147
                                 next__count_i := (next__count_i + 1__count_i) mod delimiters__count_i.capacity();
                                 pending__flag := false;
                                 leave context_before;
-                            } end context_before
+                            } end context_before;
                             write_output(read__read_result.data__byte[first + from__count_i .. first + (HERE__COUNT_I - 1__count_i)]);
                             leave context_run;
-                        } end context_run
+                        } end context_run;
                         start context_newline if pending__flag {
                             write_delimiter(delimiters__count_i[first + next__count_i]);
                             next__count_i := (next__count_i + 1__count_i) mod delimiters__count_i.capacity();
                             leave context_newline;
-                        } end context_newline
+                        } end context_newline;
                         pending__flag := true;
                         from__count_i := HERE__COUNT_I + 1__count_i;
                         restart loop_bytes;
-                    } end loop_bytes
+                    } end loop_bytes;
                     start context_rest if SIZE__COUNT_I > from__count_i {
                         start context_before_2 if pending__flag {
                             write_delimiter(delimiters__count_i[first + next__count_i]);
                             next__count_i := (next__count_i + 1__count_i) mod delimiters__count_i.capacity();
                             pending__flag := false;
                             leave context_before_2;
-                        } end context_before_2
+                        } end context_before_2;
                         write_output(read__read_result.data__byte[first + from__count_i .. first + (SIZE__COUNT_I - 1__count_i)]);
                         leave context_rest;
-                    } end context_rest
+                    } end context_rest;
                     read__read_result := read_chunk(file__count_i);
                     restart loop_chunks;
                 }
@@ -166,15 +166,15 @@ procedure paste_serial__paste_status(files__count_i[] range -1__count_i .. 2_147
                     status__paste_status := FAILED__PASTE_STATUS;
                     leave loop_chunks;
                 }
-            } end loop_chunks
+            } end loop_chunks;
             leave context_read;
-        } end context_read
+        } end context_read;
         start context_close if not STANDARD_INPUT__FLAG {
             close_file(file__count_i);
             leave context_close;
-        } end context_close
+        } end context_close;
         restart loop_files;
-    } end loop_files
+    } end loop_files;
     return status__paste_status;
 }
 
@@ -222,11 +222,11 @@ procedure paste_parallel__paste_status(files__count_i[] range -1__count_i .. 2_1
                     report(position__count_i, OPEN__OPEN_RESULT.open_error__file_error);
                     return FAILED__PASTE_STATUS;
                 }
-            } end context_opened
+            } end context_opened;
             leave context_named;
-        } end context_named
+        } end context_named;
         restart loop_open;
-    } end loop_open
+    } end loop_open;
     // One output line per pass.
     start loop_lines if files_open__count_i > 0 {
         variable column__count_i range 0 .. FILE_LIMIT__COUNT_I := 0;
@@ -259,19 +259,19 @@ procedure paste_parallel__paste_status(files__count_i[] range -1__count_i .. 2_1
                             failure__file_error[first + SOURCE__COUNT_I] := READ__READ_RESULT.read_error__file_error;
                             leave context_read;
                         }
-                    } end context_read
+                    } end context_read;
                     leave context_fill;
-                } end context_fill
+                } end context_fill;
                 leave loop_line if at__count_i[first + SOURCE__COUNT_I] == filled__count_i[first + SOURCE__COUNT_I];
                 // Bytes: the delimiters kept for ended files go first.
                 start context_flush if (not some__flag) and (saved_count__count_i > 0) {
                     start loop_saved for delimiter__count_i in saved__count_i[first .. first + (saved_count__count_i - 1__count_i)] {
                         write_delimiter(delimiter__count_i);
                         restart loop_saved;
-                    } end loop_saved
+                    } end loop_saved;
                     saved_count__count_i := 0;
                     leave context_flush;
-                } end context_flush
+                } end context_flush;
                 some__flag := true;
                 start context_copy {
                     constant FROM__COUNT_I := at__count_i[first + SOURCE__COUNT_I];
@@ -281,17 +281,17 @@ procedure paste_parallel__paste_status(files__count_i[] range -1__count_i .. 2_1
                         restart loop_find if byte__byte != to_byte("\n");
                         end__count_i := FROM__COUNT_I + loop_find.restarts();
                         leave loop_find;
-                    } end loop_find
+                    } end loop_find;
                     write_output(data__byte[file: first + SOURCE__COUNT_I, at: first + FROM__COUNT_I .. first + (end__count_i - 1__count_i)]);
                     start context_newline if end__count_i < SIZE__COUNT_I {
                         at__count_i[first + SOURCE__COUNT_I] := end__count_i + 1__count_i;
                         leave loop_line;
-                    } end context_newline
+                    } end context_newline;
                     at__count_i[first + SOURCE__COUNT_I] := SIZE__COUNT_I;
                     leave context_copy;
-                } end context_copy
+                } end context_copy;
                 restart loop_line;
-            } end loop_line
+            } end loop_line;
             start context_after if not some__flag {
                 // The column has ended: it closes, and keeps its delimiter.
                 start context_close if open__flag[first + column__count_i] {
@@ -299,20 +299,20 @@ procedure paste_parallel__paste_status(files__count_i[] range -1__count_i .. 2_1
                         report(files__count_i[first + column__count_i], failure__file_error[first + SOURCE__COUNT_I]);
                         status__paste_status := FAILED__PASTE_STATUS;
                         leave context_failed;
-                    } end context_failed
+                    } end context_failed;
                     start context_shut if SOURCE__COUNT_I > 0 {
                         close_file(file__count_i[first + SOURCE__COUNT_I]);
                         leave context_shut;
-                    } end context_shut
+                    } end context_shut;
                     open__flag[first + column__count_i] := false;
                     files_open__count_i := files_open__count_i - 1__count_i;
                     leave context_close;
-                } end context_close
+                } end context_close;
                 start context_end if LAST__FLAG and (files_open__count_i > 0) {
                     start loop_saved_2 for delimiter__count_i in saved__count_i[first .. first + (saved_count__count_i - 1__count_i)] {
                         write_delimiter(delimiter__count_i);
                         restart loop_saved_2;
-                    } end loop_saved_2
+                    } end loop_saved_2;
                     saved_count__count_i := 0;
                     write_output("\n");
                     leave context_end;
@@ -321,14 +321,14 @@ procedure paste_parallel__paste_status(files__count_i[] range -1__count_i .. 2_1
                         saved__count_i[first + saved_count__count_i] := delimiters__count_i[first + next__count_i];
                         saved_count__count_i := saved_count__count_i + 1__count_i;
                         leave context_keep;
-                    } end context_keep
+                    } end context_keep;
                     next__count_i := (next__count_i + 1__count_i) mod delimiters__count_i.capacity();
                     leave context_end;
                 } else {
                     // The last column of the last line: nothing follows.
                     leave context_end;
                 }
-                end context_end
+                end context_end;
                 leave context_after;
             } else if LAST__FLAG {
                 write_output("\n");
@@ -338,12 +338,12 @@ procedure paste_parallel__paste_status(files__count_i[] range -1__count_i .. 2_1
                 next__count_i := (next__count_i + 1__count_i) mod delimiters__count_i.capacity();
                 leave context_after;
             }
-            end context_after
+            end context_after;
             column__count_i := column__count_i + 1__count_i;
             restart loop_columns;
-        } end loop_columns
+        } end loop_columns;
         restart loop_lines;
-    } end loop_lines
+    } end loop_lines;
     return status__paste_status;
 }
 
@@ -381,7 +381,7 @@ procedure paste__paste_status(void) {
             start context_room if file_count__count_i == STORE_LIMIT__COUNT_I {
                 write_error("paste: too many files (the limit is 4096)\n");
                 return FAILED__PASTE_STATUS;
-            } end context_room
+            } end context_room;
             files__count_i[first + file_count__count_i] := k__count_i;
             file_count__count_i := file_count__count_i + 1__count_i;
             leave context_kind;
@@ -414,7 +414,7 @@ procedure paste__paste_status(void) {
                     start context_missing if (k__count_i + 1__count_i) == argument_count() {
                         write_missing_argument("paste", letter__byte);
                         return FAILED__PASTE_STATUS;
-                    } end context_missing
+                    } end context_missing;
                     k__count_i := k__count_i + 1__count_i;
                     list_argument__count_i := k__count_i;
                     list_start__count_i := 0;
@@ -423,15 +423,15 @@ procedure paste__paste_status(void) {
                     write_invalid_option("paste", letter__byte);
                     return FAILED__PASTE_STATUS;
                 }
-                end context_letter
+                end context_letter;
                 restart loop_letters;
-            } end loop_letters
+            } end loop_letters;
             leave context_kind;
         }
-        end context_kind
+        end context_kind;
         k__count_i := k__count_i + 1__count_i;
         restart loop_options;
-    } end loop_options
+    } end loop_options;
     // The delimiter list, its escapes replaced. An empty list is `\0`.
     start context_list if list_argument__count_i >= 0 {
         constant SIZE__COUNT_I := argument(list_argument__count_i).capacity();
@@ -456,21 +456,21 @@ procedure paste__paste_status(void) {
                 at__count_i := at__count_i + 1__count_i;
                 leave context_escape;
             }
-            end context_escape
+            end context_escape;
             delimiter_count__count_i := delimiter_count__count_i + 1__count_i;
             restart loop_bytes;
-        } end loop_bytes
+        } end loop_bytes;
         leave context_list;
-    } end context_list
+    } end context_list;
     start context_none if file_count__count_i == 0 {
         // No file named: standard input, as `-` (argument -1).
         file_count__count_i := 1__count_i;
         leave context_none;
-    } end context_none
+    } end context_none;
     return paste_serial__paste_status(files__count_i[first .. first + (file_count__count_i - 1__count_i)], delimiters__count_i[first .. first + (delimiter_count__count_i - 1__count_i)]) if serial__flag;
     start context_wide if file_count__count_i > FILE_LIMIT__COUNT_I {
         write_error("paste: too many files side by side (the limit is 32)\n");
         return FAILED__PASTE_STATUS;
-    } end context_wide
+    } end context_wide;
     return paste_parallel__paste_status(files__count_i[first .. first + (file_count__count_i - 1__count_i)], delimiters__count_i[first .. first + (delimiter_count__count_i - 1__count_i)]);
 }

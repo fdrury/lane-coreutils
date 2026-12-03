@@ -80,7 +80,7 @@ function blanks_end__count_i(word__byte[],
             and blank__flag(word__byte[first + at__count_i]) {
         at__count_i := at__count_i + 1__count_i;
         restart loop_scan;
-    } end loop_scan
+    } end loop_scan;
     return at__count_i;
 }
 
@@ -105,13 +105,13 @@ function integer__flag(word__byte[]) {
                 and (word__byte[first + (at__count_i - 1__count_i)] == to_byte("+"));
         at__count_i := at__count_i + 1__count_i;
         leave context_sign;
-    } end context_sign
+    } end context_sign;
     start loop_digits if (at__count_i < word__byte.capacity())
             and digit__flag(word__byte[first + at__count_i]) {
         digits__flag := true;
         at__count_i := at__count_i + 1__count_i;
         restart loop_digits;
-    } end loop_digits
+    } end loop_digits;
     return digits__flag
             and (blanks_end__count_i(word__byte, at__count_i) == word__byte.capacity());
 }
@@ -131,7 +131,7 @@ function negated__test_step(given__test_step) {
         FAILED__TEST_STEP {
             return FAILED__TEST_STEP;
         }
-    } end context_negate
+    } end context_negate;
 }
 
 // A term's value as a step, its value negated or not, and the argument
@@ -146,7 +146,7 @@ function as_step__test_step(read__test_value, negate__flag,
         FAILED__TEST_VALUE {
             return FAILED__TEST_STEP;
         }
-    } end context_step
+    } end context_step;
 }
 
 // Writes "TOOL: BEFORE'WORD'AFTER" and a newline, GNU's
@@ -178,19 +178,19 @@ procedure unary__test_value(tool__text[], at__count_i range 0 .. ARGUMENT_LIMIT_
     start loop_files for symbol__character in FILE_LETTERS__TEXT {
         file__flag := file__flag or (LETTER__BYTE == to_byte(symbol__character));
         restart loop_files;
-    } end loop_files
+    } end loop_files;
     start context_unknown if not (file__flag
             or (LETTER__BYTE == to_byte("n"))
             or (LETTER__BYTE == to_byte("z"))
             or (LETTER__BYTE == to_byte("t"))) {
         write_failure(tool__text, "", argument(at__count_i), ": unary operator expected");
         return FAILED__TEST_VALUE;
-    } end context_unknown
+    } end context_unknown;
     // GNU's `unary_advance`: the operand must be there.
     start context_operand if (at__count_i + 1__count_i) >= count__count_i {
         write_beyond(tool__text, count__count_i);
         return FAILED__TEST_VALUE;
-    } end context_operand
+    } end context_operand;
     return VALUE__TEST_VALUE(argument(at__count_i + 1__count_i).capacity() > 0, NEXT__COUNT_I)
             if LETTER__BYTE == to_byte("n");
     return VALUE__TEST_VALUE(argument(at__count_i + 1__count_i).capacity() == 0, NEXT__COUNT_I)
@@ -199,11 +199,11 @@ procedure unary__test_value(tool__text[], at__count_i range 0 .. ARGUMENT_LIMIT_
         start context_integer if not integer__flag(argument(at__count_i + 1__count_i)) {
             write_failure(tool__text, "invalid integer ", argument(at__count_i + 1__count_i), "");
             return FAILED__TEST_VALUE;
-        } end context_integer
+        } end context_integer;
         write_failure(tool__text, "", argument(at__count_i),
                 ": terminal tests are not supported yet");
         return FAILED__TEST_VALUE;
-    } end context_terminal
+    } end context_terminal;
     write_failure(tool__text, "", argument(at__count_i),
             ": file tests are not supported yet");
     return FAILED__TEST_VALUE;
@@ -221,14 +221,14 @@ procedure binary__test_value(tool__text[], at__count_i range 0 .. ARGUMENT_LIMIT
     start context_left if left_length__flag {
         position__count_i := position__count_i + 1__count_i;
         leave context_left;
-    } end context_left
+    } end context_left;
     operator__count_i := position__count_i + 1__count_i;
     start context_right if ((operator__count_i + TWO__COUNT_I) < count__count_i)
             and same_text__flag(argument(operator__count_i + 1__count_i), "-l") {
         right_length__flag := true;
         position__count_i := position__count_i + 1__count_i;
         leave context_right;
-    } end context_right
+    } end context_right;
     start context_dash if argument(operator__count_i)[first] == to_byte("-") {
         variable found__byte_order;
         start context_files if same_text__flag(argument(operator__count_i), "-nt")
@@ -240,29 +240,29 @@ procedure binary__test_value(tool__text[], at__count_i range 0 .. ARGUMENT_LIMIT
                 write_error(argument(operator__count_i));
                 write_error(" does not accept -l\n");
                 return FAILED__TEST_VALUE;
-            } end context_lengths
+            } end context_lengths;
             write_failure(tool__text, "", argument(operator__count_i),
                     ": file tests are not supported yet");
             return FAILED__TEST_VALUE;
-        } end context_files
+        } end context_files;
         start context_left_integer if (not left_length__flag)
                 and (not integer__flag(argument(operator__count_i - 1__count_i))) {
             write_failure(tool__text, "invalid integer ", argument(operator__count_i - 1__count_i),
                     "");
             return FAILED__TEST_VALUE;
-        } end context_left_integer
+        } end context_left_integer;
         start context_right_integer if (not right_length__flag)
                 and (not integer__flag(argument(operator__count_i + 1__count_i))) {
             write_failure(tool__text, "invalid integer ", argument(operator__count_i + 1__count_i),
                     "");
             return FAILED__TEST_VALUE;
-        } end context_right_integer
+        } end context_right_integer;
         found__byte_order := order__byte_order(operator__count_i, left_length__flag,
                 right_length__flag);
         return VALUE__TEST_VALUE(
                 holds__flag(argument(operator__count_i), found__byte_order),
                 position__count_i + THREE__COUNT_I);
-    } end context_dash
+    } end context_dash;
     // `=`, `==`, or `!=`, on the strings on either side.
     equal__flag := same_bytes__flag(argument(position__count_i),
             argument(position__count_i + TWO__COUNT_I));
@@ -319,7 +319,7 @@ procedure order__byte_order(operator__count_i range 1__count_i .. ARGUMENT_LIMIT
                 argument(LEFT__COUNT_I)[first + LEFT_AT__COUNT_I .. last],
                 argument(RIGHT__COUNT_I)[first + RIGHT_AT__COUNT_I .. last]);
     }
-    end context_lengths
+    end context_lengths;
 }
 
 // Whether two numbers in that order satisfy the integer operator
@@ -356,12 +356,12 @@ procedure three__test_step(tool__text[], at__count_i range 0 .. ARGUMENT_LIMIT__
         constant BINARY_READ__TEST_VALUE :=
                 binary__test_value(tool__text, at__count_i, count__count_i, false);
         return as_step__test_step(BINARY_READ__TEST_VALUE, false, 0);
-    } end context_binary
+    } end context_binary;
     start context_not if same_text__flag(argument(at__count_i), "!") {
         constant PAIR__TEST_VALUE :=
                 two__test_value(tool__text, at__count_i + 1__count_i, count__count_i);
         return as_step__test_step(PAIR__TEST_VALUE, true, 0);
-    } end context_not
+    } end context_not;
     return VALUE__TEST_STEP(argument(at__count_i + 1__count_i).capacity() > 0,
             at__count_i + THREE__COUNT_I) if same_text__flag(argument(at__count_i), "(")
             and same_text__flag(argument(at__count_i + TWO__COUNT_I), ")");
@@ -384,7 +384,7 @@ procedure posix__test_step(tool__text[], at__count_i range 0 .. ARGUMENT_LIMIT__
         constant PAIR__TEST_VALUE :=
                 two__test_value(tool__text, at__count_i, count__count_i);
         return as_step__test_step(PAIR__TEST_VALUE, false, 0);
-    } end context_two
+    } end context_two;
     return three__test_step(tool__text, at__count_i, count__count_i)
             if arguments__count_i == THREE__COUNT_I;
     start context_four if arguments__count_i == FOUR__COUNT_I {
@@ -392,15 +392,15 @@ procedure posix__test_step(tool__text[], at__count_i range 0 .. ARGUMENT_LIMIT__
             constant TRIPLE__TEST_STEP :=
                     three__test_step(tool__text, at__count_i + 1__count_i, count__count_i);
             return negated__test_step(TRIPLE__TEST_STEP);
-        } end context_not
+        } end context_not;
         start context_parenthesis if same_text__flag(argument(at__count_i), "(")
                 and same_text__flag(argument(at__count_i + THREE__COUNT_I), ")") {
             constant PAIR__TEST_VALUE :=
                     two__test_value(tool__text, at__count_i + 1__count_i, count__count_i);
             return as_step__test_step(PAIR__TEST_VALUE, false, 1__count_i);
-        } end context_parenthesis
+        } end context_parenthesis;
         leave context_four;
-    } end context_four
+    } end context_four;
     return EXPRESSION__TEST_STEP(false, at__count_i);
 }
 
@@ -415,12 +415,12 @@ procedure term__test_value(tool__text[], at__count_i range 0 .. ARGUMENT_LIMIT__
                 if same_text__flag(argument(at__count_i), "-l")
                 and binary__flag(argument(at__count_i + TWO__COUNT_I));
         leave context_left_length;
-    } end context_left_length
+    } end context_left_length;
     start context_binary if LEFT__COUNT_I >= THREE__COUNT_I {
         return binary__test_value(tool__text, at__count_i, count__count_i, false)
                 if binary__flag(argument(at__count_i + 1__count_i));
         leave context_binary;
-    } end context_binary
+    } end context_binary;
     return unary__test_value(tool__text, at__count_i, count__count_i)
             if dash_letter__flag(argument(at__count_i));
     return VALUE__TEST_VALUE(argument(at__count_i).capacity() > 0, at__count_i + 1__count_i);
@@ -438,7 +438,7 @@ procedure inside__count_i(at__count_i range 0 .. ARGUMENT_LIMIT__COUNT_I,
         return count__count_i - at__count_i if arguments__count_i == FOUR__COUNT_I;
         arguments__count_i := arguments__count_i + 1__count_i;
         restart loop_count;
-    } end loop_count
+    } end loop_count;
     return arguments__count_i;
 }
 
@@ -472,7 +472,7 @@ procedure evaluated__test_status(tool__text[],
         FAILED__TEST_STEP {
             return FAILED__TEST_STATUS;
         }
-    } end context_first
+    } end context_first;
     start loop_run {
         start context_state if state__test_state == TERM__TEST_STATE {
             constant TOP__COUNT_I := depth__count_i - 1__count_i;
@@ -482,11 +482,11 @@ procedure evaluated__test_status(tool__text[],
                 at__count_i := at__count_i + 1__count_i;
                 negated__flag := not negated__flag;
                 restart loop_not;
-            } end loop_not
+            } end loop_not;
             start context_beyond if at__count_i >= count__count_i {
                 write_beyond(tool__text, count__count_i);
                 return FAILED__TEST_STATUS;
-            } end context_beyond
+            } end context_beyond;
             frames__test_frame[first + TOP__COUNT_I].negated__flag := negated__flag;
             start context_term if same_text__flag(argument(at__count_i), "(") {
                 variable inside__test_step;
@@ -494,7 +494,7 @@ procedure evaluated__test_status(tool__text[],
                 start context_empty if (at__count_i + 1__count_i) >= count__count_i {
                     write_beyond(tool__text, count__count_i);
                     return FAILED__TEST_STATUS;
-                } end context_empty
+                } end context_empty;
                 arguments_inside__count_i := inside__count_i(at__count_i + 1__count_i, count__count_i);
                 inside__test_step := posix__test_step(tool__text, at__count_i + 1__count_i,
                         arguments_inside__count_i, count__count_i);
@@ -512,7 +512,7 @@ procedure evaluated__test_status(tool__text[],
                                     " the most this test holds"
                                     " (a static memory limit)\n");
                             return FAILED__TEST_STATUS;
-                        } end context_room
+                        } end context_room;
                         frames__test_frame[first + depth__count_i] := NEW__TEST_FRAME;
                         frames__test_frame[first + depth__count_i].negate_result__flag :=
                                 inside__test_step.negated__flag;
@@ -523,7 +523,7 @@ procedure evaluated__test_status(tool__text[],
                     FAILED__TEST_STEP {
                         return FAILED__TEST_STATUS;
                     }
-                } end context_inside
+                } end context_inside;
                 leave context_term;
             } else {
                 // Not in parentheses.
@@ -539,10 +539,10 @@ procedure evaluated__test_status(tool__text[],
                     FAILED__TEST_VALUE {
                         return FAILED__TEST_STATUS;
                     }
-                } end context_value
+                } end context_value;
                 leave context_term;
             }
-            end context_term
+            end context_term;
             leave context_state;
         } else if state__test_state == AFTER_TERM__TEST_STATE {
             constant TOP__COUNT_I := depth__count_i - 1__count_i;
@@ -554,7 +554,7 @@ procedure evaluated__test_status(tool__text[],
                 at__count_i := at__count_i + 1__count_i;
                 state__test_state := TERM__TEST_STATE;
                 leave context_state;
-            } end context_and
+            } end context_and;
             frames__test_frame[first + TOP__COUNT_I].or_value__flag :=
                     frames__test_frame[first + TOP__COUNT_I].or_value__flag or AND__FLAG;
             start context_or if (at__count_i < count__count_i)
@@ -563,7 +563,7 @@ procedure evaluated__test_status(tool__text[],
                 frames__test_frame[first + TOP__COUNT_I].and_value__flag := true;
                 state__test_state := TERM__TEST_STATE;
                 leave context_state;
-            } end context_or
+            } end context_or;
             value__flag := frames__test_frame[first + TOP__COUNT_I].or_value__flag
                     xor frames__test_frame[first + TOP__COUNT_I].negate_result__flag;
             depth__count_i := TOP__COUNT_I;
@@ -576,25 +576,25 @@ procedure evaluated__test_status(tool__text[],
                 write_error(tool__text);
                 write_error(": ')' expected\n");
                 return FAILED__TEST_STATUS;
-            } end context_close
+            } end context_close;
             start context_found if not same_text__flag(argument(at__count_i), ")") {
                 write_failure(tool__text, "')' expected, found ", argument(at__count_i),
                         "");
                 return FAILED__TEST_STATUS;
-            } end context_found
+            } end context_found;
             at__count_i := at__count_i + 1__count_i;
             value__flag := value__flag
                     xor frames__test_frame[first + (depth__count_i - 1__count_i)].negated__flag;
             state__test_state := AFTER_TERM__TEST_STATE;
             leave context_state;
         }
-        end context_state
+        end context_state;
         restart loop_run;
-    } end loop_run
+    } end loop_run;
     start context_extra if at__count_i != count__count_i {
         write_failure(tool__text, "extra argument ", argument(at__count_i), "");
         return FAILED__TEST_STATUS;
-    } end context_extra
+    } end context_extra;
     return HOLDS__TEST_STATUS if value__flag;
     return FAILS__TEST_STATUS;
 }

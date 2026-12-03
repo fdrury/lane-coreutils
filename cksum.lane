@@ -34,7 +34,7 @@ procedure sum_file__cksum_status(file__count_i range 0 .. 9_223_372_036_854_775_
                 write_output(" ");
                 write_output(name__byte);
                 leave context_name;
-            } end context_name
+            } end context_name;
             write_output("\n");
             leave loop_read;
         }
@@ -42,7 +42,7 @@ procedure sum_file__cksum_status(file__count_i range 0 .. 9_223_372_036_854_775_
             write_file_failure("cksum", name__byte, read__read_result.read_error__file_error);
             return FAILED__CKSUM_STATUS;
         }
-    } end loop_read
+    } end loop_read;
     return SUCCESS__CKSUM_STATUS;
 }
 
@@ -71,14 +71,14 @@ procedure cksum__cksum_status(void) {
             write_invalid_option("cksum", argument(k__count_i)[first + 1__count_i]);
             return FAILED__CKSUM_STATUS;
         }
-        end context_kind
+        end context_kind;
         k__count_i := k__count_i + 1__count_i;
         restart loop_options;
-    } end loop_options
+    } end loop_options;
     start context_none if files__count_i == 0 {
         status__cksum_status := sum_file__cksum_status(standard_input(), DASH__BYTE, false);
         return status__cksum_status;
-    } end context_none
+    } end context_none;
     // Then the files, in order.
     k__count_i := 0;
     ended__flag := false;
@@ -105,12 +105,12 @@ procedure cksum__cksum_status(void) {
                     status__cksum_status := FAILED__CKSUM_STATUS;
                     leave context_open;
                 }
-            } end context_open
+            } end context_open;
             leave context_which;
         }
-        end context_which
+        end context_which;
         k__count_i := k__count_i + 1__count_i;
         restart loop_files;
-    } end loop_files
+    } end loop_files;
     return status__cksum_status;
 }

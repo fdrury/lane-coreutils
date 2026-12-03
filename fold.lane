@@ -68,9 +68,9 @@ procedure fold_file__fold_status(file__count_i range 0 .. 9_223_372_036_854_775_
                                         blank__count_i := loop_find.restarts();
                                         blank__flag := true;
                                         leave context_blank;
-                                    } end context_blank
+                                    } end context_blank;
                                     restart loop_find;
-                                } end loop_find
+                                } end loop_find;
                                 leave context_spaces if not blank__flag;
                                 // Written up to the blank; the rest starts
                                 // the next line.
@@ -79,31 +79,31 @@ procedure fold_file__fold_status(file__count_i range 0 .. 9_223_372_036_854_775_
                                 start loop_move if loop_move.restarts() < (held__count_i - (blank__count_i + 1__count_i)) {
                                     held__byte[first + loop_move.restarts()] := held__byte[first + ((blank__count_i + 1__count_i) + loop_move.restarts())];
                                     restart loop_move;
-                                } end loop_move
+                                } end loop_move;
                                 held__count_i := held__count_i - (blank__count_i + 1__count_i);
                                 column__count_i := 0;
                                 start loop_recount if loop_recount.restarts() < held__count_i {
                                     column__count_i := next_column__count_i(column__count_i, held__byte[first + loop_recount.restarts()], bytes__flag);
                                     restart loop_recount;
-                                } end loop_recount
+                                } end loop_recount;
                                 restart loop_place;
-                            } end context_spaces
+                            } end context_spaces;
                             start context_written if held__count_i > 0 {
                                 write_output(held__byte[first .. first + (held__count_i - 1__count_i)]);
                                 write_output("\n");
                                 held__count_i := 0;
                                 column__count_i := 0;
                                 restart loop_place;
-                            } end context_written
+                            } end context_written;
                             leave context_over;
-                        } end context_over
+                        } end context_over;
                         column__count_i := after__count_i;
                         leave context_decide;
-                    } end context_decide
+                    } end context_decide;
                     start context_full if held__count_i == HELD_LIMIT__COUNT_I {
                         write_error("fold: the part of a line held is longer than 65536 bytes, the most this fold holds\n");
                         return FAILED__FOLD_STATUS;
-                    } end context_full
+                    } end context_full;
                     held__byte[first + held__count_i] := byte__byte;
                     held__count_i := held__count_i + 1__count_i;
                     start context_newline if byte__byte == to_byte("\n") {
@@ -111,11 +111,11 @@ procedure fold_file__fold_status(file__count_i range 0 .. 9_223_372_036_854_775_
                         held__count_i := 0;
                         column__count_i := 0;
                         leave context_newline;
-                    } end context_newline
+                    } end context_newline;
                     leave loop_place;
-                } end loop_place
+                } end loop_place;
                 restart loop_bytes;
-            } end loop_bytes
+            } end loop_bytes;
             read__read_result := read_chunk(file__count_i);
             restart loop_read;
         }
@@ -130,11 +130,11 @@ procedure fold_file__fold_status(file__count_i range 0 .. 9_223_372_036_854_775_
                 write_file_failure("fold", argument(name_at__count_i), read__read_result.read_error__file_error);
                 leave context_name;
             }
-            end context_name
+            end context_name;
             status__fold_status := FAILED__FOLD_STATUS;
             leave loop_read;
         }
-    } end loop_read
+    } end loop_read;
     // What is left of the last line, without a newline.
     write_output(held__byte[first .. first + (held__count_i - 1__count_i)]);
     return status__fold_status;
@@ -155,7 +155,7 @@ procedure fold__fold_status(void) {
             start context_room if operands__count_i == FILE_LIMIT__COUNT_I {
                 write_error("fold: too many files (the limit is 1024)\n");
                 return FAILED__FOLD_STATUS;
-            } end context_room
+            } end context_room;
             operand__count_i[first + operands__count_i] := k__count_i;
             operands__count_i := operands__count_i + 1__count_i;
             leave context_kind;
@@ -192,12 +192,12 @@ procedure fold__fold_status(void) {
                         start context_missing if (k__count_i + 1__count_i) == argument_count() {
                             write_missing_argument("fold", LETTER__BYTE);
                             return FAILED__FOLD_STATUS;
-                        } end context_missing
+                        } end context_missing;
                         k__count_i := k__count_i + 1__count_i;
                         value_at__count_i := k__count_i;
                         skip__count_i := 0;
                         leave context_next_word;
-                    } end context_next_word
+                    } end context_next_word;
                     leave context_letter;
                 } else if (CODE__COUNT_I >= character_code("0")) and (CODE__COUNT_I <= character_code("9")) {
                     // The digit starts the number.
@@ -206,7 +206,7 @@ procedure fold__fold_status(void) {
                     write_invalid_option("fold", LETTER__BYTE);
                     return FAILED__FOLD_STATUS;
                 }
-                end context_letter
+                end context_letter;
                 start context_width {
                     constant VALUE_SIZE__COUNT_I := argument(value_at__count_i).capacity() - skip__count_i;
                     constant VALUE__COUNT_I_N := number__count_i_n(argument(value_at__count_i)[first + skip__count_i .. first + skip__count_i + (VALUE_SIZE__COUNT_I - 1__count_i)]);
@@ -223,24 +223,24 @@ procedure fold__fold_status(void) {
                                 write_name(argument(value_at__count_i)[first + skip__count_i .. first + skip__count_i + (VALUE_SIZE__COUNT_I - 1__count_i)], true);
                                 write_error(": Numerical result out of range\n");
                                 return FAILED__FOLD_STATUS;
-                            } end context_range
+                            } end context_range;
                             width__count_i := VALUE__COUNT_I_N;
                             leave context_valid;
                         }
-                    } end context_valid
+                    } end context_valid;
                     leave context_width;
-                } end context_width
+                } end context_width;
                 leave loop_letters;
-            } end loop_letters
+            } end loop_letters;
             leave context_kind;
         }
-        end context_kind
+        end context_kind;
         k__count_i := k__count_i + 1__count_i;
         restart loop_options;
-    } end loop_options
+    } end loop_options;
     start context_none if operands__count_i == 0 {
         return fold_file__fold_status(standard_input(), -1__count_i, width__count_i, bytes__flag, spaces__flag);
-    } end context_none
+    } end context_none;
     start loop_files for at__count_i in operand__count_i[first .. first + (operands__count_i - 1__count_i)] {
         variable folded__fold_status := SUCCESS__FOLD_STATUS;
         start context_which if same_text__flag(argument(at__count_i), "-") {
@@ -259,12 +259,12 @@ procedure fold__fold_status(void) {
                     folded__fold_status := FAILED__FOLD_STATUS;
                     leave context_open;
                 }
-            } end context_open
+            } end context_open;
             leave context_which;
         }
-        end context_which
+        end context_which;
         status__fold_status := maximum(status__fold_status, folded__fold_status);
         restart loop_files;
-    } end loop_files
+    } end loop_files;
     return status__fold_status;
 }
