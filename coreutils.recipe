@@ -78,18 +78,19 @@ outcome option_match {
     AMBIGUOUS__OPTION_MATCH,
 }
 
-// What an argument of `head` is: a file (or `-`); `-N`, the older form
-// of `-n N`; `-n` with its number in the next argument; `--`, after which
-// every argument is a file; `-nN`; a long option (`--lines`); or other
-// option letters (`-x`), all of which head refuses.
-choice head_argument {
-    FILE__HEAD_ARGUMENT,
-    OLD_NUMBER__HEAD_ARGUMENT,
-    SEPARATE_NUMBER__HEAD_ARGUMENT,
-    END_OF_OPTIONS__HEAD_ARGUMENT,
-    ATTACHED_NUMBER__HEAD_ARGUMENT,
-    LONG_OPTION__HEAD_ARGUMENT,
-    OTHER_OPTION__HEAD_ARGUMENT,
+// A file name from the command line, as a declared command fills it
+// (commands.recipe, LN-198): its bytes, and how many there are. Linux's
+// paths are at most 4096 bytes; a longer argument is a usage error.
+record file_name {
+    bytes__byte[4_096__count_i];
+    size__count_i range 0 .. 4_096__count_i;
+}
+
+// The file names a command takes, in order, and how many there are: at
+// most 1024, as `tee` opens.
+record file_names {
+    names__file_name[1_024__count_i];
+    count__count_i range 0 .. 1_024__count_i;
 }
 
 // What an argument is, as GNU's getopt sees it before `--`

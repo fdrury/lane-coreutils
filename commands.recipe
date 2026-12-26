@@ -1,0 +1,59 @@
+// The command lines of the tools that declare theirs (LN-198): each tool's
+// main procedure takes its command as one record, already read and
+// checked, and the usage errors, `--help`, and `--version` come from here,
+// in GNU's words. The other tools still read `argument(k)` themselves.
+
+// How `head` chooses headers: by the number of files, never (`-q`), or
+// always (`-v`); the last option given wins.
+choice header_mode {
+    BY_COUNT__HEADER_MODE,
+    NEVER__HEADER_MODE,
+    ALWAYS__HEADER_MODE,
+}
+
+command head_command {
+    summary "Print the first 10 lines of each FILE to standard output.";
+    summary "With more than one FILE, precede each with a header giving the file name.";
+    usage_status FAILED__HEAD_STATUS;
+    option lines__count_i range 0 .. 999_999_999_999_999_999__count_i {
+        short "-n";
+        long "--lines";
+        obsolete "-NUM";
+        placeholder "NUM";
+        default 10__count_i;
+        invalid "invalid number of lines";
+        help "print the first NUM lines instead of the first 10";
+    }
+    option headers__header_mode {
+        default BY_COUNT__HEADER_MODE;
+        NEVER__HEADER_MODE {
+            short "-q";
+            long "--quiet";
+            long "--silent";
+            help "never print headers giving file names";
+        }
+        ALWAYS__HEADER_MODE {
+            short "-v";
+            long "--verbose";
+            help "always print headers giving file names";
+        }
+    }
+    positional files__file_names {
+        placeholder "FILE";
+        default "-";
+        help "With no FILE, or when FILE is -, read standard input.";
+    }
+}
+
+command tee_command {
+    summary "Copy standard input to each FILE, and also to standard output.";
+    usage_status FAILED__TEE_STATUS;
+    option append__flag {
+        short "-a";
+        long "--append";
+        help "append to the given FILEs, do not overwrite";
+    }
+    positional files__file_names {
+        placeholder "FILE";
+    }
+}

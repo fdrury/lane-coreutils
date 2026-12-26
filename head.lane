@@ -1,28 +1,18 @@
 // head: write the first lines of each file named (`-`, or no file, is
-// standard input): 10, or N with `-n N`, `-nN`, or `-N`. Options may come
-// anywhere before `--`, as GNU's do (`head a.txt -n 3`). With more than
-// one file, each starts with a header, "==> NAME <==" ("standard input"
-// for `-`), after a blank line if a header came before. A file that can't
-// be opened or read is reported on standard error, the others are still
-// written, and the exit status is 1. GNU's other options (`-c`, `-q`,
-// `-v`, `-z`, and their long forms) are refused as not supported yet, and
-// a negative N (all but the last N lines) is refused as a bad number; any
-// other option letter is an invalid option, as GNU says.
+// standard input): 10, or N with `-n N`, `-nN`, `--lines=N`, or `-N`.
+// With more than one file, or with `-v`, each starts with a header,
+// "==> NAME <==" ("standard input" for `-`), after a blank line if a
+// header came before; `-q` writes none. A file that can't be opened or
+// read is reported on standard error, the others are still written, and
+// the exit status is 1. The command line is declared in commands.recipe
+// (`head_command`): its options, GNU's usage errors, `--help`, and
+// `--version` come from there (LN-198). GNU's other options (`-c`, `-z`)
+// are not declared yet, so they are invalid options here, and a negative
+// N (all but the last N lines) is an invalid number of lines.
 // Run: lane run head.lane --main head__head_status -- [-n N] [FILE...]
 
-use local common::bytes { DASH__BYTE, NUMBER_LIMIT__COUNT_I, number__count_i_n, same_text__flag, starts_with_text__flag };
-use local common::options { long_option__option_match, write_ambiguous, write_unsupported };
-use local common::report { write_invalid_option, write_name, write_reason, write_unrecognized_option };
-
-// The lines written without `-n`.
-constant DEFAULT_LINES__COUNT_I := 10__count_i;
-// GNU's long options, in its order (`common::options`), and its option
-// letters that this head doesn't support yet.
-constant LONG_NAMES__TEXT := "bytes lines quiet silent verbose zero-terminated help version ";
-constant UNSUPPORTED__TEXT := "cqvz";
-// `-n N` takes two arguments; `-nN` has its number after `-n`.
-constant OPTION_WORDS__COUNT_I := 2__count_i;
-constant OPTION_LENGTH__COUNT_I := 2__count_i;
+use local common::bytes { NUMBER_LIMIT__COUNT_I, same_text__flag };
+use local common::report { write_name, write_reason };
 
 // Writes up to `lines__count_i` lines of the open file, a chunk at a
 // time, and stops reading after the last of them. A failure is reported
@@ -89,185 +79,58 @@ procedure write_header(name__byte[], first__flag) {
     return;
 }
 
-// The number in an option (`N`, `-nN`, or `-N`), `skip__count_i`
-// bytes in, or null if there is none.
-function count_of__count_i_n(word__byte[], skip__count_i range 0 .. 2__count_i) range -NUMBER_LIMIT__COUNT_I .. NUMBER_LIMIT__COUNT_I {
-    return null if word__byte.capacity() <= skip__count_i;
-    return number__count_i_n(word__byte[first + skip__count_i .. last]);
-}
-
-// Reports the number of lines in argument `at__count_i`, from byte
-// `skip__count_i` on, as one that isn't, as GNU does (the exit status is
-// then 1).
-procedure refuse(at__count_i range 0 .. 2_147_483_647__count_i, skip__count_i range 0 .. 2__count_i) {
-    write_error("head: invalid number of lines: ");
-    write_name(argument(at__count_i)[first + skip__count_i .. last], true);
-    write_error("\n");
-    return;
-}
-
-// Whether the byte is a decimal digit.
-function digit__flag(byte__byte) {
-    return (to_count(byte__byte) >= character_code("0")) and (to_count(byte__byte) <= character_code("9"));
-}
-
-// What the argument `word__byte` is (`head_argument`, coreutils.recipe).
-function argument_kind__head_argument(word__byte[]) {
-    constant SIZE__COUNT_I := word__byte.capacity();
-    return FILE__HEAD_ARGUMENT if (SIZE__COUNT_I < OPTION_LENGTH__COUNT_I) or (not starts_with_text__flag(word__byte, "-"));
-    return END_OF_OPTIONS__HEAD_ARGUMENT if same_text__flag(word__byte, "--");
-    return SEPARATE_NUMBER__HEAD_ARGUMENT if same_text__flag(word__byte, "-n");
-    return ATTACHED_NUMBER__HEAD_ARGUMENT if starts_with_text__flag(word__byte, "-n");
-    return OLD_NUMBER__HEAD_ARGUMENT if digit__flag(word__byte[first + 1__count_i]);
-    return LONG_OPTION__HEAD_ARGUMENT if starts_with_text__flag(word__byte, "--");
-    return OTHER_OPTION__HEAD_ARGUMENT;
-}
-
-// Reports an option head doesn't take, in argument `position__count_i`
-// (`-x`, `--bogus`), as GNU does, or as not supported yet if it is one
-// of GNU's (`-c`, `--bytes`).
-procedure refuse_option(position__count_i range 0 .. 2_147_483_647__count_i) {
-    constant LETTER__BYTE := argument(position__count_i)[first + 1__count_i];
-    start context_long if starts_with_text__flag(argument(position__count_i), "--") {
-        constant MATCH__OPTION_MATCH := long_option__option_match(argument(position__count_i), LONG_NAMES__TEXT);
-        start context_match on MATCH__OPTION_MATCH {
-            FOUND__OPTION_MATCH {
-                write_unsupported("head", LONG_NAMES__TEXT, MATCH__OPTION_MATCH.option__count_i);
-                return;
-            }
-            UNKNOWN__OPTION_MATCH {
-                write_unrecognized_option("head", argument(position__count_i));
-                return;
-            }
-            AMBIGUOUS__OPTION_MATCH {
-                write_ambiguous("head", argument(position__count_i), LONG_NAMES__TEXT);
-                return;
-            }
-        } end context_match;
-    } end context_long;
-    start loop_unsupported for symbol__character in UNSUPPORTED__TEXT {
-        start context_known if LETTER__BYTE == to_byte(symbol__character) {
-            write_error("head: option -");
-            write_error(LETTER__BYTE);
-            write_error(" is not supported yet\n");
-            return;
-        } end context_known;
-        restart loop_unsupported;
-    } end loop_unsupported;
-    write_invalid_option("head", LETTER__BYTE);
-    return;
-}
-
-procedure head__head_status(void) {
-    variable lines__count_i range 0 .. NUMBER_LIMIT__COUNT_I := DEFAULT_LINES__COUNT_I;
-    variable k__count_i range 0 .. 2_147_483_648__count_i := 0;
-    variable ended__flag := false;
-    variable files__count_i range 0 .. 2_147_483_647__count_i := 0;
+procedure head__head_status(arguments__head_command) {
+    constant FILES__COUNT_I := arguments__head_command.files__file_names.count__count_i;
+    constant LINES__COUNT_I := arguments__head_command.lines__count_i;
+    variable headers__flag := FILES__COUNT_I > 1__count_i;
     // How many headers were written: the first has no blank line before it.
-    variable shown__count_i range 0 .. 2_147_483_647__count_i := 0;
+    variable shown__count_i range 0 .. 1_024__count_i := 0;
     variable status__head_status := SUCCESS__HEAD_STATUS;
-    // First the options, wherever they are; the last number counts.
-    start loop_options if k__count_i < argument_count() {
-        constant KIND__HEAD_ARGUMENT := argument_kind__head_argument(argument(k__count_i));
-        // Where the number is: its argument, and the bytes before it there.
-        variable at__count_i range 0 .. 2_147_483_647__count_i := k__count_i;
-        variable skip__count_i range 0 .. 2__count_i := 1__count_i;
-        start context_kind if ended__flag or (KIND__HEAD_ARGUMENT == FILE__HEAD_ARGUMENT) {
-            files__count_i := files__count_i + 1__count_i;
-            k__count_i := k__count_i + 1__count_i;
-            restart loop_options;
-        } else if KIND__HEAD_ARGUMENT == END_OF_OPTIONS__HEAD_ARGUMENT {
-            ended__flag := true;
-            k__count_i := k__count_i + 1__count_i;
-            restart loop_options;
-        } else if (KIND__HEAD_ARGUMENT == LONG_OPTION__HEAD_ARGUMENT) or (KIND__HEAD_ARGUMENT == OTHER_OPTION__HEAD_ARGUMENT) {
-            refuse_option(k__count_i);
-            return FAILED__HEAD_STATUS;
-        } else if KIND__HEAD_ARGUMENT == SEPARATE_NUMBER__HEAD_ARGUMENT {
-            start context_missing if (k__count_i + 1__count_i) == argument_count() {
-                write_error("head: option requires an argument -- 'n'\n");
-                write_error("Try 'head --help' for more information.\n");
-                return FAILED__HEAD_STATUS;
-            } end context_missing;
-            at__count_i := k__count_i + 1__count_i;
-            skip__count_i := 0;
-            k__count_i := k__count_i + OPTION_WORDS__COUNT_I;
-            leave context_kind;
-        } else if KIND__HEAD_ARGUMENT == ATTACHED_NUMBER__HEAD_ARGUMENT {
-            skip__count_i := OPTION_LENGTH__COUNT_I;
-            k__count_i := k__count_i + 1__count_i;
-            leave context_kind;
-        } else {
-            // `-N`, the older form.
-            k__count_i := k__count_i + 1__count_i;
-            leave context_kind;
+    start context_mode on arguments__head_command.headers__header_mode {
+        BY_COUNT__HEADER_MODE {
+            leave context_mode;
         }
-        end context_kind;
-        start context_number {
-            constant LINES__COUNT_I_N := count_of__count_i_n(argument(at__count_i), skip__count_i);
-            start context_valid on LINES__COUNT_I_N {
-                null {
-                    refuse(at__count_i, skip__count_i);
-                    return FAILED__HEAD_STATUS;
-                }
-                not null {
-                    start context_negative if LINES__COUNT_I_N < 0 {
-                        refuse(at__count_i, skip__count_i);
-                        return FAILED__HEAD_STATUS;
-                    } end context_negative;
-                    lines__count_i := LINES__COUNT_I_N;
-                    leave context_valid;
-                }
-            } end context_valid;
-            leave context_number;
-        } end context_number;
-        restart loop_options;
-    } end loop_options;
-    start context_none if files__count_i == 0 {
-        status__head_status := write_lines__head_status(standard_input(), lines__count_i, DASH__BYTE);
-        return status__head_status;
-    } end context_none;
-    // Then the files, in order.
-    k__count_i := 0;
-    ended__flag := false;
-    start loop_files if k__count_i < argument_count() {
-        constant KIND__HEAD_ARGUMENT := argument_kind__head_argument(argument(k__count_i));
+        NEVER__HEADER_MODE {
+            headers__flag := false;
+            leave context_mode;
+        }
+        ALWAYS__HEADER_MODE {
+            headers__flag := true;
+            leave context_mode;
+        }
+    } end context_mode;
+    start loop_files for name__file_name in arguments__head_command.files__file_names.names__file_name[first .. first + (FILES__COUNT_I - 1__count_i)] {
+        // A constant can't yet hold a view of a record's array (LN-1855):
+        // the name's bytes are copied first.
+        variable bytes__byte[4_096__count_i] := name__file_name.bytes__byte;
+        constant NAME__BYTE := bytes__byte[first .. first + (name__file_name.size__count_i - 1__count_i)];
         variable written__head_status := SUCCESS__HEAD_STATUS;
-        start context_skip if (not ended__flag) and (KIND__HEAD_ARGUMENT != FILE__HEAD_ARGUMENT) {
-            ended__flag := KIND__HEAD_ARGUMENT == END_OF_OPTIONS__HEAD_ARGUMENT;
-            k__count_i := k__count_i + 1__count_i;
-            start context_number_2 if KIND__HEAD_ARGUMENT == SEPARATE_NUMBER__HEAD_ARGUMENT {
-                k__count_i := k__count_i + 1__count_i;
-                leave context_number_2;
-            } end context_number_2;
-            restart loop_files;
-        } end context_skip;
-        start context_which if same_text__flag(argument(k__count_i), "-") {
-            start context_header if files__count_i > 1__count_i {
-                write_header(argument(k__count_i), shown__count_i == 0);
+        start context_which if same_text__flag(NAME__BYTE, "-") {
+            start context_header if headers__flag {
+                write_header(NAME__BYTE, shown__count_i == 0);
                 shown__count_i := shown__count_i + 1__count_i;
                 leave context_header;
             } end context_header;
-            written__head_status := write_lines__head_status(standard_input(), lines__count_i, argument(k__count_i));
+            written__head_status := write_lines__head_status(standard_input(), LINES__COUNT_I, NAME__BYTE);
             status__head_status := maximum(status__head_status, written__head_status);
             leave context_which;
         } else {
-            variable open__open_result := open_file(argument(k__count_i));
+            variable open__open_result := open_file(NAME__BYTE);
             start context_open on open__open_result {
                 OPENED__OPEN_RESULT {
-                    start context_header_2 if files__count_i > 1__count_i {
-                        write_header(argument(k__count_i), shown__count_i == 0);
+                    start context_header_2 if headers__flag {
+                        write_header(NAME__BYTE, shown__count_i == 0);
                         shown__count_i := shown__count_i + 1__count_i;
                         leave context_header_2;
                     } end context_header_2;
-                    written__head_status := write_lines__head_status(open__open_result.file__count_i, lines__count_i, argument(k__count_i));
+                    written__head_status := write_lines__head_status(open__open_result.file__count_i, LINES__COUNT_I, NAME__BYTE);
                     status__head_status := maximum(status__head_status, written__head_status);
                     close_file(open__open_result.file__count_i);
                     leave context_open;
                 }
                 FAILED__OPEN_RESULT {
                     write_error("head: cannot open ");
-                    write_name(argument(k__count_i), true);
+                    write_name(NAME__BYTE, true);
                     write_error(" for reading: ");
                     write_reason(open__open_result.open_error__file_error);
                     write_error("\n");
@@ -278,7 +141,6 @@ procedure head__head_status(void) {
             leave context_which;
         }
         end context_which;
-        k__count_i := k__count_i + 1__count_i;
         restart loop_files;
     } end loop_files;
     return status__head_status;

@@ -230,6 +230,14 @@ run head_bad_option $none head -x a.txt
 run head_bad_letters $none head -yz a.txt
 run head_bad_long   $none head --bogus a.txt
 run head_ambiguous  $none head --v a.txt
+run head_quiet      $none head -q -n 1 a.txt twelve.txt
+run head_verbose    $none head -v -n 1 a.txt
+run head_last_wins  $none head -q -v -n 1 a.txt
+run head_long       $none head --lines=2 twelve.txt
+run head_long_apart $none head --lines 2 twelve.txt
+run head_prefix     $none head --li=2 --sil a.txt twelve.txt
+run head_cluster    $none head -qn1 a.txt twelve.txt
+run head_long_arg   $none head --quiet=x a.txt
 
 run wc_file         $none wc a.txt
 run wc_lines        $none wc -l a.txt
@@ -387,6 +395,13 @@ run tee_folder      a.txt tee folder
 run tee_full        a.txt tee /dev/full
 run tee_bad_option  a.txt tee -x
 run tee_bad_long    a.txt tee --bogus
+scripted tee_prefix  tee 'printf "1
+" > x.txt; printf "2
+" | $t --app x.txt; cat x.txt'
+scripted tee_cluster tee 'printf "1
+" > x.txt; printf "2
+" | $t -aa x.txt; cat x.txt'
+run tee_append_value a.txt tee --append=x
 
 run pwd             $none pwd
 run pwd_physical    $none pwd -P
