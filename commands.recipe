@@ -1060,3 +1060,84 @@ command sort_command {
         help "With no FILE, or when FILE is -, read standard input.";
     }
 }
+
+// `nl`: the styles, the separator, the format, and the width are words the
+// program reads (nl.lane). `-0` is named for the sake of the other digits,
+// as for `sort`: with a digit option, `-5` is an invalid option, as in
+// GNU, not a file.
+command nl_command {
+    summary "Write each FILE to standard output, with line numbers added.";
+    usage_status FAILED__NL_STATUS;
+    option header__long_word_n {
+        short "-h";
+        long "--header-numbering";
+        placeholder "STYLE";
+        help "use STYLE for numbering header lines (n)";
+    }
+    option body__long_word_n {
+        short "-b";
+        long "--body-numbering";
+        placeholder "STYLE";
+        help "use STYLE for numbering body lines (t)";
+    }
+    option footer__long_word_n {
+        short "-f";
+        long "--footer-numbering";
+        placeholder "STYLE";
+        help "use STYLE for numbering footer lines (n)";
+    }
+    option start__count_i range -999_999_999_999_999_999__count_i .. 999_999_999_999_999_999__count_i {
+        short "-v";
+        long "--starting-line-number";
+        placeholder "NUMBER";
+        default 1__count_i;
+        invalid "invalid starting line number";
+        help "first line number for each section";
+    }
+    option increment__count_i range -999_999_999_999_999_999__count_i .. 999_999_999_999_999_999__count_i {
+        short "-i";
+        long "--line-increment";
+        placeholder "NUMBER";
+        default 1__count_i;
+        invalid "invalid line number increment";
+        help "line number increment at each line";
+    }
+    option no_renumber__flag {
+        short "-p";
+        long "--no-renumber";
+        help "do not reset line numbers for each section";
+    }
+    unsupported {
+        short "-l";
+        long "--join-blank-lines";
+    }
+    option separator__long_word {
+        short "-s";
+        long "--number-separator";
+        placeholder "STRING";
+        default "\t";
+        help "add STRING after (possible) line number";
+    }
+    option width__long_word_n {
+        short "-w";
+        long "--number-width";
+        placeholder "NUMBER";
+        help "use NUMBER columns for line numbers (6)";
+    }
+    option format__long_word_n {
+        short "-n";
+        long "--number-format";
+        placeholder "FORMAT";
+        help "insert line numbers according to FORMAT (rn)";
+    }
+    unsupported {
+        short "-d";
+        long "--section-delimiter";
+        short "-0";
+    }
+    positional files__file_names {
+        placeholder "FILE";
+        default "-";
+        help "With no FILE, or when FILE is -, read standard input.";
+    }
+}
