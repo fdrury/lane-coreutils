@@ -1608,3 +1608,91 @@ command od_command {
         help "With no FILE, or when FILE is -, read standard input.";
     }
 }
+
+// A count `tail` was given, or the rest of an older `-3c`, and all those
+// given to one option, in order: tail.lane checks each, as GNU does.
+record tail_word {
+    bytes__byte[4_096__count_i];
+    size__count_i range 0 .. 4_096__count_i;
+}
+
+record tail_words {
+    words__tail_word[64__count_i];
+    count__count_i range 0 .. 64__count_i;
+}
+
+// What `tail` counts: lines (`-n`) or bytes (`-c`); the last given wins.
+choice tail_unit {
+    LINES__TAIL_UNIT,
+    BYTES__TAIL_UNIT,
+}
+
+// `tail`: the counts are words, checked by the program. `-3`, `-l`, and
+// `-b` are GNU's older form, which the program allows only where GNU does.
+command tail_command {
+    summary "Print the last 10 lines of each FILE to standard output.";
+    summary "With more than one FILE, precede each with a header giving the file name.";
+    usage_status FAILED__TAIL_STATUS;
+    unsupported {
+        short "-f";
+        short "-F";
+        short "-s";
+        short "-z";
+        long "--follow";
+        long "--max-unchanged-stats";
+        long "--pid";
+        long "--retry";
+        long "--sleep-interval";
+        long "--debug";
+        long "--zero-terminated";
+    }
+    option unit__tail_unit {
+        default LINES__TAIL_UNIT;
+    }
+    option bytes__tail_words {
+        short "-c";
+        long "--bytes";
+        placeholder "[+]NUM";
+        chooses BYTES__TAIL_UNIT;
+        help "print the last NUM bytes; with +NUM, start at byte NUM";
+    }
+    option lines__tail_words {
+        short "-n";
+        long "--lines";
+        placeholder "[+]NUM";
+        chooses LINES__TAIL_UNIT;
+        help "print the last NUM lines instead of the last 10; with +NUM, start at line NUM";
+    }
+    option older__tail_words {
+        obsolete "-NUM";
+        placeholder "NUM";
+        help "the older form of -n NUM, only as the first word";
+    }
+    option older_lines__flag {
+        short "-l";
+        help "the older form: lines, only as the first word";
+    }
+    option older_blocks__flag {
+        short "-b";
+        help "the older form: blocks of 512 bytes, only as the first word";
+    }
+    option headers__header_mode {
+        default BY_COUNT__HEADER_MODE;
+        NEVER__HEADER_MODE {
+            short "-q";
+            long "--quiet";
+            long "--silent";
+            help "never print headers giving file names";
+        }
+        ALWAYS__HEADER_MODE {
+            short "-v";
+            long "--verbose";
+            help "always print headers giving file names";
+        }
+    }
+    positional files__file_names {
+        placeholder "FILE";
+        default "-";
+        help "With no FILE, or when FILE is -, read standard input.";
+    }
+}

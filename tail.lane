@@ -17,36 +17,31 @@
 // file from its end; this reads every file from its start. Not supported
 // yet: following (`-f`, `-F`, `--follow`, `--retry`, `--pid`, `-s`), `-z`,
 // size suffixes (`-n 2K`), and a ring longer than static memory allows.
+// The command line is declared in commands.recipe (`tail_command`,
+// LN-198), with `--help` and `--version`: `-n` and `-c` each take at most
+// 64 counts, each at most 4096 bytes, and there are at most 1024 files,
+// each name at most 4096 bytes, where GNU has no limits. A bad option is
+// reported before a bad count, even one that comes first. The older
+// forms depend on where their word is, so they are told from the words
+// themselves (`argument(k)`).
 // Run: lane run tail.lane --main tail__tail_status -- [-n [+]N | -c [+]N] [-q | -v] [FILE...]
 
 use local common::bytes { DASH__BYTE, DECIMAL_BASE__COUNT_I, NUMBER_LIMIT__COUNT_I, same_text__flag, starts_with_text__flag };
-use local common::options { has_value__flag, long_option__option_match, value_at__count_i, write_ambiguous, write_long_failure, write_unsupported };
-use local common::report { write_invalid_option, write_missing_argument, write_name, write_open_failure, write_reason, write_unrecognized_option };
+use local common::report { write_name, write_open_failure, write_reason };
 
 // The bytes the ring keeps: the most the last N lines (or bytes) may take.
 constant RING_LIMIT__COUNT_I := 1_048_576__count_i;
-constant FILE_LIMIT__COUNT_I := 1_024__count_i;
-// GNU's long options, in GNU's order (two hidden ones, starting with `-`,
-// included): 0 bytes, 2 lines, 7 quiet, 9 silent, 11 verbose.
-constant LONG_NAMES__TEXT[157__count_i] := "bytes follow lines max-unchanged-stats -disable-inotify pid -presume-input-pipe quiet retry silent sleep-interval verbose debug zero-terminated help version ";
-constant LINES_OPTION__COUNT_I := 2__count_i;
-constant QUIET_OPTION__COUNT_I := 7__count_i;
-constant SILENT_OPTION__COUNT_I := 9__count_i;
-constant VERBOSE_OPTION__COUNT_I := 11__count_i;
 // The lines (or bytes) written without a count.
 constant DEFAULT_COUNT__COUNT_I := 10__count_i;
 // The bytes in a block, the unit of `-3b`.
 constant BLOCK__COUNT_I := 512__count_i;
-// Headers: 0 with more than one file, 1 never (`-q`), 2 always (`-v`).
-constant ALWAYS_HEADERS__COUNT_I := 2__count_i;
-// A dash and one letter, `-c`: the shortest option word (a lone `-` is a
-// file).
+// A dash and one letter, `-c`: the shortest older form that starts with a
+// dash (a lone `-` is a file).
 constant LETTER_OPTION_LENGTH__COUNT_I := 2__count_i;
 // The older form's arguments: its word and a file, or its word, `--`,
-// and a file (where the file is then).
+// and a file.
 constant WORD_AND_FILE__COUNT_I := 2__count_i;
 constant WORD_DASHES_FILE__COUNT_I := 3__count_i;
-constant FILE_AFTER_DASHES__COUNT_I := 2__count_i;
 
 // Whether the byte is white space, as C's `isspace` sees it in the C
 // locale.
@@ -308,7 +303,7 @@ procedure write_header(name__byte[], standard__flag, first__flag) {
 
 // Reports a count that is no number (or a number too large): "tail:
 // invalid number of lines: 'X'". The exit status is then 1.
-procedure refuse(at__count_i range 0 .. 2_147_483_647__count_i, skip__count_i range 0 .. 65_536__count_i, lines__flag, large__flag) {
+procedure refuse(value__byte[], lines__flag, large__flag) {
     write_error("tail: invalid number of ");
     start context_what if lines__flag {
         write_error("lines: ");
@@ -318,7 +313,7 @@ procedure refuse(at__count_i range 0 .. 2_147_483_647__count_i, skip__count_i ra
         leave context_what;
     }
     end context_what;
-    write_name(argument(at__count_i)[first + skip__count_i .. last], true);
+    write_name(value__byte, true);
     start context_large if large__flag {
         write_error(": Value too large for defined data type");
         leave context_large;
@@ -326,6 +321,69 @@ procedure refuse(at__count_i range 0 .. 2_147_483_647__count_i, skip__count_i ra
     write_error("\n");
     return;
 } end refuse;
+
+// Where a count's text starts in its value: after one `-`, which GNU drops.
+function shown_at__count_i(value__byte[]) range 0 .. 1__count_i {
+    return 0 if value__byte.capacity() == 0;
+    return 1__count_i if value__byte[first] == to_byte("-");
+    return 0;
+} end shown_at__count_i;
+
+// The count one `-n` or `-c` value gives (`+N` or N); null after its
+// message if it is none.
+procedure read_count__count_i_n(value__byte[], lines__flag) range 0 .. NUMBER_LIMIT__COUNT_I {
+    constant SKIP__COUNT_I := shown_at__count_i(value__byte);
+    constant DIGITS__COUNT_I := SKIP__COUNT_I + digits_at__count_i(value__byte[first + SKIP__COUNT_I .. last]);
+    constant COUNT__COUNT_I_N := count_of__count_i_n(value__byte, DIGITS__COUNT_I);
+    start context_number on COUNT__COUNT_I_N {
+        null {
+            refuse(value__byte[first + SKIP__COUNT_I .. last], lines__flag, false);
+            return null;
+        }
+        not null {
+            start context_large if too_large__flag(value__byte, DIGITS__COUNT_I) {
+                refuse(value__byte[first + SKIP__COUNT_I .. last], lines__flag, true);
+                return null;
+            } end context_large;
+            leave context_number;
+        }
+    } end context_number;
+    return COUNT__COUNT_I_N;
+} end read_count__count_i_n;
+
+// Checks every `-n` value, or every `-c` value, in turn, as GNU does: the
+// count of the last one (GNU's default without one), or null after the
+// message for the first that is no count.
+procedure read_counts__count_i_n(values__tail_words, lines__flag) range 0 .. NUMBER_LIMIT__COUNT_I {
+    variable count__count_i range 0 .. NUMBER_LIMIT__COUNT_I := DEFAULT_COUNT__COUNT_I;
+    constant VALUES__COUNT_I := values__tail_words.count__count_i;
+    start loop_values for value__tail_word in values__tail_words.words__tail_word[first .. first + (VALUES__COUNT_I - 1__count_i)] {
+        variable bytes__byte[4_096__count_i] := value__tail_word.bytes__byte;
+        constant VALUE__BYTE := bytes__byte[first .. first + (value__tail_word.size__count_i - 1__count_i)];
+        constant COUNT__COUNT_I_N := read_count__count_i_n(VALUE__BYTE, lines__flag);
+        start context_number on COUNT__COUNT_I_N {
+            null {
+                return null;
+            }
+            not null {
+                count__count_i := COUNT__COUNT_I_N;
+                leave context_number;
+            }
+        } end context_number;
+        restart loop_values;
+    } end loop_values;
+    return count__count_i;
+} end read_counts__count_i_n;
+
+// Whether any value starts with `+`: GNU then counts from the start.
+function any_plus__flag(values__tail_words) {
+    constant VALUES__COUNT_I := values__tail_words.count__count_i;
+    start loop_values for value__tail_word in values__tail_words.words__tail_word[first .. first + (VALUES__COUNT_I - 1__count_i)] {
+        return true if (value__tail_word.size__count_i > 0) and (value__tail_word.bytes__byte[first] == to_byte("+"));
+        restart loop_values;
+    } end loop_values;
+    return false;
+} end any_plus__flag;
 
 // Whether the arguments are GNU's older form: one option word (`-3`,
 // `+3`, `-3c`, `-l`) and at most one file, which is not an option. A
@@ -342,8 +400,9 @@ procedure older_form__flag(void) {
         return false if (not DASHES__FLAG) and (argument(1__count_i).capacity() > 1__count_i) and starts_with_text__flag(argument(1__count_i), "-");
         leave context_rest;
     } end context_rest;
-    return false if size__count_i < LETTER_OPTION_LENGTH__COUNT_I;
+    return false if size__count_i == 0;
     return false if (argument(0)[first] != to_byte("-")) and (argument(0)[first] != to_byte("+"));
+    return false if (size__count_i < LETTER_OPTION_LENGTH__COUNT_I) and (argument(0)[first] == to_byte("-"));
     // `-c` alone is the option that takes a count.
     return false if (size__count_i == LETTER_OPTION_LENGTH__COUNT_I) and (argument(0)[first] == to_byte("-")) and (argument(0)[first + 1__count_i] == to_byte("c"));
     start loop_digits if (at__count_i < size__count_i) {
@@ -371,48 +430,65 @@ procedure older_form__flag(void) {
     return at__count_i == size__count_i;
 } end older_form__flag;
 
-// Runs tail on the inputs: the arguments at `inputs__count_i` (none:
-// standard input), and gives the exit status.
-procedure run__tail_status(inputs__count_i[] range 0 .. 2_147_483_647__count_i, files__count_i range 0 .. FILE_LIMIT__COUNT_I, headers__count_i range 0 .. 2__count_i, lines__flag, from_start__flag, count__count_i range 0 .. NUMBER_LIMIT__COUNT_I) {
-    // Headers: by default for more than one file; 1 never; 2 always.
-    constant HEADERS__FLAG := (headers__count_i == ALWAYS_HEADERS__COUNT_I) or ((headers__count_i == 0) and (files__count_i > 1__count_i));
-    variable shown__count_i range 0 .. FILE_LIMIT__COUNT_I := 0;
+// Runs tail on the inputs from `from__count_i` on in `files__file_names`
+// (none: standard input), and gives the exit status.
+procedure run__tail_status(files__file_names, from__count_i range 0 .. 1__count_i, headers__header_mode, lines__flag, from_start__flag, count__count_i range 0 .. NUMBER_LIMIT__COUNT_I) {
+    constant FILES__COUNT_I := files__file_names.count__count_i - from__count_i;
+    variable headers__flag := FILES__COUNT_I > 1__count_i;
+    // How many headers were written: the first has no blank line before it.
+    variable shown__count_i range 0 .. 1_024__count_i := 0;
     variable status__tail_status := SUCCESS__TAIL_STATUS;
+    start context_mode on headers__header_mode {
+        BY_COUNT__HEADER_MODE {
+            leave context_mode;
+        }
+        NEVER__HEADER_MODE {
+            headers__flag := false;
+            leave context_mode;
+        }
+        ALWAYS__HEADER_MODE {
+            headers__flag := true;
+            leave context_mode;
+        }
+    } end context_mode;
     // The last 0 lines: nothing is opened or written, as in GNU's tail.
     return SUCCESS__TAIL_STATUS if (not from_start__flag) and (count__count_i == 0);
-    start context_none if files__count_i == 0 {
-        start context_header if HEADERS__FLAG {
+    start context_none if FILES__COUNT_I == 0 {
+        start context_header if headers__flag {
             write_header(DASH__BYTE, true, true);
             leave context_header;
         } end context_header;
         return write_input__tail_status(standard_input(), DASH__BYTE, true, lines__flag, from_start__flag, count__count_i);
     } end context_none;
-    start loop_files for at__count_i in inputs__count_i[first .. first + (files__count_i - 1__count_i)] {
-        constant STANDARD__FLAG := same_text__flag(argument(at__count_i), "-");
+    start loop_files for name__file_name in files__file_names.names__file_name[first + from__count_i .. first + (files__file_names.count__count_i - 1__count_i)] {
+        // A constant can't yet hold a view of a record's array (LN-1855):
+        // the name's bytes are copied first.
+        variable bytes__byte[4_096__count_i] := name__file_name.bytes__byte;
+        constant NAME__BYTE := bytes__byte[first .. first + (name__file_name.size__count_i - 1__count_i)];
         variable written__tail_status := SUCCESS__TAIL_STATUS;
-        start context_which if STANDARD__FLAG {
-            start context_header_2 if HEADERS__FLAG {
-                write_header(argument(at__count_i), true, shown__count_i == 0);
+        start context_which if same_text__flag(NAME__BYTE, "-") {
+            start context_header_2 if headers__flag {
+                write_header(NAME__BYTE, true, shown__count_i == 0);
                 shown__count_i := shown__count_i + 1__count_i;
                 leave context_header_2;
             } end context_header_2;
-            written__tail_status := write_input__tail_status(standard_input(), argument(at__count_i), true, lines__flag, from_start__flag, count__count_i);
+            written__tail_status := write_input__tail_status(standard_input(), NAME__BYTE, true, lines__flag, from_start__flag, count__count_i);
             leave context_which;
         } else {
-            variable open__open_result := open_file(argument(at__count_i));
+            variable open__open_result := open_file(NAME__BYTE);
             start context_open on open__open_result {
                 OPENED__OPEN_RESULT {
-                    start context_header_3 if HEADERS__FLAG {
-                        write_header(argument(at__count_i), false, shown__count_i == 0);
+                    start context_header_3 if headers__flag {
+                        write_header(NAME__BYTE, false, shown__count_i == 0);
                         shown__count_i := shown__count_i + 1__count_i;
                         leave context_header_3;
                     } end context_header_3;
-                    written__tail_status := write_input__tail_status(open__open_result.file__count_i, argument(at__count_i), false, lines__flag, from_start__flag, count__count_i);
+                    written__tail_status := write_input__tail_status(open__open_result.file__count_i, NAME__BYTE, false, lines__flag, from_start__flag, count__count_i);
                     close_file(open__open_result.file__count_i);
                     leave context_open;
                 }
                 FAILED__OPEN_RESULT {
-                    write_open_failure("tail", argument(at__count_i), open__open_result.open_error__file_error);
+                    write_open_failure("tail", NAME__BYTE, open__open_result.open_error__file_error);
                     written__tail_status := FAILED__TAIL_STATUS;
                     leave context_open;
                 }
@@ -427,12 +503,13 @@ procedure run__tail_status(inputs__count_i[] range 0 .. 2_147_483_647__count_i, 
 } end run__tail_status;
 
 // GNU's older form: `tail -3 FILE`, `tail +3c`, and so on; gives the exit
-// status.
-procedure run_older__tail_status(void) {
+// status. After `+3`, which the parser reads as a file name, the file is
+// the next name.
+procedure run_older__tail_status(arguments__tail_command) {
     constant SIZE__COUNT_I := argument(0).capacity();
     constant LAST__BYTE := argument(0)[first + (SIZE__COUNT_I - 1__count_i)];
-    variable inputs__count_i[1__count_i] range 0 .. 2_147_483_647__count_i := { all := 0 };
-    variable files__count_i range 0 .. 1__count_i := 0;
+    constant FROM_START__FLAG := argument(0)[first] == to_byte("+");
+    variable from__count_i range 0 .. 1__count_i := 0;
     variable count__count_i range 0 .. NUMBER_LIMIT__COUNT_I := DEFAULT_COUNT__COUNT_I;
     // The unit is the byte after the digits, if any.
     variable digits__count_i range 0 .. 65_536__count_i := 0;
@@ -467,193 +544,91 @@ procedure run_older__tail_status(void) {
         count__count_i := minimum(count__count_i * BLOCK__COUNT_I, NUMBER_LIMIT__COUNT_I);
         leave context_blocks;
     } end context_blocks;
-    // The file: the second argument, or the third after `--`.
-    start context_file if argument_count() >= WORD_AND_FILE__COUNT_I {
-        start context_dashes if not same_text__flag(argument(1__count_i), "--") {
-            files__count_i := 1__count_i;
-            inputs__count_i[first] := 1__count_i;
-            leave context_dashes;
-        } else if argument_count() == WORD_DASHES_FILE__COUNT_I {
-            files__count_i := 1__count_i;
-            inputs__count_i[first] := FILE_AFTER_DASHES__COUNT_I;
-            leave context_dashes;
-        } else {
-            // `--` alone: standard input.
-            leave context_dashes;
-        }
-        end context_dashes;
-        leave context_file;
-    } end context_file;
-    return run__tail_status(inputs__count_i, files__count_i, 0, (unit__byte != to_byte("b")) and (unit__byte != to_byte("c")), argument(0)[first] == to_byte("+"), count__count_i);
+    start context_plus if FROM_START__FLAG {
+        from__count_i := 1__count_i;
+        leave context_plus;
+    } end context_plus;
+    return run__tail_status(arguments__tail_command.files__file_names, from__count_i, BY_COUNT__HEADER_MODE, (unit__byte != to_byte("b")) and (unit__byte != to_byte("c")), FROM_START__FLAG, count__count_i);
 } end run_older__tail_status;
 
-procedure tail__tail_status(void) {
+// Whether the first word is `-3`, `-b`, or `-l`, which only the older form
+// allows: then it is the first thing GNU refuses.
+procedure older_word_first__flag(void) {
+    return false if argument_count() == 0;
+    return false if argument(0).capacity() < LETTER_OPTION_LENGTH__COUNT_I;
+    return false if argument(0)[first] != to_byte("-");
+    start context_letter {
+        constant CODE__COUNT_I := to_count(argument(0)[first + 1__count_i]);
+        return true if (CODE__COUNT_I >= character_code("0")) and (CODE__COUNT_I <= character_code("9"));
+        return (CODE__COUNT_I == character_code("b")) or (CODE__COUNT_I == character_code("l"));
+    } end context_letter;
+} end older_word_first__flag;
+
+// Whether an older option was given where the older form isn't allowed;
+// writes GNU's message if so.
+procedure refuse_older__flag(arguments__tail_command) {
+    constant OLDER__COUNT_I := arguments__tail_command.older__tail_words.count__count_i;
+    start context_digits if OLDER__COUNT_I > 0 {
+        write_error("tail: option used in invalid context -- ");
+        write_error(arguments__tail_command.older__tail_words.words__tail_word[first].bytes__byte[first]);
+        write_error("\n");
+        return true;
+    } end context_digits;
+    start context_lines if arguments__tail_command.older_lines__flag {
+        write_usage_error("invalid option -- 'l'");
+        return true;
+    } end context_lines;
+    start context_blocks if arguments__tail_command.older_blocks__flag {
+        write_usage_error("invalid option -- 'b'");
+        return true;
+    } end context_blocks;
+    return false;
+} end refuse_older__flag;
+
+procedure tail__tail_status(arguments__tail_command) {
     variable lines__flag := true;
-    variable from_start__flag := false;
-    variable count__count_i range 0 .. NUMBER_LIMIT__COUNT_I := DEFAULT_COUNT__COUNT_I;
-    variable headers__count_i range 0 .. 2__count_i := 0;
-    variable ended__flag := false;
-    variable k__count_i range 0 .. 2_147_483_647__count_i := 0;
-    variable inputs__count_i[FILE_LIMIT__COUNT_I] range 0 .. 2_147_483_647__count_i := { all := 0 };
-    variable files__count_i range 0 .. FILE_LIMIT__COUNT_I := 0;
+    // The counts of the option given last, and of the other one.
+    variable count__count_i_n range 0 .. NUMBER_LIMIT__COUNT_I := null;
+    variable other__count_i_n range 0 .. NUMBER_LIMIT__COUNT_I := null;
     constant OLDER__FLAG := older_form__flag();
+    constant WORD_FIRST__FLAG := older_word_first__flag();
     start context_older if OLDER__FLAG {
-        return run_older__tail_status();
+        return run_older__tail_status(arguments__tail_command);
     } end context_older;
-    start loop_options if k__count_i < argument_count() {
-        constant SIZE__COUNT_I := argument(k__count_i).capacity();
-        // The argument holding a count (-1: none), and the bytes before
-        // the count there.
-        variable value__count_i range -1__count_i .. 2_147_483_647__count_i := -1__count_i;
-        variable skip__count_i range 0 .. 65_536__count_i := 0;
-        start context_kind if ended__flag or (SIZE__COUNT_I < LETTER_OPTION_LENGTH__COUNT_I) or (not starts_with_text__flag(argument(k__count_i)[first .. first + (SIZE__COUNT_I - 1__count_i)], "-")) {
-            start context_room if files__count_i == FILE_LIMIT__COUNT_I {
-                write_error("tail: too many files (the limit is 1024)\n");
-                return FAILED__TAIL_STATUS;
-            } end context_room;
-            inputs__count_i[first + files__count_i] := k__count_i;
-            files__count_i := files__count_i + 1__count_i;
-            leave context_kind;
-        } else if same_text__flag(argument(k__count_i)[first .. first + (SIZE__COUNT_I - 1__count_i)], "--") {
-            ended__flag := true;
-            leave context_kind;
-        } else if starts_with_text__flag(argument(k__count_i)[first .. first + (SIZE__COUNT_I - 1__count_i)], "--") {
-            constant MATCH__OPTION_MATCH := long_option__option_match(argument(k__count_i)[first .. first + (SIZE__COUNT_I - 1__count_i)], LONG_NAMES__TEXT);
-            constant VALUE__FLAG := has_value__flag(argument(k__count_i)[first .. first + (SIZE__COUNT_I - 1__count_i)]);
-            variable option__count_i range 0 .. 64__count_i;
-            start context_match on MATCH__OPTION_MATCH {
-                FOUND__OPTION_MATCH {
-                    option__count_i := MATCH__OPTION_MATCH.option__count_i;
-                    leave context_match;
-                }
-                UNKNOWN__OPTION_MATCH {
-                    write_unrecognized_option("tail", argument(k__count_i)[first .. first + (SIZE__COUNT_I - 1__count_i)]);
-                    return FAILED__TAIL_STATUS;
-                }
-                AMBIGUOUS__OPTION_MATCH {
-                    write_ambiguous("tail", argument(k__count_i)[first .. first + (SIZE__COUNT_I - 1__count_i)], LONG_NAMES__TEXT);
-                    return FAILED__TAIL_STATUS;
-                }
-            } end context_match;
-            start context_long if (option__count_i == 0) or (option__count_i == LINES_OPTION__COUNT_I) {
-                lines__flag := option__count_i == LINES_OPTION__COUNT_I;
-                start context_where if VALUE__FLAG {
-                    value__count_i := k__count_i;
-                    skip__count_i := value_at__count_i(argument(k__count_i)[first .. first + (SIZE__COUNT_I - 1__count_i)]);
-                    leave context_where;
-                } else if (k__count_i + 1__count_i) < argument_count() {
-                    k__count_i := k__count_i + 1__count_i;
-                    value__count_i := k__count_i;
-                    leave context_where;
-                } else {
-                    write_long_failure("tail", LONG_NAMES__TEXT, option__count_i, "requires an argument");
-                    return FAILED__TAIL_STATUS;
-                }
-                end context_where;
-                leave context_long;
-            } else if (option__count_i == QUIET_OPTION__COUNT_I) or (option__count_i == SILENT_OPTION__COUNT_I) or (option__count_i == VERBOSE_OPTION__COUNT_I) {
-                start context_value if VALUE__FLAG {
-                    write_long_failure("tail", LONG_NAMES__TEXT, option__count_i, "doesn't allow an argument");
-                    return FAILED__TAIL_STATUS;
-                } end context_value;
-                headers__count_i := 1__count_i;
-                start context_verbose if option__count_i == VERBOSE_OPTION__COUNT_I {
-                    headers__count_i := ALWAYS_HEADERS__COUNT_I;
-                    leave context_verbose;
-                } end context_verbose;
-                leave context_long;
-            } else {
-                write_unsupported("tail", LONG_NAMES__TEXT, option__count_i);
-                return FAILED__TAIL_STATUS;
-            }
-            end context_long;
-            leave context_kind;
-        } else {
-            start loop_letters for letter__byte in argument(k__count_i)[first + 1__count_i .. first + (SIZE__COUNT_I - 1__count_i)] {
-                constant AT__COUNT_I := loop_letters.restarts() + 1__count_i;
-                constant CODE__COUNT_I := to_count(letter__byte);
-                start context_letter if (letter__byte == to_byte("n")) or (letter__byte == to_byte("c")) {
-                    // The count: the rest of the word, or the next argument.
-                    lines__flag := letter__byte == to_byte("n");
-                    start context_where_2 if (AT__COUNT_I + 1__count_i) < SIZE__COUNT_I {
-                        value__count_i := k__count_i;
-                        skip__count_i := AT__COUNT_I + 1__count_i;
-                        leave context_where_2;
-                    } else if (k__count_i + 1__count_i) < argument_count() {
-                        k__count_i := k__count_i + 1__count_i;
-                        value__count_i := k__count_i;
-                        leave context_where_2;
-                    } else {
-                        write_missing_argument("tail", letter__byte);
-                        return FAILED__TAIL_STATUS;
-                    }
-                    end context_where_2;
-                    leave loop_letters;
-                } else if letter__byte == to_byte("q") {
-                    headers__count_i := 1__count_i;
-                    leave context_letter;
-                } else if letter__byte == to_byte("v") {
-                    headers__count_i := ALWAYS_HEADERS__COUNT_I;
-                    leave context_letter;
-                } else if (CODE__COUNT_I >= character_code("0")) and (CODE__COUNT_I <= character_code("9")) {
-                    write_error("tail: option used in invalid context -- ");
-                    write_error(letter__byte);
-                    write_error("\n");
-                    return FAILED__TAIL_STATUS;
-                } else if (letter__byte == to_byte("f")) or (letter__byte == to_byte("F")) or (letter__byte == to_byte("s")) or (letter__byte == to_byte("z")) {
-                    write_error("tail: option '-");
-                    write_error(letter__byte);
-                    write_error("' is not supported yet\n");
-                    return FAILED__TAIL_STATUS;
-                } else {
-                    write_invalid_option("tail", letter__byte);
-                    return FAILED__TAIL_STATUS;
-                }
-                end context_letter;
-                restart loop_letters;
-            } end loop_letters;
-            leave context_kind;
+    start context_first if WORD_FIRST__FLAG {
+        constant REFUSED__FLAG := refuse_older__flag(arguments__tail_command);
+        return FAILED__TAIL_STATUS if REFUSED__FLAG;
+        leave context_first;
+    } end context_first;
+    // GNU checks each count as it reads it: the values of the option that
+    // was not the last given are checked first.
+    start context_unit on arguments__tail_command.unit__tail_unit {
+        LINES__TAIL_UNIT {
+            other__count_i_n := read_counts__count_i_n(arguments__tail_command.bytes__tail_words, false);
+            return FAILED__TAIL_STATUS if other__count_i_n is null;
+            count__count_i_n := read_counts__count_i_n(arguments__tail_command.lines__tail_words, true);
+            leave context_unit;
         }
-        end context_kind;
-        // A count: `+N` counts from the start; one `-` before N is dropped.
-        start context_count if value__count_i >= 0 {
-            start context_sign if skip__count_i < argument(value__count_i).capacity() {
-                start context_which if argument(value__count_i)[first + skip__count_i] == to_byte("+") {
-                    from_start__flag := true;
-                    leave context_which;
-                } else if argument(value__count_i)[first + skip__count_i] == to_byte("-") {
-                    skip__count_i := skip__count_i + 1__count_i;
-                    leave context_which;
-                } else {
-                    // Digits, or something that is no count.
-                    leave context_which;
-                }
-                end context_which;
-                leave context_sign;
-            } end context_sign;
-            start context_valid {
-                constant DIGITS__COUNT_I := skip__count_i + digits_at__count_i(argument(value__count_i)[first + skip__count_i .. last]);
-                constant COUNT__COUNT_I_N := count_of__count_i_n(argument(value__count_i), DIGITS__COUNT_I);
-                start context_number on COUNT__COUNT_I_N {
-                    null {
-                        refuse(value__count_i, skip__count_i, lines__flag, false);
-                        return FAILED__TAIL_STATUS;
-                    }
-                    not null {
-                        start context_large if too_large__flag(argument(value__count_i), DIGITS__COUNT_I) {
-                            refuse(value__count_i, skip__count_i, lines__flag, true);
-                            return FAILED__TAIL_STATUS;
-                        } end context_large;
-                        count__count_i := COUNT__COUNT_I_N;
-                        leave context_number;
-                    }
-                } end context_number;
-                leave context_valid;
-            } end context_valid;
-            leave context_count;
-        } end context_count;
-        k__count_i := k__count_i + 1__count_i;
-        restart loop_options;
-    } end loop_options;
-    return run__tail_status(inputs__count_i, files__count_i, headers__count_i, lines__flag, from_start__flag, count__count_i);
+        BYTES__TAIL_UNIT {
+            lines__flag := false;
+            other__count_i_n := read_counts__count_i_n(arguments__tail_command.lines__tail_words, true);
+            return FAILED__TAIL_STATUS if other__count_i_n is null;
+            count__count_i_n := read_counts__count_i_n(arguments__tail_command.bytes__tail_words, false);
+            leave context_unit;
+        }
+    } end context_unit;
+    start context_run {
+        constant LAST__COUNT_I_N := count__count_i_n;
+        return FAILED__TAIL_STATUS if LAST__COUNT_I_N is null;
+        start context_stray {
+            constant STRAY__FLAG := refuse_older__flag(arguments__tail_command);
+            return FAILED__TAIL_STATUS if STRAY__FLAG;
+            leave context_stray;
+        } end context_stray;
+        // A `+` in any count counts from the start, as in GNU's tail.
+        start context_from {
+            constant FROM_START__FLAG := any_plus__flag(arguments__tail_command.lines__tail_words) or any_plus__flag(arguments__tail_command.bytes__tail_words);
+            return run__tail_status(arguments__tail_command.files__file_names, 0, arguments__tail_command.headers__header_mode, lines__flag, FROM_START__FLAG, LAST__COUNT_I_N);
+        } end context_from;
+    } end context_run;
 } end tail__tail_status;
