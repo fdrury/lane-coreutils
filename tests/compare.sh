@@ -2298,6 +2298,8 @@ run grep_i_x        $none grep -ix 'z-Z' cases.txt
 run grep_i_long     $none grep --ignore-case APPLE cases.txt
 run grep_i_last     $none grep -i --no-ignore-case APPLE cases.txt
 run grep_i_last_i   $none grep --no-ignore-case -i APPLE cases.txt
+run grep_i_backreference $none grep -i '\(z\)-\1' cases.txt
+run grep_o_i_backreference $none grep -oi '\(Z\)-\1' cases.txt
 run grep_m          $none grep -m1 e a.txt
 run grep_m_zero     $none grep -m 0 e a.txt
 run grep_m_zero_missing $none grep -m 0 e nofile
