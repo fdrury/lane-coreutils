@@ -391,3 +391,34 @@ command tr_command {
         hidden;
     }
 }
+
+// `fold`: the width, the older `-N` too, and how columns are counted. A
+// width of 0 is read here and refused by the program, with GNU's words.
+command fold_command {
+    summary "Wrap the lines of each FILE, writing to standard output.";
+    usage_status FAILED__FOLD_STATUS;
+    option bytes__flag {
+        short "-b";
+        long "--bytes";
+        help "count bytes rather than columns";
+    }
+    option spaces__flag {
+        short "-s";
+        long "--spaces";
+        help "break at blanks";
+    }
+    option width__count_i range 0 .. 999_999_999_999_999_999__count_i {
+        short "-w";
+        long "--width";
+        obsolete "-NUM";
+        placeholder "WIDTH";
+        default 80__count_i;
+        invalid "invalid number of columns";
+        help "use WIDTH columns instead of 80";
+    }
+    positional files__file_names {
+        placeholder "FILE";
+        default "-";
+        help "With no FILE, or when FILE is -, read standard input.";
+    }
+}
