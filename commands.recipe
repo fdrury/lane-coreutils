@@ -1444,7 +1444,8 @@ choice sum_report {
 }
 
 // How a digest tool was told to read a file: `-b` or `-t`, the last one
-// given, or neither. (`--tag` reads as `-b`; common::sums settles the two.)
+// given, or neither. `--tag` chooses `-b` too, so `--tag` with text mode
+// means a `-t` came after it.
 choice sum_mode {
     UNSAID__SUM_MODE,
     BINARY__SUM_MODE,
@@ -1488,6 +1489,7 @@ command digest_command {
     }
     option tag__flag {
         long "--tag";
+        chooses BINARY__SUM_MODE;
         help "write lines in the BSD style";
     }
     option zero__flag {

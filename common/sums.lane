@@ -1137,48 +1137,6 @@ procedure run_named__shared_run(tool__text[], tag__text[], kind__digest_kind,
     return status__shared_run;
 } end run_named__shared_run;
 
-// Whether `--tag` came after the last `-t`, when both did: the record
-// says which options came, but not in this order, and `--tag` reads as
-// `-b`. The command line has been read, so every word before `--` that
-// starts with `-` is options that take no value, and of the long names
-// only `--tag` starts `--ta` and only `--text` starts `--te`.
-procedure tag_after_text__flag(void) {
-    variable tag_last__flag := false;
-    start loop_words if loop_words.restarts() < argument_count() {
-        constant K__COUNT_I := loop_words.restarts();
-        leave loop_words if same_text__flag(argument(K__COUNT_I), "--");
-        start context_kind if starts_with_text__flag(argument(K__COUNT_I), "--") {
-            start context_long if starts_with_text__flag(argument(K__COUNT_I), "--ta") {
-                tag_last__flag := true;
-                leave context_long;
-            } else if starts_with_text__flag(argument(K__COUNT_I), "--te") {
-                tag_last__flag := false;
-                leave context_long;
-            } else {
-                // Another long option: it changes neither.
-                leave context_long;
-            }
-            end context_long;
-            leave context_kind;
-        } else if option__flag(argument(K__COUNT_I)) {
-            start loop_letters for letter__byte in argument(K__COUNT_I) {
-                start context_letter if letter__byte == to_byte("t") {
-                    tag_last__flag := false;
-                    leave context_letter;
-                } end context_letter;
-                restart loop_letters;
-            } end loop_letters;
-            leave context_kind;
-        } else {
-            // A file name.
-            leave context_kind;
-        }
-        end context_kind;
-        restart loop_words;
-    } end loop_words;
-    return tag_last__flag;
-} end tag_after_text__flag;
-
 procedure run_declared_sums__shared_run(tool__text[], tag__text[], kind__digest_kind,
         arguments__digest_command)
 {
@@ -1212,8 +1170,6 @@ procedure run_declared_sums__shared_run(tool__text[], tag__text[], kind__digest_
     } end context_report;
     start context_mode on arguments__digest_command.mode__sum_mode {
         UNSAID__SUM_MODE {
-            flags__sum_flags.mode_given__flag := arguments__digest_command.tag__flag;
-            flags__sum_flags.binary__flag := arguments__digest_command.tag__flag;
             leave context_mode;
         }
         BINARY__SUM_MODE {
@@ -1222,11 +1178,8 @@ procedure run_declared_sums__shared_run(tool__text[], tag__text[], kind__digest_
             leave context_mode;
         }
         TEXT__SUM_MODE {
+            // With `--tag`, `-t` came after it: GNU refuses that below.
             flags__sum_flags.mode_given__flag := true;
-            start context_tag if arguments__digest_command.tag__flag {
-                flags__sum_flags.binary__flag := tag_after_text__flag();
-                leave context_tag;
-            } end context_tag;
             leave context_mode;
         }
     } end context_mode;
