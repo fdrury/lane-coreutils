@@ -1294,3 +1294,75 @@ command pr_command {
         help "With no FILE, or when FILE is -, read standard input.";
     }
 }
+
+// The values of `fmt`'s older `-WIDTH`, one for each given: GNU takes it
+// only as the first argument, so fmt.lane refuses the others.
+record width_words {
+    words__file_name[16__count_i];
+    count__count_i range 0 .. 16__count_i;
+}
+
+// The files of `fmt`: one more than the 1024 it takes, so that fmt.lane
+// reports the limit in its own words.
+record fmt_files {
+    names__file_name[1_025__count_i];
+    count__count_i range 0 .. 1_025__count_i;
+}
+
+// `fmt`: the width and the goal are words, which fmt.lane reads as GNU
+// does. The older `-WIDTH` has an option of its own, named `-0` (a digit
+// GNU takes no option by), so that fmt.lane can tell it from `-w`.
+command fmt_command {
+    summary "Reformat each paragraph in the FILE(s), writing to standard output.";
+    usage_status FAILED__FMT_STATUS;
+    option old_widths__width_words {
+        short "-0";
+        obsolete "-NUM";
+        placeholder "WIDTH";
+        help "the older -WIDTH, only as the first argument";
+    }
+    option crown__flag {
+        short "-c";
+        long "--crown-margin";
+        help "preserve the indentation of the first two lines";
+    }
+    option prefix__long_word {
+        short "-p";
+        long "--prefix";
+        placeholder "STRING";
+        default "";
+        help "reformat only the lines beginning with STRING, which is put back";
+    }
+    option split__flag {
+        short "-s";
+        long "--split-only";
+        help "split long lines, but do not refill";
+    }
+    option tagged__flag {
+        short "-t";
+        long "--tagged-paragraph";
+        help "indentation of first line different from second";
+    }
+    option uniform__flag {
+        short "-u";
+        long "--uniform-spacing";
+        help "one space between words, two after sentences";
+    }
+    option width__file_name_n {
+        short "-w";
+        long "--width";
+        placeholder "WIDTH";
+        help "maximum line width (default of 75 columns)";
+    }
+    option goal__file_name_n {
+        short "-g";
+        long "--goal";
+        placeholder "WIDTH";
+        help "goal width (default of 93% of width)";
+    }
+    positional files__fmt_files {
+        placeholder "FILE";
+        default "-";
+        help "With no FILE, or when FILE is -, read standard input.";
+    }
+}

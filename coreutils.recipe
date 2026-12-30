@@ -567,9 +567,9 @@ record fmt_breaks {
 
 // What `fmt`'s options asked for: the widest line and the goal; `-c`,
 // `-t`, `-s`, `-u`; and the prefix of `-p`, as GNU's `set_prefix` keeps
-// it: the argument holding it (-1: none), where it starts there (after
-// the spaces before it), its length without the spaces after it, its
-// length with them, and the spaces before it.
+// it: where it starts in the word given (after the spaces before it), its
+// length without the spaces after it, its length with them, and the
+// spaces before it.
 record fmt_options {
     width__count_i range 0 .. 2_500__count_i;
     goal__count_i range 0 .. 2_500__count_i;
@@ -577,7 +577,6 @@ record fmt_options {
     tagged__flag;
     split__flag;
     uniform__flag;
-    prefix_at__count_i range -1__count_i .. 2_147_483_647__count_i;
     prefix_from__count_i range 0 .. 65_536__count_i;
     prefix_length__count_i range 0 .. 65_536__count_i;
     prefix_full_length__count_i range 0 .. 65_536__count_i;
