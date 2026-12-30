@@ -115,14 +115,14 @@ constant DEFAULT__PR_OPTIONS := pr_options {
 function digit__flag(byte__byte) {
     return (to_count(byte__byte) >= character_code("0"))
             and (to_count(byte__byte) <= character_code("9"));
-}
+} end digit__flag;
 
 // Whether the byte is white space, as C's `isspace` in the C locale.
 function space__flag(byte__byte) {
     return (byte__byte == to_byte(" ")) or (byte__byte == to_byte("\t"))
             or (byte__byte == to_byte("\n")) or (byte__byte == to_byte("\v"))
             or (byte__byte == to_byte("\f")) or (byte__byte == to_byte("\r"));
-}
+} end space__flag;
 
 // Whether the letter is in the text.
 function listed__flag(letter__byte, letters__text[]) {
@@ -131,7 +131,7 @@ function listed__flag(letter__byte, letters__text[]) {
         restart loop_letters;
     } end loop_letters;
     return false;
-}
+} end listed__flag;
 
 // Whether the byte is written as it is even with `-v` or `-c`: a tab, or
 // a printable byte of ASCII.
@@ -140,7 +140,7 @@ function plain__flag(byte__byte) {
     return (byte__byte == to_byte("\t"))
             or ((CODE__COUNT_I >= character_code(" "))
             and (CODE__COUNT_I < DELETE_CODE__COUNT_I));
-}
+} end plain__flag;
 
 // The whole number the bytes spell, as GNU's `xstrtol` reads it: white
 // space, an optional sign, then digits and nothing else. A number past
@@ -179,7 +179,7 @@ function option_number__count_i_n(word__byte[])
     } end loop_digits;
     return 0 - value__count_i if negative__flag;
     return value__count_i;
-}
+} end option_number__count_i_n;
 
 // Where a page number's digits would start in the bytes, from
 // `from__count_i`, as GNU's `xstrtoumax` reads it: after white space and
@@ -198,7 +198,7 @@ function page_digits_at__count_i(word__byte[], from__count_i range 0 .. 65_536__
         leave context_plus;
     } end context_plus;
     return at__count_i;
-}
+} end page_digits_at__count_i;
 
 // Where the digits from `from__count_i` end in the bytes.
 function digits_end__count_i(word__byte[], from__count_i range 0 .. 65_536__count_i)
@@ -210,7 +210,7 @@ function digits_end__count_i(word__byte[], from__count_i range 0 .. 65_536__coun
         restart loop_digits;
     } end loop_digits;
     return at__count_i;
-}
+} end digits_end__count_i;
 
 // What an operand `+REST` is (`pr_plus`, coreutils.recipe), as GNU's
 // `first_last_page` reads REST: a first page, then perhaps `:` and a last
@@ -247,7 +247,7 @@ function plus_operand__pr_plus(rest__byte[]) {
             } end context_last;
         }
     } end context_first;
-}
+} end plus_operand__pr_plus;
 
 // The columns a byte takes in a header, as GNU's `mbswidth` counts them
 // in the C locale: none for a control byte, else one.
@@ -256,7 +256,7 @@ function byte_columns__count_i(byte__byte) range 0 .. 1__count_i {
     return 0 if (CODE__COUNT_I < character_code(" "))
             or (CODE__COUNT_I == DELETE_CODE__COUNT_I);
     return 1__count_i;
-}
+} end byte_columns__count_i;
 
 // The columns the bytes take in a header.
 function columns__count_i(bytes__byte[]) range 0 .. 65_536__count_i {
@@ -266,7 +266,7 @@ function columns__count_i(bytes__byte[]) range 0 .. 65_536__count_i {
         restart loop_bytes;
     } end loop_bytes;
     return total__count_i;
-}
+} end columns__count_i;
 
 // Whether a `-D` format gives the same text at any time, as GNU's
 // `strftime` writes it: no `%` but `%%`, `%n`, `%t`, or one at the end.
@@ -283,14 +283,14 @@ function fixed_date__flag(format__byte[]) {
         restart loop_scan;
     } end loop_scan;
     return true;
-}
+} end fixed_date__flag;
 
 // The byte a fixed `-D` format writes for the byte after a `%`.
 function after_percent__byte(byte__byte) {
     return to_byte("\n") if byte__byte == to_byte("n");
     return to_byte("\t") if byte__byte == to_byte("t");
     return byte__byte;
-}
+} end after_percent__byte;
 
 // The columns the date of a fixed `-D` format takes.
 function date_columns__count_i(format__byte[]) range 0 .. 65_537__count_i {
@@ -317,7 +317,7 @@ function date_columns__count_i(format__byte[]) range 0 .. 65_537__count_i {
         leave context_last;
     } end context_last;
     return total__count_i;
-}
+} end date_columns__count_i;
 
 // The number of decimal digits of a whole number.
 function digits__count_i(value__count_i range 0 .. PAGE_LIMIT__COUNT_I)
@@ -330,7 +330,7 @@ function digits__count_i(value__count_i range 0 .. PAGE_LIMIT__COUNT_I)
         restart loop_digits;
     } end loop_digits;
     return written__count_i;
-}
+} end digits__count_i;
 
 // Writes `count__count_i` copies of a byte.
 procedure write_run(byte__byte, count__count_i range 0 .. ROWS_LIMIT__COUNT_I) {
@@ -339,7 +339,7 @@ procedure write_run(byte__byte, count__count_i range 0 .. ROWS_LIMIT__COUNT_I) {
         restart loop_run;
     } end loop_run;
     return;
-}
+} end write_run;
 
 // Writes the date of a fixed `-D` format.
 procedure write_date(format__byte[]) {
@@ -364,7 +364,7 @@ procedure write_date(format__byte[]) {
         leave context_last;
     } end context_last;
     return;
-}
+} end write_date;
 
 // Writes a page's header, as GNU's `print_header` does: the margin, two
 // empty lines, the margin again, the date, the title (argument
@@ -419,7 +419,7 @@ procedure write_header(options__pr_options, title_at__count_i range -1__count_i 
     write_run(to_byte(" "), maximum(right__count_i, 1__count_i));
     write_output("Page {page__count_i}\n\n\n");
     return;
-}
+} end write_header;
 
 // Writes a line's number as GNU's `add_line_number` does: right-aligned
 // in `width__count_i` columns (C's `%*d`), only its last digits when it
@@ -461,7 +461,7 @@ procedure write_number(number__count_i range INT_LOW__COUNT_I .. LINE_LIMIT__COU
     end context_fits;
     write_output(separator__byte);
     return;
-}
+} end write_number;
 
 // Writes a byte of a line as GNU's `char_to_clump` does: as it is, or,
 // with `-v`, a byte other than a tab or ASCII's printable ones as `\` and
@@ -494,14 +494,14 @@ procedure write_shown(byte__byte, escapes__flag, controls__flag) {
             rem OCTAL_BASE__COUNT_I)));
     write_output(to_byte(character_code("0") + (CODE__COUNT_I rem OCTAL_BASE__COUNT_I)));
     return;
-}
+} end write_shown;
 
 // Writes pr's refusal of a header it can't date.
 procedure write_no_clock(void) {
     write_error("pr: a page header needs the date, and this pr has no clock "
             "or file times yet; use -t, or -D with a format of fixed text\n");
     return;
-}
+} end write_no_clock;
 
 // Writes the open file in pages, as GNU's `print_page` and `read_line`
 // do with one column (`pr_step`, coreutils.recipe), from page 1. The
@@ -785,14 +785,14 @@ procedure paginated__pr_status(file__count_i range 0 .. 9_223_372_036_854_775_80
         end context_act;
         restart loop_step;
     } end loop_step;
-}
+} end paginated__pr_status;
 
 // The least value GNU takes for `-l`, `-w`, `-N`, or `-o`.
 function lowest__count_i(letter__byte) range INT_LOW__COUNT_I .. 1__count_i {
     return INT_LOW__COUNT_I if letter__byte == to_byte("N");
     return 0 if letter__byte == to_byte("o");
     return 1__count_i;
-}
+} end lowest__count_i;
 
 // Writes the start of GNU's report of a bad value of `-l`, `-w`, `-N`,
 // or `-o`, and the value (argument `at__count_i` from byte
@@ -816,7 +816,7 @@ procedure write_bad_value(letter__byte, at__count_i range 0 .. 2_147_483_647__co
     write_name(argument(at__count_i)[first + skip__count_i
             .. last], true);
     return;
-}
+} end write_bad_value;
 
 // The value of `-l`, `-w`, `-N`, or `-o` (argument `at__count_i` from
 // byte `skip__count_i`), as GNU's `getoptnum` reads it: a whole number
@@ -851,7 +851,7 @@ procedure option_value__count_i_n(letter__byte, at__count_i range 0 .. 2_147_483
             return null;
         }
     } end context_valid;
-}
+} end option_value__count_i_n;
 
 procedure pr__pr_status(void) {
     variable options__pr_options := DEFAULT__PR_OPTIONS;
@@ -1235,4 +1235,4 @@ procedure pr__pr_status(void) {
         restart loop_files;
     } end loop_files;
     return status__pr_status;
-}
+} end pr__pr_status;

@@ -52,7 +52,7 @@ function last_match__count_i_n(input__byte[], end__count_i range 0 .. INPUT_LIMI
         restart loop_search;
     } end loop_search;
     return null;
-}
+} end last_match__count_i_n;
 
 // Writes the input's records, the last first: each ends with the
 // separator, or starts with it if `before__flag`. An empty separator
@@ -87,7 +87,7 @@ procedure write_reversed(input__byte[], separator__byte[], before__flag) {
         restart loop_records;
     } end loop_records;
     return;
-}
+} end write_reversed;
 
 // Reads the open file whole, then writes it reversed. A failure to read
 // is reported by `name__byte`, as GNU's tac reports it ("read error"),
@@ -133,7 +133,7 @@ procedure reversed__tac_status(file__count_i range 0 .. 9_223_372_036_854_775_80
     } end loop_read;
     write_reversed(input__byte[first .. first + (size__count_i - 1__count_i)], separator__byte, before__flag);
     return SUCCESS__TAC_STATUS;
-}
+} end reversed__tac_status;
 
 // Reverses the file named `name__byte` (`-` is standard input).
 procedure reversed_named__tac_status(name__byte[], separator__byte[], before__flag) {
@@ -163,7 +163,7 @@ procedure reversed_named__tac_status(name__byte[], separator__byte[], before__fl
     }
     end context_which;
     return status__tac_status;
-}
+} end reversed_named__tac_status;
 
 procedure tac__tac_status(void) {
     variable status__tac_status := SUCCESS__TAC_STATUS;
@@ -292,4 +292,4 @@ procedure tac__tac_status(void) {
         restart loop_files;
     } end loop_files;
     return status__tac_status;
-}
+} end tac__tac_status;

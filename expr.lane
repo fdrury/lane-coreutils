@@ -84,7 +84,7 @@ function operator__expr_mark(word__byte[]) {
     return REMAINDER__EXPR_MARK if same_text__flag(word__byte, "%");
     return COLON__EXPR_MARK if same_text__flag(word__byte, ":");
     return NONE__EXPR_MARK;
-}
+} end operator__expr_mark;
 
 // What the word opens where an operand starts: a keyword, a parenthesis,
 // or `NONE`.
@@ -95,7 +95,7 @@ function opening__expr_mark(word__byte[]) {
     return SUBSTR__EXPR_MARK if same_text__flag(word__byte, "substr");
     return PARENTHESIS__EXPR_MARK if same_text__flag(word__byte, "(");
     return NONE__EXPR_MARK;
-}
+} end opening__expr_mark;
 
 // Whether the mark is a keyword, which takes operands after it.
 function keyword__flag(mark__expr_mark) {
@@ -103,21 +103,21 @@ function keyword__flag(mark__expr_mark) {
             or (mark__expr_mark == MATCH__EXPR_MARK)
             or (mark__expr_mark == INDEX__EXPR_MARK)
             or (mark__expr_mark == SUBSTR__EXPR_MARK);
-}
+} end keyword__flag;
 
 // Whether the mark is a binary operator.
 function binary__flag(mark__expr_mark) {
     return not (keyword__flag(mark__expr_mark)
             or (mark__expr_mark == PARENTHESIS__EXPR_MARK)
             or (mark__expr_mark == NONE__EXPR_MARK));
-}
+} end binary__flag;
 
 // How many operands a keyword takes.
 function arity__count_i(mark__expr_mark) range 1__count_i .. 3__count_i {
     return 1__count_i if mark__expr_mark == LENGTH__EXPR_MARK;
     return SUBSTR_OPERANDS__COUNT_I if mark__expr_mark == SUBSTR__EXPR_MARK;
     return PAIR__COUNT_I;
-}
+} end arity__count_i;
 
 // The level of a binary operator, from the loosest: GNU's `eval` (0)
 // to `eval5`.
@@ -131,7 +131,7 @@ function level__count_i(mark__expr_mark) range 0 .. 5__count_i {
     return ADD_LEVEL__COUNT_I if (mark__expr_mark == PLUS__EXPR_MARK)
             or (mark__expr_mark == MINUS__EXPR_MARK);
     return COMPARE_LEVEL__COUNT_I;
-}
+} end level__count_i;
 
 // A number made by an operation, its text not written yet.
 function number__expr_value(
@@ -142,20 +142,20 @@ function number__expr_value(
         from__count_i := 0,
         length__count_i := 0,
     };
-}
+} end number__expr_value;
 
 // Whether the byte is a decimal digit.
 function digit__flag(byte__byte) {
     constant CODE__COUNT_I := to_count(byte__byte);
     return (CODE__COUNT_I >= character_code("0"))
             and (CODE__COUNT_I <= character_code("9"));
-}
+} end digit__flag;
 
 // 1 if the bytes start with a `-`, else 0.
 function sign_length__count_i(bytes__byte[]) range 0 .. 1__count_i {
     return 1__count_i if (bytes__byte.capacity() > 0) and (bytes__byte[first] == to_byte("-"));
     return 0;
-}
+} end sign_length__count_i;
 
 // Whether the text is a whole number as GNU's `looks_like_integer` takes
 // one: an optional `-`, then one or more digits, and nothing else.
@@ -167,7 +167,7 @@ function integer_text__flag(text__byte[]) {
         restart loop_digits;
     } end loop_digits;
     return true;
-}
+} end integer_text__flag;
 
 // Whether the text is null as GNU's `null` says of a string: empty, or
 // an optional `-` and then only zeros.
@@ -180,7 +180,7 @@ function null_text__flag(text__byte[]) {
         restart loop_zeros;
     } end loop_zeros;
     return true;
-}
+} end null_text__flag;
 
 // Whether the value is null or 0 (GNU's `null`).
 function null__flag(value__expr_value, pool__byte[]) {
@@ -188,7 +188,7 @@ function null__flag(value__expr_value, pool__byte[]) {
     constant LENGTH__COUNT_I := value__expr_value.length__count_i;
     return value__expr_value.number__count_i == 0 if value__expr_value.number__flag;
     return null_text__flag(pool__byte[first + AT__COUNT_I .. first + AT__COUNT_I + (LENGTH__COUNT_I - 1__count_i)]);
-}
+} end null__flag;
 
 // Whether the value is a whole number, or a string that GNU's `toarith`
 // takes as one.
@@ -197,7 +197,7 @@ function integer__flag(value__expr_value, pool__byte[]) {
     constant LENGTH__COUNT_I := value__expr_value.length__count_i;
     return true if value__expr_value.number__flag;
     return integer_text__flag(pool__byte[first + AT__COUNT_I .. first + AT__COUNT_I + (LENGTH__COUNT_I - 1__count_i)]);
-}
+} end integer__flag;
 
 // How many digits the number in the text has, leading zeros left out.
 function digit_count__count_i(text__byte[]) range 0 .. 65_536__count_i {
@@ -212,7 +212,7 @@ function digit_count__count_i(text__byte[]) range 0 .. 65_536__count_i {
         restart loop_digits;
     } end loop_digits;
     return count__count_i;
-}
+} end digit_count__count_i;
 
 // Whether a whole-number value is within the numbers this expr holds.
 function within__flag(value__expr_value, pool__byte[]) {
@@ -222,7 +222,7 @@ function within__flag(value__expr_value, pool__byte[]) {
     return true if value__expr_value.number__flag;
     return digit_count__count_i(pool__byte[first + AT__COUNT_I .. first + AT__COUNT_I + (LENGTH__COUNT_I - 1__count_i)])
             <= DIGITS_LIMIT__COUNT_I;
-}
+} end within__flag;
 
 // The whole number the text spells (`integer_text__flag`), of up to 18
 // digits after its leading zeros.
@@ -237,7 +237,7 @@ function whole_text__count_i(text__byte[])
     } end loop_digits;
     return 0 - result__count_i if SIGN__COUNT_I == 1__count_i;
     return result__count_i;
-}
+} end whole_text__count_i;
 
 // The whole number a value holds, within the limit (`within__flag`).
 function whole__count_i(value__expr_value, pool__byte[])
@@ -246,7 +246,7 @@ function whole__count_i(value__expr_value, pool__byte[])
     constant LENGTH__COUNT_I := value__expr_value.length__count_i;
     return value__expr_value.number__count_i if value__expr_value.number__flag;
     return whole_text__count_i(pool__byte[first + AT__COUNT_I .. first + AT__COUNT_I + (LENGTH__COUNT_I - 1__count_i)]);
-}
+} end whole__count_i;
 
 // A start or a length for `substr` from the text of a whole number
 // (`integer_text__flag`), as GNU's `getsize` makes one: -1 if it is
@@ -264,7 +264,7 @@ function size_text__count_i(text__byte[]) range -1__count_i .. FAR__COUNT_I {
     // -0 is 0, as GMP has it.
     return -1__count_i if (SIGN__COUNT_I == 1__count_i) and (result__count_i > 0);
     return result__count_i;
-}
+} end size_text__count_i;
 
 // A start or a length for `substr` from a whole-number value, as
 // `size_text__count_i` makes one.
@@ -276,7 +276,7 @@ function size__count_i(value__expr_value, pool__byte[]) range -1__count_i .. FAR
         return minimum(value__expr_value.number__count_i, FAR__COUNT_I);
     } end context_number;
     return size_text__count_i(pool__byte[first + AT__COUNT_I .. first + AT__COUNT_I + (LENGTH__COUNT_I - 1__count_i)]);
-}
+} end size__count_i;
 
 // `substr STRING POS LENGTH`, as GNU's `mbs_logical_substr` takes it in
 // the C locale: LENGTH bytes of the string from byte POS (counting from
@@ -301,7 +301,7 @@ function substring__expr_value(string__expr_value, start__expr_value, length__ex
         length__count_i :=
                 minimum(length__count_i, (TOTAL__COUNT_I - start__count_i) + 1__count_i),
     };
-}
+} end substring__expr_value;
 
 // `index STRING CHARS`: where the first byte of the string that is one of
 // the bytes of CHARS is, counting from 1; 0 if there is none.
@@ -314,7 +314,7 @@ function index__count_i(string__byte[], bytes__byte[]) range 0 .. 65_536__count_
         restart loop_string;
     } end loop_string;
     return 0;
-}
+} end index__count_i;
 
 // `index` on two values.
 function index_of__count_i(string__expr_value, bytes__expr_value, pool__byte[])
@@ -324,7 +324,7 @@ function index_of__count_i(string__expr_value, bytes__expr_value, pool__byte[])
     return index__count_i(
             pool__byte[first + STRING_AT__COUNT_I .. first + STRING_AT__COUNT_I + (string__expr_value.length__count_i - 1__count_i)],
             pool__byte[first + BYTES_AT__COUNT_I .. first + BYTES_AT__COUNT_I + (bytes__expr_value.length__count_i - 1__count_i)]);
-}
+} end index_of__count_i;
 
 // Whether a comparison holds for two values, as GNU's `eval2` compares
 // them: as whole numbers if both look like whole numbers, of any length
@@ -360,7 +360,7 @@ function compared__flag(mark__expr_mark, left__expr_value, right__expr_value,
     return found__byte_order != BEFORE__BYTE_ORDER if mark__expr_mark
             == GREATER_EQUAL__EXPR_MARK;
     return found__byte_order == AFTER__BYTE_ORDER;
-}
+} end compared__flag;
 
 // Writes "expr: " and the message, quoting the word, then a newline.
 procedure write_failure(before__text[], word__byte[]) {
@@ -369,14 +369,14 @@ procedure write_failure(before__text[], word__byte[]) {
     write_quoted(word__byte);
     write_error("\n");
     return;
-}
+} end write_failure;
 
 // Writes the report of a number beyond the numbers this expr holds.
 procedure write_beyond_limit(void) {
     write_error(" is not between -999999999999999999 and 999999999999999999,"
             " the numbers this expr takes (a static limit)\n");
     return;
-}
+} end write_beyond_limit;
 
 // Refuses an operand beyond the numbers this expr holds.
 procedure write_large(value__expr_value, pool__byte[]) {
@@ -386,7 +386,7 @@ procedure write_large(value__expr_value, pool__byte[]) {
     write_quoted(pool__byte[first + AT__COUNT_I .. first + AT__COUNT_I + (LENGTH__COUNT_I - 1__count_i)]);
     write_beyond_limit();
     return;
-}
+} end write_large;
 
 // GNU's `eval3` and `eval4`, applying `+`, `-`, `*`, `/`, or `%` to two
 // values, with its "non-integer argument" and "division by zero".
@@ -453,7 +453,7 @@ procedure arithmetic__expr_step(mark__expr_mark, left__expr_value, right__expr_v
         return FAILED__EXPR_STEP;
     } end context_result;
     return VALUE__EXPR_STEP(number__expr_value(result__count_i));
-}
+} end arithmetic__expr_step;
 
 // Applies an operator or a keyword to its operands (a binary operator's
 // are `Left` and `Right`; a keyword's are `Left`, `Middle`, and `Right`,
@@ -502,14 +502,14 @@ procedure applied__expr_step(mark__expr_mark, left__expr_value, middle__expr_val
         return VALUE__EXPR_STEP(number__expr_value(0));
     }
     end context_mark;
-}
+} end applied__expr_step;
 
 // Whether what follows the top of the stack is evaluated.
 function inner__flag(stack__expr_entry[],
         depth__count_i range 0 .. STACK_LIMIT__COUNT_I) {
     return true if depth__count_i == 0;
     return stack__expr_entry[first + (depth__count_i - 1__count_i)].inner_evaluate__flag;
-}
+} end inner__flag;
 
 // Writes the value's text and a newline on standard output.
 procedure write_value(value__expr_value, pool__byte[]) {
@@ -518,14 +518,14 @@ procedure write_value(value__expr_value, pool__byte[]) {
     write_output(pool__byte[first + AT__COUNT_I .. first + AT__COUNT_I + (LENGTH__COUNT_I - 1__count_i)]);
     write_output("\n");
     return;
-}
+} end write_value;
 
 // Refuses a stack too deep for its static memory.
 procedure write_deep(void) {
     write_error("expr: the expression nests more than 16384 deep,"
             " the most this expr holds (a static memory limit)\n");
     return;
-}
+} end write_deep;
 
 procedure expr__expr_status(void) {
     variable pool__byte[POOL_LIMIT__COUNT_I] := { all := 0x0 };
@@ -802,4 +802,4 @@ procedure expr__expr_status(void) {
     return NULL_VALUE__EXPR_STATUS
             if null__flag(current__expr_value, pool__byte[first .. first + (used__count_i - 1__count_i)]);
     return SUCCESS__EXPR_STATUS;
-}
+} end expr__expr_status;

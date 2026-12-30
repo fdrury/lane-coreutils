@@ -79,7 +79,7 @@ function among__flag(byte__byte, set__text[]) {
         restart loop_set;
     } end loop_set;
     return false;
-}
+} end among__flag;
 
 // 10 to the power, up to 10^18.
 function power_of_ten__count_i(power__count_i range 0 .. 18__count_i)
@@ -90,7 +90,7 @@ function power_of_ten__count_i(power__count_i range 0 .. 18__count_i)
         restart loop_multiply;
     } end loop_multiply;
     return result__count_i;
-}
+} end power_of_ten__count_i;
 
 // 2 to the power, up to 2^60.
 function power_of_two__count_i(power__count_i range 0 .. 60__count_i)
@@ -101,7 +101,7 @@ function power_of_two__count_i(power__count_i range 0 .. 60__count_i)
         restart loop_multiply;
     } end loop_multiply;
     return result__count_i;
-}
+} end power_of_two__count_i;
 
 // The digits of a number below 2^60 in the base.
 function digits_of__digits(value__count_i range 0 .. POWER_LIMIT__COUNT_I,
@@ -109,7 +109,7 @@ function digits_of__digits(value__count_i range 0 .. POWER_LIMIT__COUNT_I,
     return base_digits__digits(
             (value__count_i / HALF_MODULUS__COUNT_I).round_toward_zero(),
             value__count_i rem HALF_MODULUS__COUNT_I, base__count_i, upper__flag);
-}
+} end digits_of__digits;
 
 // The directive seq writes by when no format is given: `%.0f`, or with
 // `-w` `%0W.0f` for the width W.
@@ -136,7 +136,7 @@ function default_directive__format_directive(equal_width__flag,
         leave context_width;
     } end context_width;
     return out__format_directive;
-}
+} end default_directive__format_directive;
 
 // Checks the format of `-f` as GNU's seq does (`long_double_format`):
 // one directive, a `%`, flags, a width, a precision, an `L`, and a
@@ -251,7 +251,7 @@ procedure checked_format__seq_format(format__byte[]) {
         restart loop_rest;
     } end loop_rest;
     return PARSED__SEQ_FORMAT(out__format_directive, directive_at__count_i);
-}
+} end checked_format__seq_format;
 
 // Writes the bytes around a format's directive, `%%` as `%`.
 procedure write_literal(text__byte[]) {
@@ -266,7 +266,7 @@ procedure write_literal(text__byte[]) {
         restart loop_bytes;
     } end loop_bytes;
     return;
-}
+} end write_literal;
 
 // The text of a whole number for `%f`: its digits, a point if
 // `point__flag`, then `zeros__count_i` zeros.
@@ -292,7 +292,7 @@ function fixed__float_text(magnitude__count_i range 0 .. NUMBER_LIMIT__COUNT_I,
         leave context_point;
     } end context_point;
     return text__float_text;
-}
+} end fixed__float_text;
 
 // The text of a whole number for `%e` with the precision: one digit, a
 // point, the precision's digits (rounded to even, as glibc rounds an
@@ -383,7 +383,7 @@ function exponent__float_text(magnitude__count_i range 0 .. NUMBER_LIMIT__COUNT_
             + (exponent__count_i rem DECIMAL_BASE__COUNT_I));
     text__float_text.suffix_length__count_i := PAIR__COUNT_I + EXPONENT_DIGITS__COUNT_I;
     return text__float_text;
-}
+} end exponent__float_text;
 
 // The text of a whole number for `%a`, as glibc writes a long double:
 // a hex digit from 8 to 15 (0 for zero), a point, the hex digits after
@@ -526,7 +526,7 @@ function hex__float_text(magnitude__count_i range 0 .. NUMBER_LIMIT__COUNT_I,
         leave context_exponent;
     } end context_exponent;
     return text__float_text;
-}
+} end hex__float_text;
 
 // Writes a whole number (its sign apart) by the directive, as glibc's
 // printf writes it as a long double.
@@ -621,7 +621,7 @@ procedure write_number(spec__format_directive, negative__flag,
             spec__format_directive.width__count_i, spec__format_directive.left__flag,
             spec__format_directive.zero__flag);
     return;
-}
+} end write_number;
 
 // The operand at the position as a whole number, or null after GNU's
 // report of a word that is no number.
@@ -640,7 +640,7 @@ procedure scanned__count_i_n(position__count_i range 0 .. 2_147_483_647__count_i
             return VALUE__COUNT_I_N;
         }
     } end context_number;
-}
+} end scanned__count_i_n;
 
 // The width of an operand as GNU's seq counts it for `-w`: its bytes but
 // a `+` in front.
@@ -648,7 +648,7 @@ function operand_width__count_i(word__byte[]) range 0 .. 65_536__count_i {
     return word__byte.capacity() - 1__count_i if (word__byte.capacity() > 0)
             and (word__byte[first] == to_byte("+"));
     return word__byte.capacity();
-}
+} end operand_width__count_i;
 
 // Whether the word is a negative number to GNU's seq, not an option: `-`
 // then a digit or a point.
@@ -657,7 +657,7 @@ function negative_number__flag(word__byte[]) {
             or (word__byte[first] != to_byte("-"));
     return (word__byte[first + 1__count_i] == to_byte("."))
             or (decimal_digit__count_i_n(word__byte[first + 1__count_i]) is not null);
-}
+} end negative_number__flag;
 
 procedure seq__seq_status(void) {
     variable k__count_i range 0 .. 2_147_483_647__count_i := 0;
@@ -915,4 +915,4 @@ procedure seq__seq_status(void) {
         leave context_end;
     } end context_end;
     return SUCCESS__SEQ_STATUS;
-}
+} end seq__seq_status;

@@ -718,7 +718,7 @@ constant BLAKE2B_LANES__COUNT_I[32__count_i] := {
 // The bits of a byte, as a 32-bit word.
 function bits_of__bits32(byte__byte) {
     return to_bits32(to_count(byte__byte));
-}
+} end bits_of__bits32;
 
 // The 16 words of a block, each from 4 bytes, low byte first (MD5).
 function little_words__bits32(block__byte[])
@@ -731,7 +731,7 @@ function little_words__bits32(block__byte[])
         restart loop_pack;
     } end loop_pack;
     return words__bits32;
-}
+} end little_words__bits32;
 
 // The first 16 words of a block, each from 4 bytes, high byte first
 // (SHA-1, SHA-256), in an array of `size__count_i` words (80 for
@@ -746,7 +746,7 @@ function big_words__bits32(block__byte[], size__count_i range 16__count_i .. 80_
         restart loop_pack;
     } end loop_pack;
     return words__bits32;
-}
+} end big_words__bits32;
 
 // MD5's state after one more block.
 function md5_block__bits32(state__bits32[], block__byte[])
@@ -792,7 +792,7 @@ function md5_block__bits32(state__bits32[], block__byte[])
     next__bits32[first + C_WORD__COUNT_I] := state__bits32[first + C_WORD__COUNT_I] +% c__bits32;
     next__bits32[first + D_WORD__COUNT_I] := state__bits32[first + D_WORD__COUNT_I] +% d__bits32;
     return next__bits32;
-}
+} end md5_block__bits32;
 
 // SHA-1's state after one more block.
 function sha1_block__bits32(state__bits32[], block__byte[])
@@ -846,7 +846,7 @@ function sha1_block__bits32(state__bits32[], block__byte[])
     next__bits32[first + D_WORD__COUNT_I] := state__bits32[first + D_WORD__COUNT_I] +% d__bits32;
     next__bits32[first + E_WORD__COUNT_I] := state__bits32[first + E_WORD__COUNT_I] +% e__bits32;
     return next__bits32;
-}
+} end sha1_block__bits32;
 
 // SHA-256's state after one more block.
 function sha256_block__bits32(state__bits32[], block__byte[])
@@ -897,12 +897,12 @@ function sha256_block__bits32(state__bits32[], block__byte[])
     next__bits32[first + G_WORD__COUNT_I] := state__bits32[first + G_WORD__COUNT_I] +% g__bits32;
     next__bits32[first + H_WORD__COUNT_I] := state__bits32[first + H_WORD__COUNT_I] +% h__bits32;
     return next__bits32;
-}
+} end sha256_block__bits32;
 
 // The bits of a byte, as a 64-bit word.
 function wide_bits_of__bits64(byte__byte) {
     return to_bits64(to_count(byte__byte));
-}
+} end wide_bits_of__bits64;
 
 // The 16 words of a 128-byte block, each from 8 bytes, high byte first
 // (SHA-384, SHA-512) or low byte first (`little__flag`, BLAKE2b), in an
@@ -929,7 +929,7 @@ function wide_words__bits64(block__byte[], little__flag)
         restart loop_pack;
     } end loop_pack;
     return words__bits64;
-}
+} end wide_words__bits64;
 
 // SHA-512's state after one more block (SHA-384's too). The working
 // words a to h are `work__bits64`, in order.
@@ -998,7 +998,7 @@ function sha512_block__bits64(state__bits64[], block__byte[])
         restart loop_add;
     } end loop_add;
     return next__bits64;
-}
+} end sha512_block__bits64;
 
 // BLAKE2b's state after one more block (its compression F, RFC 7693,
 // 3.2), `counter__count_i` the bytes of input so far, this block's
@@ -1070,7 +1070,7 @@ function blake2b_block__bits64(state__bits64[], block__byte[],
         restart loop_fold;
     } end loop_fold;
     return next__bits64;
-}
+} end blake2b_block__bits64;
 
 // Whether the kind of digest has 64-bit words and 128-byte blocks.
 function wide_kind__flag(kind__digest_kind)
@@ -1084,7 +1084,7 @@ function wide_kind__flag(kind__digest_kind)
     return (kind__digest_kind == SHA384__DIGEST_KIND)
             or (kind__digest_kind == SHA512__DIGEST_KIND)
             or (kind__digest_kind == BLAKE2B__DIGEST_KIND);
-}
+} end wide_kind__flag;
 
 // The bytes of a block for the kind of digest: 64, or 128 if wide.
 function block_size__count_i(kind__digest_kind) range 64__count_i .. 128__count_i
@@ -1094,7 +1094,7 @@ function block_size__count_i(kind__digest_kind) range 64__count_i .. 128__count_
 {
     return WIDE_BLOCK_BYTES__COUNT_I if wide_kind__flag(kind__digest_kind);
     return BLOCK_BYTES__COUNT_I;
-}
+} end block_size__count_i;
 
 // The state after one more block of its kind's size. For BLAKE2b,
 // `counter__count_i` counts the input's bytes so far, this block's
@@ -1133,7 +1133,7 @@ function compressed__digest_state(state__digest_state, kind__digest_kind, block_
         }
     } end context_kind;
     return next__digest_state;
-}
+} end compressed__digest_state;
 
 function digest_start__digest_state(kind__digest_kind, size__count_i range 1__count_i .. 64__count_i)
 -- requires (kind__digest_kind == BLAKE2B__DIGEST_KIND)
@@ -1174,7 +1174,7 @@ function digest_start__digest_state(kind__digest_kind, size__count_i range 1__co
         }
     } end context_kind;
     return state__digest_state;
-}
+} end digest_start__digest_state;
 
 function digest_after__digest_state(state__digest_state, kind__digest_kind, bytes__byte[])
 -- requires bytes__byte.capacity() <= DIGEST_CHUNK_LIMIT__COUNT_I;
@@ -1232,7 +1232,7 @@ function digest_after__digest_state(state__digest_state, kind__digest_kind, byte
     next__digest_state.pending_count__count_i := held__count_i;
     next__digest_state.length__count_i := BEFORE__COUNT_I + SIZE__COUNT_I;
     return next__digest_state;
-}
+} end digest_after__digest_state;
 
 // The 8 bytes of the input's length in bits, low byte first for MD5,
 // high byte first for the others.
@@ -1266,7 +1266,7 @@ function length_bytes__byte(length__count_i range 0 .. 4_611_686_018_427_387_903
         restart loop_bytes;
     } end loop_bytes;
     return bytes__byte;
-}
+} end length_bytes__byte;
 
 function hex_length__count_i(kind__digest_kind) range 32__count_i .. 128__count_i
 -- ensures (hex_length__count_i rem HEX_PER_BYTE__COUNT_I) == 0;
@@ -1291,7 +1291,7 @@ function hex_length__count_i(kind__digest_kind) range 32__count_i .. 128__count_
             return SHA512_HEX__COUNT_I;
         }
     } end context_kind;
-}
+} end hex_length__count_i;
 
 function digest_hex__byte(state__digest_state, kind__digest_kind) {
     constant BLOCK__COUNT_I := block_size__count_i(kind__digest_kind);
@@ -1390,4 +1390,4 @@ function digest_hex__byte(state__digest_state, kind__digest_kind) {
         restart loop_digits;
     } end loop_digits;
     return hex__byte;
-}
+} end digest_hex__byte;

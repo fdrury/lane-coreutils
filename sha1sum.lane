@@ -20,4 +20,4 @@ procedure sha1sum__sha1sum_status(void) {
     constant RUN__SHARED_RUN := run_sums__shared_run("sha1sum", "SHA1", SHA1__DIGEST_KIND);
     return FAILED__SHA1SUM_STATUS if RUN__SHARED_RUN == FAILED__SHARED_RUN;
     return SUCCESS__SHA1SUM_STATUS;
-}
+} end sha1sum__sha1sum_status;

@@ -37,7 +37,7 @@ constant SPACES__BYTE[64__count_i] := { all := 0x20 };
 // Whether the byte is a digit.
 function digit__flag(byte__byte) {
     return (to_count(byte__byte) >= character_code("0")) and (to_count(byte__byte) <= character_code("9"));
-}
+} end digit__flag;
 
 // Writes `count__count_i` spaces.
 procedure write_spaces(count__count_i range 0 .. COLUMN_LIMIT__COUNT_I) {
@@ -49,7 +49,7 @@ procedure write_spaces(count__count_i range 0 .. COLUMN_LIMIT__COUNT_I) {
         restart loop_pieces;
     } end loop_pieces;
     return;
-}
+} end write_spaces;
 
 // Expands the inputs, the arguments at `inputs__count_i` (none: standard
 // input), as one stream. A file that can't be opened or read is reported
@@ -173,7 +173,7 @@ procedure expanded__expand_status(tabs__tab_stops, initial__flag, inputs__count_
         restart loop_files;
     } end loop_files;
     return status__expand_status;
-}
+} end expanded__expand_status;
 
 procedure expand__expand_status(void) {
     variable tabs__tab_stops := no_tabs__tab_stops();
@@ -311,4 +311,4 @@ procedure expand__expand_status(void) {
         }
     } end context_finished;
     return expanded__expand_status(tabs__tab_stops, initial__flag, inputs__count_i, files__count_i);
-}
+} end expand__expand_status;

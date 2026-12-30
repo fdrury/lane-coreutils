@@ -55,7 +55,7 @@ function digits__count_i(value__count_i range 0 .. LINE_LIMIT__COUNT_I) range 1_
         restart loop_digits;
     } end loop_digits;
     return written__count_i;
-}
+} end digits__count_i;
 
 // Writes `count__count_i` copies of a byte.
 procedure write_run(byte__byte, count__count_i range 0 .. 2_147_549_183__count_i) {
@@ -64,7 +64,7 @@ procedure write_run(byte__byte, count__count_i range 0 .. 2_147_549_183__count_i
         restart loop_run;
     } end loop_run;
     return;
-}
+} end write_run;
 
 // Writes the separator: a tab, or the bytes of argument `at__count_i`
 // from `skip__count_i` on.
@@ -78,7 +78,7 @@ procedure write_separator(at__count_i range -1__count_i .. 2_147_483_647__count_
     }
     end context_which;
     return;
-}
+} end write_separator;
 
 // Writes what comes before a line: its number in `width__count_i`
 // columns (`format__count_i`: 0 left, 1 right, 2 right with zeros) and
@@ -117,7 +117,7 @@ procedure write_prefix(numbered__flag, number__count_i range -LINE_LIMIT__COUNT_
     end context_format;
     write_separator(separator_at__count_i, separator_skip__count_i);
     return;
-}
+} end write_prefix;
 
 // What the numbering settings are: the styles of the header, the body,
 // and the footer (0 all lines, 1 non-empty lines, 2 none), and the rest.
@@ -303,7 +303,7 @@ procedure number_all__nl_status(operand__count_i[] range 0 .. 2_147_483_647__cou
         restart loop_inputs;
     } end loop_inputs;
     return status__nl_status;
-}
+} end number_all__nl_status;
 
 // The style an option's argument names (0 `a`, 1 `t`, 2 `n`), or null.
 function style__count_i_n(word__byte[]) range 0 .. 2__count_i {
@@ -311,7 +311,7 @@ function style__count_i_n(word__byte[]) range 0 .. 2__count_i {
     return 1__count_i if same_text__flag(word__byte, "t");
     return NO_LINES_STYLE__COUNT_I if same_text__flag(word__byte, "n");
     return null;
-}
+} end style__count_i_n;
 
 // Reports an option's argument that isn't valid: "nl: MESSAGE: 'ARG'",
 // then, if `hint__flag`, GNU's hint; the exit status becomes 1.
@@ -326,7 +326,7 @@ procedure refuse(message__text[], word__byte[], hint__flag) {
         leave context_hint;
     } end context_hint;
     return;
-}
+} end refuse;
 
 procedure nl__nl_status(void) {
     variable status__nl_status := SUCCESS__NL_STATUS;
@@ -531,4 +531,4 @@ procedure nl__nl_status(void) {
     numbered__nl_status := number_all__nl_status(operand__count_i, operands__count_i, style__count_i, width__count_i, format__count_i, separator_at__count_i, separator_skip__count_i, start__count_i, increment__count_i, restart__flag);
     status__nl_status := maximum(status__nl_status, numbered__nl_status);
     return status__nl_status;
-}
+} end nl__nl_status;

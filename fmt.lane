@@ -138,14 +138,14 @@ function in_set__flag(byte__byte, set__text[]) {
         restart loop_scan;
     } end loop_scan;
     return found__flag;
-}
+} end in_set__flag;
 
 // Whether the byte is a digit.
 function digit__flag(byte__byte) {
     constant CODE__COUNT_I := to_count(byte__byte);
     return (CODE__COUNT_I >= character_code("0"))
             and (CODE__COUNT_I <= character_code("9"));
-}
+} end digit__flag;
 
 // Whether the byte is punctuation, as C's `ispunct` says in the C locale:
 // printable, and neither a space, a letter, nor a digit.
@@ -158,7 +158,7 @@ function punctuation__flag(byte__byte) {
             and (CODE__COUNT_I <= character_code("z"))))
             and (not ((CODE__COUNT_I >= character_code("A"))
             and (CODE__COUNT_I <= character_code("Z"))));
-}
+} end punctuation__flag;
 
 // Whether the byte is white space, as C's `isspace` says in the C locale.
 function white__flag(byte__byte) {
@@ -166,7 +166,7 @@ function white__flag(byte__byte) {
             or (byte__byte == to_byte("\n")) or (byte__byte == to_byte("\r"))
             or (byte__byte == to_byte(VERTICAL_TAB_CODE__COUNT_I))
             or (byte__byte == to_byte(FORM_FEED_CODE__COUNT_I));
-}
+} end white__flag;
 
 // The options with a flag set: `c`, `s`, `t`, or `u`.
 function with_letter__fmt_options(options__fmt_options, letter__byte) {
@@ -187,7 +187,7 @@ function with_letter__fmt_options(options__fmt_options, letter__byte) {
     }
     end context_letter;
     return result__fmt_options;
-}
+} end with_letter__fmt_options;
 
 // The options with the prefix of `-p`, from byte `skip__count_i` of
 // argument `at__count_i`, as GNU's `set_prefix` keeps it: the spaces
@@ -220,7 +220,7 @@ procedure with_prefix__fmt_options(options__fmt_options,
     result__fmt_options.prefix_length__count_i := length__count_i;
     result__fmt_options.prefix_lead_space__count_i := lead__count_i;
     return result__fmt_options;
-}
+} end with_prefix__fmt_options;
 
 // A width, as GNU's `xdectoumax` reads it with `most__count_i` the most
 // allowed: white space, an optional `+`, decimal digits, and nothing
@@ -259,7 +259,7 @@ function parsed_width__parsed_width(word__byte[],
     return TOO_LARGE__PARSED_WIDTH if value__count_i > INT_HALF__COUNT_I;
     return OUT_OF_RANGE__PARSED_WIDTH if value__count_i > most__count_i;
     return WIDTH__PARSED_WIDTH(value__count_i);
-}
+} end parsed_width__parsed_width;
 
 // The indent of a paragraph's lines after the first, as GNU's
 // `set_other_indent` sets it: `same__flag` says whether the line read
@@ -283,21 +283,21 @@ function next_other_indent__count_i(same__flag,
         return 0;
     } end context_tagged;
     return first_indent__count_i;
-}
+} end next_other_indent__count_i;
 
 // GNU's SHORT_COST: a line `n__count_i` columns from the goal.
 function short_cost__count_i(n__count_i range -GAP_LIMIT__COUNT_I .. GAP_LIMIT__COUNT_I)
         range 0 .. COST_LIMIT__COUNT_I {
     constant TENTHS__COUNT_I := n__count_i * SHORT_TENTHS__COUNT_I;
     return TENTHS__COUNT_I * TENTHS__COUNT_I;
-}
+} end short_cost__count_i;
 
 // GNU's RAGGED_COST: a line `n__count_i` columns longer or shorter than
 // the next.
 function ragged_cost__count_i(n__count_i range -GAP_LIMIT__COUNT_I .. GAP_LIMIT__COUNT_I)
         range 0 .. COST_LIMIT__COUNT_I {
     return (short_cost__count_i(n__count_i) / RAGGED_SHARES__COUNT_I).round_toward_zero();
-}
+} end ragged_cost__count_i;
 
 // GNU's `base_cost`: what breaking before word `this__count_i` costs,
 // whatever the line's length.
@@ -348,7 +348,7 @@ function base_cost__count_i(held__fmt_paragraph, this__count_i range 0 .. 999__c
     }
     end context_this;
     return cost__count_i;
-}
+} end base_cost__count_i;
 
 // GNU's `line_cost`: what a line of `length__count_i` columns ending
 // before word `next__count_i` costs (`count__count_i` words in all).
@@ -365,7 +365,7 @@ function cost_of_line__count_i(breaks__fmt_breaks, next__count_i range 0 .. 999_
         leave context_ragged;
     } end context_ragged;
     return cost__count_i;
-}
+} end cost_of_line__count_i;
 
 // GNU's `fmt_paragraph`: the best lines for the paragraph's words, found
 // for each word from the last to the first.
@@ -420,7 +420,7 @@ function formatted__fmt_breaks(held__fmt_paragraph,
         restart loop_starts;
     } end loop_starts;
     return breaks__fmt_breaks;
-}
+} end formatted__fmt_breaks;
 
 // GNU's `put_space`: writes blanks from column `out__count_i` to
 // `space__count_i` columns further, with tabs where the input had any,
@@ -452,7 +452,7 @@ procedure put_space__count_i(out__count_i range 0 .. COLUMN_LIMIT__COUNT_I,
         restart loop_spaces;
     } end loop_spaces;
     return column__count_i;
-}
+} end put_space__count_i;
 
 // GNU's `put_line`: writes the line starting at word `w__count_i`, at
 // column `indent__count_i`, after the prefix, and gives its length.
@@ -493,7 +493,7 @@ procedure put_line__count_i(held__fmt_paragraph, breaks__fmt_breaks,
             + held__fmt_paragraph.lengths__count_i[first + LAST__COUNT_I];
     write_output("\n");
     return column__count_i;
-}
+} end put_line__count_i;
 
 // GNU's `put_paragraph`: writes the lines from the first word up to word
 // `finish__count_i`, and gives the last one's length.
@@ -516,7 +516,7 @@ procedure put_paragraph__count_i(held__fmt_paragraph, breaks__fmt_breaks,
         restart loop_lines;
     } end loop_lines;
     return last__count_i;
-}
+} end put_paragraph__count_i;
 
 // GNU's `flush_paragraph`, when the paragraph's text or words are full:
 // one word is written as it is; otherwise the lines up to a cheap break
@@ -604,7 +604,7 @@ procedure flushed__fmt_paragraph(held__fmt_paragraph,
     } end loop_words;
     result__fmt_paragraph.count__count_i := COUNT__COUNT_I - split__count_i;
     return result__fmt_paragraph;
-}
+} end flushed__fmt_paragraph;
 
 // The start of GNU's `copy_rest`, for a line that doesn't go into a
 // paragraph (blank, or without the prefix): the blanks and the part of
@@ -640,14 +640,14 @@ procedure write_copied_start(in_column__count_i range 0 .. COLUMN_LIMIT__COUNT_I
         leave context_any;
     } end context_any;
     return;
-}
+} end write_copied_start;
 
 // Reports an indent or a run of blanks too wide to weigh.
 procedure too_wide__fmt_status(void) {
     write_error("fmt: an indent or a run of blanks is wider than 1000000 columns,"
             " the most this fmt weighs (its line costs would overflow)\n");
     return FAILED__FMT_STATUS;
-}
+} end too_wide__fmt_status;
 
 // Formats the open file to standard output, as GNU's `fmt` does. GNU
 // reads a byte with `getc` in several places (its `get_prefix`,
@@ -979,7 +979,7 @@ procedure formatted_file__fmt_status(file__count_i range 0 .. 9_223_372_036_854_
         return FAILED__FMT_STATUS;
     } end context_failed;
     return SUCCESS__FMT_STATUS;
-}
+} end formatted_file__fmt_status;
 
 // Reports a width refused, in GNU's words, and gives the failure.
 procedure refused_width__fmt_status(word__byte[], parsed__parsed_width) {
@@ -1004,7 +1004,7 @@ procedure refused_width__fmt_status(word__byte[], parsed__parsed_width) {
     } end context_why;
     write_error("\n");
     return FAILED__FMT_STATUS;
-}
+} end refused_width__fmt_status;
 
 procedure fmt__fmt_status(void) {
     variable options__fmt_options := DEFAULT__FMT_OPTIONS;
@@ -1253,4 +1253,4 @@ procedure fmt__fmt_status(void) {
         restart loop_files;
     } end loop_files;
     return status__fmt_status;
-}
+} end fmt__fmt_status;

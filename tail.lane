@@ -53,7 +53,7 @@ constant FILE_AFTER_DASHES__COUNT_I := 2__count_i;
 function space__flag(byte__byte) {
     constant CODE__COUNT_I := to_count(byte__byte);
     return (CODE__COUNT_I == character_code(" ")) or ((CODE__COUNT_I >= character_code("\t")) and (CODE__COUNT_I <= character_code("\r")));
-}
+} end space__flag;
 
 // Where the digits of a count start: after white space and a `+`, as C's
 // `strtoumax` reads them.
@@ -72,7 +72,7 @@ function digits_at__count_i(value__byte[]) range 0 .. 65_536__count_i {
         leave context_sign;
     } end context_sign;
     return at__count_i;
-}
+} end digits_at__count_i;
 
 // The count the digits from `at__count_i` on spell, capped at the limit
 // (a count that large is as good as all of them); null if they are not
@@ -94,7 +94,7 @@ function count_of__count_i_n(value__byte[], at__count_i range 0 .. 65_536__count
         restart loop_digits;
     } end loop_digits;
     return count__count_i;
-}
+} end count_of__count_i_n;
 
 // Whether the digits from `at__count_i` on spell a number beyond the
 // largest GNU's tail takes, 2^64 - 1 (18446744073709551615).
@@ -116,7 +116,7 @@ function too_large__flag(value__byte[], at__count_i range 0 .. 65_536__count_i) 
         restart loop_compare;
     } end loop_compare;
     return false;
-}
+} end too_large__flag;
 
 // How many bytes the oldest line kept in the ring takes, its newline
 // included: all the bytes kept if none ends.
@@ -129,7 +129,7 @@ function oldest_line__count_i(ring__byte[], start__count_i range 0 .. RING_LIMIT
         restart loop_scan;
     } end loop_scan;
     return kept__count_i;
-}
+} end oldest_line__count_i;
 
 // Writes the input's name as GNU's tail does in a message: quoted, or
 // "standard input".
@@ -143,7 +143,7 @@ procedure write_input_name(name__byte[], standard__flag) {
     }
     end context_which;
     return;
-}
+} end write_input_name;
 
 // Reports that the input can't be read.
 procedure report_read(name__byte[], standard__flag, error__file_error) {
@@ -153,7 +153,7 @@ procedure report_read(name__byte[], standard__flag, error__file_error) {
     write_reason(error__file_error);
     write_error("\n");
     return;
-}
+} end report_read;
 
 // Writes the input from line (or byte) `count__count_i` on, as it is read.
 // The status is 1 if it can't be read.
@@ -194,7 +194,7 @@ procedure write_from__tail_status(file__count_i range 0 .. 9_223_372_036_854_775
         }
     } end loop_read;
     return SUCCESS__TAIL_STATUS;
-}
+} end write_from__tail_status;
 
 // Writes the last `count__count_i` lines (or bytes) of the input, kept in
 // a ring as it is read: the bytes kept start at `start__count_i`, and the
@@ -278,14 +278,14 @@ procedure write_last__tail_status(file__count_i range 0 .. 9_223_372_036_854_775
     }
     end context_write;
     return SUCCESS__TAIL_STATUS;
-}
+} end write_last__tail_status;
 
 // Writes what tail writes of one input, already open (a count of 0
 // from the end never gets here), and gives its status.
 procedure write_input__tail_status(file__count_i range 0 .. 9_223_372_036_854_775_807__count_i, name__byte[], standard__flag, lines__flag, from_start__flag, count__count_i range 0 .. NUMBER_LIMIT__COUNT_I) {
     return write_from__tail_status(file__count_i, name__byte, standard__flag, lines__flag, count__count_i) if from_start__flag;
     return write_last__tail_status(file__count_i, name__byte, standard__flag, lines__flag, count__count_i);
-}
+} end write_input__tail_status;
 
 // Writes an input's header, after a blank line unless it is the first.
 procedure write_header(name__byte[], standard__flag, first__flag) {
@@ -304,7 +304,7 @@ procedure write_header(name__byte[], standard__flag, first__flag) {
     end context_name;
     write_output(" <==\n");
     return;
-}
+} end write_header;
 
 // Reports a count that is no number (or a number too large): "tail:
 // invalid number of lines: 'X'". The exit status is then 1.
@@ -325,7 +325,7 @@ procedure refuse(at__count_i range 0 .. 2_147_483_647__count_i, skip__count_i ra
     } end context_large;
     write_error("\n");
     return;
-}
+} end refuse;
 
 // Whether the arguments are GNU's older form: one option word (`-3`,
 // `+3`, `-3c`, `-l`) and at most one file, which is not an option. A
@@ -369,7 +369,7 @@ procedure older_form__flag(void) {
         leave context_follow;
     } end context_follow;
     return at__count_i == size__count_i;
-}
+} end older_form__flag;
 
 // Runs tail on the inputs: the arguments at `inputs__count_i` (none:
 // standard input), and gives the exit status.
@@ -424,7 +424,7 @@ procedure run__tail_status(inputs__count_i[] range 0 .. 2_147_483_647__count_i, 
         restart loop_files;
     } end loop_files;
     return status__tail_status;
-}
+} end run__tail_status;
 
 // GNU's older form: `tail -3 FILE`, `tail +3c`, and so on; gives the exit
 // status.
@@ -485,7 +485,7 @@ procedure run_older__tail_status(void) {
         leave context_file;
     } end context_file;
     return run__tail_status(inputs__count_i, files__count_i, 0, (unit__byte != to_byte("b")) and (unit__byte != to_byte("c")), argument(0)[first] == to_byte("+"), count__count_i);
-}
+} end run_older__tail_status;
 
 procedure tail__tail_status(void) {
     variable lines__flag := true;
@@ -656,4 +656,4 @@ procedure tail__tail_status(void) {
         restart loop_options;
     } end loop_options;
     return run__tail_status(inputs__count_i, files__count_i, headers__count_i, lines__flag, from_start__flag, count__count_i);
-}
+} end tail__tail_status;

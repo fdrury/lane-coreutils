@@ -37,7 +37,7 @@ function next_column__count_i(column__count_i range 0 .. COLUMN_LIMIT__COUNT_I -
     return 0 if byte__byte == to_byte("\r");
     return column__count_i + (TAB_WIDTH__COUNT_I - (column__count_i rem TAB_WIDTH__COUNT_I)) if byte__byte == to_byte("\t");
     return column__count_i + 1__count_i;
-}
+} end next_column__count_i;
 
 // Folds the open file to standard output, as GNU's `fold_file` does: the
 // bytes of a line are held until the next byte would go past the width,
@@ -138,7 +138,7 @@ procedure fold_file__fold_status(file__count_i range 0 .. 9_223_372_036_854_775_
     // What is left of the last line, without a newline.
     write_output(held__byte[first .. first + (held__count_i - 1__count_i)]);
     return status__fold_status;
-}
+} end fold_file__fold_status;
 
 procedure fold__fold_status(void) {
     variable status__fold_status := SUCCESS__FOLD_STATUS;
@@ -267,4 +267,4 @@ procedure fold__fold_status(void) {
         restart loop_files;
     } end loop_files;
     return status__fold_status;
-}
+} end fold__fold_status;

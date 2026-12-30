@@ -50,7 +50,7 @@ function escaped__count_i(byte__byte) range -1__count_i .. 255__count_i {
     return character_code("\t") if byte__byte == to_byte("t");
     return character_code("\v") if byte__byte == to_byte("v");
     return to_count(byte__byte);
-}
+} end escaped__count_i;
 
 // Writes a delimiter (nothing for `\0`).
 procedure write_delimiter(delimiter__count_i range -1__count_i .. 255__count_i) {
@@ -59,7 +59,7 @@ procedure write_delimiter(delimiter__count_i range -1__count_i .. 255__count_i) 
         leave context_byte;
     } end context_byte;
     return;
-}
+} end write_delimiter;
 
 // Whether argument `position__count_i` is `-`, standard input; -1 is
 // standard input with no file named. A procedure: it reads the argument
@@ -69,7 +69,7 @@ procedure dash__flag(position__count_i range -1__count_i .. 2_147_483_647__count
         return same_text__flag(argument(position__count_i), "-");
     } end context_named;
     return true;
-}
+} end dash__flag;
 
 // Reports that the file at argument `position__count_i` (-1: standard
 // input) can't be opened or read; the exit status is then 1.
@@ -83,7 +83,7 @@ procedure report(position__count_i range -1__count_i .. 2_147_483_647__count_i, 
     }
     end context_name;
     return;
-}
+} end report;
 
 // Joins the lines of each file into one line (`-s`), the delimiters in
 // turn between them; the last newline of a file stays a newline. The
@@ -176,7 +176,7 @@ procedure paste_serial__paste_status(files__count_i[] range -1__count_i .. 2_147
         restart loop_files;
     } end loop_files;
     return status__paste_status;
-}
+} end paste_serial__paste_status;
 
 // Joins line N of every file into output line N, as GNU's paste does:
 // a file that has ended adds only its delimiter, and those delimiters
@@ -345,7 +345,7 @@ procedure paste_parallel__paste_status(files__count_i[] range -1__count_i .. 2_1
         restart loop_lines;
     } end loop_lines;
     return status__paste_status;
-}
+} end paste_parallel__paste_status;
 
 // What the argument `word__byte` is: 0 a file, 1 short options, 2
 // `--`, which makes every argument after it a file, 3 `--serial`, 4
@@ -358,7 +358,7 @@ function argument_kind__count_i(word__byte[]) range 0 .. 5__count_i {
     return DELIMITERS_OPTION__COUNT_I if starts_with_text__flag(word__byte[first .. first + (SIZE__COUNT_I - 1__count_i)], "--delimiters=");
     return OTHER_LONG_OPTION__COUNT_I if starts_with_text__flag(word__byte[first .. first + (SIZE__COUNT_I - 1__count_i)], "--");
     return 1__count_i;
-}
+} end argument_kind__count_i;
 
 procedure paste__paste_status(void) {
     constant TAB__COUNT_I := 9__count_i;
@@ -473,4 +473,4 @@ procedure paste__paste_status(void) {
         return FAILED__PASTE_STATUS;
     } end context_wide;
     return paste_parallel__paste_status(files__count_i[first .. first + (file_count__count_i - 1__count_i)], delimiters__count_i[first .. first + (delimiter_count__count_i - 1__count_i)]);
-}
+} end paste__paste_status;

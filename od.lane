@@ -173,7 +173,7 @@ constant DELETE_NAME__COUNT_I := 33__count_i;
 // Whether the byte is a decimal digit.
 function digit__flag(byte__byte) {
     return (to_count(byte__byte) >= character_code("0")) and (to_count(byte__byte) <= character_code("9"));
-}
+} end digit__flag;
 
 // Whether two runs of bytes are the same.
 function same_block__flag(left__byte[], right__byte[]) {
@@ -182,7 +182,7 @@ function same_block__flag(left__byte[], right__byte[]) {
         restart loop_compare;
     } end loop_compare;
     return true;
-}
+} end same_block__flag;
 
 // The digits a value of a kind and size takes at least (GNU's tables).
 function field_width__count_i(kind__od_kind, size__count_i range 1__count_i .. 8__count_i) range 2__count_i .. 22__count_i {
@@ -203,7 +203,7 @@ function field_width__count_i(kind__od_kind, size__count_i range 1__count_i .. 8
             return CHARACTER_WIDTH__COUNT_I;
         }
     } end context_kind;
-}
+} end field_width__count_i;
 
 // Writes `count__count_i` spaces.
 procedure write_spaces(count__count_i range 0 .. INTMAX_LIMIT__COUNT_I) {
@@ -215,7 +215,7 @@ procedure write_spaces(count__count_i range 0 .. INTMAX_LIMIT__COUNT_I) {
         restart loop_pieces;
     } end loop_pieces;
     return;
-}
+} end write_spaces;
 
 // Adds a format after the others; `FAILED` (reported) if there are too
 // many.
@@ -231,7 +231,7 @@ procedure with_format__parsed_od_formats(formats__od_formats, kind__od_kind, siz
     result__od_formats.trailers__flag[first + AT__COUNT_I] := trailer__flag;
     result__od_formats.count__count_i := AT__COUNT_I + 1__count_i;
     return PARSED__PARSED_OD_FORMATS(result__od_formats);
-}
+} end with_format__parsed_od_formats;
 
 // Reads a `-t` type string (`x2`, `cz`, `o1u4`) after the formats
 // already given, as GNU's `decode_format_string` does, reporting a bad
@@ -352,7 +352,7 @@ procedure decoded__parsed_od_formats(formats__od_formats, types__byte[]) {
         restart loop_specs;
     } end loop_specs;
     return PARSED__PARSED_OD_FORMATS(result__od_formats);
-}
+} end decoded__parsed_od_formats;
 
 // Writes one value, its bytes in `value__byte` (low byte first), right
 // aligned in `width__count_i` columns, as GNU's printf formats do: octal
@@ -531,7 +531,7 @@ procedure write_value(value__byte[], kind__od_kind, digits__count_i range 2__cou
     write_spaces(maximum(width__count_i - length__count_i, 0));
     write_output(text__byte[last - (length__count_i - 1__count_i) .. last]);
     return;
-}
+} end write_value;
 
 // Writes an address, as GNU's `format_address_std` does: its digits in
 // the base, with zeros in front up to the address width.
@@ -572,14 +572,14 @@ procedure write_address(address__count_i range 0 .. ADDRESS_LIMIT__COUNT_I, radi
     } end loop_zeros;
     write_output(text__byte[last - (length__count_i - 1__count_i) .. last]);
     return;
-}
+} end write_address;
 
 // The columns an address takes: 7, 6 in hex, none with `-A n`.
 function address_width__count_i(radix__od_address) range 0 .. 7__count_i {
     return 0 if radix__od_address == NONE__OD_ADDRESS;
     return HEX_ADDRESS_DIGITS__COUNT_I if radix__od_address == HEX__OD_ADDRESS;
     return ADDRESS_DIGITS__COUNT_I;
-}
+} end address_width__count_i;
 
 // Writes a block's lines, one per format, as GNU's `write_block` does:
 // the address before the first, spaces before the others; the values of
@@ -633,7 +633,7 @@ procedure write_lines(block__byte[], bytes__count_i range 1__count_i .. WIDTH_LI
         restart loop_formats;
     } end loop_formats;
     return;
-}
+} end write_lines;
 
 // Dumps the inputs, the arguments at `inputs__count_i` (none: standard
 // input), as GNU's `dump` does, `block__count_i` bytes a line. Opens the
@@ -849,7 +849,7 @@ procedure dumped__od_status(inputs__count_i[] range 0 .. 2_147_483_647__count_i,
         leave context_close_2;
     } end context_close_2;
     return status__od_status;
-}
+} end dumped__od_status;
 
 // The address radix an `-A` value names (its first byte), or null after
 // GNU's report of a bad one.
@@ -867,7 +867,7 @@ procedure address_radix__od_address_n(value__byte[]) {
     write_error(letter__byte);
     write_error("'; it must be one character from [doxn]\n");
     return null;
-}
+} end address_radix__od_address_n;
 
 // The width a `-w` value gives, or null after GNU's report of a bad one
 // (`option__text` names the option, `-w` or `--width`).
@@ -909,13 +909,13 @@ procedure width__count_i_n(value__byte[], option__text[]) range 0 .. INTMAX_LIMI
         return null;
     } end context_limit;
     return width__count_i;
-}
+} end width__count_i_n;
 
 // Whether the bytes start with a `+` or a digit, as an offset operand does.
 function offset_like__flag(word__byte[]) {
     return false if word__byte.capacity() == 0;
     return (word__byte[first] == to_byte("+")) or digit__flag(word__byte[first]);
-}
+} end offset_like__flag;
 
 procedure od__od_status(void) {
     variable formats__od_formats := od_formats {
@@ -1169,4 +1169,4 @@ procedure od__od_status(void) {
     }
     end context_width;
     return dumped__od_status(inputs__count_i, files__count_i, formats__od_formats, radix__od_address, abbreviate__flag, block__count_i, lcm__count_i, warn_width__count_i);
-}
+} end od__od_status;

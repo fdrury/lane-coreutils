@@ -88,7 +88,7 @@ function among__flag(byte__byte, set__text[]) {
         restart loop_set;
     } end loop_set;
     return false;
-}
+} end among__flag;
 
 // Whether the byte is white space in the C locale (C's `isspace`).
 function blank__flag(byte__byte) {
@@ -96,7 +96,7 @@ function blank__flag(byte__byte) {
     return (CODE__COUNT_I == SPACE_CODE__COUNT_I)
             or ((CODE__COUNT_I >= TAB_CODE__COUNT_I)
             and (CODE__COUNT_I <= RETURN_CODE__COUNT_I));
-}
+} end blank__flag;
 
 // How many bytes from `at__count_i` are plain, to the next backslash, or
 // to the next `%` too if `percent__flag`.
@@ -111,7 +111,7 @@ function plain_run__count_i(text__byte[], at__count_i range 0 .. 65_536__count_i
         restart loop_scan;
     } end loop_scan;
     return end__count_i - at__count_i;
-}
+} end plain_run__count_i;
 
 // The number the argument spells, as GNU's printf reads it: signed (C's
 // `strtoimax`, from -2^63 to 2^63 - 1) or not (`strtoumax`, up to 2^64 -
@@ -252,7 +252,7 @@ function read_number__printf_number(word__byte[], signed__flag) {
         leave context_rest;
     } end context_rest;
     return value__printf_number;
-}
+} end read_number__printf_number;
 
 // Writes GNU's warning about the number read from the argument, if any;
 // gives whether it fails the run (all but the bytes after a character
@@ -289,7 +289,7 @@ procedure report_number__flag(word__byte[], value__printf_number) {
             return true;
         }
     } end context_problem;
-}
+} end report_number__flag;
 
 // The directive whose `%` is at `at__count_i` in the format, as GNU's
 // printf reads it: flags, a width (digits, or `*`), a precision (`.`,
@@ -397,7 +397,7 @@ function directive_at__format_directive(format__byte[], at__count_i range 0 .. 6
         leave context_conversion;
     } end context_conversion;
     return out__format_directive;
-}
+} end directive_at__format_directive;
 
 // Whether GNU's printf takes the directive: a conversion it knows, with
 // no flag or precision that rules the conversion out.
@@ -414,7 +414,7 @@ function valid__flag(spec__format_directive) {
     return false if spec__format_directive.precision__flag
             and (CONVERSION__BYTE == to_byte("c"));
     return true;
-}
+} end valid__flag;
 
 // The code point of the Unicode escape (`u` and 4 hex digits, or `U` and
 // 8) whose backslash is at `at__count_i`, or null if its digits are
@@ -438,7 +438,7 @@ function unicode_code__count_i_n(text__byte[], at__count_i range 0 .. 65_535__co
         restart loop_digits;
     } end loop_digits;
     return code__count_i;
-}
+} end unicode_code__count_i_n;
 
 // Whether the escape whose backslash is at `at__count_i` ends the pass
 // over the format: `\c`, or one GNU refuses (a hex or Unicode escape
@@ -459,7 +459,7 @@ function stops__flag(text__byte[], at__count_i range 0 .. 65_535__count_i) {
                 and (CODE__COUNT_I_N <= SURROGATE_LAST__COUNT_I);
     } end context_unicode;
     return false;
-}
+} end stops__flag;
 
 // Where the format first holds a directive this printf refuses (`%q`, or
 // floating point), before anything GNU's would stop at first (`\c`, an
@@ -496,7 +496,7 @@ function unsupported_at__count_i_n(format__byte[]) range 0 .. 65_535__count_i {
         restart loop_scan;
     } end loop_scan;
     return null;
-}
+} end unsupported_at__count_i_n;
 
 // Writes the refusal of a directive this printf doesn't support yet,
 // whose `%` is at `at__count_i` in the format.
@@ -515,7 +515,7 @@ procedure refuse(format__byte[], at__count_i range 0 .. 65_535__count_i) {
     }
     end context_kind;
     return;
-}
+} end refuse;
 
 // The byte a one-letter escape (`\n`, `\\`, `\"`, ...) stands for, or
 // NO_ESCAPE__COUNT_I if the letter makes no such escape.
@@ -531,7 +531,7 @@ function escape_code__count_i(letter__byte) range 0 .. 256__count_i {
     return character_code("\t") if letter__byte == to_byte("t");
     return character_code("\v") if letter__byte == to_byte("v");
     return NO_ESCAPE__COUNT_I;
-}
+} end escape_code__count_i;
 
 // Writes the hex digits of the code, at least `digits__count_i` of them
 // (zeros in front), in capitals or not, on standard output or standard
@@ -568,7 +568,7 @@ procedure write_hex(code__count_i range 0 .. 4_294_967_295__count_i, digits__cou
     }
     end context_where_2;
     return;
-}
+} end write_hex;
 
 // Writes the escape whose backslash is at `at__count_i` in the text, as
 // GNU's printf does (`print_esc`): in a format, `\NNN` takes up to three
@@ -678,7 +678,7 @@ procedure escaped__escape_step(text__byte[], at__count_i range 0 .. 65_535__coun
     }
     end context_kind;
     return WRITTEN__ESCAPE_STEP(end__count_i - at__count_i);
-}
+} end escaped__escape_step;
 
 // Writes the argument of `%b`, its escapes turned into the bytes they
 // stand for.
@@ -711,7 +711,7 @@ procedure written_escaped__printf_end(word__byte[]) {
         restart loop_walk;
     } end loop_walk;
     return FINISHED__PRINTF_END;
-}
+} end written_escaped__printf_end;
 
 // Writes a number for `%d`, `%i`, `%o`, `%u`, `%x`, or `%X`, as C's
 // printf does: a sign (`%d` and `%i` only), `0x` for `%#x`, zeros up to
@@ -806,7 +806,7 @@ procedure write_integer(spec__format_directive, value__printf_number) {
         leave context_digits;
     } end context_digits;
     return;
-}
+} end write_integer;
 
 // Writes the directive's conversion of the argument (empty if there is
 // none left), unless the field is too wide to write: numbers are still
@@ -857,7 +857,7 @@ procedure converted__printf_conversion(format__byte[], at__count_i range 0 .. 65
     }
     end context_kind;
     return DONE__PRINTF_CONVERSION;
-}
+} end converted__printf_conversion;
 
 // The directive with its width read from the argument (`*`): a negative
 // width is a `-` flag, and GNU refuses one outside C's `int`.
@@ -879,7 +879,7 @@ procedure with_width__star_read(spec__format_directive, word__byte[]) {
     out__format_directive.left__flag := out__format_directive.left__flag
             or VALUE__PRINTF_NUMBER.negative__flag;
     return GIVEN__STAR_READ(out__format_directive, WARNED__FLAG);
-}
+} end with_width__star_read;
 
 // The directive with its precision read from the argument (`.*`): a
 // negative precision is none, and GNU refuses one beyond C's `INT_MAX`.
@@ -902,7 +902,7 @@ procedure with_precision__star_read(spec__format_directive, word__byte[]) {
     }
     end context_sign;
     return GIVEN__STAR_READ(out__format_directive, WARNED__FLAG);
-}
+} end with_precision__star_read;
 
 // Writes one pass over the format, from argument `next__count_i` on, as
 // GNU's `print_formatted` does.
@@ -1058,7 +1058,7 @@ procedure run_pass__printf_pass(format__byte[], next__count_i range 0 .. 2_147_4
         restart loop_walk;
     } end loop_walk;
     return pass__printf_pass;
-}
+} end run_pass__printf_pass;
 
 procedure printf__printf_status(void) {
     variable format_at__count_i range 0 .. 1__count_i := 0;
@@ -1150,4 +1150,4 @@ procedure printf__printf_status(void) {
     } end context_failed_3;
     return FAILED__PRINTF_STATUS if warned__flag;
     return SUCCESS__PRINTF_STATUS;
-}
+} end printf__printf_status;

@@ -4,7 +4,7 @@
 function same_text__flag(bytes__byte[], text__text[]) {
     return false if bytes__byte.capacity() != text__text.used();
     return starts_with_text__flag(bytes__byte, text__text);
-}
+} end same_text__flag;
 
 function same_bytes__flag(left__byte[], right__byte[]) {
     return false if left__byte.capacity() != right__byte.capacity();
@@ -13,7 +13,7 @@ function same_bytes__flag(left__byte[], right__byte[]) {
         restart loop_compare;
     } end loop_compare;
     return true;
-}
+} end same_bytes__flag;
 
 function starts_with_text__flag(bytes__byte[], text__text[]) {
     return false if bytes__byte.capacity() < text__text.used();
@@ -22,7 +22,7 @@ function starts_with_text__flag(bytes__byte[], text__text[]) {
         restart loop_compare;
     } end loop_compare;
     return true;
-}
+} end starts_with_text__flag;
 
 function number__count_i_n(bytes__byte[]) range -NUMBER_LIMIT__COUNT_I .. NUMBER_LIMIT__COUNT_I {
     variable value__count_i range 0 .. NUMBER_LIMIT__COUNT_I := 0;
@@ -45,13 +45,13 @@ function number__count_i_n(bytes__byte[]) range -NUMBER_LIMIT__COUNT_I .. NUMBER
     } end loop_digits;
     return 0 - value__count_i if negative__flag;
     return value__count_i;
-}
+} end number__count_i_n;
 
 function decimal_digit__count_i_n(byte__byte) range 0 .. 9__count_i {
     constant CODE__COUNT_I := to_count(byte__byte);
     return null if (CODE__COUNT_I < character_code("0")) or (CODE__COUNT_I > character_code("9"));
     return CODE__COUNT_I - character_code("0");
-}
+} end decimal_digit__count_i_n;
 
 function hex_digit__count_i_n(byte__byte) range 0 .. 15__count_i {
     constant CODE__COUNT_I := to_count(byte__byte);
@@ -62,13 +62,13 @@ function hex_digit__count_i_n(byte__byte) range 0 .. 15__count_i {
     return decimal_digit__count_i_n(byte__byte) if not (SMALL__FLAG or CAPITAL__FLAG);
     return (CODE__COUNT_I - character_code("a")) + HEX_A_VALUE__COUNT_I if SMALL__FLAG;
     return (CODE__COUNT_I - character_code("A")) + HEX_A_VALUE__COUNT_I;
-}
+} end hex_digit__count_i_n;
 
 function octal_digit__count_i_n(byte__byte) range 0 .. 7__count_i {
     constant CODE__COUNT_I := to_count(byte__byte);
     return null if (CODE__COUNT_I < character_code("0")) or (CODE__COUNT_I > character_code("7"));
     return CODE__COUNT_I - character_code("0");
-}
+} end octal_digit__count_i_n;
 
 function last_part__count_i(path__byte[]) range 0 .. 65_536__count_i {
     variable base__count_i range 0 .. 65_536__count_i := 0;
@@ -94,7 +94,7 @@ function last_part__count_i(path__byte[]) range 0 .. 65_536__count_i {
     // A path of slashes only (or none) has no last part.
     return path__byte.capacity() if not part__flag;
     return base__count_i;
-}
+} end last_part__count_i;
 
 function without_slashes__count_i(path__byte[]) range 0 .. 65_536__count_i {
     variable length__count_i range 0 .. 65_536__count_i := path__byte.capacity();
@@ -103,4 +103,4 @@ function without_slashes__count_i(path__byte[]) range 0 .. 65_536__count_i {
         restart loop_trim;
     } end loop_trim;
     return length__count_i;
-}
+} end without_slashes__count_i;

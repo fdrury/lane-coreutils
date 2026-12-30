@@ -41,14 +41,14 @@ constant NEW__TEST_FRAME := test_frame {
 // Whether the byte is a blank, as C's `isblank` says: a space or a tab.
 function blank__flag(byte__byte) {
     return (byte__byte == to_byte(" ")) or (byte__byte == to_byte("\t"));
-}
+} end blank__flag;
 
 // Whether the byte is a decimal digit.
 function digit__flag(byte__byte) {
     constant CODE__COUNT_I := to_count(byte__byte);
     return (CODE__COUNT_I >= character_code("0"))
             and (CODE__COUNT_I <= character_code("9"));
-}
+} end digit__flag;
 
 // Whether the word is one of GNU's binary operators (GNU's `binop`).
 function binary__flag(word__byte[]) {
@@ -64,13 +64,13 @@ function binary__flag(word__byte[]) {
             or same_text__flag(word__byte, "-le")
             or same_text__flag(word__byte, "-gt")
             or same_text__flag(word__byte, "-ge");
-}
+} end binary__flag;
 
 // Whether the word is a `-` and one more byte, as GNU's unary operators
 // are.
 function dash_letter__flag(word__byte[]) {
     return (word__byte.capacity() == TWO__COUNT_I) and (word__byte[first] == to_byte("-"));
-}
+} end dash_letter__flag;
 
 // Where the blanks that start at `from__count_i` end.
 function blanks_end__count_i(word__byte[],
@@ -82,7 +82,7 @@ function blanks_end__count_i(word__byte[],
         restart loop_scan;
     } end loop_scan;
     return at__count_i;
-}
+} end blanks_end__count_i;
 
 // Where the number in the word starts, as GNU's `find_int` finds it:
 // after any blanks and a `+`, or at its `-`.
@@ -91,7 +91,7 @@ function integer_start__count_i(word__byte[]) range 0 .. 65_536__count_i {
     return AT__COUNT_I if AT__COUNT_I == word__byte.capacity();
     return AT__COUNT_I + 1__count_i if word__byte[first + AT__COUNT_I] == to_byte("+");
     return AT__COUNT_I;
-}
+} end integer_start__count_i;
 
 // Whether the word is a whole number as GNU's `find_int` takes one:
 // blanks, a `+` or a `-`, one or more digits, and blanks.
@@ -114,7 +114,7 @@ function integer__flag(word__byte[]) {
     } end loop_digits;
     return digits__flag
             and (blanks_end__count_i(word__byte, at__count_i) == word__byte.capacity());
-}
+} end integer__flag;
 
 // A step's value negated, or its expression's value negated when it
 // ends (`!` before three or four arguments).
@@ -132,7 +132,7 @@ function negated__test_step(given__test_step) {
             return FAILED__TEST_STEP;
         }
     } end context_negate;
-}
+} end negated__test_step;
 
 // A term's value as a step, its value negated or not, and the argument
 // after it moved on by `skipped__count_i` (a closing parenthesis).
@@ -147,7 +147,7 @@ function as_step__test_step(read__test_value, negate__flag,
             return FAILED__TEST_STEP;
         }
     } end context_step;
-}
+} end as_step__test_step;
 
 // Writes "TOOL: BEFORE'WORD'AFTER" and a newline, GNU's
 // `test_syntax_error` with the word quoted.
@@ -159,14 +159,14 @@ procedure write_failure(tool__text[], before__text[], word__byte[], after__text[
     write_error(after__text);
     write_error("\n");
     return;
-}
+} end write_failure;
 
 // Writes GNU's `beyond`: "missing argument after" the last operand.
 procedure write_beyond(tool__text[], count__count_i range 1__count_i .. ARGUMENT_LIMIT__COUNT_I) {
     write_failure(tool__text, "missing argument after ", argument(count__count_i - 1__count_i),
             "");
     return;
-}
+} end write_beyond;
 
 // GNU's `unary_operator` on argument `at__count_i` (a `-` and a letter),
 // of the `count__count_i` operands.
@@ -207,7 +207,7 @@ procedure unary__test_value(tool__text[], at__count_i range 0 .. ARGUMENT_LIMIT_
     write_failure(tool__text, "", argument(at__count_i),
             ": file tests are not supported yet");
     return FAILED__TEST_VALUE;
-}
+} end unary__test_value;
 
 // GNU's `binary_operator` from argument `at__count_i`, of the
 // `count__count_i` operands; `left_length__flag`: the left operand is
@@ -269,7 +269,7 @@ procedure binary__test_value(tool__text[], at__count_i range 0 .. ARGUMENT_LIMIT
     return VALUE__TEST_VALUE(not equal__flag, position__count_i + THREE__COUNT_I)
             if same_text__flag(argument(operator__count_i), "!=");
     return VALUE__TEST_VALUE(equal__flag, position__count_i + THREE__COUNT_I);
-}
+} end binary__test_value;
 
 // How a length compares with the whole number in the bytes, as GNU's
 // `strintcmp` compares the length's digits with them.
@@ -278,14 +278,14 @@ function length_order__byte_order(length__count_i range 0 .. 65_536__count_i, by
     constant DIGITS__COUNT_I := DIGITS__DECIMAL_TEXT.length__count_i;
     return integer_order__byte_order(
             DIGITS__DECIMAL_TEXT.digits__byte[first .. first + (DIGITS__COUNT_I - 1__count_i)], bytes__byte);
-}
+} end length_order__byte_order;
 
 // The order turned around: what is before is after.
 function reversed__byte_order(given__byte_order) {
     return AFTER__BYTE_ORDER if given__byte_order == BEFORE__BYTE_ORDER;
     return BEFORE__BYTE_ORDER if given__byte_order == AFTER__BYTE_ORDER;
     return SAME__BYTE_ORDER;
-}
+} end reversed__byte_order;
 
 // How the whole numbers on either side of the operator at
 // `operator__count_i` compare: each the number in its argument, or (`-l`)
@@ -320,7 +320,7 @@ procedure order__byte_order(operator__count_i range 1__count_i .. ARGUMENT_LIMIT
                 argument(RIGHT__COUNT_I)[first + RIGHT_AT__COUNT_I .. last]);
     }
     end context_lengths;
-}
+} end order__byte_order;
 
 // Whether two numbers in that order satisfy the integer operator
 // (`-eq`, `-ne`, `-lt`, `-le`, `-gt`, or `-ge`).
@@ -336,7 +336,7 @@ function holds__flag(operator__byte[], found__byte_order) {
     return found__byte_order == AFTER__BYTE_ORDER
             if same_text__flag(operator__byte, "-gt");
     return found__byte_order != BEFORE__BYTE_ORDER;
-}
+} end holds__flag;
 
 // GNU's `two_arguments` from argument `at__count_i`.
 procedure two__test_value(tool__text[], at__count_i range 0 .. ARGUMENT_LIMIT__COUNT_I,
@@ -347,7 +347,7 @@ procedure two__test_value(tool__text[], at__count_i range 0 .. ARGUMENT_LIMIT__C
             if dash_letter__flag(argument(at__count_i));
     write_beyond(tool__text, count__count_i);
     return FAILED__TEST_VALUE;
-}
+} end two__test_value;
 
 // GNU's `three_arguments` from argument `at__count_i`.
 procedure three__test_step(tool__text[], at__count_i range 0 .. ARGUMENT_LIMIT__COUNT_I,
@@ -371,7 +371,7 @@ procedure three__test_step(tool__text[], at__count_i range 0 .. ARGUMENT_LIMIT__
     write_failure(tool__text, "", argument(at__count_i + 1__count_i),
             ": binary operator expected");
     return FAILED__TEST_STEP;
-}
+} end three__test_step;
 
 // GNU's `posixtest` on the `arguments__count_i` arguments from
 // `at__count_i`.
@@ -402,7 +402,7 @@ procedure posix__test_step(tool__text[], at__count_i range 0 .. ARGUMENT_LIMIT__
         leave context_four;
     } end context_four;
     return EXPRESSION__TEST_STEP(false, at__count_i);
-}
+} end posix__test_step;
 
 // A term that isn't in parentheses, from argument `at__count_i`, as
 // GNU's `term` reads it after any `!`: a binary operator (with `-l` on
@@ -424,7 +424,7 @@ procedure term__test_value(tool__text[], at__count_i range 0 .. ARGUMENT_LIMIT__
     return unary__test_value(tool__text, at__count_i, count__count_i)
             if dash_letter__flag(argument(at__count_i));
     return VALUE__TEST_VALUE(argument(at__count_i).capacity() > 0, at__count_i + 1__count_i);
-}
+} end term__test_value;
 
 // How many arguments from `at__count_i` GNU's `term` gives to posixtest
 // after a `(`: up to the first `)` among the next four, or all the rest.
@@ -440,7 +440,7 @@ procedure inside__count_i(at__count_i range 0 .. ARGUMENT_LIMIT__COUNT_I,
         restart loop_count;
     } end loop_count;
     return arguments__count_i;
-}
+} end inside__count_i;
 
 // Evaluates the `count__count_i` operands (one at least; for `[`, the
 // arguments before its `]`), as GNU's test does, reporting a failure as
@@ -597,9 +597,9 @@ procedure evaluated__test_status(tool__text[],
     } end context_extra;
     return HOLDS__TEST_STATUS if value__flag;
     return FAILS__TEST_STATUS;
-}
+} end evaluated__test_status;
 
 procedure test__test_status(void) {
     return FAILS__TEST_STATUS if argument_count() == 0;
     return evaluated__test_status("test", argument_count());
-}
+} end test__test_status;

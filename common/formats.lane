@@ -44,7 +44,7 @@ function base_digits__digits(high__count_i range 0 .. 4_294_967_295__count_i,
     } end loop_digits;
     result__digits.length__count_i := length__count_i;
     return result__digits;
-}
+} end base_digits__digits;
 
 procedure write_field(prefix__byte[], zeros__count_i range 0 .. FIELD_LIMIT__COUNT_I,
         head__byte[], tail__count_i range 0 .. FIELD_LIMIT__COUNT_I, suffix__byte[],
@@ -75,7 +75,7 @@ procedure write_field(prefix__byte[], zeros__count_i range 0 .. FIELD_LIMIT__COU
         leave context_after;
     } end context_after;
     return;
-}
+} end write_field;
 
 procedure write_spaces(count__count_i range 0 .. FIELD_LIMIT__COUNT_I) {
     variable left__count_i range 0 .. FIELD_LIMIT__COUNT_I := count__count_i;
@@ -86,7 +86,7 @@ procedure write_spaces(count__count_i range 0 .. FIELD_LIMIT__COUNT_I) {
         restart loop_blocks;
     } end loop_blocks;
     return;
-}
+} end write_spaces;
 
 procedure write_zeros(count__count_i range 0 .. FIELD_LIMIT__COUNT_I) {
     variable left__count_i range 0 .. FIELD_LIMIT__COUNT_I := count__count_i;
@@ -97,4 +97,4 @@ procedure write_zeros(count__count_i range 0 .. FIELD_LIMIT__COUNT_I) {
         restart loop_blocks;
     } end loop_blocks;
     return;
-}
+} end write_zeros;

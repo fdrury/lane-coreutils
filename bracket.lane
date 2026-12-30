@@ -33,4 +33,4 @@ procedure bracket__test_status(void) {
     } end context_missing;
     return FAILS__TEST_STATUS if argument_count() == 1__count_i;
     return evaluated__test_status("[", argument_count() - 1__count_i);
-}
+} end bracket__test_status;

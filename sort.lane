@@ -97,18 +97,18 @@ constant DEFAULT__SORT_OPTIONS := sort_options {
 // Whether the byte is a blank, as sort counts them: a space or a tab.
 function blank__flag(byte__byte) {
     return (byte__byte == to_byte(" ")) or (byte__byte == to_byte("\t"));
-}
+} end blank__flag;
 
 // Whether the byte is a decimal digit.
 function digit__flag(byte__byte) {
     return (to_count(byte__byte) >= character_code("0")) and (to_count(byte__byte) <= character_code("9"));
-}
+} end digit__flag;
 
 // Whether the byte is white space, as C's `isspace` says in its locale.
 function space__flag(byte__byte) {
     constant CODE__COUNT_I := to_count(byte__byte);
     return (byte__byte == to_byte(" ")) or ((CODE__COUNT_I >= TAB_CODE__COUNT_I) and (CODE__COUNT_I <= RETURN_CODE__COUNT_I));
-}
+} end space__flag;
 
 // Whether the byte is one of the letters of the text.
 function one_of__flag(byte__byte, letters__text[]) {
@@ -117,7 +117,7 @@ function one_of__flag(byte__byte, letters__text[]) {
         restart loop_letters;
     } end loop_letters;
     return false;
-}
+} end one_of__flag;
 
 // Where the digits of a count start in a key, read from `from__count_i`:
 // after white space and a `+`, as C's `strtoumax` reads a count.
@@ -132,7 +132,7 @@ function digits_from__count_i(spec__byte[], from__count_i range 0 .. 65_536__cou
         leave context_plus;
     } end context_plus;
     return at__count_i;
-}
+} end digits_from__count_i;
 
 // Where a run of digits that starts at `from__count_i` ends.
 function digits_to__count_i(spec__byte[], from__count_i range 0 .. 65_536__count_i) range 0 .. 65_536__count_i {
@@ -142,7 +142,7 @@ function digits_to__count_i(spec__byte[], from__count_i range 0 .. 65_536__count
         restart loop_digits;
     } end loop_digits;
     return at__count_i;
-}
+} end digits_to__count_i;
 
 // The count the digits spell, or the largest count if it is larger.
 function count_of__count_i(digits__byte[]) range 0 .. FIELD_LIMIT__COUNT_I {
@@ -154,7 +154,7 @@ function count_of__count_i(digits__byte[]) range 0 .. FIELD_LIMIT__COUNT_I {
         restart loop_digits;
     } end loop_digits;
     return value__count_i;
-}
+} end count_of__count_i;
 
 // Where the ordering letters (`bnr`, ...) that start at `from__count_i`
 // end.
@@ -165,7 +165,7 @@ function orderings_to__count_i(spec__byte[], from__count_i range 0 .. 65_536__co
         restart loop_letters;
     } end loop_letters;
     return at__count_i;
-}
+} end orderings_to__count_i;
 
 // Where the first ordering letter this sort doesn't support is, among
 // the letters, or null if there is none.
@@ -175,7 +175,7 @@ function unsupported_at__count_i_n(letters__byte[]) range 0 .. 65_536__count_i {
         restart loop_letters;
     } end loop_letters;
     return null;
-}
+} end unsupported_at__count_i_n;
 
 // The key with ordering letters applied: `b` skips blanks before its
 // start (or its end, after the `,`), `n` and `r` as for every key.
@@ -200,7 +200,7 @@ function with_orderings__sort_key(key__sort_key, letters__byte[], end__flag) {
         restart loop_letters;
     } end loop_letters;
     return next__sort_key;
-}
+} end with_orderings__sort_key;
 
 // The key `-k` gives, read as GNU reads it: `F[.C][bnr][,F[.C][bnr]]`.
 function parsed_key__parsed_key(spec__byte[]) {
@@ -265,7 +265,7 @@ function parsed_key__parsed_key(spec__byte[]) {
     } end context_end;
     return FAILED__PARSED_KEY(STRAY__KEY_PROBLEM, 0) if at__count_i < spec__byte.capacity();
     return KEY__PARSED_KEY(key__sort_key);
-}
+} end parsed_key__parsed_key;
 
 // Where a key starts in the line at `from__count_i`, `length__count_i`
 // bytes long without its newline, as GNU's `begfield` finds it.
@@ -305,7 +305,7 @@ function key_start__count_i(text__byte[], from__count_i range 0 .. TEXT_LIMIT__C
         restart loop_skip;
     } end loop_skip;
     return minimum(LIMIT__COUNT_I, at__count_i + key__sort_key.start_byte__count_i);
-}
+} end key_start__count_i;
 
 // Where a key ends in the line, as GNU's `limfield` finds it (the end of
 // the line for a key with no end).
@@ -355,7 +355,7 @@ function key_end__count_i(text__byte[], from__count_i range 0 .. TEXT_LIMIT__COU
         leave context_byte;
     } end context_byte;
     return at__count_i;
-}
+} end key_end__count_i;
 
 // The order of two runs of bytes: -1 if the left one comes first, 1 if
 // the right one does, 0 if they are the same (a shorter run that starts
@@ -371,7 +371,7 @@ function byte_order__count_i(left__byte[], right__byte[]) range -1__count_i .. 1
     return -1__count_i if left__byte.capacity() < right__byte.capacity();
     return 1__count_i if left__byte.capacity() > right__byte.capacity();
     return 0;
-}
+} end byte_order__count_i;
 
 // The number `-n` reads from the text between `from__count_i` and
 // `limit__count_i`: blanks, an optional `-`, digits, and a `.` with more
@@ -425,7 +425,7 @@ function parsed_number__sort_number(text__byte[], from__count_i range 0 .. TEXT_
         fraction_from__count_i := fraction_from__count_i,
         fraction_to__count_i := fraction_to__count_i,
     };
-}
+} end parsed_number__sort_number;
 
 // A number's sign: -1, 0 (no digits other than zeros, whatever its
 // `-`), or 1.
@@ -433,7 +433,7 @@ function sign__count_i(number__sort_number) range -1__count_i .. 1__count_i {
     return 0 if (number__sort_number.whole_from__count_i == number__sort_number.whole_to__count_i) and (number__sort_number.fraction_from__count_i == number__sort_number.fraction_to__count_i);
     return -1__count_i if number__sort_number.negative__flag;
     return 1__count_i;
-}
+} end sign__count_i;
 
 // The order of two numbers read by `-n`, as GNU's `numcompare` gives it.
 function numeric_order__count_i(text__byte[], a_from__count_i range 0 .. TEXT_LIMIT__COUNT_I, a_limit__count_i range 0 .. TEXT_LIMIT__COUNT_I, b_from__count_i range 0 .. TEXT_LIMIT__COUNT_I, b_limit__count_i range 0 .. TEXT_LIMIT__COUNT_I) range -1__count_i .. 1__count_i {
@@ -467,7 +467,7 @@ function numeric_order__count_i(text__byte[], a_from__count_i range 0 .. TEXT_LI
     end context_size;
     return 0 - size__count_i if A_SIGN__COUNT_I < 0;
     return size__count_i;
-}
+} end numeric_order__count_i;
 
 // The order of lines `a__count_i` and `b__count_i` (each starts at
 // `starts__count_i` of its number and ends before the next one's start,
@@ -505,13 +505,13 @@ function line_order__count_i(text__byte[], starts__count_i[] range 0 .. TEXT_LIM
     order__count_i := byte_order__count_i(text__byte[first + A_FROM__COUNT_I .. first + A_FROM__COUNT_I + (A_LENGTH__COUNT_I - 1__count_i)], text__byte[first + B_FROM__COUNT_I .. first + B_FROM__COUNT_I + (B_LENGTH__COUNT_I - 1__count_i)]);
     return 0 - order__count_i if options__sort_options.global__sort_key.reverse__flag;
     return order__count_i;
-}
+} end line_order__count_i;
 
 // Whether the key names no ordering of its own (GNU's
 // `default_key_compare`, and no `r`), so the options letters give it.
 function plain__flag(key__sort_key) {
     return not (key__sort_key.skip_start_blanks__flag or key__sort_key.skip_end_blanks__flag or key__sort_key.numeric__flag or key__sort_key.reverse__flag);
-}
+} end plain__flag;
 
 // The options once every option is read, as GNU completes them: each key
 // with no ordering of its own takes the options letters' (`-n`, `-b`,
@@ -537,7 +537,7 @@ function completed__sort_options(options__sort_options) {
         restart loop_keys;
     } end loop_keys;
     return next__sort_options;
-}
+} end completed__sort_options;
 
 // Reports a key `-k` refuses: the key is argument `holder__count_i` from
 // byte `skip__count_i`, and the trouble starts `at__count_i` bytes in.
@@ -580,7 +580,7 @@ procedure refuse_key(holder__count_i range 0 .. 2_147_483_647__count_i, skip__co
     write_name(argument(holder__count_i)[first + (skip__count_i + at__count_i) .. first + skip__count_i + (SIZE__COUNT_I - 1__count_i)], true);
     write_error("\n");
     return;
-}
+} end refuse_key;
 
 // The options with option letter `letter__byte` applied; a letter that
 // takes a value (`k`, `t`, `o`) finds it in argument `holder__count_i`,
@@ -671,7 +671,7 @@ procedure with_option__sort_setup(options__sort_options, letter__byte, holder__c
     }
     end context_letter;
     return SET__SORT_SETUP(next__sort_options);
-}
+} end with_option__sort_setup;
 
 // Writes out the bytes held in GNU's buffer for `-o` (FILE_BUFFER__COUNT_I
 // bytes), then the bytes that didn't fit in it (none at the end). A
@@ -704,7 +704,7 @@ procedure written_out__sort_status(file__count_i range 0 .. 9_223_372_036_854_77
             return FAILED__SORT_STATUS;
         }
     } end loop_held;
-}
+} end written_out__sort_status;
 
 // Reads every input (the arguments at `files__count_i`, or standard
 // input), sorts their lines, and writes them. The lines are held in
@@ -903,7 +903,7 @@ procedure sorted__sort_status(options__sort_options, files__count_i[] range 0 ..
         leave context_flush;
     } end context_flush;
     return SUCCESS__SORT_STATUS;
-}
+} end sorted__sort_status;
 
 procedure sort__sort_status(void) {
     variable options__sort_options := DEFAULT__SORT_OPTIONS;
@@ -1055,4 +1055,4 @@ procedure sort__sort_status(void) {
         restart loop_check;
     } end loop_check;
     return sorted__sort_status(options__sort_options, files__count_i, file_count__count_i);
-}
+} end sort__sort_status;

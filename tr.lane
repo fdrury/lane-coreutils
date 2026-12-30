@@ -85,14 +85,14 @@ function escape_code__count_i(byte__byte) range 0 .. 255__count_i {
     return character_code("\t") if byte__byte == to_byte("t");
     return character_code("\v") if byte__byte == to_byte("v");
     return to_count(byte__byte);
-}
+} end escape_code__count_i;
 
 // The value of an octal digit, or null if the byte is none.
 function octal__count_i_n(byte__byte) range 0 .. 7__count_i {
     constant CODE__COUNT_I := to_count(byte__byte);
     return null if (CODE__COUNT_I < character_code("0")) or (CODE__COUNT_I > character_code("7"));
     return CODE__COUNT_I - character_code("0");
-}
+} end octal__count_i_n;
 
 // The operand with its escapes replaced, as GNU's `unescape_string`
 // does: `\` and up to three octal digits is one byte, but only two digits
@@ -165,13 +165,13 @@ function unescaped__unescaped(word__byte[]) {
         length__count_i := length__count_i,
         trailing__flag := trailing__flag,
     };
-}
+} end unescaped__unescaped;
 
 // Whether the byte at `at__count_i` is the character, not escaped.
 function plain__flag(word__unescaped, at__count_i range 0 .. 65_537__count_i, symbol__character) {
     return false if at__count_i >= word__unescaped.length__count_i;
     return (word__unescaped.bytes__byte[first + at__count_i] == to_byte(symbol__character)) and (not word__unescaped.escaped__flag[first + at__count_i]);
-}
+} end plain__flag;
 
 // The class a name stands for (numbered as above), or 0.
 function class_named__count_i(name__byte[]) range 0 .. 12__count_i {
@@ -188,7 +188,7 @@ function class_named__count_i(name__byte[]) range 0 .. 12__count_i {
     return UPPER_CLASS__COUNT_I if same_text__flag(name__byte, "upper");
     return XDIGIT_CLASS__COUNT_I if same_text__flag(name__byte, "xdigit");
     return 0;
-}
+} end class_named__count_i;
 
 // Whether a byte is in a class, in the C locale.
 function member__flag(class__count_i range 1__count_i .. 12__count_i, code__count_i range 0 .. 255__count_i) {
@@ -208,7 +208,7 @@ function member__flag(class__count_i range 1__count_i .. 12__count_i, code__coun
     return ((code__count_i >= character_code("\t")) and (code__count_i <= character_code("\r"))) or (code__count_i == character_code(" ")) if class__count_i == SPACE_CLASS__COUNT_I;
     return UPPER__FLAG if class__count_i == UPPER_CLASS__COUNT_I;
     return DIGIT__FLAG or ((code__count_i >= character_code("a")) and (code__count_i <= character_code("f"))) or ((code__count_i >= character_code("A")) and (code__count_i <= character_code("F")));
-}
+} end member__flag;
 
 // Whether the bytes from `at__count_i` are `*`, digits, and `]`, as GNU's
 // `star_digits_closebracket` checks: then `[:*3]` is a repeat of `:`.
@@ -224,7 +224,7 @@ function star_digits__flag(word__unescaped, at__count_i range 0 .. 65_537__count
         return plain__flag(word__unescaped, k__count_i, "]");
     } end loop_digits;
     return false;
-}
+} end star_digits__flag;
 
 // The count of a repeat, `n` in `[c*n]`: decimal, or octal if it starts
 // with 0; 0 when it is empty (`[c*]`, a fill). Counts beyond the longest
@@ -243,7 +243,7 @@ function repeat_count__count_i_n(digits__byte[]) range 0 .. 65_537__count_i {
         restart loop_digits;
     } end loop_digits;
     return value__count_i;
-}
+} end repeat_count__count_i_n;
 
 // A set refused: why, and the bytes of the operand the report shows.
 function refused__set_bytes(problem__count_i range 1__count_i .. 7__count_i, from__count_i range 0 .. 65_536__count_i, length__count_i range 0 .. 65_536__count_i) {
@@ -260,7 +260,7 @@ function refused__set_bytes(problem__count_i range 1__count_i .. 7__count_i, fro
         detail_from__count_i := from__count_i,
         detail_length__count_i := length__count_i,
     };
-}
+} end refused__set_bytes;
 
 // The set an operand spells, written out, as GNU's `build_spec_list`
 // reads it; each `[c*]` repeats its byte `fill__count_i` times.
@@ -412,7 +412,7 @@ function parsed__set_bytes(word__unescaped, fill__count_i range 0 .. 65_536__cou
         detail_from__count_i := 0,
         detail_length__count_i := 0,
     };
-}
+} end parsed__set_bytes;
 
 // Writes the warnings GNU gives while it reads an operand's escapes.
 procedure warn(word__unescaped) {
@@ -443,7 +443,7 @@ procedure warn(word__unescaped) {
         leave context_trailing;
     } end context_trailing;
     return;
-}
+} end warn;
 
 // Writes a byte as GNU's `make_printable_char` does: itself if printable,
 // else `\` and three octal digits.
@@ -461,7 +461,7 @@ procedure write_printable(byte__byte) {
     }
     end context_printable;
     return;
-}
+} end write_printable;
 
 // Reports why a set is refused, as GNU does (the caller exits with 1).
 procedure refuse(word__unescaped, set__set_bytes) {
@@ -502,7 +502,7 @@ procedure refuse(word__unescaped, set__set_bytes) {
     }
     end context_problem;
     return;
-}
+} end refuse;
 
 // Whether every byte of the set is the same.
 function same_bytes__flag(set__set_bytes) {
@@ -511,7 +511,7 @@ function same_bytes__flag(set__set_bytes) {
         restart loop_bytes;
     } end loop_bytes;
     return true;
-}
+} end same_bytes__flag;
 
 // Whether an `[:upper:]` or `[:lower:]` of SET2 starts where SET1 has
 // none, as GNU's `validate_case_classes` checks: up to the end of SET1.
@@ -522,7 +522,7 @@ function misaligned__flag(first__set_bytes, second__set_bytes) {
         restart loop_places;
     } end loop_places;
     return false;
-}
+} end misaligned__flag;
 
 // Translates, deletes, and squeezes standard input onto standard output,
 // with SET1 (and SET2 if `second__flag`) at arguments `at__count_i` on.
@@ -717,7 +717,7 @@ procedure run__tr_status(at__count_i range 0 .. 2_147_483_647__count_i, second__
         leave context_copy;
     } end context_copy;
     return status__tr_status;
-}
+} end run__tr_status;
 
 // Reports a usage error's first line, then GNU's hint (the caller exits
 // with 1).
@@ -729,7 +729,7 @@ procedure misuse(message__text[], word__count_i range 0 .. 2_147_483_647__count_
     write_error(note__text);
     write_try_help("tr");
     return;
-}
+} end misuse;
 
 procedure tr__tr_status(void) {
     variable complement__flag := false;
@@ -825,4 +825,4 @@ procedure tr__tr_status(void) {
     end context_missing;
     status__tr_status := run__tr_status(k__count_i, operands__count_i == BOTH_SETS__COUNT_I, complement__flag, delete__flag, squeeze__flag, truncate__flag);
     return status__tr_status;
-}
+} end tr__tr_status;

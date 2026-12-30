@@ -11,7 +11,7 @@ function digit__flag(byte__byte) {
     constant CODE__COUNT_I := to_count(byte__byte);
     return (CODE__COUNT_I >= character_code("0"))
             and (CODE__COUNT_I <= character_code("9"));
-}
+} end digit__flag;
 
 // Where the digits that start at `from__count_i` end: at the first byte
 // that isn't a digit, or at the end.
@@ -24,7 +24,7 @@ function digits_end__count_i(bytes__byte[],
         restart loop_scan;
     } end loop_scan;
     return at__count_i;
-}
+} end digits_end__count_i;
 
 // Where the zeros that start at `from__count_i` end, before `end__count_i`.
 function zeros_end__count_i(bytes__byte[], from__count_i range 0 .. 65_536__count_i,
@@ -36,7 +36,7 @@ function zeros_end__count_i(bytes__byte[], from__count_i range 0 .. 65_536__coun
         restart loop_scan;
     } end loop_scan;
     return at__count_i;
-}
+} end zeros_end__count_i;
 
 // How two runs of digits with no leading zeros compare as numbers: the
 // longer is larger, and runs as long compare digit by digit.
@@ -50,13 +50,13 @@ function magnitude_order__byte_order(left__byte[], right__byte[]) {
         return AFTER__BYTE_ORDER;
     } end loop_compare;
     return SAME__BYTE_ORDER;
-}
+} end magnitude_order__byte_order;
 
 // 1 if the bytes start with a `-`, else 0.
 function sign_length__count_i(bytes__byte[]) range 0 .. 1__count_i {
     return 1__count_i if (bytes__byte.capacity() > 0) and (bytes__byte[first] == to_byte("-"));
     return 0;
-}
+} end sign_length__count_i;
 
 function integer_order__byte_order(left__byte[], right__byte[]) {
     constant LEFT_FROM__COUNT_I := sign_length__count_i(left__byte);
@@ -92,7 +92,7 @@ function integer_order__byte_order(left__byte[], right__byte[]) {
         return SAME__BYTE_ORDER;
     } end context_reverse;
     return magnitude__byte_order;
-}
+} end integer_order__byte_order;
 
 function decimal__decimal_text(
         value__count_i range -999_999_999_999_999_999__count_i .. 999_999_999_999_999_999__count_i) {
@@ -124,4 +124,4 @@ function decimal__decimal_text(
         digits__byte := digits__byte,
         length__count_i := count__count_i,
     };
-}
+} end decimal__decimal_text;

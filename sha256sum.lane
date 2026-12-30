@@ -20,4 +20,4 @@ procedure sha256sum__sha256sum_status(void) {
     constant RUN__SHARED_RUN := run_sums__shared_run("sha256sum", "SHA256", SHA256__DIGEST_KIND);
     return FAILED__SHA256SUM_STATUS if RUN__SHARED_RUN == FAILED__SHARED_RUN;
     return SUCCESS__SHA256SUM_STATUS;
-}
+} end sha256sum__sha256sum_status;

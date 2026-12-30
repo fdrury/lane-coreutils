@@ -19,4 +19,4 @@ procedure md5sum__md5sum_status(void) {
     constant RUN__SHARED_RUN := run_sums__shared_run("md5sum", "MD5", MD5__DIGEST_KIND);
     return FAILED__MD5SUM_STATUS if RUN__SHARED_RUN == FAILED__SHARED_RUN;
     return SUCCESS__MD5SUM_STATUS;
-}
+} end md5sum__md5sum_status;

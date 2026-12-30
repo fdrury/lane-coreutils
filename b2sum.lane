@@ -23,4 +23,4 @@ procedure b2sum__b2sum_status(void) {
     constant RUN__SHARED_RUN := run_sums__shared_run("b2sum", "BLAKE2b", BLAKE2B__DIGEST_KIND);
     return FAILED__B2SUM_STATUS if RUN__SHARED_RUN == FAILED__SHARED_RUN;
     return SUCCESS__B2SUM_STATUS;
-}
+} end b2sum__b2sum_status;

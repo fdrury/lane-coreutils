@@ -25,7 +25,7 @@ function unquoted__flag(byte__byte) {
         restart loop_punctuation;
     } end loop_punctuation;
     return safe__flag;
-}
+} end unquoted__flag;
 
 procedure write_name(name__byte[], always__flag) {
     variable plain__flag := (not always__flag) and (name__byte.capacity() > 0);
@@ -51,7 +51,7 @@ procedure write_name(name__byte[], always__flag) {
     }
     end context_quote;
     return;
-}
+} end write_name;
 
 procedure write_quoted(word__byte[]) {
     write_error("'");
@@ -90,7 +90,7 @@ procedure write_quoted(word__byte[]) {
     } end loop_bytes;
     write_error("'");
     return;
-}
+} end write_quoted;
 
 procedure write_reason(error__file_error) {
     start context_reason on error__file_error {
@@ -120,7 +120,7 @@ procedure write_reason(error__file_error) {
         }
     } end context_reason;
     return;
-}
+} end write_reason;
 
 procedure write_file_failure(tool__text[], name__byte[], error__file_error) {
     write_error(tool__text);
@@ -130,14 +130,14 @@ procedure write_file_failure(tool__text[], name__byte[], error__file_error) {
     write_reason(error__file_error);
     write_error("\n");
     return;
-}
+} end write_file_failure;
 
 procedure write_try_help(tool__text[]) {
     write_error("Try '");
     write_error(tool__text);
     write_error(" --help' for more information.\n");
     return;
-}
+} end write_try_help;
 
 procedure write_open_failure(tool__text[], name__byte[], error__file_error) {
     write_error(tool__text);
@@ -147,7 +147,7 @@ procedure write_open_failure(tool__text[], name__byte[], error__file_error) {
     write_reason(error__file_error);
     write_error("\n");
     return;
-}
+} end write_open_failure;
 
 procedure write_read_failure(tool__text[], name__byte[], error__file_error) {
     write_error(tool__text);
@@ -157,7 +157,7 @@ procedure write_read_failure(tool__text[], name__byte[], error__file_error) {
     write_reason(error__file_error);
     write_error("\n");
     return;
-}
+} end write_read_failure;
 
 procedure write_invalid_option(tool__text[], letter__byte) {
     write_error(tool__text);
@@ -166,7 +166,7 @@ procedure write_invalid_option(tool__text[], letter__byte) {
     write_error("'\n");
     write_try_help(tool__text);
     return;
-}
+} end write_invalid_option;
 
 procedure write_missing_argument(tool__text[], letter__byte) {
     write_error(tool__text);
@@ -175,7 +175,7 @@ procedure write_missing_argument(tool__text[], letter__byte) {
     write_error("'\n");
     write_try_help(tool__text);
     return;
-}
+} end write_missing_argument;
 
 procedure write_unrecognized_option(tool__text[], word__byte[]) {
     write_error(tool__text);
@@ -184,7 +184,7 @@ procedure write_unrecognized_option(tool__text[], word__byte[]) {
     write_error("'\n");
     write_try_help(tool__text);
     return;
-}
+} end write_unrecognized_option;
 
 procedure write_extra_operand(tool__text[], word__byte[]) {
     write_error(tool__text);
@@ -193,4 +193,4 @@ procedure write_extra_operand(tool__text[], word__byte[]) {
     write_error("\n");
     write_try_help(tool__text);
     return;
-}
+} end write_extra_operand;

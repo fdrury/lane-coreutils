@@ -5,4 +5,4 @@
 
 procedure false__false_status(void) {
     return FAILED__FALSE_STATUS;
-}
+} end false__false_status;

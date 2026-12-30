@@ -266,7 +266,7 @@ function wide_of__wide_number(value__count_i range 0 .. INTMAX_MAX__COUNT_I) {
     return wide_number {
         limbs__count_i := limbs__count_i,
     };
-}
+} end wide_of__wide_number;
 
 // The whole number a wide number below 2^63 holds.
 function count_of__count_i(value__wide_number) range 0 .. INTMAX_MAX__COUNT_I {
@@ -279,7 +279,7 @@ function count_of__count_i(value__wide_number) range 0 .. INTMAX_MAX__COUNT_I {
         restart loop_limbs;
     } end loop_limbs;
     return value__count_i;
-}
+} end count_of__count_i;
 
 // How many bits the number takes: 0 for 0.
 function bit_length__count_i(value__wide_number) range 0 .. WIDE_BITS__COUNT_I {
@@ -296,7 +296,7 @@ function bit_length__count_i(value__wide_number) range 0 .. WIDE_BITS__COUNT_I {
         return (AT__COUNT_I * LIMB_BITS__COUNT_I) + bits__count_i;
     } end loop_limbs;
     return 0;
-}
+} end bit_length__count_i;
 
 // Whether the number is 0.
 function wide_zero__flag(value__wide_number) {
@@ -305,7 +305,7 @@ function wide_zero__flag(value__wide_number) {
         restart loop_limbs;
     } end loop_limbs;
     return true;
-}
+} end wide_zero__flag;
 
 // Whether bit `position__count_i` of the number is set (bit 0 is worth 1).
 function bit__flag(value__wide_number,
@@ -317,7 +317,7 @@ function bit__flag(value__wide_number,
     return false if LIMB_AT__COUNT_I >= LIMB_COUNT__COUNT_I;
     return ((value__wide_number.limbs__count_i[first + LIMB_AT__COUNT_I] / SCALE__COUNT_I)
             .round_toward_zero() rem BINARY_BASE__COUNT_I) == 1__count_i;
-}
+} end bit__flag;
 
 // Whether any bit below position `bits__count_i` is set.
 function low_bits__flag(value__wide_number,
@@ -334,7 +334,7 @@ function low_bits__flag(value__wide_number,
         return (limb__count_i rem SCALE__COUNT_I) > 0;
     } end loop_limbs;
     return false;
-}
+} end low_bits__flag;
 
 // The number times 2 to `bits__count_i` (bits past 256 are lost).
 function shifted_left__wide_number(value__wide_number,
@@ -359,7 +359,7 @@ function shifted_left__wide_number(value__wide_number,
     return wide_number {
         limbs__count_i := limbs__count_i,
     };
-}
+} end shifted_left__wide_number;
 
 // The number divided by 2 to `bits__count_i`, rounded toward zero.
 function shifted_right__wide_number(value__wide_number,
@@ -391,7 +391,7 @@ function shifted_right__wide_number(value__wide_number,
     return wide_number {
         limbs__count_i := limbs__count_i,
     };
-}
+} end shifted_right__wide_number;
 
 // How two numbers compare: -1, 0, or 1.
 function order__count_i(left__wide_number, right__wide_number) range -1__count_i .. 1__count_i {
@@ -404,7 +404,7 @@ function order__count_i(left__wide_number, right__wide_number) range -1__count_i
         restart loop_limbs;
     } end loop_limbs;
     return 0;
-}
+} end order__count_i;
 
 // The sum of two numbers (a carry past 256 bits is lost).
 function sum__wide_number(left__wide_number, right__wide_number) {
@@ -423,7 +423,7 @@ function sum__wide_number(left__wide_number, right__wide_number) {
     return wide_number {
         limbs__count_i := limbs__count_i,
     };
-}
+} end sum__wide_number;
 
 // The first number less the second, which is not larger.
 function difference__wide_number(left__wide_number, right__wide_number) {
@@ -451,7 +451,7 @@ function difference__wide_number(left__wide_number, right__wide_number) {
     return wide_number {
         limbs__count_i := limbs__count_i,
     };
-}
+} end difference__wide_number;
 
 // The product of two numbers (bits past 256 are lost).
 function product__wide_number(left__wide_number, right__wide_number) {
@@ -484,7 +484,7 @@ function product__wide_number(left__wide_number, right__wide_number) {
     return wide_number {
         limbs__count_i := limbs__count_i,
     };
-}
+} end product__wide_number;
 
 // The number divided by a divisor of one limb, rounded toward zero, and
 // the remainder.
@@ -508,7 +508,7 @@ function short_division__wide_division(value__wide_number,
         },
         remainder__wide_number := wide_of__wide_number(remainder__count_i),
     };
-}
+} end short_division__wide_division;
 
 // The number divided by a divisor that isn't 0, rounded toward zero, and
 // the remainder: a bit at a time.
@@ -547,7 +547,7 @@ function long_division__wide_division(value__wide_number, divisor__wide_number) 
         },
         remainder__wide_number := remainder__wide_number,
     };
-}
+} end long_division__wide_division;
 
 // --- Long doubles: x87's arithmetic, as GNU's numfmt computes ---
 
@@ -590,12 +590,12 @@ function rounded__long_double(negative__flag, value__wide_number,
         mantissa__wide_number := kept__wide_number,
         exponent__count_i := exponent__count_i + dropped__count_i,
     };
-}
+} end rounded__long_double;
 
 // The long double nearest a wide number (exact up to 64 bits).
 function long_double_of_wide__long_double(value__wide_number) {
     return rounded__long_double(false, value__wide_number, 0, false);
-}
+} end long_double_of_wide__long_double;
 
 // The long double holding a whole number.
 function long_double_of__long_double(
@@ -605,12 +605,12 @@ function long_double_of__long_double(
                 false);
     } end context_sign;
     return rounded__long_double(false, wide_of__wide_number(value__count_i), 0, false);
-}
+} end long_double_of__long_double;
 
 // Whether the value is 0.
 function zero__flag(value__long_double) {
     return wide_zero__flag(value__long_double.mantissa__wide_number);
-}
+} end zero__flag;
 
 // The value with its sign changed.
 function negated__long_double(value__long_double) {
@@ -620,7 +620,7 @@ function negated__long_double(value__long_double) {
         mantissa__wide_number := value__long_double.mantissa__wide_number,
         exponent__count_i := value__long_double.exponent__count_i,
     };
-}
+} end negated__long_double;
 
 // Whether the first value is smaller than the second, ignoring signs.
 function magnitude_less__flag(left__long_double, right__long_double) {
@@ -631,7 +631,7 @@ function magnitude_less__flag(left__long_double, right__long_double) {
             != right__long_double.exponent__count_i;
     return order__count_i(left__long_double.mantissa__wide_number,
             right__long_double.mantissa__wide_number) < 0;
-}
+} end magnitude_less__flag;
 
 // Whether the first value is smaller than the second.
 function less__flag(left__long_double, right__long_double) {
@@ -642,7 +642,7 @@ function less__flag(left__long_double, right__long_double) {
     return magnitude_less__flag(right__long_double, left__long_double)
             if left__long_double.negative__flag;
     return magnitude_less__flag(left__long_double, right__long_double);
-}
+} end less__flag;
 
 // The product of two values, rounded.
 function product__long_double(left__long_double, right__long_double) {
@@ -654,7 +654,7 @@ function product__long_double(left__long_double, right__long_double) {
                     right__long_double.mantissa__wide_number),
             left__long_double.exponent__count_i + right__long_double.exponent__count_i,
                     false);
-}
+} end product__long_double;
 
 // The first value divided by the second, which isn't 0, rounded.
 function quotient__long_double(left__long_double, right__long_double) {
@@ -669,7 +669,7 @@ function quotient__long_double(left__long_double, right__long_double) {
             (left__long_double.exponent__count_i - right__long_double.exponent__count_i)
                     - QUOTIENT_BITS__COUNT_I,
             not wide_zero__flag(DIVISION__WIDE_DIVISION.remainder__wide_number));
-}
+} end quotient__long_double;
 
 // The value divided by a whole number of one limb, rounded: the same as
 // `quotient__long_double`, and faster.
@@ -684,7 +684,7 @@ function short_quotient__long_double(value__long_double,
             DIVISION__WIDE_DIVISION.quotient__wide_number,
             value__long_double.exponent__count_i - SHORT_QUOTIENT_BITS__COUNT_I,
             not wide_zero__flag(DIVISION__WIDE_DIVISION.remainder__wide_number));
-}
+} end short_quotient__long_double;
 
 // The sum of two values, rounded.
 function sum__long_double(left__long_double, right__long_double) {
@@ -739,7 +739,7 @@ function sum__long_double(left__long_double, right__long_double) {
             difference__wide_number(small__long_double.mantissa__wide_number,
                     aligned__wide_number),
             small__long_double.exponent__count_i, false);
-}
+} end sum__long_double;
 
 // The value without its fraction, as C converts it to a whole number.
 function truncated__long_double(value__long_double) {
@@ -749,7 +749,7 @@ function truncated__long_double(value__long_double) {
     return rounded__long_double(value__long_double.negative__flag,
             shifted_right__wide_number(value__long_double.mantissa__wide_number,
                     0 - value__long_double.exponent__count_i), 0, false);
-}
+} end truncated__long_double;
 
 // The smallest whole number not below the value (GNU's
 // `simple_round_ceiling`).
@@ -758,13 +758,13 @@ function ceiling__long_double(value__long_double) {
     return sum__long_double(WHOLE__LONG_DOUBLE, long_double_of__long_double(1__count_i))
             if less__flag(WHOLE__LONG_DOUBLE, value__long_double);
     return WHOLE__LONG_DOUBLE;
-}
+} end ceiling__long_double;
 
 // The largest whole number not above the value (`simple_round_floor`).
 function floor__long_double(value__long_double) {
     constant OPPOSITE__LONG_DOUBLE := negated__long_double(value__long_double);
     return negated__long_double(ceiling__long_double(OPPOSITE__LONG_DOUBLE));
-}
+} end floor__long_double;
 
 // The value rounded to a whole number as `--round` says, as GNU's
 // `simple_round` does it: in steps of INTMAX_MAX, and the rest by a
@@ -833,7 +833,7 @@ function simple_round__long_double(value__long_double, round__numfmt_round) {
     return sum__long_double(product__long_double(INTMAX__LONG_DOUBLE,
             multiple__long_double),
             round_result__long_double);
-}
+} end simple_round__long_double;
 
 // The value divided by the base until it is below it, as GNU's `expld`.
 function scaled__scaled_number(value__long_double,
@@ -852,7 +852,7 @@ function scaled__scaled_number(value__long_double,
         value__long_double := current__long_double,
         power__count_i := power__count_i,
     };
-}
+} end scaled__scaled_number;
 
 // The base to a power, multiplied up as GNU's `powerld` does.
 function power__long_double(base__count_i range 2__count_i .. KIBI__COUNT_I,
@@ -866,7 +866,7 @@ function power__long_double(base__count_i range 2__count_i .. KIBI__COUNT_I,
         restart loop_multiply;
     } end loop_multiply;
     return result__long_double;
-}
+} end power__long_double;
 
 // --- Writing numbers as text ---
 
@@ -879,7 +879,7 @@ function with_byte__number_text(text__number_text, byte__byte) {
             := byte__byte;
     result__number_text.length__count_i := text__number_text.length__count_i + 1__count_i;
     return result__number_text;
-}
+} end with_byte__number_text;
 
 // The text with bytes added, as many as fit.
 function with_bytes__number_text(text__number_text, bytes__byte[]) {
@@ -889,12 +889,12 @@ function with_bytes__number_text(text__number_text, bytes__byte[]) {
         restart loop_bytes;
     } end loop_bytes;
     return result__number_text;
-}
+} end with_bytes__number_text;
 
 // The digit's byte.
 function digit_byte__byte(digit__count_i range 0 .. 9__count_i) {
     return to_byte(character_code("0") + digit__count_i);
-}
+} end digit_byte__byte;
 
 // The decimal digits of a whole number, the first first.
 function digits__number_text(value__wide_number) {
@@ -937,7 +937,7 @@ function digits__number_text(value__wide_number) {
         restart loop_copy;
     } end loop_copy;
     return text__number_text;
-}
+} end digits__number_text;
 
 // The value as C's `printf ("%.*Lf", decimals, value)` writes it, with 0
 // or 1 decimal: rounded to the nearest, ties to even.
@@ -992,7 +992,7 @@ function fixed__number_text(value__long_double, decimals__count_i range 0 .. 1__
         leave context_point;
     } end context_point;
     return text__number_text;
-}
+} end fixed__number_text;
 
 // The decimal digits of the value's whole part, the first first, for any
 // value numfmt reads (below 2^280: 33 digits, then 2^100 for `Q`, then a
@@ -1068,7 +1068,7 @@ function whole_digits__number_text(value__long_double) {
         restart loop_copy_2;
     } end loop_copy_2;
     return text__number_text;
-}
+} end whole_digits__number_text;
 
 // The value as C's `printf ("%Lg", value)` writes a value of a million or
 // more: six significant digits (rounded to the nearest, ties to even),
@@ -1163,7 +1163,7 @@ function general__number_text(value__long_double) {
             exponent__number_text.bytes__byte[first
                     .. first + (exponent__number_text.length__count_i - 1__count_i)]);
     return text__number_text;
-}
+} end general__number_text;
 
 // The value as GNU's `double_to_human` writes it: rounded to a whole
 // number with no scale; else divided by 1000 or 1024 until it is below
@@ -1236,28 +1236,28 @@ function human__number_text(value__long_double, options__numfmt_options) {
         leave context_i;
     } end context_i;
     return text__number_text;
-}
+} end human__number_text;
 
 // --- Reading numbers ---
 
 // Whether the byte is a blank, as C's `isblank` says: a space or a tab.
 function blank__flag(byte__byte) {
     return (byte__byte == to_byte(" ")) or (byte__byte == to_byte("\t"));
-}
+} end blank__flag;
 
 // Whether the byte is white space, as C's `isspace` says.
 function space__flag(byte__byte) {
     return blank__flag(byte__byte) or (byte__byte == to_byte("\n"))
             or (byte__byte == to_byte("\r"))
             or (byte__byte == to_byte("\v")) or (byte__byte == to_byte("\f"));
-}
+} end space__flag;
 
 // The value of a decimal digit, or null for another byte.
 function digit__count_i_n(byte__byte) range 0 .. 9__count_i {
     constant DIGIT__COUNT_I := to_count(byte__byte) - character_code("0");
     return null if (DIGIT__COUNT_I < 0) or (DIGIT__COUNT_I >= DECIMAL_BASE__COUNT_I);
     return DIGIT__COUNT_I;
-}
+} end digit__count_i_n;
 
 // The power a suffix letter stands for (`K` 1 to `Q` 10), or null.
 function suffix_power__count_i_n(byte__byte) range 1__count_i .. LAST_POWER__COUNT_I {
@@ -1266,7 +1266,7 @@ function suffix_power__count_i_n(byte__byte) range 1__count_i .. LAST_POWER__COU
         restart loop_letters;
     } end loop_letters;
     return null;
-}
+} end suffix_power__count_i_n;
 
 // Byte `position__count_i` of a number as GNU reads it, past its end
 // too: the number's bytes, the end of the string (0), the bytes after it
@@ -1278,7 +1278,7 @@ function read_byte__byte(text__byte[], after__byte[],
             if (position__count_i > text__byte.capacity())
             and ((position__count_i - (text__byte.capacity() + 1__count_i)) < after__byte.capacity());
     return to_byte(0);
-}
+} end read_byte__byte;
 
 // The number the bytes spell, read as GNU's `simple_strtod_human` reads
 // it with the scale of `--from`: `-`, digits (each step rounded as a
@@ -1440,7 +1440,7 @@ function parsed_value__parsed_value(text__byte[], after__byte[], scale__numfmt_s
             if at__count_i < end__count_i;
     return REFUSED__PARSED_VALUE(DECIMAL__NUMFMT_PROBLEM, 0) if fraction__flag;
     return VALUE__PARSED_VALUE(value__long_double);
-}
+} end parsed_value__parsed_value;
 
 // The number in the bytes (from after their blanks, and without the
 // suffix of `--suffix`) converted as the options say, as GNU's
@@ -1498,7 +1498,7 @@ procedure conversion__numfmt_conversion(text__byte[], after__byte[],
         leave context_suffix;
     } end context_suffix;
     return CONVERTED__NUMFMT_CONVERSION(text__number_text);
-}
+} end conversion__numfmt_conversion;
 
 // How long the field is without the suffix of `--suffix`, which GNU
 // takes off only at its end, and only from a field longer than it. A
@@ -1515,7 +1515,7 @@ procedure trimmed_length__count_i(text__byte[],
             argument(options__numfmt_options.suffix_at__count_i)[first
             + options__numfmt_options.suffix_skip__count_i .. last]);
     return text__byte.capacity();
-}
+} end trimmed_length__count_i;
 
 // --- Reading options ---
 
@@ -1562,7 +1562,7 @@ function option_whole__parsed_whole(word__byte[], signed__flag) {
             if bit_length__count_i(value__wide_number) >= MANTISSA_BITS__COUNT_I;
     return WHOLE__PARSED_WHOLE(count_of__count_i(value__wide_number), negative__flag,
             false, false);
-}
+} end option_whole__parsed_whole;
 
 // Byte `position__count_i` of the unit size as `unit_to_umax` hands it
 // to `xstrtoumax`: its first `end__count_i` bytes, then `B` when
@@ -1573,7 +1573,7 @@ function unit_byte__byte(word__byte[], end__count_i range 0 .. LINE_LIMIT__COUNT
     return word__byte[first + position__count_i] if position__count_i < end__count_i;
     return to_byte("B") if added__flag and (position__count_i == end__count_i);
     return to_byte(0);
-}
+} end unit_byte__byte;
 
 // A unit size as GNU's `unit_to_umax` reads it (`xstrtoumax` with a
 // suffix, `K` 1000 and `Ki` 1024; `KiB` and `KB` are refused): from 1 to
@@ -1683,7 +1683,7 @@ function unit_size__parsed_value(word__byte[]) {
             or (bit_length__count_i(value__wide_number) > MANTISSA_BITS__COUNT_I)
             or wide_zero__flag(value__wide_number);
     return VALUE__PARSED_VALUE(long_double_of_wide__long_double(value__wide_number));
-}
+} end unit_size__parsed_value;
 
 // Whether a run of digits spells 2^64 - 1 or more, the field numbers
 // GNU's `set_fields` refuses as too large.
@@ -1704,7 +1704,7 @@ function too_large__flag(digits__byte[]) {
         restart loop_compare;
     } end loop_compare;
     return true;
-}
+} end too_large__flag;
 
 // The fields `--field` lists, read as GNU's `set_fields` reads them (a
 // lone `-` is every field): ranges `N`, `N-M`, `N-`, `-M`, separated by
@@ -1867,7 +1867,7 @@ function field_list__cut_list(list__byte[]) {
         leave context_none;
     } end context_none;
     return result__cut_list;
-}
+} end field_list__cut_list;
 
 // Whether field `field__count_i` (from 1) is converted: field 1 when no
 // list was given, else a field the list holds.
@@ -1883,7 +1883,7 @@ function included__flag(field__count_i range 1__count_i .. LINE_LIMIT__COUNT_I, 
         restart loop_ranges;
     } end loop_ranges;
     return false;
-}
+} end included__flag;
 
 // Which name of the list (each followed by a space) the value names, as
 // GNU's `argmatch` finds it: the name it is, else the one name it
@@ -1921,13 +1921,13 @@ function argmatch__count_i(value__byte[],
         restart loop_names;
     } end loop_names;
     return found__count_i;
-}
+} end argmatch__count_i;
 
 // Whether two long doubles are equal.
 function same_value__flag(left__long_double, right__long_double) {
     return (not less__flag(left__long_double, right__long_double))
             and (not less__flag(right__long_double, left__long_double));
-}
+} end same_value__flag;
 
 // Whether the option (its position in LONG_NAMES__TEXT) takes a value.
 function requires_value__flag(option__count_i range 0 .. 64__count_i) {
@@ -1936,7 +1936,7 @@ function requires_value__flag(option__count_i range 0 .. 64__count_i) {
             or (option__count_i == FIELD_OPTION__COUNT_I)
             or (option__count_i == FORMAT_OPTION__COUNT_I)
             or (option__count_i == INVALID_OPTION__COUNT_I);
-}
+} end requires_value__flag;
 
 // Whether the option `word__byte` (all options were read
 // already) takes the next argument as its value.
@@ -1962,7 +1962,7 @@ function value_follows__flag(word__byte[]) {
         restart loop_letters;
     } end loop_letters;
     return false;
-}
+} end value_follows__flag;
 
 // --- Reporting ---
 
@@ -2002,7 +2002,7 @@ procedure write_quoted(bytes__byte[]) {
     } end loop_bytes;
     write_error("'");
     return;
-}
+} end write_quoted;
 
 // Writes GNU's report of a value an option doesn't take (argmatch's),
 // with the values it does take, then the line `write_try_help` writes.
@@ -2034,7 +2034,7 @@ procedure write_bad_value(match__count_i range AMBIGUOUS_MATCH__COUNT_I .. 64__c
     write_error("\n");
     write_try_help("numfmt");
     return;
-}
+} end write_bad_value;
 
 // Writes GNU's report of a refused `--field` list, then the line
 // `write_try_help` writes.
@@ -2073,7 +2073,7 @@ procedure write_bad_fields(fields__cut_list, list__byte[]) {
     write_error("\n");
     write_try_help("numfmt");
     return;
-}
+} end write_bad_fields;
 
 // Writes GNU's report of a number that can't be converted (the bytes from
 // after its blanks, without the suffix of `--suffix`, and the bytes GNU
@@ -2147,7 +2147,7 @@ procedure write_failure(failure__numfmt_problem,
     } end context_failure;
     write_error("\n");
     return;
-}
+} end write_failure;
 
 // --- Converting lines ---
 
@@ -2161,7 +2161,7 @@ procedure write_spaces(count__count_i range 0 .. INTMAX_MAX__COUNT_I) {
         restart loop_spaces;
     } end loop_spaces;
     return;
-}
+} end write_spaces;
 
 // Converts and writes one number (`number__byte` from `start__count_i`,
 // its blanks before), padded to `width__count_i`; or, when it can't be
@@ -2216,7 +2216,7 @@ procedure number__numfmt_status(number__byte[],
             return SUCCESS__NUMFMT_STATUS;
         }
     } end context_conversion;
-}
+} end number__numfmt_status;
 
 // Converts and writes one field (`field__count_i`, from 1), as GNU's
 // `process_field` does. GNU ends the field where the suffix of
@@ -2258,13 +2258,13 @@ procedure field__numfmt_status(text__byte[], after__byte[],
             := number__numfmt_status(text__byte, start__count_i, after__byte,
             width__count_i, options__numfmt_options);
     return converted__numfmt_status;
-}
+} end field__numfmt_status;
 
 // Whether the byte ends a field when blanks separate them (GNU's
 // `field_sep`): a blank or a newline.
 function separator__flag(byte__byte) {
     return blank__flag(byte__byte) or (byte__byte == to_byte("\n"));
-}
+} end separator__flag;
 
 // Converts and writes one line (an argument, or a line of standard
 // input without its delimiter, `newline__flag` when it had one), field
@@ -2359,7 +2359,7 @@ procedure line__numfmt_status(line__byte[], newline__flag, options__numfmt_optio
     }
     end context_newline;
     return status__numfmt_status;
-}
+} end line__numfmt_status;
 
 // Converts each line of standard input, after the header lines (written
 // as they are, up to a byte 0 as GNU's `fputs` writes them).
@@ -2448,7 +2448,7 @@ procedure input__numfmt_status(options__numfmt_options, fields__cut_list,
         }
     } end loop_read;
     return status__numfmt_status;
-}
+} end input__numfmt_status;
 
 procedure numfmt__numfmt_status(void) {
     constant ONE__LONG_DOUBLE := long_double_of__long_double(1__count_i);
@@ -2829,4 +2829,4 @@ procedure numfmt__numfmt_status(void) {
         restart loop_numbers;
     } end loop_numbers;
     return status__numfmt_status;
-}
+} end numfmt__numfmt_status;

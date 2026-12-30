@@ -4,4 +4,4 @@
 
 procedure true__true_status(void) {
     return SUCCESS__TRUE_STATUS;
-}
+} end true__true_status;

@@ -81,7 +81,7 @@ function product_mod__count_i(a__count_i range 0 .. VALUE_LIMIT__COUNT_I, b__cou
         restart loop_bits;
     } end loop_bits;
     return result__count_i;
-}
+} end product_mod__count_i;
 
 // `base__count_i` to the power `power__count_i`, modulo `m__count_i`.
 function power_mod__count_i(base__count_i range 0 .. VALUE_LIMIT__COUNT_I, power__count_i range 0 .. VALUE_LIMIT__COUNT_I, m__count_i range 1__count_i .. VALUE_LIMIT__COUNT_I) range 0 .. VALUE_LIMIT__COUNT_I {
@@ -98,7 +98,7 @@ function power_mod__count_i(base__count_i range 0 .. VALUE_LIMIT__COUNT_I, power
         restart loop_bits;
     } end loop_bits;
     return result__count_i;
-}
+} end power_mod__count_i;
 
 // Whether `n__count_i` (odd, with no factor up to the trial limit) is
 // prime: Miller-Rabin with each base of BASES__COUNT_I.
@@ -123,7 +123,7 @@ function prime__flag(n__count_i range 2__count_i .. VALUE_LIMIT__COUNT_I) {
         return false;
     } end loop_bases;
     return true;
-}
+} end prime__flag;
 
 // The greatest common divisor of two numbers.
 function divisor__count_i(a__count_i range 0 .. VALUE_LIMIT__COUNT_I, b__count_i range 0 .. VALUE_LIMIT__COUNT_I) range 0 .. VALUE_LIMIT__COUNT_I {
@@ -136,7 +136,7 @@ function divisor__count_i(a__count_i range 0 .. VALUE_LIMIT__COUNT_I, b__count_i
         restart loop_euclid;
     } end loop_euclid;
     return x__count_i;
-}
+} end divisor__count_i;
 
 // A factor of the composite `n__count_i` other than 1, found by
 // Pollard's rho with x^2 + c, trying c = 1, 2, ... until one is found
@@ -158,7 +158,7 @@ function rho_factor__count_i(n__count_i range 2__count_i .. VALUE_LIMIT__COUNT_I
         c__count_i := c__count_i + 1__count_i;
         restart loop_tries;
     } end loop_tries;
-}
+} end rho_factor__count_i;
 
 // Writes the line for `value__count_i`: the number, a colon, and each
 // prime factor after a space, smallest first; with `exponents__flag`, a
@@ -242,7 +242,7 @@ procedure write_factors(value__count_i range 0 .. VALUE_LIMIT__COUNT_I, exponent
     } end loop_write;
     write_output("\n");
     return;
-}
+} end write_factors;
 
 // Factors the word, or reports it if it isn't a number this factor
 // takes: spaces and a `+` may come first, then digits only.
@@ -287,13 +287,13 @@ procedure factor_word__factor_status(word__byte[], exponents__flag) {
     } end context_limit;
     write_factors(value__count_i, exponents__flag);
     return SUCCESS__FACTOR_STATUS;
-}
+} end factor_word__factor_status;
 
 // Whether the byte separates numbers in standard input: a space, a tab,
 // or a newline, as GNU's.
 function separator__flag(byte__byte) {
     return (byte__byte == to_byte(" ")) or (byte__byte == to_byte("\t")) or (byte__byte == to_byte("\n"));
-}
+} end separator__flag;
 
 // Factors each word of standard input.
 procedure factor_input__factor_status(exponents__flag) {
@@ -340,13 +340,13 @@ procedure factor_input__factor_status(exponents__flag) {
         }
     } end loop_read;
     return status__factor_status;
-}
+} end factor_input__factor_status;
 
 // Whether the argument `word__byte` is an option, before `--`: it
 // starts with `-` and is longer than `-`.
 function option__flag(word__byte[]) {
     return (word__byte.capacity() > 1__count_i) and starts_with_text__flag(word__byte, "-");
-}
+} end option__flag;
 
 procedure factor__factor_status(void) {
     variable exponents__flag := false;
@@ -423,4 +423,4 @@ procedure factor__factor_status(void) {
         restart loop_numbers;
     } end loop_numbers;
     return status__factor_status;
-}
+} end factor__factor_status;

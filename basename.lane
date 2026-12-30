@@ -16,7 +16,7 @@ function strips__flag(name__byte[], suffix__byte[]) {
     constant AT__COUNT_I := name__byte.capacity() - suffix__byte.capacity();
     return false if suffix__byte.capacity() >= name__byte.capacity();
     return name__byte[first + AT__COUNT_I .. first + AT__COUNT_I + (suffix__byte.capacity() - 1__count_i)] == suffix__byte;
-}
+} end strips__flag;
 
 procedure basename__basename_status(void) {
     start context_operands if argument_count() == 0 {
@@ -33,7 +33,7 @@ procedure basename__basename_status(void) {
     } end context_extra;
     write_base();
     return SUCCESS__BASENAME_STATUS;
-}
+} end basename__basename_status;
 
 // Writes the base of the first operand, without the second, if any.
 procedure write_base(void) {
@@ -56,4 +56,4 @@ procedure write_base(void) {
     write_output(argument(0)[first + PART__COUNT_I .. first + PART__COUNT_I + (LENGTH__COUNT_I - 1__count_i)]);
     write_output("\n");
     return;
-}
+} end write_base;

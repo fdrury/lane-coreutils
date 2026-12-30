@@ -101,7 +101,7 @@ function bytes_per_group__count_i(kind__encoding_kind) range 1__count_i .. 5__co
             return Z85_BYTES__COUNT_I;
         }
     } end context_kind;
-}
+} end bytes_per_group__count_i;
 
 // The characters in a group.
 function characters_per_group__count_i(kind__encoding_kind) range 2__count_i .. 8__count_i
@@ -125,7 +125,7 @@ function characters_per_group__count_i(kind__encoding_kind) range 2__count_i .. 
             return Z85_CHARACTERS__COUNT_I;
         }
     } end context_kind;
-}
+} end characters_per_group__count_i;
 
 // How many values a character stands for.
 function radix_of__count_i(kind__encoding_kind) range 2__count_i .. 85__count_i {
@@ -146,7 +146,7 @@ function radix_of__count_i(kind__encoding_kind) range 2__count_i .. 85__count_i 
             return Z85_RADIX__COUNT_I;
         }
     } end context_kind;
-}
+} end radix_of__count_i;
 
 // The character that stands for a value.
 function character_of__byte(value__count_i range 0 .. 84__count_i, kind__encoding_kind) {
@@ -177,7 +177,7 @@ function character_of__byte(value__count_i range 0 .. 84__count_i, kind__encodin
             return to_byte(Z85_ALPHABET__TEXT[first + value__count_i]);
         }
     } end context_kind;
-}
+} end character_of__byte;
 
 // The characters of a group of `count__count_i` bytes (all of a group,
 // or fewer for the last): the bytes missing count as 0, the characters
@@ -221,7 +221,7 @@ function encoded_group__byte(bytes__byte[], count__count_i range 1__count_i .. 5
         restart loop_characters;
     } end loop_characters;
     return characters__byte;
-}
+} end encoded_group__byte;
 
 // 2 to the power given.
 function power_of_two__count_i(exponent__count_i range 0 .. 40__count_i)
@@ -232,7 +232,7 @@ function power_of_two__count_i(exponent__count_i range 0 .. 40__count_i)
         restart loop_double;
     } end loop_double;
     return value__count_i;
-}
+} end power_of_two__count_i;
 
 // Writes the bytes with a newline after every `wrap__count_i` (0: none),
 // going on from column `column__count_i`: a newline is written only when
@@ -264,7 +264,7 @@ procedure wrapped__count_i(bytes__byte[], wrap__count_i range 0 .. NUMBER_LIMIT_
         restart loop_write;
     } end loop_write;
     return column_now__count_i;
-}
+} end wrapped__count_i;
 
 // Reports a read that failed: "TOOL: read error: REASON", as GNU names
 // no file there.
@@ -274,14 +274,14 @@ procedure write_read_error(tool__text[], error__file_error) {
     write_reason(error__file_error);
     write_error("\n");
     return;
-}
+} end write_read_error;
 
 // Reports invalid input to decode: "TOOL: invalid input".
 procedure write_invalid_input(tool__text[]) {
     write_error(tool__text);
     write_error(": invalid input\n");
     return;
-}
+} end write_invalid_input;
 
 // Encodes the open file, a chunk at a time, with lines `wrap__count_i`
 // characters long (0: one line, with no newline at its end). Z85 takes
@@ -378,7 +378,7 @@ procedure encode__shared_run(tool__text[],
         }
     } end loop_read;
     return SUCCEEDED__SHARED_RUN;
-}
+} end encode__shared_run;
 
 // Decoding. Written from RFC 4648 (sections 3 to 8) and ZeroMQ's Z85
 // specification, with the error behaviour found by running the GNU tools
@@ -425,7 +425,7 @@ function pads__flag(kind__encoding_kind) {
             return false;
         }
     } end context_kind;
-}
+} end pads__flag;
 
 // The bits a character carries in the encodings that are bit strings
 // (all but Z85, whose characters are digits of a number in base 85).
@@ -444,7 +444,7 @@ function bits_per_character__count_i(kind__encoding_kind) range 1__count_i .. 6_
             return 1__count_i;
         }
     } end context_kind;
-}
+} end bits_per_character__count_i;
 
 // Whether every character from `from__count_i` on is `=`.
 function only_padding_from__flag(characters__byte[], from__count_i range 0 .. 8__count_i) {
@@ -453,7 +453,7 @@ function only_padding_from__flag(characters__byte[], from__count_i range 0 .. 8_
         restart loop_rest;
     } end loop_rest;
     return true;
-}
+} end only_padding_from__flag;
 
 // Decodes a group of a bit-string encoding: each character's value
 // (`values__count_i`, NOT_IN_ALPHABET for none) gives its bits, the most
@@ -531,7 +531,7 @@ function bit_group__group_bytes(characters__byte[], values__count_i[] range -1__
     } end loop_characters;
     result__group_bytes.sound__flag := characters__byte.capacity() == full__count_i;
     return result__group_bytes;
-}
+} end bit_group__group_bytes;
 
 // Decodes a group of Z85's 5 characters: the digits of a number in base
 // 85, the first the most significant, which is 4 bytes, the first the
@@ -566,7 +566,7 @@ function z85_group__group_bytes(characters__byte[], values__count_i[] range -1__
     result__group_bytes.made__count_i := Z85_BYTES__COUNT_I;
     result__group_bytes.sound__flag := true;
     return result__group_bytes;
-}
+} end z85_group__group_bytes;
 
 // Decodes the characters of a group, whole or (at the end of the input)
 // the start of one. GNU's base32 is seen to make nothing of a group cut
@@ -598,7 +598,7 @@ function group__group_bytes(characters__byte[], values__count_i[] range -1__coun
             return z85_group__group_bytes(characters__byte, values__count_i);
         }
     } end context_kind;
-}
+} end group__group_bytes;
 
 // Decodes the open file, a chunk at a time. Newlines are skipped; with
 // `ignore__flag` (`-i`), so is every byte that is neither in the alphabet
@@ -749,7 +749,7 @@ procedure decode__shared_run(tool__text[],
         }
     } end loop_read;
     return SUCCEEDED__SHARED_RUN;
-}
+} end decode__shared_run;
 
 // Whether the byte is white space, as C's `isspace` says.
 function space__flag(byte__byte) {
@@ -757,7 +757,7 @@ function space__flag(byte__byte) {
     return (byte__byte == to_byte(" "))
             or ((CODE__COUNT_I >= character_code("\t"))
             and (CODE__COUNT_I <= character_code("\r")));
-}
+} end space__flag;
 
 // The line length a `-w` value gives, read as GNU's tools are seen to
 // read it: white space, an optional sign, then decimal digits and nothing
@@ -797,7 +797,7 @@ function wrap_of__count_i_n(word__byte[]) range 0 .. NUMBER_LIMIT__COUNT_I {
     return null if negative__flag and (huge__flag or (value__count_i > 0));
     return 0 if huge__flag;
     return value__count_i;
-}
+} end wrap_of__count_i_n;
 
 // Reports a bad `-w` value: "TOOL: invalid wrap size: 'VALUE'".
 procedure write_bad_wrap(tool__text[], value__byte[]) {
@@ -806,13 +806,13 @@ procedure write_bad_wrap(tool__text[], value__byte[]) {
     write_name(value__byte, true);
     write_error("\n");
     return;
-}
+} end write_bad_wrap;
 
 // Whether the argument `word__byte` is an option, before `--`.
 function option__flag(word__byte[]) {
     return (word__byte.capacity() >= SHORTEST_OPTION__COUNT_I)
             and starts_with_text__flag(word__byte, "-");
-}
+} end option__flag;
 
 // The encoding an option of `basenc` chooses (only those that choose one
 // are asked).
@@ -845,7 +845,7 @@ function kind_of__encoding_kind(option__encoding_option) {
             return BASE64__ENCODING_KIND;
         }
     } end context_option;
-}
+} end kind_of__encoding_kind;
 
 // Runs the tool on its arguments: its long options are `names__text`,
 // each the option of `options__encoding_option` at its position. Its
@@ -1063,16 +1063,16 @@ procedure run_options__shared_run(tool__text[], kind__encoding_kind, choose__fla
         }
     } end context_open;
     return status__shared_run;
-}
+} end run_options__shared_run;
 
 procedure run_encoding__shared_run(tool__text[], kind__encoding_kind) {
     constant RUN__SHARED_RUN := run_options__shared_run(tool__text, kind__encoding_kind,
             false, LONG_NAMES__TEXT, LONG_OPTIONS__ENCODING_OPTION);
     return RUN__SHARED_RUN;
-}
+} end run_encoding__shared_run;
 
 procedure run_basenc__shared_run(tool__text[]) {
     constant RUN__SHARED_RUN := run_options__shared_run(tool__text, BASE64__ENCODING_KIND,
             true, BASENC_NAMES__TEXT, BASENC_OPTIONS__ENCODING_OPTION);
     return RUN__SHARED_RUN;
-}
+} end run_basenc__shared_run;

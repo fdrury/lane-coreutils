@@ -280,7 +280,7 @@ constant CRC_TABLE__BITS32[256__count_i] := {
 function crc_step__bits32(crc__bits32, code__count_i range 0 .. 255__count_i) {
     constant INDEX__COUNT_I := to_count((crc__bits32 >> TOP_BYTE_SHIFT__COUNT_I) xor to_bits32(code__count_i));
     return (crc__bits32 << BYTE_BITS__COUNT_I) xor CRC_TABLE__BITS32[first + INDEX__COUNT_I];
-}
+} end crc_step__bits32;
 
 function crc_after__bits32(crc__bits32, bytes__byte[]) {
     variable value__bits32 := crc__bits32;
@@ -289,7 +289,7 @@ function crc_after__bits32(crc__bits32, bytes__byte[]) {
         restart loop_bytes;
     } end loop_bytes;
     return value__bits32;
-}
+} end crc_after__bits32;
 
 function crc_finished__bits32(crc__bits32, length__count_i range 0 .. 4_611_686_018_427_387_903__count_i) {
     variable value__bits32 := crc__bits32;
@@ -300,7 +300,7 @@ function crc_finished__bits32(crc__bits32, length__count_i range 0 .. 4_611_686_
         restart loop_length;
     } end loop_length;
     return not value__bits32;
-}
+} end crc_finished__bits32;
 
 function bsd_sum_after__count_i(sum__count_i range 0 .. 65_535__count_i, bytes__byte[]) range 0 .. 65_535__count_i {
     variable value__count_i range 0 .. 65_535__count_i := sum__count_i;
@@ -310,7 +310,7 @@ function bsd_sum_after__count_i(sum__count_i range 0 .. 65_535__count_i, bytes__
         restart loop_bytes;
     } end loop_bytes;
     return value__count_i;
-}
+} end bsd_sum_after__count_i;
 
 function sysv_sum_after__count_i(sum__count_i range 0 .. 4_294_967_295__count_i, bytes__byte[]) range 0 .. 4_294_967_295__count_i {
     variable value__count_i range 0 .. 4_294_967_295__count_i := sum__count_i;
@@ -319,9 +319,9 @@ function sysv_sum_after__count_i(sum__count_i range 0 .. 4_294_967_295__count_i,
         restart loop_bytes;
     } end loop_bytes;
     return value__count_i;
-}
+} end sysv_sum_after__count_i;
 
 function sysv_folded__count_i(sum__count_i range 0 .. 4_294_967_295__count_i) range 0 .. 65_535__count_i {
     constant HALVES__COUNT_I := (sum__count_i rem SUM16_MODULUS__COUNT_I) + (sum__count_i / SUM16_MODULUS__COUNT_I).round_toward_zero();
     return (HALVES__COUNT_I rem SUM16_MODULUS__COUNT_I) + (HALVES__COUNT_I / SUM16_MODULUS__COUNT_I).round_toward_zero();
-}
+} end sysv_folded__count_i;

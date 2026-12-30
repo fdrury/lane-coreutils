@@ -41,7 +41,7 @@ function option__flag(word__byte[]) {
         restart loop_letters;
     } end loop_letters;
     return true;
-}
+} end option__flag;
 
 // Where `\c` stops the output in the word, or null if it doesn't. A
 // backslash always takes the byte after it, so `\\c` is no stop.
@@ -57,7 +57,7 @@ function stop_position__count_i_n(word__byte[]) range 0 .. 65_536__count_i {
         restart loop_scan;
     } end loop_scan;
     return null;
-}
+} end stop_position__count_i_n;
 
 // The escape whose backslash is at `at__count_i` (a byte follows it), as
 // GNU's echo reads it.
@@ -120,7 +120,7 @@ function escape_at__escape(word__byte[], at__count_i range 0 .. 65_534__count_i)
         code__count_i := NO_ESCAPE__COUNT_I,
         length__count_i := LETTER_ESCAPE_LENGTH__COUNT_I,
     };
-}
+} end escape_at__escape;
 
 // Writes the word with its escapes turned into the bytes they stand for
 // (the word holds no `\c`).
@@ -149,7 +149,7 @@ procedure write_escaped(word__byte[]) {
         restart loop_bytes;
     } end loop_bytes;
     return;
-}
+} end write_escaped;
 
 // The byte a one-letter escape (`\n`, `\\`, ...) stands for, or
 // NO_ESCAPE__COUNT_I if the letter makes no escape.
@@ -164,7 +164,7 @@ function escape_code__count_i(letter__byte) range 0 .. 256__count_i {
     return character_code("\t") if letter__byte == to_byte("t");
     return character_code("\v") if letter__byte == to_byte("v");
     return NO_ESCAPE__COUNT_I;
-}
+} end escape_code__count_i;
 
 procedure echo__echo_status(void) {
     variable k__count_i range ? := 0;
@@ -212,4 +212,4 @@ procedure echo__echo_status(void) {
         leave context_newline;
     } end context_newline;
     return SUCCESS__ECHO_STATUS;
-}
+} end echo__echo_status;

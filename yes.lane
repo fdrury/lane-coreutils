@@ -59,4 +59,4 @@ procedure yes__yes_status(void) {
         restart loop_blocks;
     } end loop_blocks;
     return SUCCESS__YES_STATUS;
-}
+} end yes__yes_status;

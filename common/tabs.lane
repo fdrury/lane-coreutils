@@ -15,7 +15,7 @@ constant UINTMAX_LENGTH__COUNT_I := 20__count_i;
 // Whether the byte is a decimal digit.
 function digit__flag(byte__byte) {
     return (to_count(byte__byte) >= character_code("0")) and (to_count(byte__byte) <= character_code("9"));
-}
+} end digit__flag;
 
 // How many digits start the bytes.
 function digits__count_i(bytes__byte[]) range 0 .. 65_536__count_i {
@@ -24,7 +24,7 @@ function digits__count_i(bytes__byte[]) range 0 .. 65_536__count_i {
         restart loop_scan;
     } end loop_scan;
     return bytes__byte.capacity();
-}
+} end digits__count_i;
 
 // Whether the digits spell a number beyond 2^64 - 1, where GNU's
 // reading of a stop overflows.
@@ -43,7 +43,7 @@ function beyond_uintmax__flag(digits__byte[]) {
         restart loop_compare;
     } end loop_compare;
     return false;
-}
+} end beyond_uintmax__flag;
 
 function no_tabs__tab_stops(void) {
     return tab_stops {
@@ -53,14 +53,14 @@ function no_tabs__tab_stops(void) {
         increment__count_i := 0,
         size__count_i := 0,
     };
-}
+} end no_tabs__tab_stops;
 
 // Writes "TOOL: " before a report.
 procedure write_tool(tool__text[]) {
     write_error(tool__text);
     write_error(": ");
     return;
-}
+} end write_tool;
 
 procedure added__parsed_tabs(tool__text[], tabs__tab_stops, stop__count_i range 0 .. 999_999_999_999_999_999__count_i) {
     variable result__tab_stops := tabs__tab_stops;
@@ -72,7 +72,7 @@ procedure added__parsed_tabs(tool__text[], tabs__tab_stops, stop__count_i range 
     result__tab_stops.stops__count_i[first + tabs__tab_stops.count__count_i] := stop__count_i;
     result__tab_stops.count__count_i := tabs__tab_stops.count__count_i + 1__count_i;
     return PARSED__PARSED_TABS(result__tab_stops);
-}
+} end added__parsed_tabs;
 
 procedure read_tabs__parsed_tabs(tool__text[], tabs__tab_stops, stops__byte[]) {
     variable result__tab_stops := tabs__tab_stops;
@@ -207,7 +207,7 @@ procedure read_tabs__parsed_tabs(tool__text[], tabs__tab_stops, stops__byte[]) {
     end context_last;
     return FAILED__PARSED_TABS if not ok__flag;
     return PARSED__PARSED_TABS(result__tab_stops);
-}
+} end read_tabs__parsed_tabs;
 
 procedure finished__parsed_tabs(tool__text[], tabs__tab_stops) {
     variable result__tab_stops := tabs__tab_stops;
@@ -249,7 +249,7 @@ procedure finished__parsed_tabs(tool__text[], tabs__tab_stops) {
     }
     end context_size;
     return PARSED__PARSED_TABS(result__tab_stops);
-}
+} end finished__parsed_tabs;
 
 function next_tab__next_tab(tabs__tab_stops, column__count_i range 0 .. COLUMN_LIMIT__COUNT_I, index__count_i range 0 .. 1_024__count_i) {
     constant SIZE__COUNT_I := tabs__tab_stops.size__count_i;
@@ -273,4 +273,4 @@ function next_tab__next_tab(tabs__tab_stops, column__count_i range 0 .. COLUMN_L
         return STOP__NEXT_TAB(column__count_i + (INCREMENT__COUNT_I - ((column__count_i - END__COUNT_I) rem INCREMENT__COUNT_I)), COUNT__COUNT_I);
     } end context_increment;
     return PAST_LAST__NEXT_TAB;
-}
+} end next_tab__next_tab;

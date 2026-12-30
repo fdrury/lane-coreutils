@@ -56,7 +56,7 @@ procedure write_input_name(name_at__count_i range -1__count_i .. 2_147_483_647__
     }
     end context_name;
     return;
-}
+} end write_input_name;
 
 // Writes the report of a static-memory limit passed, and gives the
 // failure.
@@ -64,7 +64,7 @@ procedure refused__tsort_status(what__text[]) {
     write_error("tsort: {what__text}, the most this tsort holds"
             " (a static memory limit)\n");
     return FAILED__TSORT_STATUS;
-}
+} end refused__tsort_status;
 
 // Sorts the open file, as GNU's `tsort` does (its steps T1 to T8 are
 // Knuth's Algorithm T). Reports by argument `name_at__count_i` (-1:
@@ -571,7 +571,7 @@ procedure sorted__tsort_status(file__count_i range 0 .. 9_223_372_036_854_775_80
         restart loop_passes;
     } end loop_passes;
     return status__tsort_status;
-}
+} end sorted__tsort_status;
 
 procedure tsort__tsort_status(void) {
     variable ended__flag := false;
@@ -658,4 +658,4 @@ procedure tsort__tsort_status(void) {
     }
     end context_input;
     return status__tsort_status;
-}
+} end tsort__tsort_status;

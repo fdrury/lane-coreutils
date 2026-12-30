@@ -39,7 +39,7 @@ constant SPACES__BYTE[64__count_i] := { all := 0x20 };
 // Whether the byte is a digit.
 function digit__flag(byte__byte) {
     return (to_count(byte__byte) >= character_code("0")) and (to_count(byte__byte) <= character_code("9"));
-}
+} end digit__flag;
 
 // Writes the blanks held back: the first one (a space, or a tab that
 // replaced them), then spaces, `pending__count_i` in all.
@@ -53,7 +53,7 @@ procedure write_pending(first__byte, pending__count_i range 1__count_i .. COLUMN
         restart loop_pieces;
     } end loop_pieces;
     return;
-}
+} end write_pending;
 
 // Changes blanks to tabs in the inputs, the arguments at
 // `inputs__count_i` (none: standard input), as one stream, as GNU's
@@ -237,7 +237,7 @@ procedure unexpanded__unexpand_status(tabs__tab_stops, all__flag, inputs__count_
         leave context_end;
     } end context_end;
     return status__unexpand_status;
-}
+} end unexpanded__unexpand_status;
 
 procedure unexpand__unexpand_status(void) {
     variable tabs__tab_stops := no_tabs__tab_stops();
@@ -418,4 +418,4 @@ procedure unexpand__unexpand_status(void) {
         }
     } end context_finished;
     return unexpanded__unexpand_status(tabs__tab_stops, all__flag and (not first_only__flag), inputs__count_i, files__count_i);
-}
+} end unexpand__unexpand_status;

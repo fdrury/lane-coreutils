@@ -64,7 +64,7 @@ function counted__counts(before__counts, bytes__byte[]) {
         bytes__count_i := before__counts.bytes__count_i + bytes__byte.capacity(),
         in_word__flag := in_word__flag,
     };
-}
+} end counted__counts;
 
 // The number of decimal digits of a count.
 function digits__count_i(value__count_i range 0 .. COUNT_LIMIT__COUNT_I) range 1__count_i .. 19__count_i {
@@ -76,7 +76,7 @@ function digits__count_i(value__count_i range 0 .. COUNT_LIMIT__COUNT_I) range 1
         restart loop_digits;
     } end loop_digits;
     return written__count_i;
-}
+} end digits__count_i;
 
 // Writes a count right-aligned in `width__count_i` columns, after a space
 // unless it is the first on its line.
@@ -93,7 +93,7 @@ procedure write_count(value__count_i range 0 .. COUNT_LIMIT__COUNT_I, width__cou
     } end loop_pad;
     write_output("{value__count_i}");
     return;
-}
+} end write_count;
 
 // Writes a line for each input that has one, then (for more than one
 // input) the total, in columns as wide as GNU's.
@@ -166,7 +166,7 @@ procedure write_lines(counts__counts[], argument__count_i[] range -1__count_i ..
         leave context_total;
     } end context_total;
     return;
-}
+} end write_lines;
 
 // Writes one line of counts: those chosen, then the name (if any).
 procedure write_counts(counts__counts, chosen__flag[], width__count_i range 1__count_i .. 19__count_i, name__byte[], named__flag) {
@@ -192,7 +192,7 @@ procedure write_counts(counts__counts, chosen__flag[], width__count_i range 1__c
     } end context_name;
     write_output("\n");
     return;
-}
+} end write_counts;
 
 // Whether argument `position__count_i` is `-` (standard input); -1 is
 // standard input with no file named. A procedure: it reads the argument
@@ -202,7 +202,7 @@ procedure dash__flag(position__count_i range -1__count_i .. 2_147_483_647__count
         return same_text__flag(argument(position__count_i), "-");
     } end context_named;
     return true;
-}
+} end dash__flag;
 
 // Reports that the input at argument `position__count_i` (-1: standard
 // input) can't be read.
@@ -216,7 +216,7 @@ procedure report(position__count_i range -1__count_i .. 2_147_483_647__count_i, 
     }
     end context_name;
     return;
-}
+} end report;
 
 procedure wc__wc_status(void) {
     variable status__wc_status := SUCCESS__WC_STATUS;
@@ -341,4 +341,4 @@ procedure wc__wc_status(void) {
     } end loop_inputs;
     write_lines(counts__counts, argument__count_i, shown__flag, regular__flag, inputs__count_i, chosen__flag);
     return status__wc_status;
-}
+} end wc__wc_status;

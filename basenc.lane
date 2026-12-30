@@ -21,4 +21,4 @@ procedure basenc__basenc_status(void) {
     constant RUN__SHARED_RUN := run_basenc__shared_run("basenc");
     return FAILED__BASENC_STATUS if RUN__SHARED_RUN == FAILED__SHARED_RUN;
     return SUCCESS__BASENC_STATUS;
-}
+} end basenc__basenc_status;

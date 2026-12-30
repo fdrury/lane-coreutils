@@ -63,7 +63,7 @@ constant UNSUPPORTED__TEXT := "oiz";
 // Whether the byte is a blank, a space or a tab, as C's `isblank`.
 function blank__flag(byte__byte) {
     return (byte__byte == to_byte(" ")) or (byte__byte == to_byte("\t"));
-}
+} end blank__flag;
 
 // Where the line's first field starts, or null if it has none (an empty
 // line, or one of blanks only when fields are split at blanks).
@@ -75,7 +75,7 @@ function first_start__count_i_n(line__byte[], fields__join_fields) range 0 .. LI
         restart loop_skip;
     } end loop_skip;
     return null;
-}
+} end first_start__count_i_n;
 
 // Where the field that starts at `start__count_i` ends.
 function field_end__count_i(line__byte[], start__count_i range 0 .. LINE_LIMIT__COUNT_I, fields__join_fields, tab__byte) range 0 .. LINE_LIMIT__COUNT_I {
@@ -86,7 +86,7 @@ function field_end__count_i(line__byte[], start__count_i range 0 .. LINE_LIMIT__
         restart loop_find;
     } end loop_find;
     return line__byte.capacity();
-}
+} end field_end__count_i;
 
 // Where the field after the one that ends at `end__count_i` starts, or
 // null if that was the last. A line ending in blanks has an empty last
@@ -100,7 +100,7 @@ function next_start__count_i_n(line__byte[], end__count_i range 0 .. LINE_LIMIT_
         restart loop_skip;
     } end loop_skip;
     return at__count_i;
-}
+} end next_start__count_i_n;
 
 // Where field `field__count_i` (from 0) of the line starts, or null if
 // the line has fewer fields.
@@ -114,7 +114,7 @@ function field_start__count_i_n(line__byte[], field__count_i range 0 .. FIELD_LI
         restart loop_walk;
     } end loop_walk;
     return start__count_i_n;
-}
+} end field_start__count_i_n;
 
 // Where the key, field `field__count_i` of the line, starts: at the end
 // if the line has no such field (an empty key).
@@ -122,7 +122,7 @@ function key_start__count_i(line__byte[], field__count_i range 0 .. FIELD_LIMIT_
     constant START__COUNT_I_N := field_start__count_i_n(line__byte, field__count_i, fields__join_fields, tab__byte);
     return line__byte.capacity() if START__COUNT_I_N is null;
     return START__COUNT_I_N;
-}
+} end key_start__count_i;
 
 // How long the key, field `field__count_i` of the line, is: 0 if the
 // line has no such field.
@@ -130,7 +130,7 @@ function key_length__count_i(line__byte[], field__count_i range 0 .. FIELD_LIMIT
     constant START__COUNT_I_N := field_start__count_i_n(line__byte, field__count_i, fields__join_fields, tab__byte);
     return 0 if START__COUNT_I_N is null;
     return field_end__count_i(line__byte, START__COUNT_I_N, fields__join_fields, tab__byte) - START__COUNT_I_N;
-}
+} end key_length__count_i;
 
 // How the keys of two lines compare, as GNU's `keycmp` compares them: a
 // missing field is an empty key.
@@ -138,13 +138,13 @@ function key_order__byte_order(left__byte[], left_field__count_i range 0 .. FIEL
     constant LEFT_START__COUNT_I := key_start__count_i(left__byte, left_field__count_i, fields__join_fields, tab__byte);
     constant RIGHT_START__COUNT_I := key_start__count_i(right__byte, right_field__count_i, fields__join_fields, tab__byte);
     return order__byte_order(left__byte[first + LEFT_START__COUNT_I .. first + LEFT_START__COUNT_I + (key_length__count_i(left__byte, left_field__count_i, fields__join_fields, tab__byte) - 1__count_i)], right__byte[first + RIGHT_START__COUNT_I .. first + RIGHT_START__COUNT_I + (key_length__count_i(right__byte, right_field__count_i, fields__join_fields, tab__byte) - 1__count_i)]);
-}
+} end key_order__byte_order;
 
 // Whether the keys of two lines are the same.
 function same_key__flag(left__byte[], left_field__count_i range 0 .. FIELD_LIMIT__COUNT_I, right__byte[], right_field__count_i range 0 .. FIELD_LIMIT__COUNT_I, fields__join_fields, tab__byte) {
     constant KEYS__BYTE_ORDER := key_order__byte_order(left__byte, left_field__count_i, right__byte, right_field__count_i, fields__join_fields, tab__byte);
     return KEYS__BYTE_ORDER == SAME__BYTE_ORDER;
-}
+} end same_key__flag;
 
 // Writes the field that starts at `start__count_i_n` (null: missing), or
 // the filler if it is missing or empty.
@@ -168,7 +168,7 @@ procedure write_field(line__byte[], start__count_i_n range 0 .. LINE_LIMIT__COUN
         }
     } end context_field;
     return;
-}
+} end write_field;
 
 // Writes every field of the line but the join field, each after the
 // separator.
@@ -186,7 +186,7 @@ procedure write_others(line__byte[], join_field__count_i range 0 .. FIELD_LIMIT_
         restart loop_fields;
     } end loop_fields;
     return;
-}
+} end write_others;
 
 // Writes one joined line, as GNU's `prjoin` writes it with no `-o`: the
 // join field (of the second line when there is no first), then the other
@@ -213,7 +213,7 @@ procedure write_joined(first__byte[], first__flag, second__byte[], second__flag,
     } end context_second;
     write_output("\n");
     return;
-}
+} end write_joined;
 
 // Joins the two files, open as `files__count_i`, whose names are the
 // arguments `names__count_i`, a step at a time as GNU's join does
@@ -595,7 +595,7 @@ procedure joined__join_status(files__count_i[] range 0 .. 9_223_372_036_854_775_
         return FAILED__JOIN_STATUS;
     } end context_disordered;
     return SUCCESS__JOIN_STATUS;
-}
+} end joined__join_status;
 
 // The field number in the bytes (`-1 F`, `-j F`), from 0: GNU's reading
 // of a whole number, an optional `+` then digits; a number too large
@@ -622,7 +622,7 @@ function field_number__count_i_n(bytes__byte[]) range 0 .. FIELD_LIMIT__COUNT_I 
     } end loop_digits;
     return null if (not digits__flag) or (value__count_i == 0);
     return value__count_i - 1__count_i;
-}
+} end field_number__count_i_n;
 
 // Reports a value refused as a field number, as GNU does.
 procedure refuse_field(value__byte[]) {
@@ -630,7 +630,7 @@ procedure refuse_field(value__byte[]) {
     write_name(value__byte, true);
     write_error("\n");
     return;
-}
+} end refuse_field;
 
 procedure join__join_status(void) {
     variable status__join_status := SUCCESS__JOIN_STATUS;
@@ -864,4 +864,4 @@ procedure join__join_status(void) {
     } end loop_open_files;
     status__join_status := joined__join_status(files__count_i, operand__count_i, join_fields__count_i, fields__join_fields, tab__byte, unpaired__flag, pairs__flag, filler__byte[first .. first + (filler_length__count_i - 1__count_i)], check__order_check);
     return status__join_status;
-}
+} end join__join_status;

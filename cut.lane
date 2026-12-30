@@ -72,12 +72,12 @@ function refused__cut_list(failure__count_i range 1__count_i .. 7__count_i, at__
         at__count_i := at__count_i,
         length__count_i := length__count_i,
     };
-}
+} end refused__cut_list;
 
 // Whether the byte is a decimal digit.
 function digit__flag(byte__byte) {
     return (to_count(byte__byte) >= character_code("0")) and (to_count(byte__byte) <= character_code("9"));
-}
+} end digit__flag;
 
 // How many digits the list has from `from__count_i` on, in a row.
 function digit_run__count_i(list__byte[], from__count_i range 0 .. 65_536__count_i) range 0 .. 65_536__count_i {
@@ -86,7 +86,7 @@ function digit_run__count_i(list__byte[], from__count_i range 0 .. 65_536__count
         restart loop_digits;
     } end loop_digits;
     return list__byte.capacity() - from__count_i;
-}
+} end digit_run__count_i;
 
 // The list, read as GNU's cut reads it (its `set_fields`): sorted,
 // overlapping ranges merged, and turned inside out for `--complement`.
@@ -261,7 +261,7 @@ function parsed__cut_list(list__byte[], complement__flag) {
         at__count_i := 0,
         length__count_i := 0,
     };
-}
+} end parsed__cut_list;
 
 // Reports a refused list with GNU's message, then GNU's hint: bytes
 // (`-b`, `-c`) and fields (`-f`) have their own words.
@@ -324,7 +324,7 @@ procedure write_failure(list__cut_list, text__byte[], bytes__flag) {
     write_error("\n");
     write_try_help("cut");
     return;
-}
+} end write_failure;
 
 // Cuts bytes, a chunk at a time: byte `position__count_i` of a line is
 // written if it is in a range. With an output delimiter given, it goes
@@ -379,7 +379,7 @@ procedure cut_bytes__cut_status(file__count_i range 0 .. 9_223_372_036_854_775_8
         leave context_last;
     } end context_last;
     return SUCCESS__CUT_STATUS;
-}
+} end cut_bytes__cut_status;
 
 // Cuts fields, a chunk at a time, as GNU's `cut_fields` does. When the
 // first field decides whether a line is written whole (it has no
@@ -506,7 +506,7 @@ procedure cut_fields__cut_status(file__count_i range 0 .. 9_223_372_036_854_775_
     }
     end context_last;
     return SUCCESS__CUT_STATUS;
-}
+} end cut_fields__cut_status;
 
 // Cuts each input in turn: the arguments at `inputs__count_i` (none:
 // standard input). Gives 1 if any input fails.
@@ -558,7 +558,7 @@ procedure run__cut_status(inputs__count_i[] range 0 .. 2_147_483_647__count_i, f
         restart loop_files;
     } end loop_files;
     return status__cut_status;
-}
+} end run__cut_status;
 
 // Reports a usage error, GNU's way: the message, then GNU's hint (the
 // caller exits with 1).
@@ -568,7 +568,7 @@ procedure refuse(message__text[]) {
     write_error("\n");
     write_try_help("cut");
     return;
-}
+} end refuse;
 
 procedure cut__cut_status(void) {
     // The list: its argument (-1: none yet) and the bytes before it there.
@@ -806,4 +806,4 @@ procedure cut__cut_status(void) {
         leave context_list;
     } end context_list;
     return status__cut_status;
-}
+} end cut__cut_status;

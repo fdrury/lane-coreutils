@@ -44,7 +44,7 @@ function digits__count_i(value__count_i range 0 .. COUNT_LIMIT__COUNT_I) range 1
         restart loop_digits;
     } end loop_digits;
     return written__count_i;
-}
+} end digits__count_i;
 
 // Reads the open input, a chunk at a time, and writes the lines chosen to
 // standard output (`output__count_i` is -1) or to the open output file.
@@ -203,7 +203,7 @@ procedure filter__uniq_status(input__count_i range 0 .. 9_223_372_036_854_775_80
         leave loop_step;
     } end loop_step;
     return status__uniq_status;
-}
+} end filter__uniq_status;
 
 procedure uniq__uniq_status(void) {
     variable status__uniq_status := SUCCESS__UNIQ_STATUS;
@@ -366,4 +366,4 @@ procedure uniq__uniq_status(void) {
         leave context_close_output;
     } end context_close_output;
     return status__uniq_status;
-}
+} end uniq__uniq_status;

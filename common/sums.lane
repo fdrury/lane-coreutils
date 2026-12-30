@@ -143,25 +143,25 @@ function with_option__sum_flags(flags__sum_flags, option__sum_option) {
         }
     } end context_option;
     return next__sum_flags;
-}
+} end with_option__sum_flags;
 
 // Whether the byte is a blank: a space or a tab.
 function white__flag(byte__byte) {
     return (byte__byte == to_byte(" ")) or (byte__byte == to_byte("\t"));
-}
+} end white__flag;
 
 // The byte as a small letter, if it is a capital.
 function lower__byte(byte__byte) {
     constant CODE__COUNT_I := to_count(byte__byte);
     return to_byte(CODE__COUNT_I + CASE_DISTANCE__COUNT_I) if (CODE__COUNT_I >= character_code("A")) and (CODE__COUNT_I <= character_code("Z"));
     return byte__byte;
-}
+} end lower__byte;
 
 // Whether the byte is a hex digit, in either case.
 function hex_digit__flag(byte__byte) {
     constant CODE__COUNT_I := to_count(lower__byte(byte__byte));
     return ((CODE__COUNT_I >= character_code("0")) and (CODE__COUNT_I <= character_code("9"))) or ((CODE__COUNT_I >= character_code("a")) and (CODE__COUNT_I <= character_code("f")));
-}
+} end hex_digit__flag;
 
 // Whether the bytes are exactly `count__count_i` hex digits.
 function hex_digits__flag(bytes__byte[], count__count_i range 2__count_i .. 128__count_i) {
@@ -171,7 +171,7 @@ function hex_digits__flag(bytes__byte[], count__count_i range 2__count_i .. 128_
         restart loop_digits;
     } end loop_digits;
     return true;
-}
+} end hex_digits__flag;
 
 // Whether a name in a checksum file has bytes that its line escapes:
 // a backslash, a newline, or a carriage return.
@@ -181,7 +181,7 @@ function problematic__flag(name__byte[]) {
         restart loop_scan;
     } end loop_scan;
     return false;
-}
+} end problematic__flag;
 
 // Whether an escaped name can be unescaped, as GNU's
 // `filename_unescape` does: a backslash comes before `\`, `n`, or `r`
@@ -204,7 +204,7 @@ function unescapable__flag(name__byte[]) {
         restart loop_scan;
     } end loop_scan;
     return not after_backslash__flag;
-}
+} end unescapable__flag;
 
 // Where the run of blanks from `at__count_i` in the line ends.
 function after_blanks__count_i(line__byte[], at__count_i range 0 .. 65_536__count_i) range 0 .. 65_536__count_i {
@@ -214,7 +214,7 @@ function after_blanks__count_i(line__byte[], at__count_i range 0 .. 65_536__coun
         restart loop_skip;
     } end loop_skip;
     return end__count_i;
-}
+} end after_blanks__count_i;
 
 // Whether the byte is white space to C's `isspace`: a space, a tab, a
 // newline, a vertical tab, a form feed, or a carriage return.
@@ -222,14 +222,14 @@ function c_space__flag(byte__byte) {
     return white__flag(byte__byte) or (byte__byte == to_byte("\n"))
             or (byte__byte == VERTICAL_TAB__BYTE) or (byte__byte == FORM_FEED__BYTE)
             or (byte__byte == to_byte("\r"));
-}
+} end c_space__flag;
 
 // Whether there is a byte at `at__count_i` in the bytes, and it is
 // `byte__byte`.
 function byte_at__flag(bytes__byte[], at__count_i range 0 .. 65_536__count_i, byte__byte) {
     return (at__count_i < bytes__byte.capacity())
             and (bytes__byte[first + at__count_i] == byte__byte);
-}
+} end byte_at__flag;
 
 // Where the run of C's white space from `at__count_i` in the bytes ends.
 function after_spaces__count_i(bytes__byte[], at__count_i range 0 .. 65_536__count_i)
@@ -242,7 +242,7 @@ function after_spaces__count_i(bytes__byte[], at__count_i range 0 .. 65_536__cou
         restart loop_skip;
     } end loop_skip;
     return end__count_i;
-}
+} end after_spaces__count_i;
 
 // The value of a digit in either case (`a` to `f` are 10 to 15), or 16
 // for a byte that is no hex digit.
@@ -255,7 +255,7 @@ function digit_value__count_i(byte__byte) range 0 .. 16__count_i {
             if (CODE__COUNT_I >= character_code("a"))
             and (CODE__COUNT_I <= character_code("f"));
     return HEX_BASE__COUNT_I;
-}
+} end digit_value__count_i;
 
 // Reads the length in a `BLAKE2b-BITS` tag, from `from__count_i`, as
 // GNU's `split_3` does with C's `strtoumax` in base 0 (blanks first, an
@@ -300,7 +300,7 @@ function tag_bits__tag_bits(line__byte[], from__count_i range 0 .. 65_536__count
     return BAD__TAG_BITS if (value__count_i == 0) or (value__count_i > MOST_BITS__COUNT_I)
             or ((value__count_i rem BYTE_BITS__COUNT_I) != 0);
     return BITS__TAG_BITS(value__count_i, at__count_i);
-}
+} end tag_bits__tag_bits;
 
 // How many hex digits the bytes start with, counting no further than one
 // past the most a digest has.
@@ -311,7 +311,7 @@ function leading_hex__count_i(bytes__byte[]) range 0 .. 129__count_i {
         restart loop_count;
     } end loop_count;
     return bytes__byte.capacity();
-}
+} end leading_hex__count_i;
 
 // Reads the value of `b2sum -l` as GNU's `xdectoumax` does: blanks, an
 // optional `+`, then decimal digits and nothing else, up to 2^64 - 1.
@@ -369,7 +369,7 @@ function parsed_length__parsed_length(word__byte[]) {
             if (count__count_i > LAST_DIGITS__COUNT_I)
             or (value__count_i > MOST_BITS__COUNT_I);
     return BITS__PARSED_LENGTH(value__count_i);
-}
+} end parsed_length__parsed_length;
 
 // Reads a line of a checksum file (without its newline), as GNU's
 // `split_3` and `bsd_split_3` do: "HASH  NAME", "HASH *NAME", the
@@ -503,7 +503,7 @@ function parsed_sum__parsed_sum(line__byte[], hex_count__count_i range 32__count
     return MALFORMED__PARSED_SUM if stdin__flag and same_text__flag(line__byte[first + at__count_i .. first + (LENGTH__COUNT_I - 1__count_i)], "-");
     return SUM__PARSED_SUM(hex_at__count_i, at__count_i, LENGTH__COUNT_I, escaped__flag,
             next__sum_format, count__count_i);
-}
+} end parsed_sum__parsed_sum;
 
 // Writes a name, with its backslashes, newlines, and carriage returns
 // escaped if `escape__flag` (`\\`, `\n`, `\r`).
@@ -530,7 +530,7 @@ procedure write_escaped(name__byte[], escape__flag) {
         restart loop_bytes;
     } end loop_bytes;
     return;
-}
+} end write_escaped;
 
 // Digests the open file, a chunk at a time, into a digest of
 // `size__count_i` bytes.
@@ -565,7 +565,7 @@ procedure digest_open__file_digest(file__count_i range 0 .. 9_223_372_036_854_77
         }
     } end loop_read;
     return DIGESTED__FILE_DIGEST(digest_hex__byte(state__digest_state, kind__digest_kind));
-}
+} end digest_open__file_digest;
 
 // Digests the file named (`-` is standard input) into a digest of
 // `size__count_i` bytes.
@@ -595,7 +595,7 @@ procedure digest_named__file_digest(name__byte[], kind__digest_kind,
     }
     end context_which;
     return result__file_digest;
-}
+} end digest_named__file_digest;
 
 // Digests the file named and writes its line: "HASH  NAME" (`*NAME` for
 // `-b`), or "TAG (NAME) = HASH" with `--tag` ("BLAKE2b-BITS (NAME) =
@@ -663,7 +663,7 @@ procedure sum_named__shared_run(tool__text[], tag__text[], kind__digest_kind,
         }
     } end context_digest;
     return SUCCEEDED__SHARED_RUN;
-}
+} end sum_named__shared_run;
 
 // Writes a listed file's name and its verdict, "NAME: OK", escaped as
 // a digest line escapes it.
@@ -678,7 +678,7 @@ procedure write_verdict(name__byte[], verdict__text[], flags__sum_flags) {
     write_output(verdict__text);
     write_output("\n");
     return;
-}
+} end write_verdict;
 
 // Checks one listed file against the digest its line gives, and writes
 // "NAME: OK", "NAME: FAILED", or "NAME: FAILED open or read", as the
@@ -724,7 +724,7 @@ procedure check_one__check_result(tool__text[], kind__digest_kind,
         leave context_say_3;
     } end context_say_3;
     return UNREADABLE__CHECK_RESULT;
-}
+} end check_one__check_result;
 
 // Writes a checksum file's name in a report: 'standard input' (quoted,
 // as GNU's `quotef` quotes a name with a space) for `-`,
@@ -739,7 +739,7 @@ procedure write_list_name(name__byte[], stdin__flag) {
     }
     end context_which;
     return;
-}
+} end write_list_name;
 
 // Writes one of GNU's closing warnings, "TOOL: WARNING: N ONE" for one,
 // or "... N MANY" for more.
@@ -756,7 +756,7 @@ procedure write_warning(tool__text[], count__count_i range 0 .. COUNT_LIMIT__COU
     end context_plural;
     write_error("\n");
     return;
-}
+} end write_warning;
 
 // Checks every file the checksum file named lists (`-` is standard
 // input), a line at a time, then writes GNU's warnings.
@@ -1001,12 +1001,12 @@ procedure check_list__shared_run(tool__text[], tag__text[], kind__digest_kind, n
     return FAILED__SHARED_RUN if flags__sum_flags.strict__flag and (misformatted__count_i > 0);
     return FAILED__SHARED_RUN if flags__sum_flags.ignore_missing__flag and (not matched__flag);
     return SUCCEEDED__SHARED_RUN;
-}
+} end check_list__shared_run;
 
 // Whether the argument `word__byte` is an option, before `--`.
 function option__flag(word__byte[]) {
     return (word__byte.capacity() >= SHORTEST_OPTION__COUNT_I) and starts_with_text__flag(word__byte, "-");
-}
+} end option__flag;
 
 // Writes a usage error, "TOOL: PROBLEM", and the line after it.
 procedure write_usage(tool__text[], problem__text[]) {
@@ -1016,7 +1016,7 @@ procedure write_usage(tool__text[], problem__text[]) {
     write_error("\n");
     write_try_help(tool__text);
     return;
-}
+} end write_usage;
 
 // Writes GNU's report of an option given without `-c`: "TOOL: the
 // --NAME option is meaningful only when verifying checksums".
@@ -1027,7 +1027,7 @@ procedure write_only_checking(tool__text[], name__text[]) {
     write_error(" option is meaningful only when verifying checksums\n");
     write_try_help(tool__text);
     return;
-}
+} end write_only_checking;
 
 // Whether the option word `word__byte` takes the next argument
 // as its value, as `b2sum`'s `-l` does when it ends the word (`-bl 256`),
@@ -1057,7 +1057,7 @@ function takes_next__flag(word__byte[], sized__flag) {
         restart loop_letters;
     } end loop_letters;
     return false;
-}
+} end takes_next__flag;
 
 // Writes GNU's report of a bad `b2sum -l` value, "TOOL: invalid length:
 // 'VALUE'", with `reason__text` after it (": Value too large ...") .
@@ -1068,7 +1068,7 @@ procedure write_invalid_length(tool__text[], value__byte[], reason__text[]) {
     write_error(reason__text);
     write_error("\n");
     return;
-}
+} end write_invalid_length;
 
 procedure run_sums__shared_run(tool__text[], tag__text[], kind__digest_kind) {
     constant SIZED__FLAG := kind__digest_kind == BLAKE2B__DIGEST_KIND;
@@ -1342,4 +1342,4 @@ procedure run_sums__shared_run(tool__text[], tag__text[], kind__digest_kind) {
         restart loop_files;
     } end loop_files;
     return status__shared_run;
-}
+} end run_sums__shared_run;

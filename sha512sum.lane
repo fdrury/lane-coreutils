@@ -20,4 +20,4 @@ procedure sha512sum__sha512sum_status(void) {
     constant RUN__SHARED_RUN := run_sums__shared_run("sha512sum", "SHA512", SHA512__DIGEST_KIND);
     return FAILED__SHA512SUM_STATUS if RUN__SHARED_RUN == FAILED__SHARED_RUN;
     return SUCCESS__SHA512SUM_STATUS;
-}
+} end sha512sum__sha512sum_status;

@@ -61,7 +61,7 @@ constant TOTAL_OPTION__COUNT_I := 3__count_i;
 // starts in the lines held.
 function slot_base__count_i(side__count_i range 0 .. 1__count_i, slot__count_i range 0 .. 2__count_i) range 0 .. LINE_SLOTS_LIMIT__COUNT_I {
     return ((side__count_i * SLOTS__COUNT_I) + slot__count_i) * LINE_LIMIT__COUNT_I;
-}
+} end slot_base__count_i;
 
 // Compares the two files, open as `files__count_i`, and writes the
 // columns chosen. The files' names are arguments `names__count_i`.
@@ -288,7 +288,7 @@ procedure compare__comm_status(files__count_i[] range 0 .. 9_223_372_036_854_775
         return FAILED__COMM_STATUS;
     } end context_disordered;
     return SUCCESS__COMM_STATUS;
-}
+} end compare__comm_status;
 
 procedure comm__comm_status(void) {
     variable status__comm_status := SUCCESS__COMM_STATUS;
@@ -462,4 +462,4 @@ procedure comm__comm_status(void) {
     } end loop_open_files;
     status__comm_status := compare__comm_status(files__count_i, operand__count_i[first .. first + (OPERANDS_LIMIT__COUNT_I - 1__count_i)], show__flag, delimiter__byte[first .. first + (delimiter_length__count_i - 1__count_i)], total__flag, check__order_check);
     return status__comm_status;
-}
+} end comm__comm_status;

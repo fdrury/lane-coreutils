@@ -48,7 +48,7 @@ procedure write_padded(value__count_i range 0 .. SIZE_LIMIT__COUNT_I, width__cou
     } end loop_pad;
     write_output("{value__count_i}");
     return;
-}
+} end write_padded;
 
 // Sums the open file and writes its line: the checksum, the blocks, and
 // the name if `named__flag`, as BSD's sum or as System V's (`sysv__flag`).
@@ -103,7 +103,7 @@ procedure sum_file__sum_status(file__count_i range 0 .. 9_223_372_036_854_775_80
         }
     } end loop_read;
     return SUCCESS__SUM_STATUS;
-}
+} end sum_file__sum_status;
 
 // What the argument `word__byte` is: 0 a file, 1 options (`-rs`), 2
 // `--`, which makes every argument after it a file, 3 `--sysv`, 4 another
@@ -115,7 +115,7 @@ function argument_kind__count_i(word__byte[]) range 0 .. 4__count_i {
     return SYSV_OPTION__COUNT_I if same_text__flag(word__byte, "--sysv");
     return OTHER_LONG_OPTION__COUNT_I if starts_with_text__flag(word__byte, "--");
     return 1__count_i;
-}
+} end argument_kind__count_i;
 
 procedure sum__sum_status(void) {
     variable sysv__flag := false;
@@ -198,4 +198,4 @@ procedure sum__sum_status(void) {
         restart loop_files;
     } end loop_files;
     return status__sum_status;
-}
+} end sum__sum_status;

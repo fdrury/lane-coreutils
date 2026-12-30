@@ -15,4 +15,4 @@ procedure base32__base32_status(void) {
     constant RUN__SHARED_RUN := run_encoding__shared_run("base32", BASE32__ENCODING_KIND);
     return FAILED__BASE32_STATUS if RUN__SHARED_RUN == FAILED__SHARED_RUN;
     return SUCCESS__BASE32_STATUS;
-}
+} end base32__base32_status;

@@ -19,13 +19,13 @@ procedure open_file__open_result(name__file_name, append__flag) {
         return append_file(name__file_name.bytes__byte[first .. first + (name__file_name.size__count_i - 1__count_i)]);
     } end context_how;
     return create_file(name__file_name.bytes__byte[first .. first + (name__file_name.size__count_i - 1__count_i)]);
-}
+} end open_file__open_result;
 
 // Reports that the file `name__file_name` failed, by `error__file_error`.
 procedure write_failure(name__file_name, error__file_error) {
     write_file_failure("tee", name__file_name.bytes__byte[first .. first + (name__file_name.size__count_i - 1__count_i)], error__file_error);
     return;
-}
+} end write_failure;
 
 procedure tee__tee_status(arguments__tee_command) {
     variable status__tee_status := SUCCESS__TEE_STATUS;
@@ -103,4 +103,4 @@ procedure tee__tee_status(arguments__tee_command) {
         restart loop_close;
     } end loop_close;
     return status__tee_status;
-}
+} end tee__tee_status;

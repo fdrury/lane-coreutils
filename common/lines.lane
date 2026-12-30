@@ -12,7 +12,7 @@ function order__byte_order(left__byte[], right__byte[]) {
     return BEFORE__BYTE_ORDER if left__byte.capacity() < right__byte.capacity();
     return AFTER__BYTE_ORDER if left__byte.capacity() > right__byte.capacity();
     return SAME__BYTE_ORDER;
-}
+} end order__byte_order;
 
 function newline_at__count_i(bytes__byte[]) range 0 .. 65_536__count_i {
     start loop_find for byte__byte in bytes__byte {
@@ -20,4 +20,4 @@ function newline_at__count_i(bytes__byte[]) range 0 .. 65_536__count_i {
         restart loop_find;
     } end loop_find;
     return bytes__byte.capacity();
-}
+} end newline_at__count_i;

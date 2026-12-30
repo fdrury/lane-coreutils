@@ -27,7 +27,7 @@ procedure copied__cat_status(file__count_i range 0 .. 9_223_372_036_854_775_807_
         }
     } end loop_copy;
     return SUCCESS__CAT_STATUS;
-}
+} end copied__cat_status;
 
 // Copies the file named `name__byte` (`-` is standard input).
 procedure copied_named__cat_status(name__byte[]) {
@@ -53,7 +53,7 @@ procedure copied_named__cat_status(name__byte[]) {
     }
     end context_which;
     return status__cat_status;
-}
+} end copied_named__cat_status;
 
 procedure cat__cat_status(void) {
     variable status__cat_status := SUCCESS__CAT_STATUS;
@@ -68,4 +68,4 @@ procedure cat__cat_status(void) {
         restart loop_files;
     } end loop_files;
     return status__cat_status;
-}
+} end cat__cat_status;

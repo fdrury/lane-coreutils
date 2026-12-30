@@ -44,12 +44,12 @@ procedure sum_file__cksum_status(file__count_i range 0 .. 9_223_372_036_854_775_
         }
     } end loop_read;
     return SUCCESS__CKSUM_STATUS;
-}
+} end sum_file__cksum_status;
 
 // Whether the argument `word__byte` is an option, before `--`.
 function option__flag(word__byte[]) {
     return (word__byte.capacity() > 1__count_i) and starts_with_text__flag(word__byte, "-");
-}
+} end option__flag;
 
 procedure cksum__cksum_status(void) {
     variable ended__flag := false;
@@ -113,4 +113,4 @@ procedure cksum__cksum_status(void) {
         restart loop_files;
     } end loop_files;
     return status__cksum_status;
-}
+} end cksum__cksum_status;

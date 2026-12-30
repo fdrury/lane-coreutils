@@ -22,7 +22,7 @@ procedure letters_known__flag(word__byte[]) {
         return false;
     } end loop_letters;
     return true;
-}
+} end letters_known__flag;
 
 procedure pwd__pwd_status(void) {
     variable ended__flag := false;
@@ -69,4 +69,4 @@ procedure pwd__pwd_status(void) {
         }
     } end context_here;
     return SUCCESS__PWD_STATUS;
-}
+} end pwd__pwd_status;

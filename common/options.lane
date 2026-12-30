@@ -16,7 +16,7 @@ function name_end__count_i(word__byte[]) range 0 .. 65_536__count_i {
         restart loop_scan;
     } end loop_scan;
     return word__byte.capacity();
-}
+} end name_end__count_i;
 
 // Whether the name in the word (from after `--` to `end__count_i`) is not
 // empty and starts the option name `name__text`.
@@ -28,7 +28,7 @@ function starts_name__flag(word__byte[], end__count_i range 0 .. 65_536__count_i
         restart loop_compare;
     } end loop_compare;
     return true;
-}
+} end starts_name__flag;
 
 function long_option__option_match(word__byte[], names__text[]) {
     constant END__COUNT_I := name_end__count_i(word__byte);
@@ -58,24 +58,24 @@ function long_option__option_match(word__byte[], names__text[]) {
     return UNKNOWN__OPTION_MATCH if not found__flag;
     return AMBIGUOUS__OPTION_MATCH if ambiguous__flag;
     return FOUND__OPTION_MATCH(found__count_i);
-}
+} end long_option__option_match;
 
 function argument_kind__argument_kind(word__byte[]) {
     return OPERAND__ARGUMENT_KIND if (word__byte.capacity() < DASHES__COUNT_I) or (word__byte[first] != to_byte("-"));
     return LETTERS__ARGUMENT_KIND if word__byte[first + 1__count_i] != to_byte("-");
     return END_OF_OPTIONS__ARGUMENT_KIND if word__byte.capacity() == DASHES__COUNT_I;
     return LONG_OPTION__ARGUMENT_KIND;
-}
+} end argument_kind__argument_kind;
 
 function has_value__flag(word__byte[]) {
     return name_end__count_i(word__byte) < word__byte.capacity();
-}
+} end has_value__flag;
 
 function value_at__count_i(word__byte[]) range 0 .. 65_536__count_i {
     constant END__COUNT_I := name_end__count_i(word__byte);
     return END__COUNT_I if END__COUNT_I == word__byte.capacity();
     return END__COUNT_I + 1__count_i;
-}
+} end value_at__count_i;
 
 procedure write_ambiguous(tool__text[], word__byte[], names__text[]) {
     constant END__COUNT_I := name_end__count_i(word__byte);
@@ -99,7 +99,7 @@ procedure write_ambiguous(tool__text[], word__byte[], names__text[]) {
     write_error("\n");
     write_try_help(tool__text);
     return;
-}
+} end write_ambiguous;
 
 // Writes the name of option `option__count_i` of `names__text`.
 procedure write_option_name(names__text[], option__count_i range 0 .. 64__count_i) {
@@ -117,7 +117,7 @@ procedure write_option_name(names__text[], option__count_i range 0 .. 64__count_
         restart loop_names;
     } end loop_names;
     return;
-}
+} end write_option_name;
 
 procedure write_long_failure(tool__text[], names__text[], option__count_i range 0 .. 64__count_i, problem__text[]) {
     write_error(tool__text);
@@ -128,7 +128,7 @@ procedure write_long_failure(tool__text[], names__text[], option__count_i range 
     write_error("\n");
     write_try_help(tool__text);
     return;
-}
+} end write_long_failure;
 
 procedure write_unsupported(tool__text[], names__text[], option__count_i range 0 .. 64__count_i) {
     write_error(tool__text);
@@ -136,4 +136,4 @@ procedure write_unsupported(tool__text[], names__text[], option__count_i range 0
     write_option_name(names__text, option__count_i);
     write_error("' is not supported yet\n");
     return;
-}
+} end write_unsupported;

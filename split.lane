@@ -77,7 +77,7 @@ constant ALPHABET_SIZE__COUNT_I[suffix_alphabet] := {
 // Whether the byte is white space, as C's `isspace` says in the C locale.
 function space__flag(byte__byte) {
     return (byte__byte == to_byte(" ")) or (byte__byte == to_byte("\t")) or (byte__byte == to_byte("\n")) or (byte__byte == to_byte("\r")) or (to_count(byte__byte) == character_code("\v")) or (to_count(byte__byte) == character_code("\f"));
-}
+} end space__flag;
 
 // The power of 1000 or 1024 a size suffix letter stands for, or null if
 // it is none (`b` is not a power).
@@ -89,12 +89,12 @@ function power_of__count_i_n(letter__byte) range 1__count_i .. 10__count_i {
         restart loop_letters;
     } end loop_letters;
     return null;
-}
+} end power_of__count_i_n;
 
 // Whether the byte may stand alone for a size (`-b K` is 1024 bytes).
 function size_letter__flag(letter__byte) {
     return (letter__byte == to_byte("b")) or (power_of__count_i_n(letter__byte) is not null);
-}
+} end size_letter__flag;
 
 // `value__count_i` times `factor__count_i`, held at the largest count.
 function scaled__count_i(value__count_i range 0 .. COUNT_LIMIT__COUNT_I, factor__count_i range 1__count_i .. KIBI__COUNT_I) range 0 .. COUNT_LIMIT__COUNT_I {
@@ -102,7 +102,7 @@ function scaled__count_i(value__count_i range 0 .. COUNT_LIMIT__COUNT_I, factor_
     return COUNT_LIMIT__COUNT_I if value__count_i > SCALE_LIMIT__COUNT_I;
     small__count_i := value__count_i;
     return minimum(small__count_i * factor__count_i, COUNT_LIMIT__COUNT_I);
-}
+} end scaled__count_i;
 
 // The number the word spells, as GNU's `xstrtoimax` reads it: white
 // space, a sign, decimal digits, and, when `suffixes__flag`, one size
@@ -190,7 +190,7 @@ function size_of__parsed_size(word__byte[], suffixes__flag) {
     } end loop_powers;
     return SIZE__PARSED_SIZE(0 - kept__count_i, overflowed__flag) if negative__flag;
     return SIZE__PARSED_SIZE(kept__count_i, overflowed__flag);
-}
+} end size_of__parsed_size;
 
 // Reports a refused number: "split: WHAT: 'WORD'", with GNU's reason
 // when its digits went past 2^63 - 1.
@@ -202,7 +202,7 @@ procedure refuse_number(what__text[], word__byte[], reason__text[]) {
     write_error(reason__text);
     write_error("\n");
     return;
-}
+} end refuse_number;
 
 // The number of lines or bytes in each file that the word gives, or null
 // if it gives none (it is then reported, as GNU reports it).
@@ -231,7 +231,7 @@ procedure units_of__count_i_n(word__byte[], bytes__flag) range 1__count_i .. COU
     } end context_reason;
     refuse_number(what__text, word__byte, "");
     return null;
-}
+} end units_of__count_i_n;
 
 // The suffix length the word gives (0: the default), or null if it
 // gives none (it is then reported, as GNU's `xdectoimax` reports it).
@@ -258,7 +258,7 @@ procedure suffix_length_of__count_i_n(word__byte[]) range 0 .. SUFFIX_LIMIT__COU
             return null;
         }
     } end context_size;
-}
+} end suffix_length_of__count_i_n;
 
 // The symbol `index__count_i` of a suffix alphabet.
 function symbol__byte(alphabet__suffix_alphabet, index__count_i range 0 .. 25__count_i) {
@@ -270,7 +270,7 @@ function symbol__byte(alphabet__suffix_alphabet, index__count_i range 0 .. 25__c
             return to_byte(HEX_DIGITS__TEXT[first + index__count_i]);
         }
     } end context_alphabet;
-}
+} end symbol__byte;
 
 // Copies the input (the open file `input__count_i`, named by
 // `input_name__byte` in a report) into the output files: `units__count_i`
@@ -422,14 +422,14 @@ procedure copy__split_status(input__count_i range 0 .. 9_223_372_036_854_775_807
         leave context_last;
     } end context_last;
     return SUCCESS__SPLIT_STATUS;
-}
+} end copy__split_status;
 
 // Reports a second way of splitting, as GNU does.
 procedure refuse_second_way(void) {
     write_error("split: cannot split in more than one way\n");
     write_try_help("split");
     return;
-}
+} end refuse_second_way;
 
 // Opens the input and copies it (see `copy__split_status`).
 procedure run__split_status(input_at__count_i range -1__count_i .. 2_147_483_647__count_i, prefix_at__count_i range -1__count_i .. 2_147_483_647__count_i, additional__byte[], lines__flag, units__count_i range 1__count_i .. COUNT_LIMIT__COUNT_I, alphabet__suffix_alphabet, length__count_i range 1__count_i .. SUFFIX_LIMIT__COUNT_I, auto__flag) {
@@ -465,7 +465,7 @@ procedure run__split_status(input_at__count_i range -1__count_i .. 2_147_483_647
             return FAILED__SPLIT_STATUS;
         }
     } end context_open;
-}
+} end run__split_status;
 
 procedure split__split_status(void) {
     variable way__split_way := UNCHOSEN__SPLIT_WAY;
@@ -722,4 +722,4 @@ procedure split__split_status(void) {
     } end context_additional_2;
     status__split_status := run__split_status(input_at__count_i, prefix_at__count_i, "", way__split_way != BYTES__SPLIT_WAY, minimum(units__count_i, COUNT_LIMIT__COUNT_I), alphabet__suffix_alphabet, length__count_i, false);
     return status__split_status;
-}
+} end split__split_status;
