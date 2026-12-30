@@ -718,7 +718,7 @@ procedure sorted__sort_status(options__sort_options, files__count_i[] range 0 ..
     variable used__count_i range 0 .. TEXT_LIMIT__COUNT_I := 0;
     variable starts__count_i[LINE_LIMIT__COUNT_I + 1__count_i] range 0 .. TEXT_LIMIT__COUNT_I := { all := 0 };
     variable lines__count_i range 0 .. LINE_LIMIT__COUNT_I := 0;
-    variable orders__count_i[copy: 2__count_i, line: LINE_LIMIT__COUNT_I] range 0 .. LINE_LIMIT__COUNT_I := { all := 0 };
+    variable orders__count_i[copy: 2__count_i][line: LINE_LIMIT__COUNT_I] range 0 .. LINE_LIMIT__COUNT_I := { all := 0 };
     variable from__count_i range 0 .. 1__count_i := 0;
     variable width__count_i range 1__count_i .. WIDTH_LIMIT__COUNT_I := 1__count_i;
     variable output__count_i range 0 .. 9_223_372_036_854_775_807__count_i := 0;
@@ -804,7 +804,7 @@ procedure sorted__sort_status(options__sort_options, files__count_i[] range 0 ..
             write_error("sort: the input has more than 1048576 lines, the most this sort holds (a static memory limit)\n");
             return FAILED__SORT_STATUS;
         } end context_room_2;
-        orders__count_i[copy: first, line: first + lines__count_i] := lines__count_i;
+        orders__count_i[copy: first][line: first + lines__count_i] := lines__count_i;
         lines__count_i := lines__count_i + 1__count_i;
         starts__count_i[first + lines__count_i] := loop_lines.restarts() + 1__count_i;
         restart loop_lines;
@@ -822,15 +822,15 @@ procedure sorted__sort_status(options__sort_options, files__count_i[] range 0 ..
                 start context_compare if (not right_first__flag) and (right__count_i < HIGH__COUNT_I) {
                     // Only a right line that comes strictly first goes
                     // before a left one: equal lines keep their order.
-                    right_first__flag := line_order__count_i(text__byte, starts__count_i, options__sort_options, orders__count_i[copy: first + from__count_i, line: first + left__count_i], orders__count_i[copy: first + from__count_i, line: first + right__count_i]) > 0;
+                    right_first__flag := line_order__count_i(text__byte, starts__count_i, options__sort_options, orders__count_i[copy: first + from__count_i][line: first + left__count_i], orders__count_i[copy: first + from__count_i][line: first + right__count_i]) > 0;
                     leave context_compare;
                 } end context_compare;
                 start context_take if right_first__flag {
-                    orders__count_i[copy: first + (1__count_i - from__count_i), line: first + OUT__COUNT_I] := orders__count_i[copy: first + from__count_i, line: first + right__count_i];
+                    orders__count_i[copy: first + (1__count_i - from__count_i)][line: first + OUT__COUNT_I] := orders__count_i[copy: first + from__count_i][line: first + right__count_i];
                     right__count_i := right__count_i + 1__count_i;
                     leave context_take;
                 } else {
-                    orders__count_i[copy: first + (1__count_i - from__count_i), line: first + OUT__COUNT_I] := orders__count_i[copy: first + from__count_i, line: first + left__count_i];
+                    orders__count_i[copy: first + (1__count_i - from__count_i)][line: first + OUT__COUNT_I] := orders__count_i[copy: first + from__count_i][line: first + left__count_i];
                     left__count_i := left__count_i + 1__count_i;
                     leave context_take;
                 }
@@ -865,7 +865,7 @@ procedure sorted__sort_status(options__sort_options, files__count_i[] range 0 ..
         } end context_created;
         leave context_output;
     } end context_output;
-    start loop_write for line__count_i in orders__count_i[copy: first + from__count_i, line: first .. first + (lines__count_i - 1__count_i)] {
+    start loop_write for line__count_i in orders__count_i[copy: first + from__count_i][line: first .. first + (lines__count_i - 1__count_i)] {
         constant LINE_FROM__COUNT_I := starts__count_i[first + line__count_i];
         constant LINE_SIZE__COUNT_I := starts__count_i[first + line__count_i + 1__count_i] - LINE_FROM__COUNT_I;
         // `-u`: only the first of the lines that compare equal.

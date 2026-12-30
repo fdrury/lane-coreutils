@@ -191,7 +191,7 @@ procedure paste_parallel__paste_status(files__count_i[] range -1__count_i .. 2_1
     // Each stream: its file, its chunk, where in the chunk it is, and
     // whether it has ended (at its end, or failing).
     variable file__count_i[FILE_LIMIT__COUNT_I + 1__count_i] range 0 .. 9_223_372_036_854_775_807__count_i := { all := 0 };
-    variable data__byte[file: FILE_LIMIT__COUNT_I + 1__count_i, at: CHUNK__COUNT_I] := { all := 0x0 };
+    variable data__byte[file: FILE_LIMIT__COUNT_I + 1__count_i][at: CHUNK__COUNT_I] := { all := 0x0 };
     variable filled__count_i[FILE_LIMIT__COUNT_I + 1__count_i] range 0 .. CHUNK__COUNT_I := { all := 0 };
     variable at__count_i[FILE_LIMIT__COUNT_I + 1__count_i] range 0 .. 65_536__count_i := { all := 0 };
     variable ended__flag[FILE_LIMIT__COUNT_I + 1__count_i] := { all := false };
@@ -244,7 +244,7 @@ procedure paste_parallel__paste_status(files__count_i[] range -1__count_i .. 2_1
                     constant READ__READ_RESULT := read_chunk(file__count_i[first + SOURCE__COUNT_I]);
                     start context_read on READ__READ_RESULT {
                         DATA__READ_RESULT {
-                            data__byte[file: first + SOURCE__COUNT_I, at: all] := READ__READ_RESULT.data__byte;
+                            data__byte[file: first + SOURCE__COUNT_I] := READ__READ_RESULT.data__byte;
                             filled__count_i[first + SOURCE__COUNT_I] := READ__READ_RESULT.size__count_i;
                             at__count_i[first + SOURCE__COUNT_I] := 0;
                             leave context_read;
@@ -277,12 +277,12 @@ procedure paste_parallel__paste_status(files__count_i[] range -1__count_i .. 2_1
                     constant FROM__COUNT_I := at__count_i[first + SOURCE__COUNT_I];
                     constant SIZE__COUNT_I := filled__count_i[first + SOURCE__COUNT_I];
                     variable end__count_i range 0 .. 65_536__count_i := SIZE__COUNT_I;
-                    start loop_find for byte__byte in data__byte[file: first + SOURCE__COUNT_I, at: first + FROM__COUNT_I .. first + (SIZE__COUNT_I - 1__count_i)] {
+                    start loop_find for byte__byte in data__byte[file: first + SOURCE__COUNT_I][at: first + FROM__COUNT_I .. first + (SIZE__COUNT_I - 1__count_i)] {
                         restart loop_find if byte__byte != to_byte("\n");
                         end__count_i := FROM__COUNT_I + loop_find.restarts();
                         leave loop_find;
                     } end loop_find;
-                    write_output(data__byte[file: first + SOURCE__COUNT_I, at: first + FROM__COUNT_I .. first + (end__count_i - 1__count_i)]);
+                    write_output(data__byte[file: first + SOURCE__COUNT_I][at: first + FROM__COUNT_I .. first + (end__count_i - 1__count_i)]);
                     start context_newline if end__count_i < SIZE__COUNT_I {
                         at__count_i[first + SOURCE__COUNT_I] := end__count_i + 1__count_i;
                         leave loop_line;
