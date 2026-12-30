@@ -220,3 +220,68 @@ command echo_command {
         placeholder "STRING";
     }
 }
+
+// One `--output-delimiter` word of `comm`, and all those given, in order.
+// GNU refuses a second, different one, so comm.lane checks that they are
+// all the same (LN-2122).
+record delimiter_word {
+    bytes__byte[4_096__count_i];
+    size__count_i range 0 .. 4_096__count_i;
+}
+
+record delimiter_words {
+    words__delimiter_word[16__count_i];
+    count__count_i range 0 .. 16__count_i;
+}
+
+// `comm`: the three columns to leave out, the order check (the last option
+// given wins), the delimiter, the total, and the two files.
+command comm_command {
+    summary "Compare sorted files FILE1 and FILE2 line by line.";
+    usage_status FAILED__COMM_STATUS;
+    option hide_first__flag {
+        short "-1";
+        help "suppress column 1 (lines unique to FILE1)";
+    }
+    option hide_second__flag {
+        short "-2";
+        help "suppress column 2 (lines unique to FILE2)";
+    }
+    option hide_both__flag {
+        short "-3";
+        help "suppress column 3 (lines that appear in both files)";
+    }
+    option check__order_check {
+        default DEFAULT__ORDER_CHECK;
+        ENABLED__ORDER_CHECK {
+            long "--check-order";
+            help "check that the input is correctly sorted";
+        }
+        DISABLED__ORDER_CHECK {
+            long "--nocheck-order";
+            help "do not check that the input is correctly sorted";
+        }
+    }
+    option delimiters__delimiter_words {
+        long "--output-delimiter";
+        placeholder "STR";
+        help "separate columns with STR";
+    }
+    option total__flag {
+        long "--total";
+        help "output a summary";
+    }
+    unsupported {
+        short "-z";
+        long "--zero-terminated";
+    }
+    positional first__file_name {
+        placeholder "FILE1";
+    }
+    // Nullable so that comm.lane can say which operand is missing, as GNU's
+    // "missing operand after 'FILE1'" does.
+    positional second__file_name_n {
+        placeholder "FILE2";
+        help "When FILE1 or FILE2 (not both) is -, read standard input.";
+    }
+}
