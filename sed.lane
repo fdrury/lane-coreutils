@@ -1,0 +1,1373 @@
+// sed: edit each line of the files named (`-`, or no file, is standard
+// input, all of them one stream) by a script, as GNU's `sed` does in the
+// C locale, writing the result. The script is the first word, or each
+// `-e SCRIPT` (a newline between two). Its commands, separated by `;` or
+// newlines, each take no address, one, or a range of two: a line number,
+// `$` (the last line), or `/RE/` (`\cREc` with another delimiter), and
+// `!` after the addresses selects the other lines. The commands: `p`
+// (write the pattern space), `d` (delete it and start the next line),
+// `q` (write it and stop), `=` (write the line's number), `N` (append a
+// newline and the next line; with no next line, write the pattern space
+// and stop, as GNU's does), `s/RE/REPLACEMENT/FLAGS` and `#` comments.
+// The patterns are POSIX basic regular expressions, extended ones with
+// `-E` (`-r`), compiled while running (LN-1836), and `\n` in one is a
+// newline; an empty one is the last one used. `s` replaces the first
+// match, the Nth with a number, every one with `g` (from the Nth with
+// both), writes the result with `p` if it replaced, and ignores case
+// with `I`; in the replacement `&` is the match, `\1` to `\9` its groups,
+// and `\n` a newline. After an empty match the search goes on one byte
+// further, and an empty match just after the match before it is passed
+// over, as GNU's is (LN-2086). At the end of each line's script the
+// pattern space is written, unless `-n`. A last line without a newline
+// is written without one. The exit status is 0, 1 for a script this sed
+// can't run (with GNU's message where GNU refuses it too), and 2 when an
+// input file couldn't be read. The command line is declared in
+// sed.recipe (`sed_command`, LN-198).
+// Static limits: a line (or pattern space) of up to 65536 bytes, 64
+// commands, 8 patterns, scripts of up to 4096 bytes, and 1048576 steps
+// for each search of a back-reference. GNU's other commands (`a`, `i`,
+// `c`, `y`, `h`, `g`, `x`, `b`, `t`, `n`, `D`, `P`, `{`, ...), its other
+// flags (`w`, `e`, `M`) and its other options (`-i`, `-s`, `-z`, `-f`,
+// ...) are refused, exit status 1, as are GNU's regex extensions (`\+`,
+// `\?`, `\|`, `\w`, ...) and its case conversions in a replacement.
+// Run: lane run sed.lane --main sed__sed_status -- [OPTION]... {SCRIPT} [FILE]...
+
+use local common::bytes { same_text__flag, number__count_i_n };
+use local common::report { write_reason };
+
+// The longest line, or pattern space, in bytes.
+constant LINE_LIMIT__COUNT_I := 65_536__count_i;
+// The longest script.
+constant SCRIPT_BYTES__COUNT_I := 4_096__count_i;
+// The most commands, and the most patterns.
+constant COMMAND_LIMIT__COUNT_I := 64__count_i;
+constant REGEX_LIMIT__COUNT_I := 8__count_i;
+// The bytes of every replacement together.
+constant REPLACEMENT_BYTES__COUNT_I := 32_768__count_i;
+// The steps a search with a back-reference may take.
+constant BUDGET__COUNT_I := 1_048_576__count_i;
+// The largest line number.
+constant NUMBER_LIMIT__COUNT_I := 999_999_999_999_999_999__count_i;
+// What an address is.
+constant NO_ADDRESS__COUNT_I := 0;
+constant LINE_ADDRESS__COUNT_I := 1__count_i;
+constant LAST_ADDRESS__COUNT_I := 2__count_i;
+constant REGEX_ADDRESS__COUNT_I := 3__count_i;
+// The last pattern used, for an empty one.
+constant LAST_REGEX__COUNT_I := -1__count_i;
+
+// The byte at `at__count_i`, or 0 past the end.
+function byte_at__byte(bytes__byte[], at__count_i range 0 .. 65_536__count_i) {
+    return 0x0 if at__count_i >= bytes__byte.capacity();
+    return bytes__byte[first + at__count_i];
+} end byte_at__byte;
+
+function digit__flag(byte__byte) {
+    return (to_count(byte__byte) >= character_code("0"))
+            and (to_count(byte__byte) <= character_code("9"));
+} end digit__flag;
+
+// Space or tab, which may stand between the parts of a command.
+function blank__flag(byte__byte) {
+    return (byte__byte == to_byte(" ")) or (byte__byte == to_byte("\t"));
+} end blank__flag;
+
+// Whether a command ends at this byte: a `;`, a newline, or a `}`.
+function command_end__flag(byte__byte) {
+    return (byte__byte == to_byte(";")) or (byte__byte == to_byte("\n")) or (byte__byte == to_byte("}}"));
+} end command_end__flag;
+
+// A pattern or a replacement read from a script, up to its delimiter:
+// its bytes (with `\` before the delimiter dropped, and for a pattern
+// `\n` made a newline), and where the script goes on after the
+// delimiter, or -1 if the delimiter never came.
+function delimited__sed_text(expression__byte[], from__count_i range 0 .. SCRIPT_BYTES__COUNT_I,
+        delimiter__byte, pattern__flag) {
+    variable bytes__byte[SCRIPT_BYTES__COUNT_I] := { all := 0x0 };
+    variable size__count_i range 0 .. SCRIPT_BYTES__COUNT_I := 0;
+    variable at__count_i range 0 .. SCRIPT_BYTES__COUNT_I + 2__count_i := from__count_i;
+    start loop_text {
+        -- decreases (SCRIPT_BYTES__COUNT_I + 2__count_i) - at__count_i;
+        constant C__BYTE := byte_at__byte(expression__byte, at__count_i);
+        constant NEXT__BYTE := byte_at__byte(expression__byte, at__count_i + 1__count_i);
+        leave loop_text if at__count_i >= expression__byte.capacity();
+        // A newline ends a pattern unclosed; a replacement may hold one
+        // after a backslash.
+        leave loop_text if C__BYTE == to_byte("\n");
+        start context_byte if C__BYTE == delimiter__byte {
+            return sed_text {
+                bytes__byte := bytes__byte,
+                size__count_i := size__count_i,
+                next__count_i := at__count_i + 1__count_i,
+            };
+        } else if (C__BYTE == to_byte("\\")) and ((at__count_i + 1__count_i) < expression__byte.capacity()) {
+            start context_escape if NEXT__BYTE == delimiter__byte {
+                bytes__byte[first + size__count_i] := delimiter__byte;
+                size__count_i := size__count_i + 1__count_i;
+                leave context_escape;
+            } else if pattern__flag and (NEXT__BYTE == to_byte("n")) {
+                bytes__byte[first + size__count_i] := to_byte("\n");
+                size__count_i := size__count_i + 1__count_i;
+                leave context_escape;
+            } else if (not pattern__flag) and (NEXT__BYTE == to_byte("\n")) {
+                bytes__byte[first + size__count_i] := to_byte("\n");
+                size__count_i := size__count_i + 1__count_i;
+                leave context_escape;
+            } else {
+                bytes__byte[first + size__count_i] := C__BYTE;
+                bytes__byte[first + size__count_i + 1__count_i] := NEXT__BYTE;
+                size__count_i := size__count_i + 2__count_i;
+                leave context_escape;
+            }
+            end context_escape;
+            at__count_i := at__count_i + 2__count_i;
+            leave context_byte;
+        } else {
+            bytes__byte[first + size__count_i] := C__BYTE;
+            size__count_i := size__count_i + 1__count_i;
+            at__count_i := at__count_i + 1__count_i;
+            leave context_byte;
+        }
+        end context_byte;
+        restart loop_text;
+    } end loop_text;
+    return sed_text {
+        bytes__byte := bytes__byte,
+        size__count_i := size__count_i,
+        next__count_i := -1__count_i,
+    };
+} end delimited__sed_text;
+
+// The first match of a pattern at or after `from__count_i` in the
+// pattern space, searched in all of it, so `^` matches only at its start
+// (LN-1838), with its groups.
+function search__sed_found(result__pattern_result, space__byte[], from__count_i range 0 .. LINE_LIMIT__COUNT_I) {
+    variable match__sed_match := sed_match {
+        at__count_i := 0,
+        length__count_i := 0,
+        group_at__count_i := { all := -1__count_i },
+        group_length__count_i := { all := 0 },
+    };
+    variable found__pattern_match;
+    start context_result on result__pattern_result {
+        COMPILED__PATTERN_RESULT {
+            start context_kind if result__pattern_result.compiled__compiled_pattern.back_references__flag {
+                constant SEARCHED__BACKTRACKED_MATCH := space__byte.find_backtracking_compiled_from(
+                        result__pattern_result.compiled__compiled_pattern, BUDGET__COUNT_I, first + from__count_i);
+                start context_searched on SEARCHED__BACKTRACKED_MATCH {
+                    FOUND__BACKTRACKED_MATCH {
+                        found__pattern_match := SEARCHED__BACKTRACKED_MATCH.found__pattern_match;
+                        leave context_searched;
+                    }
+                    NOT_FOUND__BACKTRACKED_MATCH {
+                        return NONE__SED_FOUND;
+                    }
+                    BUDGET_SPENT__BACKTRACKED_MATCH {
+                        return SPENT__SED_FOUND;
+                    }
+                } end context_searched;
+                leave context_kind;
+            } else {
+                constant SEARCHED__PATTERN_MATCH_N := space__byte.find_compiled_from(
+                        result__pattern_result.compiled__compiled_pattern, first + from__count_i);
+                start context_found on SEARCHED__PATTERN_MATCH_N {
+                    null {
+                        return NONE__SED_FOUND;
+                    }
+                    not null {
+                        found__pattern_match := SEARCHED__PATTERN_MATCH_N;
+                        leave context_found;
+                    }
+                } end context_found;
+                leave context_kind;
+            }
+            end context_kind;
+            leave context_result;
+        }
+        MALFORMED__PATTERN_RESULT {
+            // Never searched: a malformed pattern ends sed first.
+            return NONE__SED_FOUND;
+        }
+    } end context_result;
+    match__sed_match.at__count_i := found__pattern_match.at__index_i - first;
+    match__sed_match.length__count_i := found__pattern_match.length__count_i;
+    start loop_groups for group__pattern_span_n in found__pattern_match.groups__pattern_span_n {
+        start context_group on group__pattern_span_n {
+            null {
+                leave context_group;
+            }
+            not null {
+                match__sed_match.group_at__count_i[first + loop_groups.restarts()] := group__pattern_span_n.at__index_i - first;
+                match__sed_match.group_length__count_i[first + loop_groups.restarts()] := group__pattern_span_n.length__count_i;
+                leave context_group;
+            }
+        } end context_group;
+        restart loop_groups;
+    } end loop_groups;
+    return FOUND__SED_FOUND(match__sed_match);
+} end search__sed_found;
+
+// A pattern compiled: extended or basic, its case ignored or not. A
+// back-reference is allowed, and searched by backtracking.
+function pattern__pattern_result(pattern__byte[], extended__flag, ignored__flag) {
+    return compile_backtracking_extended_ignoring_case(pattern__byte) if extended__flag and ignored__flag;
+    return compile_backtracking_extended(pattern__byte) if extended__flag;
+    return compile_backtracking_basic_ignoring_case(pattern__byte) if ignored__flag;
+    return compile_backtracking_basic(pattern__byte);
+} end pattern__pattern_result;
+
+// Writes GNU's message for a script refused at a byte of it.
+procedure write_script_error(expression__count_i range 1__count_i .. 8__count_i,
+        at__count_i range 0 .. SCRIPT_BYTES__COUNT_I + 2__count_i, message__text[]) {
+    write_error("sed: -e expression #{expression__count_i}, char {at__count_i}: ");
+    write_error(message__text);
+    write_error("\n");
+    return;
+} end write_script_error;
+
+// Reports a pattern Lane refuses, with GNU's message where GNU refuses
+// it too.
+procedure write_refused(error__pattern_error) {
+    start context_gnu if error__pattern_error == UNCLOSED_BRACKET__PATTERN_ERROR {
+        write_error("Unmatched [, [^, [:, [., or [=");
+        leave context_gnu;
+    } else if error__pattern_error == UNCLOSED_GROUP__PATTERN_ERROR {
+        write_error("Unmatched ( or \\(");
+        leave context_gnu;
+    } else if error__pattern_error == UNOPENED_GROUP__PATTERN_ERROR {
+        write_error("Unmatched ) or \\)");
+        leave context_gnu;
+    } else if error__pattern_error == UNMATCHED_BRACE__PATTERN_ERROR {
+        write_error("Unmatched \\{{");
+        leave context_gnu;
+    } else if error__pattern_error == BAD_INTERVAL__PATTERN_ERROR {
+        write_error("Invalid content of \\{{\\}}");
+        leave context_gnu;
+    } else if error__pattern_error == TRAILING_BACKSLASH__PATTERN_ERROR {
+        write_error("Trailing backslash");
+        leave context_gnu;
+    } else if error__pattern_error == BAD_BACK_REFERENCE__PATTERN_ERROR {
+        write_error("Invalid back reference");
+        leave context_gnu;
+    } else if error__pattern_error == BAD_RANGE__PATTERN_ERROR {
+        write_error("Invalid range end");
+        leave context_gnu;
+    } else if error__pattern_error == BAD_CLASS__PATTERN_ERROR {
+        write_error("Invalid character class name");
+        leave context_gnu;
+    } else if error__pattern_error == BAD_COLLATING__PATTERN_ERROR {
+        write_error("Invalid collation character");
+        leave context_gnu;
+    } else if error__pattern_error == TOO_LARGE__PATTERN_ERROR {
+        write_error("Regular expression too big");
+        leave context_gnu;
+    } else if error__pattern_error == TOO_MANY_GROUPS__PATTERN_ERROR {
+        write_error("a pattern has more than 9 groups, the most this sed holds (a static limit)");
+        leave context_gnu;
+    } else if error__pattern_error == NOT_ASCII__PATTERN_ERROR {
+        write_error("a pattern holds a byte beyond 7-bit ASCII, which this sed refuses");
+        leave context_gnu;
+    } else {
+        write_error("a pattern uses what POSIX leaves undefined"
+                " (GNU's '\\+', '\\|', '\\w', 'a**', '+a', 'a|', an extended '{{' or ')' alone, ...),"
+                " which this sed refuses");
+        leave context_gnu;
+    }
+    end context_gnu;
+    return;
+} end write_refused;
+
+// Why an address is refused.
+constant ADDRESS_UNTERMINATED__COUNT_I := 2__count_i;
+constant ADDRESS_COMMA__COUNT_I := 3__count_i;
+constant ADDRESS_BIG__COUNT_I := 4__count_i;
+
+// Where the blanks from `at__count_i` end.
+function blanks_end__count_i(expression__byte[], at__count_i range 0 .. SCRIPT_BYTES__COUNT_I + 2__count_i)
+        range 0 .. SCRIPT_BYTES__COUNT_I + 2__count_i {
+    variable end__count_i range 0 .. SCRIPT_BYTES__COUNT_I + 2__count_i := at__count_i;
+    start loop_blanks if end__count_i < expression__byte.capacity() {
+        -- decreases (SCRIPT_BYTES__COUNT_I + 2__count_i) - end__count_i;
+        leave loop_blanks if not blank__flag(expression__byte[first + end__count_i]);
+        end__count_i := end__count_i + 1__count_i;
+        restart loop_blanks;
+    } end loop_blanks;
+    return end__count_i;
+} end blanks_end__count_i;
+
+// The address at `at__count_i`, if there is one: a line number, `$`, or
+// `/RE/` (`\cREc`), with `I` after a pattern.
+function address__sed_address(expression__byte[], at__count_i range 0 .. SCRIPT_BYTES__COUNT_I + 2__count_i) {
+    constant C__BYTE := byte_at__byte(expression__byte, at__count_i);
+    constant NONE__SED_TEXT := sed_text {
+        bytes__byte := { all := 0x0 },
+        size__count_i := 0,
+        next__count_i := 0,
+    };
+    variable result__sed_address := sed_address {
+        kind__count_i := NO_ADDRESS__COUNT_I,
+        line__count_i := 0,
+        text__sed_text := NONE__SED_TEXT,
+        folded__flag := false,
+        next__count_i := at__count_i,
+        error__count_i := 0,
+        error_at__count_i := 0,
+    };
+    variable i__count_i range 0 .. SCRIPT_BYTES__COUNT_I + 2__count_i := at__count_i;
+    variable delimiter__byte := C__BYTE;
+    return result__sed_address if at__count_i >= expression__byte.capacity();
+    start context_kind if digit__flag(C__BYTE) {
+        start loop_digits if (i__count_i < expression__byte.capacity()) and digit__flag(expression__byte[first + i__count_i]) {
+            -- decreases (SCRIPT_BYTES__COUNT_I + 2__count_i) - i__count_i;
+            start context_big if result__sed_address.line__count_i > 99_999_999_999_999_999__count_i {
+                result__sed_address.error__count_i := ADDRESS_BIG__COUNT_I;
+                return result__sed_address;
+            } end context_big;
+            result__sed_address.line__count_i := (10__count_i * result__sed_address.line__count_i)
+                    + (to_count(expression__byte[first + i__count_i]) - character_code("0"));
+            i__count_i := i__count_i + 1__count_i;
+            restart loop_digits;
+        } end loop_digits;
+        result__sed_address.kind__count_i := LINE_ADDRESS__COUNT_I;
+        result__sed_address.next__count_i := i__count_i;
+        return result__sed_address;
+    } else if C__BYTE == to_byte("$") {
+        result__sed_address.kind__count_i := LAST_ADDRESS__COUNT_I;
+        result__sed_address.next__count_i := at__count_i + 1__count_i;
+        return result__sed_address;
+    } else if (C__BYTE == to_byte("/")) or (C__BYTE == to_byte("\\")) {
+        start context_other if C__BYTE == to_byte("\\") {
+            i__count_i := i__count_i + 1__count_i;
+            delimiter__byte := byte_at__byte(expression__byte, i__count_i);
+            start context_bad if (i__count_i >= expression__byte.capacity()) or (delimiter__byte == to_byte("\n"))
+                    or (delimiter__byte == to_byte("\\")) {
+                result__sed_address.error__count_i := ADDRESS_COMMA__COUNT_I;
+                result__sed_address.error_at__count_i := minimum(i__count_i + 1__count_i, expression__byte.capacity());
+                return result__sed_address;
+            } end context_bad;
+            leave context_other;
+        } end context_other;
+        result__sed_address.text__sed_text := delimited__sed_text(expression__byte, i__count_i + 1__count_i, delimiter__byte, true);
+        start context_closed if result__sed_address.text__sed_text.next__count_i < 0 {
+            result__sed_address.error__count_i := ADDRESS_UNTERMINATED__COUNT_I;
+            result__sed_address.error_at__count_i := expression__byte.capacity();
+            return result__sed_address;
+        } end context_closed;
+        i__count_i := result__sed_address.text__sed_text.next__count_i;
+        start context_case if byte_at__byte(expression__byte, i__count_i) == to_byte("I") {
+            result__sed_address.folded__flag := true;
+            i__count_i := i__count_i + 1__count_i;
+            leave context_case;
+        } end context_case;
+        result__sed_address.kind__count_i := REGEX_ADDRESS__COUNT_I;
+        result__sed_address.next__count_i := i__count_i;
+        return result__sed_address;
+    } else {
+        // No address here.
+        return result__sed_address;
+    }
+    end context_kind;
+} end address__sed_address;
+
+// Writes why an address was refused.
+procedure write_address_error(refused__sed_address, expression__count_i range 1__count_i .. 8__count_i) {
+    start context_why if refused__sed_address.error__count_i == ADDRESS_UNTERMINATED__COUNT_I {
+        write_script_error(expression__count_i, refused__sed_address.error_at__count_i, "unterminated address regex");
+        leave context_why;
+    } else if refused__sed_address.error__count_i == ADDRESS_COMMA__COUNT_I {
+        write_script_error(expression__count_i, refused__sed_address.error_at__count_i, "unexpected `,'");
+        leave context_why;
+    } else {
+        write_error("sed: a line number has more than 18 digits, the most this sed takes\n");
+        leave context_why;
+    }
+    end context_why;
+    return;
+} end write_address_error;
+
+// The program with one more pattern's text (there is room for it).
+function with_regex__sed_program(program__sed_program, text__sed_text, folded__flag,
+        end__count_i range 0 .. SCRIPT_BYTES__COUNT_I + 2__count_i, expression__count_i range 1__count_i .. 8__count_i) {
+    constant K__COUNT_I := minimum(program__sed_program.regexes__count_i, REGEX_LIMIT__COUNT_I - 1__count_i);
+    variable result__sed_program := program__sed_program;
+    start context_copy if text__sed_text.size__count_i > 0 {
+        result__sed_program.regex_texts__byte[first + (K__COUNT_I * SCRIPT_BYTES__COUNT_I) .. first + (K__COUNT_I * SCRIPT_BYTES__COUNT_I) + (text__sed_text.size__count_i - 1__count_i)] :=
+                text__sed_text.bytes__byte[first .. first + (text__sed_text.size__count_i - 1__count_i)];
+        leave context_copy;
+    } end context_copy;
+    result__sed_program.regex_sizes__count_i[first + K__COUNT_I] := text__sed_text.size__count_i;
+    result__sed_program.regex_folded__flag[first + K__COUNT_I] := folded__flag;
+    result__sed_program.regex_ends__count_i[first + K__COUNT_I] := end__count_i;
+    result__sed_program.regex_expressions__count_i[first + K__COUNT_I] := expression__count_i;
+    result__sed_program.regexes__count_i := K__COUNT_I + 1__count_i;
+    return result__sed_program;
+} end with_regex__sed_program;
+
+// Whether the command letter is one GNU's sed takes and this one doesn't.
+function refused_letter__flag(letter__byte) {
+    constant CODE__COUNT_I := to_count(letter__byte);
+    start loop_letters for refused__character in "{{}}aicyhHgGxbtTnlrRwWDPzeFvQ:" {
+        return true if CODE__COUNT_I == character_code(refused__character);
+        restart loop_letters;
+    } end loop_letters;
+    return false;
+} end refused_letter__flag;
+
+// One expression of the script read into the program: its commands, each
+// with its addresses, and for `s` its parts and flags.
+procedure read__sed_parsed(program__sed_program, expression__byte[], expression__count_i range 1__count_i .. 8__count_i) {
+    constant SIZE__COUNT_I := expression__byte.capacity();
+    variable built__sed_program := program__sed_program;
+    variable i__count_i range 0 .. SCRIPT_BYTES__COUNT_I + 2__count_i := 0;
+    start loop_commands {
+        constant N__COUNT_I := built__sed_program.commands__count_i;
+        variable letter__byte := 0x0;
+        variable addresses__count_i range 0 .. 2__count_i := 0;
+        variable read__sed_address;
+        // Blanks, newlines and `;` between commands.
+        start loop_skip if i__count_i < SIZE__COUNT_I {
+            leave loop_skip if not (blank__flag(expression__byte[first + i__count_i])
+                    or (expression__byte[first + i__count_i] == to_byte("\n"))
+                    or (expression__byte[first + i__count_i] == to_byte(";")));
+            i__count_i := i__count_i + 1__count_i;
+            restart loop_skip;
+        } end loop_skip;
+        leave loop_commands if i__count_i >= SIZE__COUNT_I;
+        // A comment, to the end of its line.
+        start context_comment if expression__byte[first + i__count_i] == to_byte("#") {
+            start loop_comment if i__count_i < SIZE__COUNT_I {
+                leave loop_comment if expression__byte[first + i__count_i] == to_byte("\n");
+                i__count_i := i__count_i + 1__count_i;
+                restart loop_comment;
+            } end loop_comment;
+            restart loop_commands;
+        } end context_comment;
+        start context_room if N__COUNT_I >= COMMAND_LIMIT__COUNT_I {
+            write_error("sed: a script has more than 64 commands, the most this sed holds (a static limit)\n");
+            return REFUSED__SED_PARSED;
+        } end context_room;
+        // Up to two addresses, a comma between.
+        start loop_addresses if addresses__count_i < 2__count_i {
+            read__sed_address := address__sed_address(expression__byte, i__count_i);
+            start context_bad if read__sed_address.error__count_i > 0 {
+                write_address_error(read__sed_address, expression__count_i);
+                return REFUSED__SED_PARSED;
+            } end context_bad;
+            start context_comma_none if (addresses__count_i == 1__count_i) and (read__sed_address.kind__count_i == NO_ADDRESS__COUNT_I) {
+                write_script_error(expression__count_i, minimum(i__count_i + 1__count_i, SIZE__COUNT_I), "unexpected `,'");
+                return REFUSED__SED_PARSED;
+            } end context_comma_none;
+            leave loop_addresses if read__sed_address.kind__count_i == NO_ADDRESS__COUNT_I;
+            i__count_i := read__sed_address.next__count_i;
+            start context_pattern if read__sed_address.kind__count_i == REGEX_ADDRESS__COUNT_I {
+                variable index__count_i range -1__count_i .. REGEX_LIMIT__COUNT_I := LAST_REGEX__COUNT_I;
+                start context_text if read__sed_address.text__sed_text.size__count_i > 0 {
+                    start context_regex_room if built__sed_program.regexes__count_i >= REGEX_LIMIT__COUNT_I {
+                        write_error("sed: a script has more than 8 patterns, the most this sed holds (a static limit)\n");
+                        return REFUSED__SED_PARSED;
+                    } end context_regex_room;
+                    built__sed_program := with_regex__sed_program(built__sed_program, read__sed_address.text__sed_text,
+                            read__sed_address.folded__flag, i__count_i, expression__count_i);
+                    index__count_i := built__sed_program.regexes__count_i - 1__count_i;
+                    leave context_text;
+                } end context_text;
+                start context_which_regex if addresses__count_i == 0 {
+                    built__sed_program.first_regexes__count_i[first + N__COUNT_I] := index__count_i;
+                    leave context_which_regex;
+                } else {
+                    built__sed_program.second_regexes__count_i[first + N__COUNT_I] := index__count_i;
+                    leave context_which_regex;
+                }
+                end context_which_regex;
+                leave context_pattern;
+            } end context_pattern;
+            start context_which if addresses__count_i == 0 {
+                built__sed_program.first_kinds__count_i[first + N__COUNT_I] := read__sed_address.kind__count_i;
+                built__sed_program.first_lines__count_i[first + N__COUNT_I] := read__sed_address.line__count_i;
+                leave context_which;
+            } else {
+                built__sed_program.second_kinds__count_i[first + N__COUNT_I] := read__sed_address.kind__count_i;
+                built__sed_program.second_lines__count_i[first + N__COUNT_I] := read__sed_address.line__count_i;
+                leave context_which;
+            }
+            end context_which;
+            addresses__count_i := addresses__count_i + 1__count_i;
+            i__count_i := blanks_end__count_i(expression__byte, i__count_i);
+            leave loop_addresses if (addresses__count_i == 2__count_i) or (byte_at__byte(expression__byte, i__count_i) != to_byte(","));
+            i__count_i := blanks_end__count_i(expression__byte, i__count_i + 1__count_i);
+            restart loop_addresses;
+        } end loop_addresses;
+        // `!`, and blanks after it.
+        start context_negated if byte_at__byte(expression__byte, i__count_i) == to_byte("!") {
+            built__sed_program.negated__flag[first + N__COUNT_I] := true;
+            i__count_i := blanks_end__count_i(expression__byte, i__count_i + 1__count_i);
+            start context_twice if byte_at__byte(expression__byte, i__count_i) == to_byte("!") {
+                write_script_error(expression__count_i, i__count_i + 1__count_i, "multiple `!'s");
+                return REFUSED__SED_PARSED;
+            } end context_twice;
+            leave context_negated;
+        } end context_negated;
+        // Line 0 only starts a range a pattern ends (`0,/RE/`).
+        start context_zero if (built__sed_program.first_kinds__count_i[first + N__COUNT_I] == LINE_ADDRESS__COUNT_I)
+                and (built__sed_program.first_lines__count_i[first + N__COUNT_I] == 0)
+                and (built__sed_program.second_kinds__count_i[first + N__COUNT_I] != REGEX_ADDRESS__COUNT_I) {
+            write_script_error(expression__count_i, minimum(i__count_i + 1__count_i, SIZE__COUNT_I), "invalid usage of line address 0");
+            return REFUSED__SED_PARSED;
+        } end context_zero;
+        start context_missing if (i__count_i >= SIZE__COUNT_I)
+                or (byte_at__byte(expression__byte, i__count_i) == to_byte("\n"))
+                or (byte_at__byte(expression__byte, i__count_i) == to_byte(";")) {
+            write_script_error(expression__count_i, minimum(i__count_i + 1__count_i, SIZE__COUNT_I), "missing command");
+            return REFUSED__SED_PARSED;
+        } end context_missing;
+        letter__byte := expression__byte[first + i__count_i];
+        i__count_i := i__count_i + 1__count_i;
+        built__sed_program.letters__byte[first + N__COUNT_I] := letter__byte;
+        start context_command if (letter__byte == to_byte("p")) or (letter__byte == to_byte("d"))
+                or (letter__byte == to_byte("=")) or (letter__byte == to_byte("N"))
+                or (letter__byte == to_byte("q")) {
+            start context_one_address if (letter__byte == to_byte("q")) and (addresses__count_i == 2__count_i) {
+                write_script_error(expression__count_i, i__count_i, "command only uses one address");
+                return REFUSED__SED_PARSED;
+            } end context_one_address;
+            // Blanks, then the command's end.
+            i__count_i := blanks_end__count_i(expression__byte, i__count_i);
+            start context_extra if (i__count_i < SIZE__COUNT_I) and (not command_end__flag(expression__byte[first + i__count_i])) {
+                write_script_error(expression__count_i, i__count_i + 1__count_i, "extra characters after command");
+                return REFUSED__SED_PARSED;
+            } end context_extra;
+            leave context_command;
+        } else if letter__byte == to_byte("s") {
+            constant DELIMITER__BYTE := byte_at__byte(expression__byte, i__count_i);
+            variable flags_done__flag := false;
+            variable number_given__flag := false;
+            variable folded__flag := false;
+            variable regex__sed_text;
+            variable replacement__sed_text;
+            variable index__count_i range -1__count_i .. REGEX_LIMIT__COUNT_I := LAST_REGEX__COUNT_I;
+            start context_delimiter if (i__count_i >= SIZE__COUNT_I) or (DELIMITER__BYTE == to_byte("\n"))
+                    or (DELIMITER__BYTE == to_byte("\\")) {
+                write_script_error(expression__count_i, minimum(i__count_i + 1__count_i, SIZE__COUNT_I), "unterminated `s' command");
+                return REFUSED__SED_PARSED;
+            } end context_delimiter;
+            regex__sed_text := delimited__sed_text(expression__byte, i__count_i + 1__count_i, DELIMITER__BYTE, true);
+            start context_regex_end if regex__sed_text.next__count_i < 0 {
+                write_script_error(expression__count_i, SIZE__COUNT_I, "unterminated `s' command");
+                return REFUSED__SED_PARSED;
+            } end context_regex_end;
+            replacement__sed_text := delimited__sed_text(expression__byte, regex__sed_text.next__count_i, DELIMITER__BYTE, false);
+            start context_replacement_end if replacement__sed_text.next__count_i < 0 {
+                write_script_error(expression__count_i, SIZE__COUNT_I, "unterminated `s' command");
+                return REFUSED__SED_PARSED;
+            } end context_replacement_end;
+            i__count_i := replacement__sed_text.next__count_i;
+            start context_replacement_room if (built__sed_program.replacements_size__count_i + replacement__sed_text.size__count_i) > REPLACEMENT_BYTES__COUNT_I {
+                write_error("sed: the replacements are longer than 32768 bytes, the most this sed holds (a static limit)\n");
+                return REFUSED__SED_PARSED;
+            } end context_replacement_room;
+            start context_keep if replacement__sed_text.size__count_i > 0 {
+                built__sed_program.replacements__byte[first + built__sed_program.replacements_size__count_i .. first + built__sed_program.replacements_size__count_i + (replacement__sed_text.size__count_i - 1__count_i)] :=
+                        replacement__sed_text.bytes__byte[first .. first + (replacement__sed_text.size__count_i - 1__count_i)];
+                leave context_keep;
+            } end context_keep;
+            built__sed_program.s_from__count_i[first + N__COUNT_I] := built__sed_program.replacements_size__count_i;
+            built__sed_program.s_lengths__count_i[first + N__COUNT_I] := replacement__sed_text.size__count_i;
+            built__sed_program.replacements_size__count_i := built__sed_program.replacements_size__count_i + replacement__sed_text.size__count_i;
+            // The flags, to the command's end.
+            start loop_flags if not flags_done__flag {
+                constant F__BYTE := byte_at__byte(expression__byte, i__count_i);
+                start context_flag if (i__count_i >= SIZE__COUNT_I) or command_end__flag(F__BYTE) {
+                    flags_done__flag := true;
+                    leave context_flag;
+                } else if F__BYTE == to_byte("g") {
+                    start context_g_twice if built__sed_program.s_global__flag[first + N__COUNT_I] {
+                        write_script_error(expression__count_i, i__count_i + 1__count_i, "multiple `g' options to `s' command");
+                        return REFUSED__SED_PARSED;
+                    } end context_g_twice;
+                    built__sed_program.s_global__flag[first + N__COUNT_I] := true;
+                    i__count_i := i__count_i + 1__count_i;
+                    leave context_flag;
+                } else if F__BYTE == to_byte("p") {
+                    start context_p_twice if built__sed_program.s_print__flag[first + N__COUNT_I] {
+                        write_script_error(expression__count_i, i__count_i + 1__count_i, "multiple `p' options to `s' command");
+                        return REFUSED__SED_PARSED;
+                    } end context_p_twice;
+                    built__sed_program.s_print__flag[first + N__COUNT_I] := true;
+                    i__count_i := i__count_i + 1__count_i;
+                    leave context_flag;
+                } else if (F__BYTE == to_byte("I")) or (F__BYTE == to_byte("i")) {
+                    folded__flag := true;
+                    i__count_i := i__count_i + 1__count_i;
+                    leave context_flag;
+                } else if digit__flag(F__BYTE) {
+                    constant NTH__COUNT_I_N := number__count_i_n(expression__byte[first + i__count_i .. first + (digits_end__count_i(expression__byte, i__count_i) - 1__count_i)]);
+                    start context_number_twice if number_given__flag {
+                        write_script_error(expression__count_i, i__count_i + 1__count_i, "multiple number options to `s' command");
+                        return REFUSED__SED_PARSED;
+                    } end context_number_twice;
+                    i__count_i := digits_end__count_i(expression__byte, i__count_i);
+                    start context_nth on NTH__COUNT_I_N {
+                        null {
+                            write_error("sed: a number option is larger than this sed takes\n");
+                            return REFUSED__SED_PARSED;
+                        }
+                        not null {
+                            start context_nth_zero if NTH__COUNT_I_N < 1__count_i {
+                                write_script_error(expression__count_i, i__count_i, "number option to `s' command may not be zero");
+                                return REFUSED__SED_PARSED;
+                            } end context_nth_zero;
+                            built__sed_program.s_nth__count_i[first + N__COUNT_I] := minimum(NTH__COUNT_I_N, NUMBER_LIMIT__COUNT_I);
+                            leave context_nth;
+                        }
+                    } end context_nth;
+                    number_given__flag := true;
+                    leave context_flag;
+                } else if blank__flag(F__BYTE) {
+                    i__count_i := blanks_end__count_i(expression__byte, i__count_i);
+                    start context_after_blank if (i__count_i < SIZE__COUNT_I)
+                            and (not command_end__flag(expression__byte[first + i__count_i])) {
+                        write_script_error(expression__count_i, i__count_i + 1__count_i, "unknown option to `s'");
+                        return REFUSED__SED_PARSED;
+                    } end context_after_blank;
+                    flags_done__flag := true;
+                    leave context_flag;
+                } else if (F__BYTE == to_byte("w")) or (F__BYTE == to_byte("W")) or (F__BYTE == to_byte("e"))
+                        or (F__BYTE == to_byte("m")) or (F__BYTE == to_byte("M")) {
+                    write_error("sed: the `s' flag '");
+                    write_error(expression__byte[first + i__count_i .. first + i__count_i]);
+                    write_error("' is one GNU's sed takes and this one doesn't\n");
+                    return REFUSED__SED_PARSED;
+                } else {
+                    write_script_error(expression__count_i, i__count_i + 1__count_i, "unknown option to `s'");
+                    return REFUSED__SED_PARSED;
+                }
+                end context_flag;
+                restart loop_flags;
+            } end loop_flags;
+            // The pattern; an empty one is the last used.
+            start context_s_text if regex__sed_text.size__count_i > 0 {
+                start context_s_room if built__sed_program.regexes__count_i >= REGEX_LIMIT__COUNT_I {
+                    write_error("sed: a script has more than 8 patterns, the most this sed holds (a static limit)\n");
+                    return REFUSED__SED_PARSED;
+                } end context_s_room;
+                built__sed_program := with_regex__sed_program(built__sed_program, regex__sed_text,
+                        folded__flag, i__count_i, expression__count_i);
+                index__count_i := built__sed_program.regexes__count_i - 1__count_i;
+                leave context_s_text;
+            } end context_s_text;
+            built__sed_program.s_regexes__count_i[first + N__COUNT_I] := index__count_i;
+            built__sed_program.s_ends__count_i[first + N__COUNT_I] := minimum(i__count_i + 1__count_i, SIZE__COUNT_I);
+            built__sed_program.s_expressions__count_i[first + N__COUNT_I] := expression__count_i;
+            leave context_command;
+        } else if refused_letter__flag(letter__byte) {
+            write_error("sed: the command '");
+            write_error(expression__byte[first + (i__count_i - 1__count_i) .. first + (i__count_i - 1__count_i)]);
+            write_error("' is one GNU's sed takes and this one doesn't\n");
+            return REFUSED__SED_PARSED;
+        } else {
+            write_error("sed: -e expression #{expression__count_i}, char {i__count_i}: unknown command: `");
+            write_error(expression__byte[first + (i__count_i - 1__count_i) .. first + (i__count_i - 1__count_i)]);
+            write_error("'\n");
+            return REFUSED__SED_PARSED;
+        }
+        end context_command;
+        built__sed_program.commands__count_i := N__COUNT_I + 1__count_i;
+        restart loop_commands;
+    } end loop_commands;
+    return PARSED__SED_PARSED(built__sed_program);
+} end read__sed_parsed;
+
+// Where the digits from `at__count_i` end.
+function digits_end__count_i(expression__byte[], at__count_i range 0 .. SCRIPT_BYTES__COUNT_I + 2__count_i)
+        range 0 .. SCRIPT_BYTES__COUNT_I + 2__count_i {
+    variable end__count_i range 0 .. SCRIPT_BYTES__COUNT_I + 2__count_i := at__count_i;
+    start loop_digits if end__count_i < expression__byte.capacity() {
+        -- decreases (SCRIPT_BYTES__COUNT_I + 2__count_i) - end__count_i;
+        leave loop_digits if not digit__flag(expression__byte[first + end__count_i]);
+        end__count_i := end__count_i + 1__count_i;
+        restart loop_digits;
+    } end loop_digits;
+    return end__count_i;
+} end digits_end__count_i;
+
+// `s` on a pattern space: each match from the start (the Nth, or the Nth
+// and every one after with `global__flag`) replaced, after an empty match
+// one byte further, and an empty match just after the match before it
+// passed over, as GNU's is (LN-2086).
+function substituted__sed_substitution(space__byte[], result__pattern_result, replacement__byte[],
+        global__flag, nth__count_i range 1__count_i .. NUMBER_LIMIT__COUNT_I) {
+    constant SPACE_SIZE__COUNT_I := space__byte.capacity();
+    variable built__sed_space := sed_space {
+        bytes__byte := { all := 0x0 },
+        size__count_i := 0,
+    };
+    variable done_to__count_i range 0 .. LINE_LIMIT__COUNT_I := 0;
+    variable search__count_i range 0 .. LINE_LIMIT__COUNT_I + 1__count_i := 0;
+    variable count__count_i range 0 .. NUMBER_LIMIT__COUNT_I := 0;
+    variable previous_end__count_i range -1__count_i .. LINE_LIMIT__COUNT_I := -1__count_i;
+    variable replaced__flag := false;
+    start loop_matches if search__count_i <= SPACE_SIZE__COUNT_I {
+        constant MATCH__SED_FOUND := search__sed_found(result__pattern_result, space__byte, search__count_i);
+        variable match__sed_match;
+        variable at__count_i range 0 .. LINE_LIMIT__COUNT_I := 0;
+        variable length__count_i range 0 .. LINE_LIMIT__COUNT_I := 0;
+        start context_match on MATCH__SED_FOUND {
+            FOUND__SED_FOUND {
+                match__sed_match := MATCH__SED_FOUND.found__sed_match;
+                leave context_match;
+            }
+            NONE__SED_FOUND {
+                leave loop_matches;
+            }
+            SPENT__SED_FOUND {
+                return SPENT__SED_SUBSTITUTION;
+            }
+        } end context_match;
+        at__count_i := match__sed_match.at__count_i;
+        length__count_i := match__sed_match.length__count_i;
+        start context_adjacent if (length__count_i == 0) and (at__count_i == previous_end__count_i) {
+            leave loop_matches if at__count_i >= SPACE_SIZE__COUNT_I;
+            search__count_i := at__count_i + 1__count_i;
+            restart loop_matches;
+        } end context_adjacent;
+        count__count_i := minimum(count__count_i + 1__count_i, NUMBER_LIMIT__COUNT_I);
+        // The bytes before the match, then the match or its replacement.
+        return LONG__SED_SUBSTITUTION
+                if (built__sed_space.size__count_i + (at__count_i - done_to__count_i)) > LINE_LIMIT__COUNT_I;
+        start context_before if at__count_i > done_to__count_i {
+            built__sed_space.bytes__byte[first + built__sed_space.size__count_i .. first + built__sed_space.size__count_i + ((at__count_i - done_to__count_i) - 1__count_i)] :=
+                    space__byte[first + done_to__count_i .. first + (at__count_i - 1__count_i)];
+            built__sed_space.size__count_i := built__sed_space.size__count_i + (at__count_i - done_to__count_i);
+            leave context_before;
+        } end context_before;
+        start context_replace if count__count_i < nth__count_i {
+            return LONG__SED_SUBSTITUTION if (built__sed_space.size__count_i + length__count_i) > LINE_LIMIT__COUNT_I;
+            start context_kept if length__count_i > 0 {
+                built__sed_space.bytes__byte[first + built__sed_space.size__count_i .. first + built__sed_space.size__count_i + (length__count_i - 1__count_i)] :=
+                        space__byte[first + at__count_i .. first + at__count_i + (length__count_i - 1__count_i)];
+                built__sed_space.size__count_i := built__sed_space.size__count_i + length__count_i;
+                leave context_kept;
+            } end context_kept;
+            leave context_replace;
+        } else {
+            variable r__count_i range 0 .. SCRIPT_BYTES__COUNT_I + 2__count_i := 0;
+            replaced__flag := true;
+            start loop_replacement if r__count_i < replacement__byte.capacity() {
+                constant R__BYTE := replacement__byte[first + r__count_i];
+                constant AFTER__BYTE := byte_at__byte(replacement__byte, r__count_i + 1__count_i);
+                variable part_at__count_i range -1__count_i .. LINE_LIMIT__COUNT_I := -1__count_i;
+                variable part_length__count_i range 0 .. LINE_LIMIT__COUNT_I := 0;
+                variable literal__byte := R__BYTE;
+                start context_part if R__BYTE == to_byte("&") {
+                    part_at__count_i := at__count_i;
+                    part_length__count_i := length__count_i;
+                    r__count_i := r__count_i + 1__count_i;
+                    leave context_part;
+                } else if (R__BYTE == to_byte("\\")) and ((r__count_i + 1__count_i) < replacement__byte.capacity()) {
+                    start context_escaped if digit__flag(AFTER__BYTE) and (AFTER__BYTE != to_byte("0")) {
+                        constant GROUP__COUNT_I := to_count(AFTER__BYTE) - character_code("1");
+                        // A group that took no part is empty.
+                        part_at__count_i := maximum(match__sed_match.group_at__count_i[first + GROUP__COUNT_I], 0);
+                        part_length__count_i := match__sed_match.group_length__count_i[first + GROUP__COUNT_I];
+                        leave context_escaped;
+                    } else if AFTER__BYTE == to_byte("0") {
+                        // `\0` is the whole match, as GNU's `&`.
+                        part_at__count_i := at__count_i;
+                        part_length__count_i := length__count_i;
+                        leave context_escaped;
+                    } else if AFTER__BYTE == to_byte("n") {
+                        literal__byte := to_byte("\n");
+                        leave context_escaped;
+                    } else {
+                        literal__byte := AFTER__BYTE;
+                        leave context_escaped;
+                    }
+                    end context_escaped;
+                    r__count_i := r__count_i + 2__count_i;
+                    leave context_part;
+                } else {
+                    r__count_i := r__count_i + 1__count_i;
+                    leave context_part;
+                }
+                end context_part;
+                start context_put if part_at__count_i < 0 {
+                    return LONG__SED_SUBSTITUTION if built__sed_space.size__count_i >= LINE_LIMIT__COUNT_I;
+                    built__sed_space.bytes__byte[first + built__sed_space.size__count_i] := literal__byte;
+                    built__sed_space.size__count_i := built__sed_space.size__count_i + 1__count_i;
+                    leave context_put;
+                } else if part_length__count_i > 0 {
+                    return LONG__SED_SUBSTITUTION if (built__sed_space.size__count_i + part_length__count_i) > LINE_LIMIT__COUNT_I;
+                    built__sed_space.bytes__byte[first + built__sed_space.size__count_i .. first + built__sed_space.size__count_i + (part_length__count_i - 1__count_i)] :=
+                            space__byte[first + part_at__count_i .. first + part_at__count_i + (part_length__count_i - 1__count_i)];
+                    built__sed_space.size__count_i := built__sed_space.size__count_i + part_length__count_i;
+                    leave context_put;
+                } else {
+                    // An empty part adds nothing.
+                    leave context_put;
+                }
+                end context_put;
+                restart loop_replacement;
+            } end loop_replacement;
+            leave context_replace;
+        }
+        end context_replace;
+        done_to__count_i := at__count_i + length__count_i;
+        previous_end__count_i := at__count_i + length__count_i;
+        leave loop_matches if (not global__flag) and (count__count_i >= nth__count_i);
+        start context_step if length__count_i == 0 {
+            leave loop_matches if at__count_i >= SPACE_SIZE__COUNT_I;
+            return LONG__SED_SUBSTITUTION if built__sed_space.size__count_i >= LINE_LIMIT__COUNT_I;
+            built__sed_space.bytes__byte[first + built__sed_space.size__count_i] := space__byte[first + at__count_i];
+            built__sed_space.size__count_i := built__sed_space.size__count_i + 1__count_i;
+            done_to__count_i := at__count_i + 1__count_i;
+            search__count_i := at__count_i + 1__count_i;
+            leave context_step;
+        } else {
+            search__count_i := at__count_i + length__count_i;
+            leave context_step;
+        }
+        end context_step;
+        restart loop_matches;
+    } end loop_matches;
+    return KEPT__SED_SUBSTITUTION if not replaced__flag;
+    return LONG__SED_SUBSTITUTION if (built__sed_space.size__count_i + (SPACE_SIZE__COUNT_I - done_to__count_i)) > LINE_LIMIT__COUNT_I;
+    start context_rest if SPACE_SIZE__COUNT_I > done_to__count_i {
+        built__sed_space.bytes__byte[first + built__sed_space.size__count_i .. first + built__sed_space.size__count_i + ((SPACE_SIZE__COUNT_I - done_to__count_i) - 1__count_i)] :=
+                space__byte[first + done_to__count_i .. first + (SPACE_SIZE__COUNT_I - 1__count_i)];
+        built__sed_space.size__count_i := built__sed_space.size__count_i + (SPACE_SIZE__COUNT_I - done_to__count_i);
+        leave context_rest;
+    } end context_rest;
+    return REPLACED__SED_SUBSTITUTION(built__sed_space);
+} end substituted__sed_substitution;
+
+// Writes a pattern space as a line: the newline owed by the line before
+// first, then the bytes, then a newline unless the line had none and is
+// the last (owed then, if anything follows). Gives whether one is owed.
+procedure written__flag(bytes__byte[], owed__flag, unended__flag) {
+    start context_owed if owed__flag {
+        write_output("\n");
+        leave context_owed;
+    } end context_owed;
+    write_output(bytes__byte);
+    return true if unended__flag;
+    write_output("\n");
+    return false;
+} end written__flag;
+
+procedure sed__sed_status(arguments__sed_command) {
+    constant WORDS__COUNT_I := arguments__sed_command.words__file_names.count__count_i;
+    constant GIVEN__COUNT_I := arguments__sed_command.scripts__sed_scripts.count__count_i;
+    constant EMPTY__PATTERN_RESULT := compile_basic("");
+    variable program__sed_program;
+    variable script__sed_parsed;
+    variable results__pattern_result[REGEX_LIMIT__COUNT_I] := { all := EMPTY__PATTERN_RESULT };
+    variable active__flag[COMMAND_LIMIT__COUNT_I] := { all := false };
+    variable expression__byte[SCRIPT_BYTES__COUNT_I] := { all := 0x0 };
+    variable expression_size__count_i range 0 .. SCRIPT_BYTES__COUNT_I := 0;
+    variable files_from__count_i range 0 .. 1__count_i := 0;
+    // The input: the file being read, its chunk, and the next line.
+    variable file_index__count_i range 0 .. 1_025__count_i := 0;
+    variable file__count_i range 0 .. 9_223_372_036_854_775_807__count_i := 0;
+    variable open__flag := false;
+    variable standard__flag := false;
+    variable chunk__byte[LINE_LIMIT__COUNT_I] := { all := 0x0 };
+    variable size__count_i range 0 .. LINE_LIMIT__COUNT_I := 0;
+    variable at__count_i range 0 .. LINE_LIMIT__COUNT_I := 0;
+    variable ended__flag := false;
+    variable next__byte[LINE_LIMIT__COUNT_I] := { all := 0x0 };
+    variable next_length__count_i range 0 .. LINE_LIMIT__COUNT_I := 0;
+    variable have_next__flag := false;
+    variable next_unended__flag := false;
+    variable need_read__flag := true;
+    // The pattern space, its line's number, and where the script is.
+    variable space__byte[LINE_LIMIT__COUNT_I] := { all := 0x0 };
+    variable space_length__count_i range 0 .. LINE_LIMIT__COUNT_I := 0;
+    variable unended__flag := false;
+    variable running__flag := false;
+    variable pc__count_i range 0 .. COMMAND_LIMIT__COUNT_I := 0;
+    variable number__count_i range 0 .. NUMBER_LIMIT__COUNT_I := 0;
+    variable owed__flag := false;
+    variable quitting__flag := false;
+    variable used_regex__count_i range -1__count_i .. REGEX_LIMIT__COUNT_I := -1__count_i;
+    variable status__sed_status := DONE__SED_STATUS;
+    start context_no_script if (GIVEN__COUNT_I == 0) and (WORDS__COUNT_I == 0) {
+        write_error("Usage: sed [OPTION]... {{script-only-if-no-other-script}} [input-file]...\n");
+        write_error("sed: a script is needed (this sed writes only the first line of GNU's usage)\n");
+        return FAILED__SED_STATUS;
+    } end context_no_script;
+    program__sed_program := sed_program {
+        letters__byte := { all := 0x0 },
+        first_kinds__count_i := { all := 0 },
+        first_lines__count_i := { all := 0 },
+        first_regexes__count_i := { all := 0 },
+        second_kinds__count_i := { all := 0 },
+        second_lines__count_i := { all := 0 },
+        second_regexes__count_i := { all := 0 },
+        negated__flag := { all := false },
+        s_regexes__count_i := { all := 0 },
+        s_from__count_i := { all := 0 },
+        s_lengths__count_i := { all := 0 },
+        s_global__flag := { all := false },
+        s_print__flag := { all := false },
+        s_nth__count_i := { all := 1__count_i },
+        s_ends__count_i := { all := 0 },
+        s_expressions__count_i := { all := 1__count_i },
+        commands__count_i := 0,
+        replacements__byte := { all := 0x0 },
+        replacements_size__count_i := 0,
+        regex_texts__byte := { all := 0x0 },
+        regex_sizes__count_i := { all := 0 },
+        regex_folded__flag := { all := false },
+        regex_ends__count_i := { all := 0 },
+        regex_expressions__count_i := { all := 1__count_i },
+        regexes__count_i := 0,
+    };
+    // The script: each `-e`, or the first word.
+    start loop_expressions if loop_expressions.restarts() < maximum(GIVEN__COUNT_I, 1__count_i) {
+        start context_take if GIVEN__COUNT_I == 0 {
+            constant SCRIPT__FILE_NAME := arguments__sed_command.words__file_names.names__file_name[first];
+            expression__byte := SCRIPT__FILE_NAME.bytes__byte;
+            expression_size__count_i := SCRIPT__FILE_NAME.size__count_i;
+            files_from__count_i := 1__count_i;
+            leave context_take;
+        } else {
+            constant SCRIPT__SED_SCRIPT := arguments__sed_command.scripts__sed_scripts.scripts__sed_script[first + loop_expressions.restarts()];
+            expression__byte := SCRIPT__SED_SCRIPT.bytes__byte;
+            expression_size__count_i := SCRIPT__SED_SCRIPT.size__count_i;
+            leave context_take;
+        }
+        end context_take;
+        script__sed_parsed := read__sed_parsed(program__sed_program,
+                expression__byte[first .. first + (expression_size__count_i - 1__count_i)],
+                minimum(loop_expressions.restarts() + 1__count_i, 8__count_i));
+        start context_parsed on script__sed_parsed {
+            PARSED__SED_PARSED {
+                program__sed_program := script__sed_parsed.program__sed_program;
+                leave context_parsed;
+            }
+            REFUSED__SED_PARSED {
+                return FAILED__SED_STATUS;
+            }
+        } end context_parsed;
+        restart loop_expressions;
+    } end loop_expressions;
+    // Each pattern compiled.
+    start loop_compile if loop_compile.restarts() < program__sed_program.regexes__count_i {
+        constant K__COUNT_I := loop_compile.restarts();
+        constant FROM__COUNT_I := K__COUNT_I * SCRIPT_BYTES__COUNT_I;
+        results__pattern_result[first + K__COUNT_I] := pattern__pattern_result(
+                program__sed_program.regex_texts__byte[first + FROM__COUNT_I .. first + FROM__COUNT_I + (program__sed_program.regex_sizes__count_i[first + K__COUNT_I] - 1__count_i)],
+                arguments__sed_command.extended__flag, program__sed_program.regex_folded__flag[first + K__COUNT_I]);
+        start context_check {
+            constant RESULT__PATTERN_RESULT := results__pattern_result[first + K__COUNT_I];
+            start context_result on RESULT__PATTERN_RESULT {
+                COMPILED__PATTERN_RESULT {
+                    leave context_result;
+                }
+                MALFORMED__PATTERN_RESULT {
+                    write_error("sed: -e expression #{program__sed_program.regex_expressions__count_i[first + K__COUNT_I]}, char {program__sed_program.regex_ends__count_i[first + K__COUNT_I]}: ");
+                    write_refused(RESULT__PATTERN_RESULT.error__pattern_error);
+                    write_error("\n");
+                    return FAILED__SED_STATUS;
+                }
+            } end context_result;
+            leave context_check;
+        } end context_check;
+        restart loop_compile;
+    } end loop_compile;
+    // A group a replacement names must be in its pattern.
+    start loop_references if loop_references.restarts() < program__sed_program.commands__count_i {
+        constant C__COUNT_I := loop_references.restarts();
+        constant FROM__COUNT_I := program__sed_program.s_from__count_i[first + C__COUNT_I];
+        constant REGEX__COUNT_I := program__sed_program.s_regexes__count_i[first + C__COUNT_I];
+        variable groups__count_i range 0 .. 9__count_i := 9__count_i;
+        variable k__count_i range 0 .. SCRIPT_BYTES__COUNT_I + 2__count_i := 0;
+        // `0,/RE/` is a range already started, which line 1 can end.
+        active__flag[first + C__COUNT_I] := (program__sed_program.first_kinds__count_i[first + C__COUNT_I] == LINE_ADDRESS__COUNT_I)
+                and (program__sed_program.first_lines__count_i[first + C__COUNT_I] == 0);
+        restart loop_references if program__sed_program.letters__byte[first + C__COUNT_I] != to_byte("s");
+        start context_groups if REGEX__COUNT_I >= 0 {
+            constant S__PATTERN_RESULT := results__pattern_result[first + REGEX__COUNT_I];
+            start context_compiled on S__PATTERN_RESULT {
+                COMPILED__PATTERN_RESULT {
+                    groups__count_i := S__PATTERN_RESULT.compiled__compiled_pattern.groups__count_i;
+                    leave context_compiled;
+                }
+                MALFORMED__PATTERN_RESULT {
+                    // Refused above.
+                    leave context_compiled;
+                }
+            } end context_compiled;
+            leave context_groups;
+        } end context_groups;
+        start loop_bytes if k__count_i < program__sed_program.s_lengths__count_i[first + C__COUNT_I] {
+            constant R__BYTE := program__sed_program.replacements__byte[first + FROM__COUNT_I + k__count_i];
+            constant AFTER__BYTE := program__sed_program.replacements__byte[first + minimum(FROM__COUNT_I + k__count_i + 1__count_i, REPLACEMENT_BYTES__COUNT_I - 1__count_i)];
+            start context_backslash if R__BYTE == to_byte("\\") {
+                start context_reference if digit__flag(AFTER__BYTE) and ((to_count(AFTER__BYTE) - character_code("0")) > groups__count_i)
+                        and ((k__count_i + 1__count_i) < program__sed_program.s_lengths__count_i[first + C__COUNT_I]) {
+                    write_error("sed: -e expression #{program__sed_program.s_expressions__count_i[first + C__COUNT_I]}, char {program__sed_program.s_ends__count_i[first + C__COUNT_I]}: invalid reference \\");
+                    write_error(program__sed_program.replacements__byte[first + FROM__COUNT_I + k__count_i + 1__count_i .. first + FROM__COUNT_I + k__count_i + 1__count_i]);
+                    write_error(" on `s' command's RHS\n");
+                    return FAILED__SED_STATUS;
+                } end context_reference;
+                k__count_i := k__count_i + 2__count_i;
+                restart loop_bytes;
+            } end context_backslash;
+            k__count_i := k__count_i + 1__count_i;
+            restart loop_bytes;
+        } end loop_bytes;
+        restart loop_references;
+    } end loop_references;
+    // The input, a line at a time with the next one read ahead, so `$`
+    // knows the last line; the script runs on each.
+    start loop_main {
+        // Read the next line, across the files, if it is needed.
+        start context_read if need_read__flag {
+            need_read__flag := false;
+            next_length__count_i := 0;
+            have_next__flag := false;
+            next_unended__flag := false;
+            start loop_read {
+                variable newline_at__count_i range 0 .. LINE_LIMIT__COUNT_I := size__count_i;
+                variable piece__count_i range 0 .. LINE_LIMIT__COUNT_I := 0;
+                start context_file if not open__flag {
+                    // No file: standard input.
+                    variable bytes__byte[4_096__count_i] := { all := to_byte("-") };
+                    variable bytes_size__count_i range 0 .. 4_096__count_i := 1__count_i;
+                    leave loop_read if (files_from__count_i + file_index__count_i)
+                            >= maximum(WORDS__COUNT_I, files_from__count_i + 1__count_i);
+                    start context_word if (files_from__count_i + file_index__count_i) < WORDS__COUNT_I {
+                        constant NAME__FILE_NAME := arguments__sed_command.words__file_names.names__file_name[first + files_from__count_i + file_index__count_i];
+                        bytes__byte := NAME__FILE_NAME.bytes__byte;
+                        bytes_size__count_i := NAME__FILE_NAME.size__count_i;
+                        leave context_word;
+                    } end context_word;
+                    file_index__count_i := file_index__count_i + 1__count_i;
+                    start context_open if same_text__flag(bytes__byte[first .. first + (bytes_size__count_i - 1__count_i)], "-") {
+                        file__count_i := standard_input();
+                        standard__flag := true;
+                        leave context_open;
+                    } else {
+                        variable open__open_result := open_file(bytes__byte[first .. first + (bytes_size__count_i - 1__count_i)]);
+                        start context_opened on open__open_result {
+                            OPENED__OPEN_RESULT {
+                                file__count_i := open__open_result.file__count_i;
+                                standard__flag := false;
+                                leave context_opened;
+                            }
+                            FAILED__OPEN_RESULT {
+                                write_error("sed: can't read ");
+                                write_error(bytes__byte[first .. first + (bytes_size__count_i - 1__count_i)]);
+                                write_error(": ");
+                                write_reason(open__open_result.open_error__file_error);
+                                write_error("\n");
+                                status__sed_status := maximum(status__sed_status, UNREAD__SED_STATUS);
+                                restart loop_read;
+                            }
+                        } end context_opened;
+                        leave context_open;
+                    }
+                    end context_open;
+                    open__flag := true;
+                    size__count_i := 0;
+                    at__count_i := 0;
+                    ended__flag := false;
+                    restart loop_read;
+                } end context_file;
+                start context_more if at__count_i == size__count_i {
+                    start context_ended if ended__flag {
+                        start context_close if not standard__flag {
+                            close_file(file__count_i);
+                            leave context_close;
+                        } end context_close;
+                        open__flag := false;
+                        // A last line without a newline is still a line.
+                        start context_unended if next_length__count_i > 0 {
+                            have_next__flag := true;
+                            next_unended__flag := true;
+                            leave loop_read;
+                        } end context_unended;
+                        restart loop_read;
+                    } end context_ended;
+                    start context_reading {
+                        variable read__read_result := read_chunk(file__count_i);
+                    start context_chunk on read__read_result {
+                        DATA__READ_RESULT {
+                            chunk__byte := read__read_result.data__byte;
+                            size__count_i := read__read_result.size__count_i;
+                            at__count_i := 0;
+                            leave context_chunk;
+                        }
+                        ENDED__READ_RESULT {
+                            ended__flag := true;
+                            leave context_chunk;
+                        }
+                        FAILED__READ_RESULT {
+                            write_error("sed: read error on ");
+                            start context_name if standard__flag {
+                                write_error("stdin");
+                                leave context_name;
+                            } else {
+                                constant FAILED__FILE_NAME := arguments__sed_command.words__file_names.names__file_name[first + files_from__count_i + (file_index__count_i - 1__count_i)];
+                                write_error(FAILED__FILE_NAME.bytes__byte[first .. first + (FAILED__FILE_NAME.size__count_i - 1__count_i)]);
+                                leave context_name;
+                            }
+                            end context_name;
+                            write_error(": ");
+                            write_reason(read__read_result.read_error__file_error);
+                            write_error("\n");
+                            status__sed_status := maximum(status__sed_status, UNREAD__SED_STATUS);
+                            ended__flag := true;
+                            leave context_chunk;
+                        }
+                    } end context_chunk;
+                        leave context_reading;
+                    } end context_reading;
+                    restart loop_read;
+                } end context_more;
+                start loop_find for byte__byte in chunk__byte[first + at__count_i .. first + (size__count_i - 1__count_i)] {
+                    start context_newline if byte__byte == to_byte("\n") {
+                        newline_at__count_i := at__count_i + loop_find.restarts();
+                        leave loop_find;
+                    } end context_newline;
+                    restart loop_find;
+                } end loop_find;
+                piece__count_i := newline_at__count_i - at__count_i;
+                start context_long if (next_length__count_i + piece__count_i) > LINE_LIMIT__COUNT_I {
+                    write_error("sed: a line is longer than 65536 bytes, the most this sed holds (a static limit)\n");
+                    return maximum(status__sed_status, FAILED__SED_STATUS);
+                } end context_long;
+                start context_copy if piece__count_i > 0 {
+                    next__byte[first + next_length__count_i .. first + next_length__count_i + (piece__count_i - 1__count_i)] :=
+                            chunk__byte[first + at__count_i .. first + at__count_i + (piece__count_i - 1__count_i)];
+                    next_length__count_i := next_length__count_i + piece__count_i;
+                    leave context_copy;
+                } end context_copy;
+                start context_end if newline_at__count_i < size__count_i {
+                    at__count_i := newline_at__count_i + 1__count_i;
+                    have_next__flag := true;
+                    leave loop_read;
+                } end context_end;
+                at__count_i := size__count_i;
+                restart loop_read;
+            } end loop_read;
+            restart loop_main;
+        } end context_read;
+        // A new cycle: the next line is the pattern space.
+        start context_cycle if not running__flag {
+            leave loop_main if not have_next__flag;
+            start context_take_line if next_length__count_i > 0 {
+                space__byte[first .. first + (next_length__count_i - 1__count_i)] :=
+                        next__byte[first .. first + (next_length__count_i - 1__count_i)];
+                leave context_take_line;
+            } end context_take_line;
+            space_length__count_i := next_length__count_i;
+            unended__flag := next_unended__flag;
+            number__count_i := minimum(number__count_i + 1__count_i, NUMBER_LIMIT__COUNT_I);
+            have_next__flag := false;
+            need_read__flag := true;
+            running__flag := true;
+            pc__count_i := 0;
+            restart loop_main;
+        } end context_cycle;
+        // The script, from where it stands.
+        start loop_script if pc__count_i < program__sed_program.commands__count_i {
+            constant LETTER__BYTE := program__sed_program.letters__byte[first + pc__count_i];
+            constant LAST__FLAG := not have_next__flag;
+            constant PATTERN_SPACE__BYTE := space__byte[first .. first + (space_length__count_i - 1__count_i)];
+            variable selected__flag := true;
+            variable hit__flag := false;
+            variable kind__count_i range 0 .. 3__count_i := program__sed_program.first_kinds__count_i[first + pc__count_i];
+            variable regex__count_i range -1__count_i .. REGEX_LIMIT__COUNT_I := program__sed_program.first_regexes__count_i[first + pc__count_i];
+            // Whether the addresses select the line: the first, then for
+            // a range the second, which ends it.
+            start loop_address if loop_address.restarts() < 2__count_i {
+                hit__flag := false;
+                start context_kind if kind__count_i == NO_ADDRESS__COUNT_I {
+                    hit__flag := true;
+                    leave context_kind;
+                } else if kind__count_i == LINE_ADDRESS__COUNT_I {
+                    start context_line_which if loop_address.restarts() == 0 {
+                        hit__flag := number__count_i == program__sed_program.first_lines__count_i[first + pc__count_i];
+                        leave context_line_which;
+                    } else {
+                        hit__flag := number__count_i >= program__sed_program.second_lines__count_i[first + pc__count_i];
+                        leave context_line_which;
+                    }
+                    end context_line_which;
+                    leave context_kind;
+                } else if kind__count_i == LAST_ADDRESS__COUNT_I {
+                    hit__flag := LAST__FLAG;
+                    leave context_kind;
+                } else {
+                    start context_last_regex if regex__count_i == LAST_REGEX__COUNT_I {
+                        start context_none_yet if used_regex__count_i < 0 {
+                            write_error("sed: no previous regular expression\n");
+                            return maximum(status__sed_status, FAILED__SED_STATUS);
+                        } end context_none_yet;
+                        regex__count_i := used_regex__count_i;
+                        leave context_last_regex;
+                    } end context_last_regex;
+                    used_regex__count_i := regex__count_i;
+                    start context_search {
+                        constant ADDRESS__SED_FOUND := search__sed_found(results__pattern_result[first + regex__count_i], PATTERN_SPACE__BYTE, 0);
+                    start context_address_found on ADDRESS__SED_FOUND {
+                        FOUND__SED_FOUND {
+                            hit__flag := true;
+                            leave context_address_found;
+                        }
+                        NONE__SED_FOUND {
+                            leave context_address_found;
+                        }
+                        SPENT__SED_FOUND {
+                            write_error("sed: a back-reference's search took more than 1048576 steps,"
+                                    " the most this sed takes (a static limit)\n");
+                            return maximum(status__sed_status, FAILED__SED_STATUS);
+                        }
+                    } end context_address_found;
+                        leave context_search;
+                    } end context_search;
+                    leave context_kind;
+                }
+                end context_kind;
+                // One address, or a range not yet started that this line
+                // doesn't start.
+                start context_range if loop_address.restarts() == 0 {
+                    start context_single if program__sed_program.second_kinds__count_i[first + pc__count_i] == NO_ADDRESS__COUNT_I {
+                        selected__flag := hit__flag;
+                        leave loop_address;
+                    } end context_single;
+                    start context_inactive if not active__flag[first + pc__count_i] {
+                        selected__flag := hit__flag;
+                        leave loop_address if not hit__flag;
+                        active__flag[first + pc__count_i] := true;
+                        // A second address that is a line number at or
+                        // before this one: the range is this line.
+                        start context_short if (program__sed_program.second_kinds__count_i[first + pc__count_i] == LINE_ADDRESS__COUNT_I)
+                                and (program__sed_program.second_lines__count_i[first + pc__count_i] <= number__count_i) {
+                            active__flag[first + pc__count_i] := false;
+                            leave context_short;
+                        } end context_short;
+                        leave loop_address;
+                    } end context_inactive;
+                    // Within the range: does this line end it?
+                    selected__flag := true;
+                    kind__count_i := program__sed_program.second_kinds__count_i[first + pc__count_i];
+                    regex__count_i := program__sed_program.second_regexes__count_i[first + pc__count_i];
+                    leave context_range;
+                } else {
+                    start context_ends if hit__flag {
+                        active__flag[first + pc__count_i] := false;
+                        leave context_ends;
+                    } end context_ends;
+                    leave loop_address;
+                }
+                end context_range;
+                restart loop_address;
+            } end loop_address;
+            selected__flag := selected__flag xor program__sed_program.negated__flag[first + pc__count_i];
+            start context_run if not selected__flag {
+                leave context_run;
+            } else if LETTER__BYTE == to_byte("p") {
+                owed__flag := written__flag(PATTERN_SPACE__BYTE, owed__flag, unended__flag and LAST__FLAG);
+                leave context_run;
+            } else if LETTER__BYTE == to_byte("=") {
+                start context_n_owed if owed__flag {
+                    write_output("\n");
+                    owed__flag := false;
+                    leave context_n_owed;
+                } end context_n_owed;
+                write_output("{number__count_i}\n");
+                leave context_run;
+            } else if LETTER__BYTE == to_byte("d") {
+                running__flag := false;
+                restart loop_main;
+            } else if LETTER__BYTE == to_byte("q") {
+                quitting__flag := true;
+                leave loop_script;
+            } else if LETTER__BYTE == to_byte("N") {
+                // No next line: GNU's sed writes the pattern space and
+                // stops.
+                start context_no_next if not have_next__flag {
+                    quitting__flag := true;
+                    leave loop_script;
+                } end context_no_next;
+                start context_join_room if (space_length__count_i + 1__count_i + next_length__count_i) > LINE_LIMIT__COUNT_I {
+                    write_error("sed: a pattern space is longer than 65536 bytes, the most this sed holds (a static limit)\n");
+                    return maximum(status__sed_status, FAILED__SED_STATUS);
+                } end context_join_room;
+                space__byte[first + space_length__count_i] := to_byte("\n");
+                space_length__count_i := space_length__count_i + 1__count_i;
+                start context_join if next_length__count_i > 0 {
+                    space__byte[first + space_length__count_i .. first + space_length__count_i + (next_length__count_i - 1__count_i)] :=
+                            next__byte[first .. first + (next_length__count_i - 1__count_i)];
+                    leave context_join;
+                } end context_join;
+                space_length__count_i := space_length__count_i + next_length__count_i;
+                unended__flag := next_unended__flag;
+                number__count_i := minimum(number__count_i + 1__count_i, NUMBER_LIMIT__COUNT_I);
+                have_next__flag := false;
+                need_read__flag := true;
+                pc__count_i := pc__count_i + 1__count_i;
+                restart loop_main;
+            } else {
+                // `s`.
+                variable s_regex__count_i range -1__count_i .. REGEX_LIMIT__COUNT_I := program__sed_program.s_regexes__count_i[first + pc__count_i];
+                variable substitution__sed_substitution;
+                start context_s_last if s_regex__count_i == LAST_REGEX__COUNT_I {
+                    start context_s_none_yet if used_regex__count_i < 0 {
+                        write_error("sed: no previous regular expression\n");
+                        return maximum(status__sed_status, FAILED__SED_STATUS);
+                    } end context_s_none_yet;
+                    s_regex__count_i := used_regex__count_i;
+                    leave context_s_last;
+                } end context_s_last;
+                used_regex__count_i := s_regex__count_i;
+                substitution__sed_substitution := substituted__sed_substitution(PATTERN_SPACE__BYTE,
+                        results__pattern_result[first + s_regex__count_i],
+                        program__sed_program.replacements__byte[first + program__sed_program.s_from__count_i[first + pc__count_i] .. first + program__sed_program.s_from__count_i[first + pc__count_i] + (program__sed_program.s_lengths__count_i[first + pc__count_i] - 1__count_i)],
+                        program__sed_program.s_global__flag[first + pc__count_i], program__sed_program.s_nth__count_i[first + pc__count_i]);
+                start context_substituted on substitution__sed_substitution {
+                    REPLACED__SED_SUBSTITUTION {
+                        space_length__count_i := substitution__sed_substitution.space__sed_space.size__count_i;
+                        space__byte := substitution__sed_substitution.space__sed_space.bytes__byte;
+                        start context_s_print if program__sed_program.s_print__flag[first + pc__count_i] {
+                            owed__flag := written__flag(space__byte[first .. first + (space_length__count_i - 1__count_i)],
+                                    owed__flag, unended__flag and LAST__FLAG);
+                            leave context_s_print;
+                        } end context_s_print;
+                        leave context_substituted;
+                    }
+                    KEPT__SED_SUBSTITUTION {
+                        leave context_substituted;
+                    }
+                    SPENT__SED_SUBSTITUTION {
+                        write_error("sed: a back-reference's search took more than 1048576 steps,"
+                                " the most this sed takes (a static limit)\n");
+                        return maximum(status__sed_status, FAILED__SED_STATUS);
+                    }
+                    LONG__SED_SUBSTITUTION {
+                        write_error("sed: a pattern space is longer than 65536 bytes, the most this sed holds (a static limit)\n");
+                        return maximum(status__sed_status, FAILED__SED_STATUS);
+                    }
+                } end context_substituted;
+                leave context_run;
+            }
+            end context_run;
+            pc__count_i := pc__count_i + 1__count_i;
+            restart loop_script;
+        } end loop_script;
+        // The end of the script: the pattern space is written, unless
+        // `-n`; `q` and `N` with no next line stop after it.
+        start context_write if not arguments__sed_command.quiet__flag {
+            owed__flag := written__flag(space__byte[first .. first + (space_length__count_i - 1__count_i)],
+                    owed__flag, unended__flag and (not have_next__flag));
+            leave context_write;
+        } end context_write;
+        leave loop_main if quitting__flag;
+        running__flag := false;
+        restart loop_main;
+    } end loop_main;
+    return status__sed_status;
+} end sed__sed_status;

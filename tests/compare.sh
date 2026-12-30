@@ -28,7 +28,7 @@ verbose=0
 [ "${1:-}" = "-v" ] && { verbose=1; shift; }
 export LC_ALL=C
 
-tools="true false echo yes cat head wc basename dirname seq tee pwd tr uniq cut nl fold tail paste sum cksum tac comm join expand unexpand od base64 base32 md5sum sha1sum sha256sum factor split sort basenc pr sha224sum sha384sum sha512sum b2sum tsort fmt expr test [ printf numfmt grep"
+tools="true false echo yes cat head wc basename dirname seq tee pwd tr uniq cut nl fold tail paste sum cksum tac comm join expand unexpand od base64 base32 md5sum sha1sum sha256sum factor split sort basenc pr sha224sum sha384sum sha512sum b2sum tsort fmt expr test [ printf numfmt grep sed"
 [ $# -gt 0 ] && tools="$*"
 
 # The file each tool is written in: its own name, but `[`, which no file
@@ -73,6 +73,8 @@ head -c 70000 /dev/zero | tr '\0' 'x' > long_line.txt
 cp a.txt 'with space.txt'
 printf 'Apple\nbanana\nCHERRY\n[x]\nZ-z\n' > cases.txt
 printf 'foo bar foobar\nbarfoo foo_x foo\n\nxyz abc-def\n' > words.txt
+printf '1\n2\n3\n4\n5\n' > five.txt
+printf 'hello world\nfoo bar foobar\n\nbaaac\nabc\n' > edit.txt
 mkdir folder
 printf 'secret\n' > locked.txt
 chmod 000 locked.txt
@@ -2351,6 +2353,85 @@ limit_status=2 limit grep_extension 'this grep refuses' $none grep 'o\+' a.txt
 limit_status=2 limit grep_extended_brace 'this grep refuses' $none grep -E 'a{1' a.txt
 limit_status=2 limit grep_patterns 'more than 8 patterns' $none grep $'a\nb\nc\nd\ne\nf\ng\nh\ni' a.txt
 limit_status=2 limit grep_high_byte '7-bit ASCII' $none grep $'\xff' bytes.bin
+run sed_p             $none sed p five.txt
+run sed_n_p           $none sed -n p five.txt
+run sed_range         $none sed -n '2,4p' five.txt
+run sed_range_regex   $none sed '2,/4/d' five.txt
+run sed_range_regexes $none sed '/2/,/[24]/d' five.txt
+run sed_range_back    $none sed '4,2d' five.txt
+run sed_range_zero    $none sed -n '0,/2/p' five.txt
+run sed_range_zero_first $none sed '0,/1/d' five.txt
+run sed_range_one     $none sed '1,/1/d' five.txt
+run sed_q             $none sed 2q five.txt
+run sed_q_later       $none sed '2q;s/^/x/' five.txt
+run sed_equals        $none sed = five.txt
+run sed_last_number   $none sed -n '$=' five.txt
+run sed_N             $none sed '$!N;s/\n/+/' five.txt
+run sed_N_p           $none sed -n '$!N;s/\n/+/p' five.txt
+run sed_N_last        $none sed N five.txt
+run sed_N_twice       $none sed 'N;N;s/\n/,/g' five.txt
+run sed_s             $none sed 's/o/0/' edit.txt
+run sed_s_g           $none sed 's/o/0/g' edit.txt
+run sed_s_nth         $none sed 's/o/0/2' edit.txt
+run sed_s_nth_g       $none sed 's/o/0/2g' edit.txt
+run sed_s_empty_g     $none sed 's/a*/x/g' edit.txt
+run sed_s_empty_all   $none sed 's/x*/-/g' edit.txt
+run sed_s_empty_nth   $none sed 's/b*/-/2' edit.txt
+run sed_s_p           $none sed -n 's/foo/F/p' edit.txt
+run sed_s_groups      $none sed 's/\(o\)\(.\)/\2\1/g' edit.txt
+run sed_s_E           $none sed -E 's/(l+)(o)/[\2\1]/' edit.txt
+run sed_s_whole       $none sed 's/o/&&/g' edit.txt
+run sed_s_ampersand   $none sed 's/o/\&/' edit.txt
+run sed_s_newline     $none sed 's/l/\n/' edit.txt
+run sed_s_delimiter   $none sed 's|o|/|g' edit.txt
+run sed_s_last_regex  $none sed '/foo/s//F/g' edit.txt
+run sed_s_I           $none sed 's/HELLO/hi/I' edit.txt
+run sed_s_backreference_I $none sed -n 's/\(o\) \1/[&]/Ip' edit.txt
+run sed_empty_lines   $none sed '/^$/d' edit.txt
+run sed_two_commands  $none sed '1d;3d' edit.txt
+run sed_e             $none sed -e 's/a/A/' -e 's/b/B/' edit.txt
+run sed_not_line      $none sed '2!d' edit.txt
+run sed_not_regex     $none sed '/o/!d' edit.txt
+run sed_address_delimiter $none sed -n '\,o b,p' edit.txt
+run sed_address_I     $none sed -n '/HELLO/Ip' edit.txt
+run sed_r             $none sed -r 's/(o+)/<\1>/g' edit.txt
+run sed_range_regex_I $none sed '/FOO/I,$d' edit.txt
+run sed_comment       $none sed -n '# all
+p' a.txt
+run sed_partial_p     $none sed p partial.txt
+run sed_partial_n_p   $none sed -n p partial.txt
+run sed_partial_s     $none sed 's/n/N/' partial.txt
+run sed_partial_equals $none sed = partial.txt
+run sed_partial_files $none sed p partial.txt a.txt
+run sed_stdin         five.txt sed 's/3/x/'
+run sed_dash          five.txt sed -n '$p' a.txt - a.txt
+run sed_missing       $none sed p nofile a.txt
+run sed_locked        $none sed p locked.txt
+run sed_unknown       $none sed k a.txt
+run sed_unterminated  $none sed 's/b/x' a.txt
+run sed_s_flag        $none sed 's/b/x/q' a.txt
+run sed_extra         $none sed 'p x' a.txt
+run sed_reference     $none sed 's/b/\1/' a.txt
+run sed_reference_end $none sed 's/\(b\)/\2/2p' a.txt
+run sed_line_zero     $none sed 0p a.txt
+run sed_line_zero_range $none sed '0,3p' a.txt
+run sed_q_range       $none sed '1,2q' a.txt
+run sed_g_twice       $none sed 's/a/b/gg' a.txt
+run sed_nth_zero      $none sed 's/a/b/0' a.txt
+run sed_address_open  $none sed '/abc' a.txt
+run sed_comma         $none sed '1,' a.txt
+run sed_not_twice     $none sed '1!!p' a.txt
+run sed_no_command    $none sed '1' a.txt
+run sed_bad_regex     $none sed 's/\(a/x/' a.txt
+limit sed_no_args 'a script is needed' $none sed
+limit sed_bad_option 'invalid option' $none sed -Q p a.txt
+limit sed_block "the command '{'" $none sed -n '/b/{p}' a.txt
+limit sed_y "the command 'y'" $none sed 'y/abc/xyz/' a.txt
+limit sed_w_flag "the \`s' flag 'w'" $none sed 's/a/b/w out' a.txt
+limit sed_extension 'this sed refuses' $none sed 's/o\+/x/' a.txt
+limit sed_long_line 'longer than 65536 bytes' $none sed p long_line.txt
+limit sed_patterns 'more than 8 patterns' $none sed -n '/1/p;/2/p;/3/p;/4/p;/5/p;/6/p;/7/p;/8/p;/9/p' a.txt
+limit sed_expressions 'more than 8 times' $none sed -e p -e p -e p -e p -e p -e p -e p -e p -e p a.txt
 run test_none       $none test
 run test_string     $none test hello
 run test_empty      $none test ''

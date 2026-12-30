@@ -44,9 +44,9 @@ to the compiler for `tests/compare.sh`.
 
 ## Status
 
-Compared with GNU coreutils 9.4 and GNU grep 3.11 (Ubuntu, WSL 2) by
-`tests/compare.sh`: 2346 cases over 49 tools, all identical (standard
-output, standard error, exit status), of which 62 check a documented
+Compared with GNU coreutils 9.4, GNU grep 3.11 and GNU sed 4.9 (Ubuntu,
+WSL 2) by `tests/compare.sh`: 2424 cases over 50 tools, all identical
+(standard output, standard error, exit status), of which 71 check a documented
 limit of ours
 instead, where GNU has none: static memory, numbers over 18 digits, and
 the refusals where Lane has no clock or file metadata (`pr`'s date,
@@ -103,6 +103,7 @@ the refusals where Lane has no clock or file metadata (`pr`'s date,
 | `[` | as `test` (`bracket.lane`, which imports `test`'s evaluation), with GNU's "missing ']'" | 15, same | as `test` |
 | `printf` | `%d %i %o %u %x %X %c %s %b %%`; flags `- + space # 0` (and `'`, `I`); widths and precisions, `*` too; every format escape (`\\ \" \a \b \c \e \f \n \r \t \v \NNN \xHH`, `\u`/`\U` as GNU writes them in the C locale), `%b`'s `\0NNN` and `\c`; the format reused while arguments remain; missing arguments; numbers as `strtoimax` reads them (`'c`, `0x`, `010`, signs, blanks), negative ones unsigned modulo 2^64; GNU's warnings and errors | 90, same | floating point (`%f %e %g %a`, LN-182) and `%q`, refused before any output |
 | `grep` | not a coreutil (GNU grep), the first user of patterns compiled while running (LN-1836); declared in `grep.recipe` (LN-198): PATTERNS or `-e` (newlines separate patterns, up to 8), `-G`, `-E`, `-F` (conflicting ones refused as GNU's), `-i` and `-y` (a pattern compiled ignoring case, back-references too), `--no-ignore-case`, `-x`, `-w`, `-o`, `-v`, `-n`, `-m NUM`, `-c`, `-l`, `-L`, `-q`, `-s`, `-h`, `-H`; files, `-`, standard input; back-references; binary files as GNU's "binary file matches" (from the first 64 KiB chunk with a 0 byte, which ends lines there; GNU's buffers are larger); GNU's messages for malformed patterns; exit statuses 0, 1, 2 | 151, same (9 limits; 4 of them GNU's usage messages, which a declared command doesn't write yet, LN-2081) | context (`-A`, `-B`, `-C`), `-r`, `-z`, `-f` and the rest (LN-1838); GNU's regex extensions and an extended `{` or `)` as a character (refused, exit 2); lines over 65536 bytes, more than 8 patterns (static memory) |
+| `sed` | not a coreutil (GNU sed), a minimal one on patterns compiled while running (LN-1838); declared in `sed.recipe` (LN-198): `-n`, `-e` (up to 8), `-E` and `-r`; the script's commands `s/RE/REPLACEMENT/FLAGS` (flags `g`, a number, `p`, `I`; `&`, `\1` to `\9` and `\n` in the replacement; any delimiter; an empty pattern is the last one used), `p`, `d`, `q`, `=`, `N`, `#`; addresses: a line number, `$`, `/RE/` and `\cREc` (with `I`), two for a range, `0,/RE/`, `!`; `\n` in a pattern, `.` matching a newline after `N`; GNU's rule after an empty match; a last line without a newline; files, `-`, standard input; GNU's messages for a script it refuses; exit statuses 0, 1, 2 | 78, same (9 limits) | blocks, branches, the hold space, `a i c y l n D P r w` and the rest, the `s` flags `w e M`, `first~step` and `addr,+N`, `-i -s -z -f` (refused, exit 1, LN-2089); GNU's usage text (LN-2081); GNU's regex extensions and case conversions; lines over 65536 bytes, more than 64 commands or 8 patterns (static memory) |
 
 Eight tools declare their command lines in `commands.recipe` (LN-185,
 LN-198): `head`, `tee`, `pwd`, `sum`, and `tac`, which have options, so
@@ -110,7 +111,7 @@ they have `--help` and `--version`; and `dirname`, `basename`, and `cat`,
 which take operands only. The other 28 still read their words with
 `argument_count()` and `argument(k)`, and `--help` and `--version` are
 missing from them; their reasons are in the findings (LN-2120 to LN-2127).
-`grep` declares its command line in its own `grep.recipe`.
+`grep` and `sed` declare their command lines in their own recipes.
 A documented limit
 (`limit` cases in `compare.sh`) ends with a clear message on standard
 error and the tool's exit status for an error, as GNU's gives it (1;

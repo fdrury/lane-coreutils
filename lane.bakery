@@ -122,6 +122,10 @@ program pwd {
     main: pwd__pwd_status,
 }
 
+program sed {
+    main: sed__sed_status,
+}
+
 program seq {
     main: seq__seq_status,
 }

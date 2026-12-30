@@ -1,0 +1,150 @@
+// sed (sed.lane): its exit status, its command line, and the scripts it
+// takes.
+
+// GNU's: 0, 1 for a usage error or a script it can't run, 2 when an
+// input file couldn't be read, 4 for an input or output failure. Worst
+// last, so `maximum` keeps it.
+ordered choice sed_status {
+    DONE__SED_STATUS,
+    FAILED__SED_STATUS,
+    UNREAD__SED_STATUS,
+    BROKEN__SED_STATUS,
+}
+
+encoding sed_status exit_code {
+    DONE__SED_STATUS := 0,
+    FAILED__SED_STATUS := 1,
+    UNREAD__SED_STATUS := 2,
+    BROKEN__SED_STATUS := 4,
+}
+
+// One `-e SCRIPT`.
+record sed_script {
+    bytes__byte[4_096__count_i];
+    size__count_i range 0 .. 4_096__count_i;
+}
+
+// Each `-e`, in order.
+record sed_scripts {
+    scripts__sed_script[8__count_i];
+    count__count_i range 0 .. 8__count_i;
+}
+
+command sed_command {
+    usage_status FAILED__SED_STATUS;
+    option quiet__flag {
+        short "-n";
+        long "--quiet";
+        long "--silent";
+        help "suppress automatic printing of pattern space";
+    }
+    option scripts__sed_scripts {
+        short "-e";
+        long "--expression";
+        placeholder "script";
+        help "add the script to the commands to be executed";
+    }
+    option extended__flag {
+        short "-E";
+        short "-r";
+        long "--regexp-extended";
+        help "use extended regular expressions in the script";
+    }
+    positional words__file_names {
+        placeholder "{{script-only-if-no-other-script}} [input-file]";
+        help "If no -e or --expression option is given, then the first non-option argument is taken as the sed script to interpret.";
+    }
+}
+
+// A pattern or replacement read from a script: its bytes, and where the
+// script goes on after its delimiter (-1: the delimiter never came).
+record sed_text {
+    bytes__byte[4_096__count_i];
+    size__count_i range 0 .. 4_096__count_i;
+    next__count_i range -1__count_i .. 4_098__count_i;
+}
+
+// Where a match is in the pattern space, and where each group is (-1
+// for a group that took no part).
+record sed_match {
+    at__count_i range 0 .. 65_536__count_i;
+    length__count_i range 0 .. 65_536__count_i;
+    group_at__count_i[9__count_i] range -1__count_i .. 65_536__count_i;
+    group_length__count_i[9__count_i] range 0 .. 65_536__count_i;
+}
+
+// A search of the pattern space: the match, none, or a back-reference's
+// search that ran out of steps.
+outcome sed_found {
+    FOUND__SED_FOUND gives found__sed_match,
+    NONE__SED_FOUND,
+    SPENT__SED_FOUND,
+}
+
+// An address read from a script: what kind (0 none, 1 a line number, 2
+// `$`, 3 a pattern), the line number, the pattern's text and whether `I`
+// follows it, where the script goes on, and why it was refused (0: it
+// wasn't) and where.
+record sed_address {
+    kind__count_i range 0 .. 3__count_i;
+    line__count_i range 0 .. 999_999_999_999_999_999__count_i;
+    text__sed_text;
+    folded__flag;
+    next__count_i range 0 .. 4_098__count_i;
+    error__count_i range 0 .. 4__count_i;
+    error_at__count_i range 0 .. 4_098__count_i;
+}
+
+// The script, read: each command's letter, its addresses, whether `!`
+// follows them, and for `s` its pattern, replacement and flags; the
+// replacements' bytes; and each pattern's text, whether it ignores case,
+// and where it ended in which expression (for a message).
+record sed_program {
+    letters__byte[64__count_i];
+    first_kinds__count_i[64__count_i] range 0 .. 3__count_i;
+    first_lines__count_i[64__count_i] range 0 .. 999_999_999_999_999_999__count_i;
+    first_regexes__count_i[64__count_i] range -1__count_i .. 8__count_i;
+    second_kinds__count_i[64__count_i] range 0 .. 3__count_i;
+    second_lines__count_i[64__count_i] range 0 .. 999_999_999_999_999_999__count_i;
+    second_regexes__count_i[64__count_i] range -1__count_i .. 8__count_i;
+    negated__flag[64__count_i];
+    s_regexes__count_i[64__count_i] range -1__count_i .. 8__count_i;
+    s_from__count_i[64__count_i] range 0 .. 32_768__count_i;
+    s_lengths__count_i[64__count_i] range 0 .. 4_096__count_i;
+    s_global__flag[64__count_i];
+    s_print__flag[64__count_i];
+    s_nth__count_i[64__count_i] range 1__count_i .. 999_999_999_999_999_999__count_i;
+    s_ends__count_i[64__count_i] range 0 .. 4_098__count_i;
+    s_expressions__count_i[64__count_i] range 1__count_i .. 8__count_i;
+    commands__count_i range 0 .. 64__count_i;
+    replacements__byte[32_768__count_i];
+    replacements_size__count_i range 0 .. 32_768__count_i;
+    regex_texts__byte[32_768__count_i];
+    regex_sizes__count_i[8__count_i] range 0 .. 4_096__count_i;
+    regex_folded__flag[8__count_i];
+    regex_ends__count_i[8__count_i] range 0 .. 4_098__count_i;
+    regex_expressions__count_i[8__count_i] range 1__count_i .. 8__count_i;
+    regexes__count_i range 0 .. 8__count_i;
+}
+
+// A script's expression read into the program, or refused (reported
+// already).
+outcome sed_parsed {
+    PARSED__SED_PARSED gives program__sed_program,
+    REFUSED__SED_PARSED,
+}
+
+// A pattern space.
+record sed_space {
+    bytes__byte[65_536__count_i];
+    size__count_i range 0 .. 65_536__count_i;
+}
+
+// What `s` made of a pattern space: a new one, nothing to replace, a
+// back-reference's search that ran out of steps, or a result too long.
+outcome sed_substitution {
+    REPLACED__SED_SUBSTITUTION gives space__sed_space,
+    KEPT__SED_SUBSTITUTION,
+    SPENT__SED_SUBSTITUTION,
+    LONG__SED_SUBSTITUTION,
+}
