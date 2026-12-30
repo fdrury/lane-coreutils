@@ -710,6 +710,9 @@ run tac_bad_long    $none tac --bogus a.txt
 run tac_no_sep      $none tac a.txt -s
 run tac_no_sep_long $none tac a.txt --separator
 run tac_long_value  $none tac --before=1 a.txt
+run tac_cluster     $none tac -bsXY separated.txt
+run tac_long_prefix $none tac --bef --sep XY separated.txt
+limit tac_long_separator 'longer than 4096 bytes' $none tac -s "$(head -c 5000 /dev/zero | tr '\0' a)" a.txt
 limit tac_held      'static memory limit' /dev/zero tac
 
 printf 'a\nb\nd\ne' > sorted1.txt

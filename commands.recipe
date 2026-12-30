@@ -102,6 +102,28 @@ command sum_command {
     }
 }
 
+// `tac`: the separator is a word (any bytes, as long as an argument), a
+// newline by default; `-r` (regular expressions) is not declared yet.
+command tac_command {
+    summary "Write each FILE with its records in reverse order.";
+    usage_status FAILED__TAC_STATUS;
+    option before__flag {
+        short "-b";
+        long "--before";
+        help "attach the separator before each record, not after it";
+    }
+    option separator__file_name {
+        short "-s";
+        long "--separator";
+        placeholder "SEP";
+        default "\n";
+        help "use SEP as the separator instead of a newline";
+    }
+    positional files__file_names {
+        placeholder "FILE";
+    }
+}
+
 // The operands of `cat`: no options yet (GNU's -n, -A, ... are not declared),
 // so every word is read as it is (LN-1862).
 command cat_command {
