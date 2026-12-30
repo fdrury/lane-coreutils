@@ -1515,3 +1515,95 @@ command digest_command {
         help "With no FILE, or when FILE is -, read standard input.";
     }
 }
+
+// One value of `od`'s `-t`, or the type a traditional letter stands for
+// (after a newline, which no type string holds).
+record od_type_word {
+    bytes__byte[1_024__count_i];
+    size__count_i range 0 .. 1_024__count_i;
+}
+
+record od_type_words {
+    words__od_type_word[65__count_i];
+    count__count_i range 0 .. 65__count_i;
+}
+
+// Every value `od` was given for `-A` or `-w`, in order: GNU checks each.
+record od_value_word {
+    bytes__byte[4_096__count_i];
+    size__count_i range 0 .. 4_096__count_i;
+}
+
+record od_value_words {
+    words__od_value_word[16__count_i];
+    count__count_i range 0 .. 16__count_i;
+}
+
+// `od`: `-A` and `-w` values are words, which od.lane reads as GNU does.
+// The options are listed in GNU's order, so that an ambiguous prefix names
+// them as GNU does. `-0` is no option of GNU's; declaring a digit makes
+// `-5` an unknown option, as GNU has it, not a file.
+command od_command {
+    summary "Write an unambiguous representation, octal bytes by default, of FILE.";
+    usage_status FAILED__OD_STATUS;
+    unsupported {
+        short "-j";
+        long "--skip-bytes";
+    }
+    option radixes__od_value_words {
+        short "-A";
+        long "--address-radix";
+        placeholder "RADIX";
+        help "addresses in decimal, octal, hex, or none: one of [doxn]";
+    }
+    unsupported {
+        short "-N";
+        long "--read-bytes";
+    }
+    option types__od_type_words {
+        short "-t";
+        long "--format";
+        placeholder "TYPE";
+        help "select output format or formats";
+        adds "\na" { short "-a"; help "same as -t a"; }
+        adds "\no1" { short "-b"; help "same as -t o1"; }
+        adds "\nc" { short "-c"; help "same as -t c"; }
+        adds "\nu2" { short "-d"; help "same as -t u2"; }
+        adds "\nu4" { short "-D"; help "same as -t u4"; }
+        adds "\nfD" { short "-e"; help "same as -t fD (not supported yet)"; }
+        adds "\nfF" { short "-f"; short "-F"; help "same as -t fF (not supported yet)"; }
+        adds "\nx4" { short "-H"; short "-X"; help "same as -t x4"; }
+        adds "\ndI" { short "-i"; help "same as -t dI"; }
+        adds "\ndL" { short "-I"; short "-L"; short "-l"; help "same as -t dL"; }
+        adds "\no2" { short "-B"; short "-o"; help "same as -t o2"; }
+        adds "\no4" { short "-O"; help "same as -t o4"; }
+        adds "\nd2" { short "-s"; help "same as -t d2"; }
+        adds "\nx2" { short "-h"; short "-x"; help "same as -t x2"; }
+    }
+    option output_duplicates__flag {
+        short "-v";
+        long "--output-duplicates";
+        help "do not use * to mark line suppression";
+    }
+    unsupported {
+        short "-S";
+        long "--strings";
+        long "--traditional";
+    }
+    option widths__od_value_words {
+        short "-w";
+        long "--width";
+        placeholder "BYTES";
+        bare "32";
+        help "write BYTES bytes per line; 32 when BYTES is left off";
+    }
+    unsupported {
+        long "--endian";
+        short "-0";
+    }
+    positional files__file_names {
+        placeholder "FILE";
+        default "-";
+        help "With no FILE, or when FILE is -, read standard input.";
+    }
+}
