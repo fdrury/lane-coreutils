@@ -11,17 +11,19 @@
 // length, suffixes grow as GNU's do (`xyz` is followed by `xzaaa`); with
 // `-a`, running out of suffixes stops split ("output file suffixes
 // exhausted"). `-e` and `-u` are accepted; with lines and bytes they
-// change nothing, as in GNU. Options may come anywhere before `--`. A
-// file that can't be opened, read, or written is reported, and the exit
-// status is 1. GNU's other options (`-C`, `-n`, `-t`, `--filter`,
-// `--verbose`, a start value for `-d` or `-x`) are refused as not
-// supported yet. Suffixes are at most 4096 symbols, and an output file's
-// name at most 4096 bytes (static memory); GNU has no such limit.
+// change nothing, as in GNU. A file that can't be opened, read, or written
+// is reported, and the exit status is 1. The command line is declared in
+// commands.recipe (`split_command`, LN-198). GNU's other options (`-C`,
+// `-n`, `-t`, `--filter`, `--verbose`, a start value for
+// `--numeric-suffixes` or `--hex-suffixes`) are refused. Limits: `-l`,
+// `-b`, `-a`, `--additional-suffix`, and `-N` at most 16 times each; their
+// values and the operands at most 4096 bytes; suffixes at most 4096
+// symbols, and an output file's name at most 4096 bytes (static memory);
+// GNU has no such limits.
 // Run: lane run split.lane --main split__split_status -- [-l N | -b N] [-a N] [-d] [FILE [PREFIX]]
 
-use local common::bytes { DASH__BYTE, DECIMAL_BASE__COUNT_I, same_text__flag, starts_with_text__flag };
-use local common::options { has_value__flag, long_option__option_match, value_at__count_i, write_ambiguous, write_long_failure, write_unsupported };
-use local common::report { write_extra_operand, write_file_failure, write_invalid_option, write_missing_argument, write_name, write_open_failure, write_try_help, write_unrecognized_option };
+use local common::bytes { DASH__BYTE, DECIMAL_BASE__COUNT_I, same_text__flag };
+use local common::report { write_extra_operand, write_file_failure, write_name, write_open_failure, write_try_help };
 
 // The largest whole number GNU reads in an option (2^63 - 1), and the
 // largest count split keeps (a file never holds more).
@@ -49,24 +51,8 @@ constant DEFAULT_LINES__COUNT_I := 1_000__count_i;
 constant DEFAULT_SUFFIX__COUNT_I := 2__count_i;
 constant SUFFIX_LIMIT__COUNT_I := 4_096__count_i;
 constant NAME_LIMIT__COUNT_I := 4_096__count_i;
-// The operands, FILE and PREFIX; one more is held to be reported.
-constant OPERANDS_LIMIT__COUNT_I := 2__count_i;
-constant OPERANDS_HELD__COUNT_I := 3__count_i;
-// GNU's long options, in its order (`common::options`), and the position
-// of each this split reads.
-constant LONG_NAMES__TEXT := "bytes lines line-bytes number elide-empty-files unbuffered suffix-length additional-suffix numeric-suffixes hex-suffixes filter verbose separator -io-blksize help version ";
-constant BYTES_OPTION__COUNT_I := 0;
-constant LINES_OPTION__COUNT_I := 1__count_i;
-constant ELIDE_OPTION__COUNT_I := 4__count_i;
-constant UNBUFFERED_OPTION__COUNT_I := 5__count_i;
-constant SUFFIX_LENGTH_OPTION__COUNT_I := 6__count_i;
-constant ADDITIONAL_OPTION__COUNT_I := 7__count_i;
-constant NUMERIC_OPTION__COUNT_I := 8__count_i;
-constant HEX_OPTION__COUNT_I := 9__count_i;
-// GNU's option letters that this split doesn't support yet.
-constant UNSUPPORTED__TEXT := "Cnt";
 // The symbols of each suffix alphabet.
-constant LETTERS__TEXT := "abcdefghijklmnopqrstuvwxyz";
+constant ALPHABET_LETTERS__TEXT := "abcdefghijklmnopqrstuvwxyz";
 constant HEX_DIGITS__TEXT := "0123456789abcdef";
 constant ALPHABET_SIZE__COUNT_I[suffix_alphabet] := {
     LETTERS__SUFFIX_ALPHABET := 26__count_i,
@@ -264,7 +250,7 @@ procedure suffix_length_of__count_i_n(word__byte[]) range 0 .. SUFFIX_LIMIT__COU
 function symbol__byte(alphabet__suffix_alphabet, index__count_i range 0 .. 25__count_i) {
     start context_alphabet on alphabet__suffix_alphabet {
         LETTERS__SUFFIX_ALPHABET {
-            return to_byte(LETTERS__TEXT[first + index__count_i]);
+            return to_byte(ALPHABET_LETTERS__TEXT[first + index__count_i]);
         }
         DECIMAL__SUFFIX_ALPHABET, HEXADECIMAL__SUFFIX_ALPHABET {
             return to_byte(HEX_DIGITS__TEXT[first + index__count_i]);
@@ -426,300 +412,152 @@ procedure copy__split_status(input__count_i range 0 .. 9_223_372_036_854_775_807
 
 // Reports a second way of splitting, as GNU does.
 procedure refuse_second_way(void) {
-    write_error("split: cannot split in more than one way\n");
-    write_try_help("split");
+    write_usage_error("cannot split in more than one way");
     return;
 } end refuse_second_way;
 
 // Opens the input and copies it (see `copy__split_status`).
-procedure run__split_status(input_at__count_i range -1__count_i .. 2_147_483_647__count_i, prefix_at__count_i range -1__count_i .. 2_147_483_647__count_i, additional__byte[], lines__flag, units__count_i range 1__count_i .. COUNT_LIMIT__COUNT_I, alphabet__suffix_alphabet, length__count_i range 1__count_i .. SUFFIX_LIMIT__COUNT_I, auto__flag) {
-    constant PREFIX__BYTE[1__count_i] := {
-        0x78,
-    };
+procedure run__split_status(input__byte[], prefix__byte[], additional__byte[], lines__flag, units__count_i range 1__count_i .. COUNT_LIMIT__COUNT_I, alphabet__suffix_alphabet, length__count_i range 1__count_i .. SUFFIX_LIMIT__COUNT_I, auto__flag) {
     variable status__split_status;
     variable open__open_result;
-    start context_stdin if (input_at__count_i < 0) or same_text__flag(argument(input_at__count_i), "-") {
-        start context_prefix if prefix_at__count_i < 0 {
-            status__split_status := copy__split_status(standard_input(), DASH__BYTE, PREFIX__BYTE, additional__byte, lines__flag, units__count_i, alphabet__suffix_alphabet, length__count_i, auto__flag);
-            return status__split_status;
-        } end context_prefix;
-        status__split_status := copy__split_status(standard_input(), DASH__BYTE, argument(prefix_at__count_i), additional__byte, lines__flag, units__count_i, alphabet__suffix_alphabet, length__count_i, auto__flag);
+    start context_stdin if same_text__flag(input__byte, "-") {
+        status__split_status := copy__split_status(standard_input(), DASH__BYTE, prefix__byte, additional__byte, lines__flag, units__count_i, alphabet__suffix_alphabet, length__count_i, auto__flag);
         return status__split_status;
     } end context_stdin;
-    open__open_result := open_file(argument(input_at__count_i));
+    open__open_result := open_file(input__byte);
     start context_open on open__open_result {
         OPENED__OPEN_RESULT {
-            start context_prefix_2 if prefix_at__count_i < 0 {
-                status__split_status := copy__split_status(open__open_result.file__count_i, argument(input_at__count_i), PREFIX__BYTE, additional__byte, lines__flag, units__count_i, alphabet__suffix_alphabet, length__count_i, auto__flag);
-                leave context_prefix_2;
-            } else {
-                status__split_status := copy__split_status(open__open_result.file__count_i, argument(input_at__count_i), argument(prefix_at__count_i), additional__byte, lines__flag, units__count_i, alphabet__suffix_alphabet, length__count_i, auto__flag);
-                leave context_prefix_2;
-            }
-            end context_prefix_2;
+            status__split_status := copy__split_status(open__open_result.file__count_i, input__byte, prefix__byte, additional__byte, lines__flag, units__count_i, alphabet__suffix_alphabet, length__count_i, auto__flag);
             close_file(open__open_result.file__count_i);
             return status__split_status;
         }
         FAILED__OPEN_RESULT {
-            write_open_failure("split", argument(input_at__count_i), open__open_result.open_error__file_error);
+            write_open_failure("split", input__byte, open__open_result.open_error__file_error);
             return FAILED__SPLIT_STATUS;
         }
     } end context_open;
 } end run__split_status;
 
-procedure split__split_status(void) {
-    variable way__split_way := UNCHOSEN__SPLIT_WAY;
+procedure split__split_status(arguments__split_command) {
+    constant LINES__COUNT_I := arguments__split_command.lines__split_words.count__count_i;
+    constant BYTES__COUNT_I := arguments__split_command.bytes__split_words.count__count_i;
+    constant DIGITS__COUNT_I := arguments__split_command.digits__split_words.count__count_i;
+    constant LENGTHS__COUNT_I := arguments__split_command.lengths__split_words.count__count_i;
+    constant ADDITIONAL__COUNT_I := arguments__split_command.additional__split_words.count__count_i;
+    constant BYTE_MODE__FLAG := BYTES__COUNT_I > 0;
+    variable alphabet__suffix_alphabet := arguments__split_command.alphabet__suffix_alphabet;
     variable units__count_i range 0 .. INTEGER_LIMIT__COUNT_I := DEFAULT_LINES__COUNT_I;
-    // The argument whose digits give the lines (`-3`), or -1.
-    variable digits_at__count_i range -1__count_i .. 2_147_483_647__count_i := -1__count_i;
-    variable alphabet__suffix_alphabet := LETTERS__SUFFIX_ALPHABET;
     variable length__count_i range 0 .. SUFFIX_LIMIT__COUNT_I := 0;
-    // The additional suffix: its argument (-1: none) and where it starts.
-    variable additional_at__count_i range -1__count_i .. 2_147_483_647__count_i := -1__count_i;
-    variable additional_skip__count_i range 0 .. 65_536__count_i := 0;
-    variable ended__flag := false;
-    variable k__count_i range 0 .. 2_147_483_647__count_i := 0;
-    variable operand__count_i[3__count_i] range 0 .. 2_147_483_647__count_i := { all := 0 };
-    variable operands__count_i range 0 .. 3__count_i := 0;
-    variable input_at__count_i range -1__count_i .. 2_147_483_647__count_i := -1__count_i;
-    variable prefix_at__count_i range -1__count_i .. 2_147_483_647__count_i := -1__count_i;
+    variable additional__split_word := arguments__split_command.additional__split_words.words__split_word[first];
+    variable input__byte[4_096__count_i] := arguments__split_command.input__file_name.bytes__byte;
+    variable prefix__byte[4_096__count_i] := arguments__split_command.prefix__file_name.bytes__byte;
     variable status__split_status;
-    start loop_options if k__count_i < argument_count() {
-        constant SIZE__COUNT_I := argument(k__count_i).capacity();
-        // An option's value: its argument (-1: none), where it starts, and
-        // which option it is for: `l`, `b`, `a`, or `s` (the additional
-        // suffix).
-        variable holder__count_i range -1__count_i .. 2_147_483_647__count_i := -1__count_i;
-        variable skip__count_i range 0 .. 65_536__count_i := 0;
-        variable for__byte := to_byte("l");
-        start context_kind if ended__flag or (SIZE__COUNT_I < OPERANDS_LIMIT__COUNT_I) or (not starts_with_text__flag(argument(k__count_i), "-")) {
-            start context_room if operands__count_i < OPERANDS_HELD__COUNT_I {
-                operand__count_i[first + operands__count_i] := k__count_i;
-                operands__count_i := operands__count_i + 1__count_i;
-                leave context_room;
-            } end context_room;
-            leave context_kind;
-        } else if same_text__flag(argument(k__count_i), "--") {
-            ended__flag := true;
-            leave context_kind;
-        } else if starts_with_text__flag(argument(k__count_i), "--") {
-            constant MATCH__OPTION_MATCH := long_option__option_match(argument(k__count_i), LONG_NAMES__TEXT);
-            constant VALUE__FLAG := has_value__flag(argument(k__count_i));
-            variable option__count_i range 0 .. 64__count_i;
-            start context_match on MATCH__OPTION_MATCH {
-                FOUND__OPTION_MATCH {
-                    option__count_i := MATCH__OPTION_MATCH.option__count_i;
-                    leave context_match;
-                }
-                UNKNOWN__OPTION_MATCH {
-                    write_unrecognized_option("split", argument(k__count_i));
-                    return FAILED__SPLIT_STATUS;
-                }
-                AMBIGUOUS__OPTION_MATCH {
-                    write_ambiguous("split", argument(k__count_i), LONG_NAMES__TEXT);
-                    return FAILED__SPLIT_STATUS;
-                }
-            } end context_match;
-            start context_long if (option__count_i <= LINES_OPTION__COUNT_I) or (option__count_i == SUFFIX_LENGTH_OPTION__COUNT_I) or (option__count_i == ADDITIONAL_OPTION__COUNT_I) {
-                // An option with a value: `=VALUE`, or the next argument.
-                start context_for if option__count_i == BYTES_OPTION__COUNT_I {
-                    for__byte := to_byte("b");
-                    leave context_for;
-                } else if option__count_i == SUFFIX_LENGTH_OPTION__COUNT_I {
-                    for__byte := to_byte("a");
-                    leave context_for;
-                } else if option__count_i == ADDITIONAL_OPTION__COUNT_I {
-                    for__byte := to_byte("s");
-                    leave context_for;
-                } else {
-                    // Lines, as set above.
-                    leave context_for;
-                }
-                end context_for;
-                start context_where if VALUE__FLAG {
-                    holder__count_i := k__count_i;
-                    skip__count_i := value_at__count_i(argument(k__count_i));
-                    leave context_where;
-                } else if (k__count_i + 1__count_i) < argument_count() {
-                    k__count_i := k__count_i + 1__count_i;
-                    holder__count_i := k__count_i;
-                    leave context_where;
-                } else {
-                    write_long_failure("split", LONG_NAMES__TEXT, option__count_i, "requires an argument");
-                    return FAILED__SPLIT_STATUS;
-                }
-                end context_where;
-                leave context_long;
-            } else if (option__count_i == ELIDE_OPTION__COUNT_I) or (option__count_i == UNBUFFERED_OPTION__COUNT_I) {
-                start context_value if VALUE__FLAG {
-                    write_long_failure("split", LONG_NAMES__TEXT, option__count_i, "doesn't allow an argument");
-                    return FAILED__SPLIT_STATUS;
-                } end context_value;
-                leave context_long;
-            } else if (option__count_i == NUMERIC_OPTION__COUNT_I) or (option__count_i == HEX_OPTION__COUNT_I) {
-                start context_start_value if VALUE__FLAG {
-                    write_error("split: a start value for '--");
-                    write_error(argument(k__count_i)[first + OPERANDS_LIMIT__COUNT_I .. first + ((value_at__count_i(argument(k__count_i)) - 1__count_i) - 1__count_i)]);
-                    write_error("' is not supported yet\n");
-                    return FAILED__SPLIT_STATUS;
-                } end context_start_value;
+    constant INPUT_SIZE__COUNT_I := arguments__split_command.input__file_name.size__count_i;
+    constant PREFIX_SIZE__COUNT_I := arguments__split_command.prefix__file_name.size__count_i;
+    // With no `-a`, the default length, and suffixes grow.
+    variable auto__flag := false;
+    variable suffix__byte[4_096__count_i];
+    // GNU's older `-N`: the digits, and any letters after them in the same
+    // argument; the last argument wins. `-d` and `-x` there choose the
+    // alphabet, `-e` and `-u` change nothing, and any other letter is not
+    // supported (GNU reads it as an option).
+    start loop_digits for word__split_word in arguments__split_command.digits__split_words.words__split_word[first .. first + (DIGITS__COUNT_I - 1__count_i)] {
+        variable word__byte[4_096__count_i] := word__split_word.bytes__byte;
+        variable number__count_i range 0 .. INTEGER_LIMIT__COUNT_I := 0;
+        start loop_letters for letter__byte in word__byte[first .. first + (word__split_word.size__count_i - 1__count_i)] {
+            constant DIGIT__COUNT_I := to_count(letter__byte) - character_code("0");
+            start context_letter if (DIGIT__COUNT_I >= 0) and (DIGIT__COUNT_I < DECIMAL_BASE__COUNT_I) {
+                // Too many digits: held at the largest, as GNU holds them.
+                start context_large if number__count_i > ((INTEGER_LIMIT__COUNT_I - DIGIT__COUNT_I) / DECIMAL_BASE__COUNT_I).round_toward_zero() {
+                    number__count_i := INTEGER_LIMIT__COUNT_I;
+                    restart loop_letters;
+                } end context_large;
+                number__count_i := (number__count_i * DECIMAL_BASE__COUNT_I) + DIGIT__COUNT_I;
+                restart loop_letters;
+            } else if letter__byte == to_byte("d") {
                 alphabet__suffix_alphabet := DECIMAL__SUFFIX_ALPHABET;
-                start context_hex if option__count_i == HEX_OPTION__COUNT_I {
-                    alphabet__suffix_alphabet := HEXADECIMAL__SUFFIX_ALPHABET;
-                    leave context_hex;
-                } end context_hex;
-                leave context_long;
+                restart loop_letters;
+            } else if letter__byte == to_byte("x") {
+                alphabet__suffix_alphabet := HEXADECIMAL__SUFFIX_ALPHABET;
+                restart loop_letters;
+            } else if (letter__byte == to_byte("e")) or (letter__byte == to_byte("u")) {
+                restart loop_letters;
             } else {
-                write_unsupported("split", LONG_NAMES__TEXT, option__count_i);
+                write_error("split: option -");
+                write_error(letter__byte);
+                write_error(" after digits is not supported yet\n");
                 return FAILED__SPLIT_STATUS;
             }
-            end context_long;
-            leave context_kind;
-        } else {
-            start loop_letters for letter__byte in argument(k__count_i)[first + 1__count_i .. first + (SIZE__COUNT_I - 1__count_i)] {
-                constant AT__COUNT_I := loop_letters.restarts() + 1__count_i;
-                constant DIGIT__COUNT_I := to_count(letter__byte) - character_code("0");
-                start context_letter if (DIGIT__COUNT_I >= 0) and (DIGIT__COUNT_I < DECIMAL_BASE__COUNT_I) {
-                    // GNU's older `-N`: digits of one argument make one number.
-                    start context_first if way__split_way == UNCHOSEN__SPLIT_WAY {
-                        way__split_way := DIGITS__SPLIT_WAY;
-                        units__count_i := 0;
-                        leave context_first;
-                    } end context_first;
-                    start context_way if way__split_way != DIGITS__SPLIT_WAY {
-                        refuse_second_way();
-                        return FAILED__SPLIT_STATUS;
-                    } end context_way;
-                    start context_again if (digits_at__count_i >= 0) and (digits_at__count_i != k__count_i) {
-                        units__count_i := 0;
-                        leave context_again;
-                    } end context_again;
-                    digits_at__count_i := k__count_i;
-                    // Too many digits: held at the largest, as GNU holds them.
-                    start context_large if units__count_i > ((INTEGER_LIMIT__COUNT_I - DIGIT__COUNT_I) / DECIMAL_BASE__COUNT_I).round_toward_zero() {
-                        units__count_i := INTEGER_LIMIT__COUNT_I;
-                        restart loop_letters;
-                    } end context_large;
-                    units__count_i := (units__count_i * DECIMAL_BASE__COUNT_I) + DIGIT__COUNT_I;
-                    restart loop_letters;
-                } else if (letter__byte == to_byte("l")) or (letter__byte == to_byte("b")) or (letter__byte == to_byte("a")) {
-                    for__byte := letter__byte;
-                    start context_where_2 if (AT__COUNT_I + 1__count_i) < SIZE__COUNT_I {
-                        holder__count_i := k__count_i;
-                        skip__count_i := AT__COUNT_I + 1__count_i;
-                        leave context_where_2;
-                    } else if (k__count_i + 1__count_i) < argument_count() {
-                        k__count_i := k__count_i + 1__count_i;
-                        holder__count_i := k__count_i;
-                        leave context_where_2;
-                    } else {
-                        write_missing_argument("split", letter__byte);
-                        return FAILED__SPLIT_STATUS;
-                    }
-                    end context_where_2;
-                    leave loop_letters;
-                } else if (letter__byte == to_byte("d")) or (letter__byte == to_byte("x")) {
-                    alphabet__suffix_alphabet := DECIMAL__SUFFIX_ALPHABET;
-                    start context_hex_2 if letter__byte == to_byte("x") {
-                        alphabet__suffix_alphabet := HEXADECIMAL__SUFFIX_ALPHABET;
-                        leave context_hex_2;
-                    } end context_hex_2;
-                    restart loop_letters;
-                } else if (letter__byte == to_byte("e")) or (letter__byte == to_byte("u")) {
-                    restart loop_letters;
-                } else {
-                    start loop_unsupported for symbol__character in UNSUPPORTED__TEXT {
-                        start context_known if letter__byte == to_byte(symbol__character) {
-                            write_error("split: option -");
-                            write_error(letter__byte);
-                            write_error(" is not supported yet\n");
-                            return FAILED__SPLIT_STATUS;
-                        } end context_known;
-                        restart loop_unsupported;
-                    } end loop_unsupported;
-                    write_invalid_option("split", letter__byte);
-                    return FAILED__SPLIT_STATUS;
-                }
-                end context_letter;
-            } end loop_letters;
-            leave context_kind;
-        }
-        end context_kind;
-        // The value of `-l`, `-b`, `-a`, or the additional suffix, if any.
-        start context_value_2 if holder__count_i >= 0 {
-            constant WORD_LENGTH__COUNT_I := argument(holder__count_i).capacity() - skip__count_i;
-            start context_for_2 if (for__byte == to_byte("l")) or (for__byte == to_byte("b")) {
-                variable chosen__count_i_n range 1__count_i .. COUNT_LIMIT__COUNT_I;
-                start context_way_2 if way__split_way != UNCHOSEN__SPLIT_WAY {
-                    refuse_second_way();
-                    return FAILED__SPLIT_STATUS;
-                } end context_way_2;
-                way__split_way := LINES__SPLIT_WAY;
-                start context_bytes if for__byte == to_byte("b") {
-                    way__split_way := BYTES__SPLIT_WAY;
-                    leave context_bytes;
-                } end context_bytes;
-                chosen__count_i_n := units_of__count_i_n(argument(holder__count_i)[first + skip__count_i .. first + skip__count_i + (WORD_LENGTH__COUNT_I - 1__count_i)], for__byte == to_byte("b"));
-                return FAILED__SPLIT_STATUS if chosen__count_i_n is null;
-                units__count_i := chosen__count_i_n;
-                leave context_for_2;
-            } else if for__byte == to_byte("a") {
-                variable suffix__count_i_n range 0 .. SUFFIX_LIMIT__COUNT_I;
-                suffix__count_i_n := suffix_length_of__count_i_n(argument(holder__count_i)[first + skip__count_i .. first + skip__count_i + (WORD_LENGTH__COUNT_I - 1__count_i)]);
-                return FAILED__SPLIT_STATUS if suffix__count_i_n is null;
-                length__count_i := suffix__count_i_n;
-                leave context_for_2;
-            } else {
-                // The additional suffix: no slash, as GNU requires.
-                start loop_slash for byte__byte in argument(holder__count_i)[first + skip__count_i .. first + skip__count_i + (WORD_LENGTH__COUNT_I - 1__count_i)] {
-                    start context_found if byte__byte == to_byte("/") {
-                        write_error("split: invalid suffix ");
-                        write_name(argument(holder__count_i)[first + skip__count_i .. first + skip__count_i + (WORD_LENGTH__COUNT_I - 1__count_i)], true);
-                        write_error(", contains directory separator\n");
-                        write_try_help("split");
-                        return FAILED__SPLIT_STATUS;
-                    } end context_found;
-                    restart loop_slash;
-                } end loop_slash;
-                additional_at__count_i := holder__count_i;
-                additional_skip__count_i := skip__count_i;
-                leave context_for_2;
-            }
-            end context_for_2;
-            leave context_value_2;
-        } end context_value_2;
-        k__count_i := k__count_i + 1__count_i;
-        restart loop_options;
-    } end loop_options;
-    start context_zero if (way__split_way == DIGITS__SPLIT_WAY) and (units__count_i == 0) {
-        write_error("split: invalid number of lines: '0'\n");
-        write_try_help("split");
+            end context_letter;
+        } end loop_letters;
+        units__count_i := number__count_i;
+        restart loop_digits;
+    } end loop_digits;
+    // The values of `-l` and `-b`: the first is read before a second way
+    // is refused, as GNU reads them in turn.
+    start context_value if (DIGITS__COUNT_I == 0) and ((LINES__COUNT_I + BYTES__COUNT_I) > 0) {
+        variable value__split_word := arguments__split_command.lines__split_words.words__split_word[first];
+        variable chosen__count_i_n range 1__count_i .. COUNT_LIMIT__COUNT_I;
+        variable word__byte[4_096__count_i];
+        start context_bytes if LINES__COUNT_I == 0 {
+            value__split_word := arguments__split_command.bytes__split_words.words__split_word[first];
+            leave context_bytes;
+        } end context_bytes;
+        word__byte := value__split_word.bytes__byte;
+        chosen__count_i_n := units_of__count_i_n(word__byte[first .. first + (value__split_word.size__count_i - 1__count_i)], LINES__COUNT_I == 0);
+        return FAILED__SPLIT_STATUS if chosen__count_i_n is null;
+        units__count_i := chosen__count_i_n;
+        leave context_value;
+    } end context_value;
+    start context_ways if ((LINES__COUNT_I + BYTES__COUNT_I) > 1__count_i) or (((LINES__COUNT_I + BYTES__COUNT_I) > 0) and (DIGITS__COUNT_I > 0)) {
+        refuse_second_way();
+        return FAILED__SPLIT_STATUS;
+    } end context_ways;
+    // Each `-a` is checked; the last one wins.
+    start loop_lengths for word__split_word in arguments__split_command.lengths__split_words.words__split_word[first .. first + (LENGTHS__COUNT_I - 1__count_i)] {
+        variable word__byte[4_096__count_i] := word__split_word.bytes__byte;
+        variable suffix__count_i_n range 0 .. SUFFIX_LIMIT__COUNT_I;
+        suffix__count_i_n := suffix_length_of__count_i_n(word__byte[first .. first + (word__split_word.size__count_i - 1__count_i)]);
+        return FAILED__SPLIT_STATUS if suffix__count_i_n is null;
+        length__count_i := suffix__count_i_n;
+        restart loop_lengths;
+    } end loop_lengths;
+    // Each additional suffix: no slash, as GNU requires; the last one wins.
+    start loop_additionals for word__split_word in arguments__split_command.additional__split_words.words__split_word[first .. first + (ADDITIONAL__COUNT_I - 1__count_i)] {
+        variable word__byte[4_096__count_i] := word__split_word.bytes__byte;
+        start loop_slash for byte__byte in word__byte[first .. first + (word__split_word.size__count_i - 1__count_i)] {
+            start context_found if byte__byte == to_byte("/") {
+                write_error("split: invalid suffix ");
+                write_name(word__byte[first .. first + (word__split_word.size__count_i - 1__count_i)], true);
+                write_error(", contains directory separator\n");
+                write_try_help("split");
+                return FAILED__SPLIT_STATUS;
+            } end context_found;
+            restart loop_slash;
+        } end loop_slash;
+        additional__split_word := word__split_word;
+        restart loop_additionals;
+    } end loop_additionals;
+    start context_zero if (DIGITS__COUNT_I > 0) and (units__count_i == 0) {
+        write_usage_error("invalid number of lines: '0'");
         return FAILED__SPLIT_STATUS;
     } end context_zero;
-    start context_extra if operands__count_i > OPERANDS_LIMIT__COUNT_I {
-        write_extra_operand("split", argument(operand__count_i[first + OPERANDS_LIMIT__COUNT_I]));
+    start context_extra if arguments__split_command.extra__file_names.count__count_i > 0 {
+        constant EXTRA__FILE_NAME := arguments__split_command.extra__file_names.names__file_name[first];
+        variable extra__byte[4_096__count_i] := EXTRA__FILE_NAME.bytes__byte;
+        write_extra_operand("split", extra__byte[first .. first + (EXTRA__FILE_NAME.size__count_i - 1__count_i)]);
         return FAILED__SPLIT_STATUS;
     } end context_extra;
-    start context_input if operands__count_i > 0 {
-        input_at__count_i := operand__count_i[first];
-        leave context_input;
-    } end context_input;
-    start context_prefix if operands__count_i > 1__count_i {
-        prefix_at__count_i := operand__count_i[first + 1__count_i];
-        leave context_prefix;
-    } end context_prefix;
     start context_auto if length__count_i == 0 {
-        start context_additional if additional_at__count_i >= 0 {
-            status__split_status := run__split_status(input_at__count_i, prefix_at__count_i, argument(additional_at__count_i)[first + additional_skip__count_i .. last], way__split_way != BYTES__SPLIT_WAY, minimum(units__count_i, COUNT_LIMIT__COUNT_I), alphabet__suffix_alphabet, DEFAULT_SUFFIX__COUNT_I, true);
-            return status__split_status;
-        } end context_additional;
-        status__split_status := run__split_status(input_at__count_i, prefix_at__count_i, "", way__split_way != BYTES__SPLIT_WAY, minimum(units__count_i, COUNT_LIMIT__COUNT_I), alphabet__suffix_alphabet, DEFAULT_SUFFIX__COUNT_I, true);
-        return status__split_status;
+        length__count_i := DEFAULT_SUFFIX__COUNT_I;
+        auto__flag := true;
+        leave context_auto;
     } end context_auto;
-    start context_additional_2 if additional_at__count_i >= 0 {
-        status__split_status := run__split_status(input_at__count_i, prefix_at__count_i, argument(additional_at__count_i)[first + additional_skip__count_i .. last], way__split_way != BYTES__SPLIT_WAY, minimum(units__count_i, COUNT_LIMIT__COUNT_I), alphabet__suffix_alphabet, length__count_i, false);
+    start context_additional if ADDITIONAL__COUNT_I == 0 {
+        status__split_status := run__split_status(input__byte[first .. first + (INPUT_SIZE__COUNT_I - 1__count_i)], prefix__byte[first .. first + (PREFIX_SIZE__COUNT_I - 1__count_i)], "", not BYTE_MODE__FLAG, minimum(units__count_i, COUNT_LIMIT__COUNT_I), alphabet__suffix_alphabet, length__count_i, auto__flag);
         return status__split_status;
-    } end context_additional_2;
-    status__split_status := run__split_status(input_at__count_i, prefix_at__count_i, "", way__split_way != BYTES__SPLIT_WAY, minimum(units__count_i, COUNT_LIMIT__COUNT_I), alphabet__suffix_alphabet, length__count_i, false);
+    } end context_additional;
+    suffix__byte := additional__split_word.bytes__byte;
+    status__split_status := run__split_status(input__byte[first .. first + (INPUT_SIZE__COUNT_I - 1__count_i)], prefix__byte[first .. first + (PREFIX_SIZE__COUNT_I - 1__count_i)], suffix__byte[first .. first + (additional__split_word.size__count_i - 1__count_i)], not BYTE_MODE__FLAG, minimum(units__count_i, COUNT_LIMIT__COUNT_I), alphabet__suffix_alphabet, length__count_i, auto__flag);
     return status__split_status;
 } end split__split_status;

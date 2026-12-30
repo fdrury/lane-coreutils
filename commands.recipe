@@ -835,3 +835,102 @@ command basenc_command {
         help "With no FILE, or when FILE is -, read standard input.";
     }
 }
+
+// A value of `split`'s `-l`, `-b`, `-a`, or `--additional-suffix`, or the
+// digits of its older `-N`, and all of one option's values, in order: GNU
+// checks each, so split.lane does too.
+record split_word {
+    bytes__byte[4_096__count_i];
+    size__count_i range 0 .. 4_096__count_i;
+}
+
+record split_words {
+    words__split_word[16__count_i];
+    count__count_i range 0 .. 16__count_i;
+}
+
+// `split`: the older `-N` is named `-0` here, as an option must have a name;
+// a word of digits is read as that number. GNU's other options are listed in GNU's order, so that an
+// ambiguous prefix names them as GNU does. A second file name after PREFIX
+// is read, hidden from `--help`, so that split.lane can refuse it after its
+// other checks, as GNU does.
+command split_command {
+    summary "Output pieces of FILE to PREFIXaa, PREFIXab, ...";
+    usage_status FAILED__SPLIT_STATUS;
+    option bytes__split_words {
+        short "-b";
+        long "--bytes";
+        placeholder "SIZE";
+        help "put SIZE bytes per output file";
+    }
+    option lines__split_words {
+        short "-l";
+        long "--lines";
+        placeholder "NUMBER";
+        help "put NUMBER lines per output file, instead of 1000";
+    }
+    option digits__split_words {
+        short "-0";
+        obsolete "-NUM";
+        placeholder "NUM";
+        help "-NUM is the same as -l NUM";
+    }
+    unsupported {
+        short "-C";
+        long "--line-bytes";
+        short "-n";
+        long "--number";
+    }
+    option elide__flag {
+        short "-e";
+        long "--elide-empty-files";
+        help "do not generate empty output files";
+    }
+    option unbuffered__flag {
+        short "-u";
+        long "--unbuffered";
+        help "immediately copy input to output";
+    }
+    option lengths__split_words {
+        short "-a";
+        long "--suffix-length";
+        placeholder "N";
+        help "use suffixes of length N";
+    }
+    option additional__split_words {
+        long "--additional-suffix";
+        placeholder "SUFFIX";
+        help "append an additional SUFFIX to file names";
+    }
+    option alphabet__suffix_alphabet {
+        default LETTERS__SUFFIX_ALPHABET;
+        DECIMAL__SUFFIX_ALPHABET {
+            short "-d";
+            long "--numeric-suffixes";
+            help "use numeric suffixes";
+        }
+        HEXADECIMAL__SUFFIX_ALPHABET {
+            short "-x";
+            long "--hex-suffixes";
+            help "use hex suffixes";
+        }
+    }
+    unsupported {
+        long "--filter";
+        long "--verbose";
+        short "-t";
+        long "--separator";
+    }
+    positional input__file_name {
+        placeholder "FILE";
+        default "-";
+    }
+    positional prefix__file_name {
+        placeholder "PREFIX";
+        default "x";
+    }
+    positional extra__file_names {
+        placeholder "EXTRA";
+        hidden;
+    }
+}
