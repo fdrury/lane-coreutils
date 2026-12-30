@@ -606,3 +606,95 @@ command wc_command {
         help "With no FILE, or when FILE is -, read standard input.";
     }
 }
+
+// A value of `join`'s `-1`, `-2`, `-j`, `-a`, `-v`, or `-t`, and all
+// those an option was given: GNU refuses two that differ, so join.lane
+// checks them all.
+record join_value {
+    bytes__byte[4_096__count_i];
+    size__count_i range 0 .. 4_096__count_i;
+}
+
+record join_values {
+    words__join_value[32__count_i];
+    count__count_i range 0 .. 32__count_i;
+}
+
+// Every `-e` word of `join`, each as long as an argument may be.
+record join_fillers {
+    words__long_word[16__count_i];
+    count__count_i range 0 .. 16__count_i;
+}
+
+// `join`: the values are words, read and checked by the program, with
+// GNU's words. GNU's long options are listed in GNU's order. Both files are
+// nullable so that join.lane checks the values first, and says which
+// operand is missing, as GNU's join does.
+command join_command {
+    summary "For each pair of input lines with identical join fields, write a line to";
+    summary "standard output. The join field is the first, delimited by blanks.";
+    usage_status FAILED__JOIN_STATUS;
+    option unpaired__join_values {
+        short "-a";
+        placeholder "FILENUM";
+        help "also write the unpaired lines of file FILENUM, 1 or 2";
+    }
+    option only_unpaired__join_values {
+        short "-v";
+        placeholder "FILENUM";
+        help "like -a FILENUM, but write only the unpaired lines";
+    }
+    option fillers__join_fillers {
+        short "-e";
+        placeholder "EMPTY";
+        help "write EMPTY for an empty or missing field";
+    }
+    option first_fields__join_values {
+        short "-1";
+        placeholder "FIELD";
+        help "join on this FIELD of file 1";
+    }
+    option second_fields__join_values {
+        short "-2";
+        placeholder "FIELD";
+        help "join on this FIELD of file 2";
+    }
+    option both_fields__join_values {
+        short "-j";
+        placeholder "FIELD";
+        help "the same as '-1 FIELD -2 FIELD'";
+    }
+    option tabs__join_values {
+        short "-t";
+        placeholder "CHAR";
+        help "use CHAR as the input and output field separator";
+    }
+    unsupported {
+        short "-o";
+        short "-i";
+        long "--ignore-case";
+    }
+    option check__order_check {
+        default DEFAULT__ORDER_CHECK;
+        ENABLED__ORDER_CHECK {
+            long "--check-order";
+            help "check that the input is correctly sorted";
+        }
+        DISABLED__ORDER_CHECK {
+            long "--nocheck-order";
+            help "do not check that the input is correctly sorted";
+        }
+    }
+    unsupported {
+        short "-z";
+        long "--zero-terminated";
+        long "--header";
+    }
+    positional first__file_name_n {
+        placeholder "FILE1";
+    }
+    positional second__file_name_n {
+        placeholder "FILE2";
+        help "When FILE1 or FILE2 (not both) is -, read standard input.";
+    }
+}
