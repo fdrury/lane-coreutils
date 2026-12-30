@@ -459,35 +459,39 @@ command paste_command {
     }
 }
 
-// Each word an option of `cut`'s lists was given: two are enough to see
-// that the option was given twice, which GNU refuses (cut.lane).
-record long_words {
-    words__long_word[2__count_i];
-    count__count_i range 0 .. 2__count_i;
+// The one list `cut` is given, by the option that gave it.
+outcome cut_selection {
+    BYTES__CUT_SELECTION gives bytes__long_word,
+    CHARACTERS__CUT_SELECTION gives characters__long_word,
+    FIELDS__CUT_SELECTION gives fields__long_word,
 }
 
-// `cut`: each list option collects its words, so the program can refuse a
-// second list as GNU does; `-n` is read and ignored.
+// `cut`: exactly one list option must be given, once; `-n` is read and
+// ignored.
 command cut_command {
     summary "Print selected parts of lines from each FILE to standard output.";
     usage_status FAILED__CUT_STATUS;
-    option bytes__long_words {
-        short "-b";
-        long "--bytes";
-        placeholder "LIST";
-        help "select only these bytes";
-    }
-    option characters__long_words {
-        short "-c";
-        long "--characters";
-        placeholder "LIST";
-        help "select only these characters";
-    }
-    option fields__long_words {
-        short "-f";
-        long "--fields";
-        placeholder "LIST";
-        help "select only these fields";
+    option selection__cut_selection {
+        conflict "only one list may be specified";
+        missing "you must specify a list of bytes, characters, or fields";
+        BYTES__CUT_SELECTION {
+            short "-b";
+            long "--bytes";
+            placeholder "LIST";
+            help "select only these bytes";
+        }
+        CHARACTERS__CUT_SELECTION {
+            short "-c";
+            long "--characters";
+            placeholder "LIST";
+            help "select only these characters";
+        }
+        FIELDS__CUT_SELECTION {
+            short "-f";
+            long "--fields";
+            placeholder "LIST";
+            help "select only these fields";
+        }
     }
     option delimiter__long_word_n {
         short "-d";
