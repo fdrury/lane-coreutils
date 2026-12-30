@@ -5,14 +5,21 @@
 // invalid group stops decoding as GNU's does: the bytes decoded before
 // the fault are written, then "base64: invalid input", and the exit
 // status is 1. One file at most. Options may come anywhere before `--`.
-// The input is read a chunk at a time, so it may be any length.
-// `--help` and `--version` are not supported yet.
-// Run: lane run base64.lane --main base64__base64_status -- [-d] [-i] [-w N] [FILE]
+// The input is read a chunk at a time, so it may be any length. The command
+// line is declared in commands.recipe (`base64_command`, LN-198): a `-w`
+// value is at most 4096 bytes, given at most 64 times, and a file name at
+// most 4096 bytes (LN-1859), where GNU has no limit. A bad option is
+// reported before a bad `-w` value, even one that comes before it.
+// // Run: lane run base64.lane --main base64__base64_status -- [-d] [-i] [-w N] [FILE]
 
 use local common::encodings { run_encoding__shared_run };
 
-procedure base64__base64_status(void) {
-    constant RUN__SHARED_RUN := run_encoding__shared_run("base64", BASE64__ENCODING_KIND);
+procedure base64__base64_status(arguments__base64_command) {
+    constant RUN__SHARED_RUN := run_encoding__shared_run("base64",
+            BASE64__ENCODING_KIND, true, arguments__base64_command.decode__flag,
+            arguments__base64_command.ignore_garbage__flag,
+            arguments__base64_command.wraps__wrap_words,
+            arguments__base64_command.files__file_names);
     return FAILED__BASE64_STATUS if RUN__SHARED_RUN == FAILED__SHARED_RUN;
     return SUCCESS__BASE64_STATUS;
 } end base64__base64_status;

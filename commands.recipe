@@ -698,3 +698,140 @@ command join_command {
         help "When FILE1 or FILE2 (not both) is -, read standard input.";
     }
 }
+
+// A `-w` value of `base64`, `base32`, or `basenc`, as given.
+record wrap_word {
+    bytes__byte[4_096__count_i];
+    size__count_i range 0 .. 4_096__count_i;
+}
+
+// Each `-w` value, in order: GNU refuses the first bad one, even if a good
+// one follows (common::encodings).
+record wrap_words {
+    words__wrap_word[64__count_i];
+    count__count_i range 0 .. 64__count_i;
+}
+
+command base32_command {
+    summary "Base32 encode or decode FILE, or standard input, to standard output.";
+    usage_status FAILED__BASE32_STATUS;
+    option decode__flag {
+        short "-d";
+        long "--decode";
+        help "decode data";
+    }
+    option wraps__wrap_words {
+        short "-w";
+        long "--wrap";
+        placeholder "COLS";
+        help "wrap encoded lines after COLS characters (default 76; 0: no wrapping)";
+    }
+    option ignore_garbage__flag {
+        short "-i";
+        long "--ignore-garbage";
+        help "when decoding, ignore non-alphabet characters";
+    }
+    positional files__file_names {
+        placeholder "FILE";
+        help "With no FILE, or when FILE is -, read standard input.";
+    }
+}
+
+command base64_command {
+    summary "Base64 encode or decode FILE, or standard input, to standard output.";
+    usage_status FAILED__BASE64_STATUS;
+    option decode__flag {
+        short "-d";
+        long "--decode";
+        help "decode data";
+    }
+    option wraps__wrap_words {
+        short "-w";
+        long "--wrap";
+        placeholder "COLS";
+        help "wrap encoded lines after COLS characters (default 76; 0: no wrapping)";
+    }
+    option ignore_garbage__flag {
+        short "-i";
+        long "--ignore-garbage";
+        help "when decoding, ignore non-alphabet characters";
+    }
+    positional files__file_names {
+        placeholder "FILE";
+        help "With no FILE, or when FILE is -, read standard input.";
+    }
+}
+
+// The encoding `basenc`'s options choose, the last one winning; it must
+// be chosen.
+choice basenc_choice {
+    UNCHOSEN__BASENC_CHOICE,
+    BASE64__BASENC_CHOICE,
+    BASE64URL__BASENC_CHOICE,
+    BASE32__BASENC_CHOICE,
+    BASE32HEX__BASENC_CHOICE,
+    BASE16__BASENC_CHOICE,
+    BASE2MSBF__BASENC_CHOICE,
+    BASE2LSBF__BASENC_CHOICE,
+    Z85__BASENC_CHOICE,
+}
+
+command basenc_command {
+    summary "Encode or decode FILE, or standard input, to standard output.";
+    usage_status FAILED__BASENC_STATUS;
+    option decode__flag {
+        short "-d";
+        long "--decode";
+        help "decode data";
+    }
+    option wraps__wrap_words {
+        short "-w";
+        long "--wrap";
+        placeholder "COLS";
+        help "wrap encoded lines after COLS characters (default 76; 0: no wrapping)";
+    }
+    option ignore_garbage__flag {
+        short "-i";
+        long "--ignore-garbage";
+        help "when decoding, ignore non-alphabet characters";
+    }
+    option encoding__basenc_choice {
+        default UNCHOSEN__BASENC_CHOICE;
+        BASE64__BASENC_CHOICE {
+            long "--base64";
+            help "same as base64 (RFC 4648 section 4)";
+        }
+        BASE64URL__BASENC_CHOICE {
+            long "--base64url";
+            help "file- and url-safe base64 (RFC 4648 section 5)";
+        }
+        BASE32__BASENC_CHOICE {
+            long "--base32";
+            help "same as base32 (RFC 4648 section 6)";
+        }
+        BASE32HEX__BASENC_CHOICE {
+            long "--base32hex";
+            help "extended hex alphabet base32 (RFC 4648 section 7)";
+        }
+        BASE16__BASENC_CHOICE {
+            long "--base16";
+            help "hex encoding (RFC 4648 section 8)";
+        }
+        BASE2MSBF__BASENC_CHOICE {
+            long "--base2msbf";
+            help "bit string, most significant bit first";
+        }
+        BASE2LSBF__BASENC_CHOICE {
+            long "--base2lsbf";
+            help "bit string, least significant bit first";
+        }
+        Z85__BASENC_CHOICE {
+            long "--z85";
+            help "ascii85-like encoding (ZeroMQ spec:32/Z85)";
+        }
+    }
+    positional files__file_names {
+        placeholder "FILE";
+        help "With no FILE, or when FILE is -, read standard input.";
+    }
+}

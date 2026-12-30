@@ -1,17 +1,12 @@
 // Encodings: what `base64`, `base32`, and `basenc` share, which is all of
-// them but the alphabet and the size of a group: reading the options,
-// encoding with lines wrapped, and decoding as GNU's `basenc` does, a
+// them but the alphabet and the size of a group: checking the `-w` values
+// and the operands, encoding with lines wrapped, and decoding as GNU's `basenc` does, a
 // chunk at a time. Imported by name, e.g.
 // `use local common::encodings { run_encoding__shared_run };`.
 
-// Runs the tool named `tool__text` on its arguments, with the encoding of
-// `kind__encoding_kind`. Each tool gives back its own status for the
-// run's result.
-procedure run_encoding__shared_run(tool__text[], kind__encoding_kind);
-
-// Runs `basenc`, named `tool__text`, on its arguments: its options choose
-// the encoding (`--base64`, `--base64url`, `--base32`, `--base32hex`,
-// `--base16`, `--base2msbf`, `--base2lsbf`, `--z85`), the last of them
-// winning, and one must come. It gives back its own status for the run's
-// result.
-procedure run_basenc__shared_run(tool__text[]);
+// Runs the tool named `tool__text` on its command line, as read from its
+// declaration (commands.recipe): the encoding and whether one was chosen
+// (`basenc` needs an option for it), `-d`, `-i`, each `-w` value, and the files. Each tool gives back
+// its own status for the run's result.
+procedure run_encoding__shared_run(tool__text[], kind__encoding_kind, chosen__flag,
+        decode__flag, ignore__flag, wraps__wrap_words, files__file_names);

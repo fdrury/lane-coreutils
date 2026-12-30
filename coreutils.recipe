@@ -430,24 +430,6 @@ record group_bytes {
     sound__flag;
 }
 
-// The options of `base64`, `base32`, and `basenc` (common::encodings), in
-// the order of GNU's long options (the encodings are `basenc`'s alone).
-choice encoding_option {
-    DECODE__ENCODING_OPTION,
-    WRAP__ENCODING_OPTION,
-    IGNORE_GARBAGE__ENCODING_OPTION,
-    BASE64__ENCODING_OPTION,
-    BASE64URL__ENCODING_OPTION,
-    BASE32__ENCODING_OPTION,
-    BASE32HEX__ENCODING_OPTION,
-    BASE16__ENCODING_OPTION,
-    BASE2MSBF__ENCODING_OPTION,
-    BASE2LSBF__ENCODING_OPTION,
-    Z85__ENCODING_OPTION,
-    HELP__ENCODING_OPTION,
-    VERSION__ENCODING_OPTION,
-}
-
 // How `split` divides its input: not chosen yet (then 1000 lines each),
 // by lines (`-l`), by bytes (`-b`), or by lines given as digits (`-3`,
 // GNU's older form of `-l 3`).
