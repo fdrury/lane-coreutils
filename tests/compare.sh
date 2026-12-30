@@ -28,7 +28,7 @@ verbose=0
 [ "${1:-}" = "-v" ] && { verbose=1; shift; }
 export LC_ALL=C
 
-tools="true false echo yes cat head wc basename dirname seq tee pwd tr uniq cut nl fold tail paste sum cksum tac comm join expand unexpand od base64 base32 md5sum sha1sum sha256sum factor split sort basenc pr sha224sum sha384sum sha512sum b2sum tsort fmt expr test [ printf numfmt"
+tools="true false echo yes cat head wc basename dirname seq tee pwd tr uniq cut nl fold tail paste sum cksum tac comm join expand unexpand od base64 base32 md5sum sha1sum sha256sum factor split sort basenc pr sha224sum sha384sum sha512sum b2sum tsort fmt expr test [ printf numfmt grep"
 [ $# -gt 0 ] && tools="$*"
 
 # The file each tool is written in: its own name, but `[`, which no file
@@ -2181,6 +2181,99 @@ limit_status=3 limit expr_match_reversed_range 'this expr refuses' $none expr ab
 limit_status=3 limit expr_match_groups 'more than 9 groups' $none expr a : '\(\(\(\(\(\(\(\(\(\(a\)\)\)\)\)\)\)\)\)\)'
 limit_status=3 limit expr_match_high_byte '7-bit ASCII' $none expr abc : $'\xff'
 limit_status=3 limit expr_match_budget 'more than 1048576 steps' $none expr "$(printf 'a%.0s' $(seq 25))" : '\(a*\)*\1b'
+# grep
+run grep_basic      $none grep e a.txt
+run grep_none       $none grep zzz a.txt
+run grep_stdin      a.txt grep o
+run grep_dash       a.txt grep o -
+run grep_dash_and_file a.txt grep o a.txt -
+run grep_two_files  $none grep o a.txt twelve.txt
+run grep_n          $none grep -n e a.txt
+run grep_n_files    $none grep -n '[aeiou]' a.txt twelve.txt
+run grep_c          $none grep -c e a.txt twelve.txt
+run grep_c_none     $none grep -c zzz a.txt
+run grep_c_n        $none grep -n -c o a.txt
+run grep_v          $none grep -v one a.txt
+run grep_cv         $none grep -cv one a.txt
+run grep_x          $none grep -x three a.txt
+run grep_x_partial  $none grep -x thre a.txt
+run grep_x_star     $none grep -x 't.*' a.txt
+run grep_x_v        $none grep -xv three a.txt
+run grep_E          $none grep -E 'o+|ee' a.txt
+run grep_E_group    $none grep -E '(t[a-z])+e' a.txt
+run grep_E_interval $none grep -E 'e{2}' a.txt
+run grep_G          $none grep -G 'e\{2\}' a.txt
+run grep_F          $none grep -F 'o.' a.txt
+run grep_F_dot      $none grep -F 'e t' a.txt
+run grep_F_special  $none grep -F '[a]*.^$\' a.txt
+run grep_F_x        $none grep -Fx three a.txt
+run grep_e_twice    $none grep -e one -e three a.txt
+run grep_e_file_first $none grep -e one a.txt twelve.txt
+run grep_newline    $none grep $'one\nthree' a.txt
+run grep_empty      $none grep '' a.txt
+run grep_empty_v    $none grep -v '' a.txt
+run grep_empty_or   $none grep -e '' -e x a.txt
+run grep_l          $none grep -l o a.txt twelve.txt
+run grep_l_twice    $none grep -l e a.txt a.txt
+run grep_L          $none grep -L o a.txt twelve.txt
+run grep_l_c        $none grep -lc o a.txt
+run grep_l_v        $none grep -lv o a.txt
+run grep_q          $none grep -q o a.txt
+run grep_q_none     $none grep -q zzz a.txt
+run grep_q_missing  $none grep -q o a.txt nofile
+run grep_q_l        $none grep -ql o a.txt
+run grep_missing    $none grep o a.txt nofile
+run grep_missing_only $none grep o nofile
+run grep_s          $none grep -s o nofile a.txt
+run grep_folder     $none grep o folder
+run grep_locked     $none grep o locked.txt
+run grep_h          $none grep -h o a.txt a.txt
+run grep_H          $none grep -H o a.txt
+run grep_H_stdin    a.txt grep -H o
+run grep_H_c        $none grep -Hc o a.txt
+run grep_space_name $none grep o 'with space.txt' a.txt
+run grep_partial    $none grep end partial.txt
+run grep_partial_v  $none grep -v zzz partial.txt
+run grep_empty_file $none grep -c x empty.txt
+run grep_big        $none grep -c '9$' big.txt
+run grep_big_n      $none grep -n 'line 2999[0-9] ' big.txt
+run grep_big_v      $none grep -vc 'line' big.txt
+run grep_spaces     $none grep -n '[[:space:]]$' spaces.txt
+run grep_tab        $none grep -c $'\t' spaces.txt
+run grep_binary     $none grep y bytes.bin
+run grep_binary_count $none grep -c y bytes.bin
+run grep_binary_none $none grep zzz bytes.bin
+run grep_binary_lines $none grep -c '' bytes.bin
+run grep_binary_lines_v $none grep -vc 'x' bytes.bin
+run grep_binary_after_text $none grep -c '' bytes.bin a.txt
+run grep_binary_negated $none grep -c '[^a-z]' bytes.bin
+run grep_backreference $none grep '\(e\)\1' a.txt
+run grep_backreference_E $none grep -E '(o).*\1' a.txt
+run grep_backreference_x $none grep -x '\(.*\)\1' twelve.txt
+run grep_anchors    $none grep '^t.*e$' a.txt
+run grep_star_first $none grep -c '*' a.txt
+run grep_digits     $none grep -c '[[:digit:]]\{5\}' big.txt
+run grep_longest    $none grep -E 'a|ab' twelve.txt
+run grep_pathological $none grep -cE '(i*)*q' big.txt
+run grep_unmatched  $none grep '\(' a.txt
+run grep_unmatched_bracket $none grep -E '[a' a.txt
+run grep_unmatched_brace $none grep 'a\{1' a.txt
+run grep_bad_interval $none grep -E 'x{2,1}' a.txt
+run grep_bad_class  $none grep '[[:foo:]]' a.txt
+run grep_bad_range  $none grep '[z-a]' a.txt
+run grep_bad_backreference $none grep '\(a\)\2' a.txt
+run grep_trailing_backslash $none grep 'a\' a.txt
+run grep_conflict   $none grep -E -F o a.txt
+run grep_conflict_G $none grep -G -E o a.txt
+run grep_no_args    $none grep
+limit_status=2 limit grep_e_missing 'requires an argument' $none grep -e
+limit_status=2 limit grep_bad_option 'invalid option' $none grep -Q x a.txt
+limit_status=2 limit grep_bad_long 'unrecognized option' $none grep --foo x a.txt
+limit_status=2 limit grep_long_line 'longer than 65536 bytes' $none grep -c x long_line.txt
+limit_status=2 limit grep_extension 'this grep refuses' $none grep 'o\+' a.txt
+limit_status=2 limit grep_extended_brace 'this grep refuses' $none grep -E 'a{1' a.txt
+limit_status=2 limit grep_patterns 'more than 8 patterns' $none grep $'a\nb\nc\nd\ne\nf\ng\nh\ni' a.txt
+limit_status=2 limit grep_high_byte '7-bit ASCII' $none grep $'\xff' bytes.bin
 run test_none       $none test
 run test_string     $none test hello
 run test_empty      $none test ''

@@ -44,9 +44,10 @@ to the compiler for `tests/compare.sh`.
 
 ## Status
 
-Compared with GNU coreutils 9.4 (Ubuntu, WSL 2) by `tests/compare.sh`:
-2102 cases over 48 tools, all identical (standard output, standard
-error, exit status), of which 38 check a documented limit of ours
+Compared with GNU coreutils 9.4 and GNU grep 3.11 (Ubuntu, WSL 2) by
+`tests/compare.sh`: 2271 cases over 49 tools, all identical (standard
+output, standard error, exit status), of which 56 check a documented
+limit of ours
 instead, where GNU has none: static memory, numbers over 18 digits, and
 the refusals where Lane has no clock or file metadata (`pr`'s date,
 `test -f`).
@@ -101,13 +102,14 @@ the refusals where Lane has no clock or file metadata (`pr`'s date,
 | `test` | `-n`, `-z`, a string, `=`, `==`, `!=`; `-eq -ne -lt -le -gt -ge` on whole numbers of any length, `-l`; `!`, `-a`, `-o`, parentheses; GNU's rules for one to four arguments and its grammar beyond; GNU's messages (GNU 9.4 has no `<` or `>`) | 90, same (4 limits) | file tests (`-e -f -d -r -w -x -s -L` ...), `-nt`, `-ot`, `-ef`, `-t` (file metadata, LN-172: refused with exit 2 where GNU would look at the file); over 16384 deep |
 | `[` | as `test` (`bracket.lane`, which imports `test`'s evaluation), with GNU's "missing ']'" | 15, same | as `test` |
 | `printf` | `%d %i %o %u %x %X %c %s %b %%`; flags `- + space # 0` (and `'`, `I`); widths and precisions, `*` too; every format escape (`\\ \" \a \b \c \e \f \n \r \t \v \NNN \xHH`, `\u`/`\U` as GNU writes them in the C locale), `%b`'s `\0NNN` and `\c`; the format reused while arguments remain; missing arguments; numbers as `strtoimax` reads them (`'c`, `0x`, `010`, signs, blanks), negative ones unsigned modulo 2^64; GNU's warnings and errors | 90, same | floating point (`%f %e %g %a`, LN-182) and `%q`, refused before any output |
+| `grep` | not a coreutil (GNU grep), the first user of patterns compiled while running (LN-1836); declared in `grep.recipe` (LN-198): PATTERNS or `-e` (newlines separate patterns, up to 8), `-G`, `-E`, `-F` (conflicting ones refused as GNU's), `-x`, `-v`, `-n`, `-c`, `-l`, `-L`, `-q`, `-s`, `-h`, `-H`; files, `-`, standard input; back-references; binary files as GNU's "binary file matches" (from the first 64 KiB chunk with a 0 byte, which ends lines there; GNU's buffers are larger); GNU's messages for malformed patterns; exit statuses 0, 1, 2 | 92, same (8 limits; 3 of them GNU's usage line, which a declared command doesn't write yet, LN-1854) | `-i`, `-w`, `-o`, `-m`, context (`-A`, `-B`, `-C`), `-r`, `-z`, `-f` and the rest (LN-1838); GNU's regex extensions and an extended `{` or `)` as a character (refused, exit 2); lines over 65536 bytes, more than 8 patterns (static memory) |
 
 `--help` and `--version` are missing from every tool but `head` and `tee`,
 whose command lines are declared in `commands.recipe` (LN-185, LN-198);
 the other tools still read their words themselves. A documented limit
 (`limit` cases in `compare.sh`) ends with a clear message on standard
 error and the tool's exit status for an error, as GNU's gives it (1;
-2 for `sort` and `test`, 3 for `expr`), never a wrong result.
+2 for `sort`, `test` and `grep`, 3 for `expr`), never a wrong result.
 
 **`sort`'s static-memory limit.** Lane has no heap (R5), so `sort` holds
 all its input at once in static memory: 16 MiB of bytes (16_777_216,
