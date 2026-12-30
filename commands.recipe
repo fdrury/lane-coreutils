@@ -188,3 +188,24 @@ command tsort_command {
         help "With no FILE, or when FILE is -, read standard input.";
     }
 }
+
+// A word of `yes`: longer than a file name (LN-1859).
+record yes_word {
+    bytes__byte[16_384__count_i];
+    size__count_i range 0 .. 16_384__count_i;
+}
+
+// The words `yes` writes on its line: at most 256.
+record yes_words {
+    words__yes_word[256__count_i];
+    count__count_i range 0 .. 256__count_i;
+}
+
+// `yes`: only `--help` and `--version` are options.
+command yes_command {
+    summary "Repeatedly output a line with all specified STRINGs, or 'y'.";
+    usage_status FAILED__YES_STATUS;
+    positional words__yes_words {
+        placeholder "STRING";
+    }
+}
