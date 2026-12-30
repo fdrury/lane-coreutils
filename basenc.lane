@@ -12,13 +12,57 @@
 // 5600-character block holding a `+` or `/`), then "basenc: invalid
 // input", and the exit status is 1. One file at most. Options may come
 // anywhere before `--`. The input is read a chunk at a time, so it may be
-// any length. `--help` and `--version` are not supported yet.
+// any length. The command line is declared in commands.recipe
+// (`basenc_command`, LN-198): a `-w` value is at most 4096 bytes, given at
+// most 64 times, and a file name at most 4096 bytes (LN-1859), where GNU
+// has no limit. A bad option is reported before a bad `-w` value, even one
+// that comes before it.
 // Run: lane run basenc.lane --main basenc__basenc_status -- --base16 [-di] [-w N] [FILE]
 
-use local common::encodings { run_basenc__shared_run };
+use local common::encodings { run_encoding__shared_run };
 
-procedure basenc__basenc_status(void) {
-    constant RUN__SHARED_RUN := run_basenc__shared_run("basenc");
+// The encoding chosen; base64 when none was, which is then refused.
+function kind_of__encoding_kind(choice__basenc_choice) {
+    start context_choice on choice__basenc_choice {
+        BASE64__BASENC_CHOICE {
+            return BASE64__ENCODING_KIND;
+        }
+        BASE64URL__BASENC_CHOICE {
+            return BASE64URL__ENCODING_KIND;
+        }
+        BASE32__BASENC_CHOICE {
+            return BASE32__ENCODING_KIND;
+        }
+        BASE32HEX__BASENC_CHOICE {
+            return BASE32HEX__ENCODING_KIND;
+        }
+        BASE16__BASENC_CHOICE {
+            return BASE16__ENCODING_KIND;
+        }
+        BASE2MSBF__BASENC_CHOICE {
+            return BASE2MSBF__ENCODING_KIND;
+        }
+        BASE2LSBF__BASENC_CHOICE {
+            return BASE2LSBF__ENCODING_KIND;
+        }
+        Z85__BASENC_CHOICE {
+            return Z85__ENCODING_KIND;
+        }
+        UNCHOSEN__BASENC_CHOICE {
+            return BASE64__ENCODING_KIND;
+        }
+    } end context_choice;
+} end kind_of__encoding_kind;
+
+procedure basenc__basenc_status(arguments__basenc_command) {
+    constant CHOICE__BASENC_CHOICE := arguments__basenc_command.encoding__basenc_choice;
+    constant RUN__SHARED_RUN := run_encoding__shared_run("basenc",
+            kind_of__encoding_kind(CHOICE__BASENC_CHOICE),
+            CHOICE__BASENC_CHOICE != UNCHOSEN__BASENC_CHOICE,
+            arguments__basenc_command.decode__flag,
+            arguments__basenc_command.ignore_garbage__flag,
+            arguments__basenc_command.wraps__wrap_words,
+            arguments__basenc_command.files__file_names);
     return FAILED__BASENC_STATUS if RUN__SHARED_RUN == FAILED__SHARED_RUN;
     return SUCCESS__BASENC_STATUS;
 } end basenc__basenc_status;

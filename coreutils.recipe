@@ -126,8 +126,7 @@ record sort_key {
 // What `sort`'s options asked for: its keys in order (up to 64, as
 // sort.lane's KEY_LIMIT__COUNT_I); the options given for every key
 // (`-b`, `-n`, `-r`), kept as a key over the whole line; `-u` and `-s`;
-// the field separator of `-t`, if any; and the output file of `-o`, if
-// any: argument `output_at__count_i`, from byte `output_skip__count_i`.
+// the field separator of `-t`, if any; and whether `-o` names a file.
 record sort_options {
     keys__sort_key[64__count_i];
     key_count__count_i range 0 .. 64__count_i;
@@ -137,8 +136,6 @@ record sort_options {
     tab__flag;
     tab__byte;
     output__flag;
-    output_at__count_i range 0 .. 2_147_483_647__count_i;
-    output_skip__count_i range 0 .. 65_536__count_i;
 }
 
 // Why `sort` refuses a key (`-k`), in GNU's words: no count at its start,
@@ -160,13 +157,6 @@ choice key_problem {
 outcome parsed_key {
     KEY__PARSED_KEY gives key__sort_key,
     FAILED__PARSED_KEY gives (problem__key_problem, at__count_i range 0 .. 65_536__count_i),
-}
-
-// `sort`'s options with one more option applied, or a refusal that has
-// been reported already.
-outcome sort_setup {
-    SET__SORT_SETUP gives options__sort_options,
-    REFUSED__SORT_SETUP,
 }
 
 // A number as `sort -n` reads it from a key: whether it is negative, and
@@ -355,9 +345,9 @@ choice encoding_kind {
     Z85__ENCODING_KIND,
 }
 
-// The options of `md5sum`, `sha1sum`, `sha256sum`, `sha224sum`,
-// `sha384sum`, `sha512sum`, and `b2sum` (common::sums), in the order of
-// GNU's long options, then `--length`, which only `b2sum` has.
+// The options of `b2sum`, which reads its own words (common::sums), in
+// the order of GNU's long options, then `--length`. (The other digest
+// tools declare theirs: `digest_command`, commands.recipe.)
 choice sum_option {
     CHECK__SUM_OPTION,
     IGNORE_MISSING__SUM_OPTION,
@@ -430,24 +420,6 @@ record group_bytes {
     sound__flag;
 }
 
-// The options of `base64`, `base32`, and `basenc` (common::encodings), in
-// the order of GNU's long options (the encodings are `basenc`'s alone).
-choice encoding_option {
-    DECODE__ENCODING_OPTION,
-    WRAP__ENCODING_OPTION,
-    IGNORE_GARBAGE__ENCODING_OPTION,
-    BASE64__ENCODING_OPTION,
-    BASE64URL__ENCODING_OPTION,
-    BASE32__ENCODING_OPTION,
-    BASE32HEX__ENCODING_OPTION,
-    BASE16__ENCODING_OPTION,
-    BASE2MSBF__ENCODING_OPTION,
-    BASE2LSBF__ENCODING_OPTION,
-    Z85__ENCODING_OPTION,
-    HELP__ENCODING_OPTION,
-    VERSION__ENCODING_OPTION,
-}
-
 // How `split` divides its input: not chosen yet (then 1000 lines each),
 // by lines (`-l`), by bytes (`-b`), or by lines given as digits (`-3`,
 // GNU's older form of `-l 3`).
@@ -485,10 +457,9 @@ outcome parsed_size {
 // of 10 lines or fewer) and whether the input's form feeds are then
 // written (`-t`); double spacing (`-d`); a form feed for each trailer
 // (`-f`, `-F`); line numbers (`-n`, `-N`): their separator, digits, and
-// first number; the margin (`-o`); `-v`, `-c`, and `-r`. The date
-// format (`-D`) and the header (`-h`) are argument `..._at__count_i`
-// (-1: none) from byte `..._skip__count_i`; `fixed_date__flag`: the date
-// format writes the same text at any time, so no clock is needed.
+// first number; the margin (`-o`); `-v`, `-c`, and `-r`;
+// `fixed_date__flag`: the date format (`-D`) writes the same text at any
+// time, so no clock is needed.
 record pr_options {
     page_length__count_i range 1__count_i .. 2_147_483_647__count_i;
     page_width__count_i range 1__count_i .. 2_147_483_647__count_i;
@@ -505,11 +476,7 @@ record pr_options {
     escapes__flag;
     controls__flag;
     quiet__flag;
-    date_at__count_i range -1__count_i .. 2_147_483_647__count_i;
-    date_skip__count_i range 0 .. 65_536__count_i;
     fixed_date__flag;
-    header_at__count_i range -1__count_i .. 2_147_483_647__count_i;
-    header_skip__count_i range 0 .. 65_536__count_i;
 }
 
 // What `pr` does next with a file (pr.lane), as GNU's `print_page` and
@@ -600,9 +567,9 @@ record fmt_breaks {
 
 // What `fmt`'s options asked for: the widest line and the goal; `-c`,
 // `-t`, `-s`, `-u`; and the prefix of `-p`, as GNU's `set_prefix` keeps
-// it: the argument holding it (-1: none), where it starts there (after
-// the spaces before it), its length without the spaces after it, its
-// length with them, and the spaces before it.
+// it: where it starts in the word given (after the spaces before it), its
+// length without the spaces after it, its length with them, and the
+// spaces before it.
 record fmt_options {
     width__count_i range 0 .. 2_500__count_i;
     goal__count_i range 0 .. 2_500__count_i;
@@ -610,7 +577,6 @@ record fmt_options {
     tagged__flag;
     split__flag;
     uniform__flag;
-    prefix_at__count_i range -1__count_i .. 2_147_483_647__count_i;
     prefix_from__count_i range 0 .. 65_536__count_i;
     prefix_length__count_i range 0 .. 65_536__count_i;
     prefix_full_length__count_i range 0 .. 65_536__count_i;
@@ -1000,7 +966,6 @@ outcome parsed_whole {
 
 // The options of numfmt that shape each number: the scales; the
 // rounding; what to do with a number that can't be converted; the
-// suffix (its argument, -1 for none, and where it starts there); the
 // unit sizes, and whether either is not 1; the padding (0: GNU's
 // automatic padding, with a blank delimiter) and whether it is on the
 // right; `--grouping`; the delimiter, if one is given; `-z`; the
@@ -1010,8 +975,6 @@ record numfmt_options {
     to__numfmt_scale;
     round__numfmt_round;
     invalid__numfmt_invalid;
-    suffix_at__count_i range -1__count_i .. 2_147_483_647__count_i;
-    suffix_skip__count_i range 0 .. 65_536__count_i;
     from_unit__long_double;
     to_unit__long_double;
     units__flag;

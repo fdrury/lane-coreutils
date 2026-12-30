@@ -4,10 +4,11 @@
 // and its encoding gives each member the exit code GNU's tool exits
 // with: 0 for success and 1 for every failure (a missing file, a bad
 // option, a write error), but 2 for every failure of `sort`, as GNU's.
-// `true` and `echo` can't fail, and `false` always does. The encoding
-// syntax is provisional. A tool that runs several steps and fails if any
-// failed lists its status best to worst and marks it `ordered` (LN-300),
-// so `maximum(status, step)` is the worse of the two.
+// `true` can't fail, `echo` fails only for words past its limits, and
+// `false` always fails. The encoding syntax is provisional. A tool that
+// runs several steps and fails if any failed lists its status best to
+// worst and marks it `ordered` (LN-300), so `maximum(status, step)` is
+// the worse of the two.
 
 choice basename_status {
     SUCCESS__BASENAME_STATUS,
@@ -61,10 +62,12 @@ encoding dirname_status exit_code {
 
 choice echo_status {
     SUCCESS__ECHO_STATUS,
+    FAILED__ECHO_STATUS,
 }
 
 encoding echo_status exit_code {
     SUCCESS__ECHO_STATUS := 0,
+    FAILED__ECHO_STATUS := 1,
 }
 
 choice false_status {
@@ -293,34 +296,16 @@ encoding base32_status exit_code {
     FAILED__BASE32_STATUS := 1,
 }
 
-choice md5sum_status {
-    SUCCESS__MD5SUM_STATUS,
-    FAILED__MD5SUM_STATUS,
+// The six digest tools that share a command (commands.recipe,
+// `digest_command`), so they share its status too.
+choice digest_status {
+    SUCCESS__DIGEST_STATUS,
+    FAILED__DIGEST_STATUS,
 }
 
-encoding md5sum_status exit_code {
-    SUCCESS__MD5SUM_STATUS := 0,
-    FAILED__MD5SUM_STATUS := 1,
-}
-
-choice sha1sum_status {
-    SUCCESS__SHA1SUM_STATUS,
-    FAILED__SHA1SUM_STATUS,
-}
-
-encoding sha1sum_status exit_code {
-    SUCCESS__SHA1SUM_STATUS := 0,
-    FAILED__SHA1SUM_STATUS := 1,
-}
-
-choice sha256sum_status {
-    SUCCESS__SHA256SUM_STATUS,
-    FAILED__SHA256SUM_STATUS,
-}
-
-encoding sha256sum_status exit_code {
-    SUCCESS__SHA256SUM_STATUS := 0,
-    FAILED__SHA256SUM_STATUS := 1,
+encoding digest_status exit_code {
+    SUCCESS__DIGEST_STATUS := 0,
+    FAILED__DIGEST_STATUS := 1,
 }
 
 ordered choice factor_status {
@@ -374,36 +359,6 @@ choice pr_status {
 encoding pr_status exit_code {
     SUCCESS__PR_STATUS := 0,
     FAILED__PR_STATUS := 1,
-}
-
-choice sha224sum_status {
-    SUCCESS__SHA224SUM_STATUS,
-    FAILED__SHA224SUM_STATUS,
-}
-
-encoding sha224sum_status exit_code {
-    SUCCESS__SHA224SUM_STATUS := 0,
-    FAILED__SHA224SUM_STATUS := 1,
-}
-
-choice sha384sum_status {
-    SUCCESS__SHA384SUM_STATUS,
-    FAILED__SHA384SUM_STATUS,
-}
-
-encoding sha384sum_status exit_code {
-    SUCCESS__SHA384SUM_STATUS := 0,
-    FAILED__SHA384SUM_STATUS := 1,
-}
-
-choice sha512sum_status {
-    SUCCESS__SHA512SUM_STATUS,
-    FAILED__SHA512SUM_STATUS,
-}
-
-encoding sha512sum_status exit_code {
-    SUCCESS__SHA512SUM_STATUS := 0,
-    FAILED__SHA512SUM_STATUS := 1,
 }
 
 choice b2sum_status {

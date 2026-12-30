@@ -19,31 +19,21 @@
 // no decimal numbers yet (LN-182): a number with a fraction (`1.5`,
 // `1.5K`) is refused with exit status 1, though whole numbers write
 // fractions (`1.5K`) exactly as GNU does. `--format` and `--debug` are
-// refused as not supported yet. Lines are at most 1 MiB and `--field`
-// lists at most 1024 ranges (static memory); GNU has no such limits.
+// refused as not supported yet. Lines are at most 1 MiB, `--field` lists
+// at most 1024 ranges, and there are at most 1024 NUMBERs of at most
+// 4096 bytes (static memory); GNU has no such limits. The command line is
+// declared in commands.recipe (`numfmt_command`, LN-198). The values of
+// `--from`, `--to`, `--round`, and `--invalid` are checked as they are
+// read, as GNU's are; the other options' values are checked after the
+// whole command line is read, and only the last one of each.
 // Where GNU reads past the end of a number (blanks after it with
 // `--from`), this numfmt reads what GNU finds there, except after the
 // last field of an argument or of an input that ends without a newline,
 // where GNU reads memory it doesn't own: there the number ends.
 // Run: lane run numfmt.lane --main numfmt__numfmt_status -- [--to=si] NUMBER...
 
-use local common::bytes { DECIMAL_BASE__COUNT_I, same_bytes__flag, same_text__flag,
-        starts_with_text__flag };
-use local common::options {
-    has_value__flag,
-    long_option__option_match,
-    value_at__count_i,
-    write_ambiguous,
-    write_long_failure,
-    write_unsupported
-};
-use local common::report {
-    write_invalid_option,
-    write_missing_argument,
-    write_reason,
-    write_try_help,
-    write_unrecognized_option
-};
+use local common::bytes { DECIMAL_BASE__COUNT_I, same_bytes__flag, same_text__flag };
+use local common::report { write_reason, write_try_help };
 
 // A wide number: its limbs, their base, and their size in bits.
 constant LIMB_COUNT__COUNT_I := 12__count_i;
@@ -144,63 +134,6 @@ constant UINTMAX_MAX__TEXT := "18446744073709551615";
 // The largest whole number below SMALL_LIMIT__COUNT_I with a digit more.
 constant SMALL_TOP__COUNT_I := 999_999_999_999_999_999__count_i;
 
-// GNU's long options, in its order (`common::options`), and the position
-// of each.
-constant LONG_NAMES__TEXT := "from from-unit to to-unit round padding suffix grouping "
-    "delimiter field debug -debug header format invalid zero-terminated help version ";
-constant FROM_OPTION__COUNT_I := 0;
-constant FROM_UNIT_OPTION__COUNT_I := 1__count_i;
-constant TO_OPTION__COUNT_I := 2__count_i;
-constant TO_UNIT_OPTION__COUNT_I := 3__count_i;
-constant ROUND_OPTION__COUNT_I := 4__count_i;
-constant PADDING_OPTION__COUNT_I := 5__count_i;
-constant SUFFIX_OPTION__COUNT_I := 6__count_i;
-constant GROUPING_OPTION__COUNT_I := 7__count_i;
-constant DELIMITER_OPTION__COUNT_I := 8__count_i;
-constant FIELD_OPTION__COUNT_I := 9__count_i;
-constant DEBUG_OPTION__COUNT_I := 10__count_i;
-constant DEV_DEBUG_OPTION__COUNT_I := 11__count_i;
-constant HEADER_OPTION__COUNT_I := 12__count_i;
-constant FORMAT_OPTION__COUNT_I := 13__count_i;
-constant INVALID_OPTION__COUNT_I := 14__count_i;
-constant ZERO_OPTION__COUNT_I := 15__count_i;
-// The values `--from`, `--to`, `--round`, and `--invalid` take, in
-// GNU's order, and what each means.
-constant FROM_NAMES__TEXT := "none auto si iec iec-i ";
-constant FROM_SCALES__NUMFMT_SCALE[5__count_i] := {
-    NONE__NUMFMT_SCALE,
-    AUTO__NUMFMT_SCALE,
-    SI__NUMFMT_SCALE,
-    IEC__NUMFMT_SCALE,
-    IEC_I__NUMFMT_SCALE,
-};
-constant TO_NAMES__TEXT := "none si iec iec-i ";
-constant TO_SCALES__NUMFMT_SCALE[4__count_i] := {
-    NONE__NUMFMT_SCALE,
-    SI__NUMFMT_SCALE,
-    IEC__NUMFMT_SCALE,
-    IEC_I__NUMFMT_SCALE,
-};
-constant ROUND_NAMES__TEXT := "up down from-zero towards-zero nearest ";
-constant ROUNDS__NUMFMT_ROUND[5__count_i] := {
-    UP__NUMFMT_ROUND,
-    DOWN__NUMFMT_ROUND,
-    FROM_ZERO__NUMFMT_ROUND,
-    TOWARDS_ZERO__NUMFMT_ROUND,
-    NEAREST__NUMFMT_ROUND,
-};
-constant INVALID_NAMES__TEXT := "abort fail warn ignore ";
-constant INVALIDS__NUMFMT_INVALID[4__count_i] := {
-    ABORT__NUMFMT_INVALID,
-    FAIL__NUMFMT_INVALID,
-    WARN__NUMFMT_INVALID,
-    IGNORE__NUMFMT_INVALID,
-};
-// What GNU's argmatch gives for a value no name starts, and for one
-// several names start.
-constant NO_MATCH__COUNT_I := -1__count_i;
-constant AMBIGUOUS_MATCH__COUNT_I := -2__count_i;
-
 // The field ranges `--field` may give (static memory), and the end of a
 // range open .. the end of the line.
 constant RANGES_LIMIT__COUNT_I := 1_024__count_i;
@@ -236,8 +169,6 @@ constant DEFAULT__NUMFMT_OPTIONS := numfmt_options {
     to__numfmt_scale := NONE__NUMFMT_SCALE,
     round__numfmt_round := FROM_ZERO__NUMFMT_ROUND,
     invalid__numfmt_invalid := ABORT__NUMFMT_INVALID,
-    suffix_at__count_i := -1__count_i,
-    suffix_skip__count_i := 0,
     from_unit__long_double := ZERO__LONG_DOUBLE,
     to_unit__long_double := ZERO__LONG_DOUBLE,
     units__flag := false,
@@ -1445,9 +1376,8 @@ function parsed_value__parsed_value(text__byte[], after__byte[], scale__numfmt_s
 // The number in the bytes (from after their blanks, and without the
 // suffix of `--suffix`) converted as the options say, as GNU's
 // `process_suffixed_number` and `prepare_padded_number` convert it,
-// with the suffix of `--suffix` after it. A procedure: it reads the
-// suffix from its argument (LN-015).
-procedure conversion__numfmt_conversion(text__byte[], after__byte[],
+// with the suffix of `--suffix` after it.
+function conversion__numfmt_conversion(text__byte[], after__byte[], suffix__byte[],
         options__numfmt_options) {
     constant PARSED__PARSED_VALUE := parsed_value__parsed_value(text__byte, after__byte,
             options__numfmt_options.from__numfmt_scale);
@@ -1491,33 +1421,23 @@ procedure conversion__numfmt_conversion(text__byte[], after__byte[],
             general__number_text(value__long_double))
             if power__count_i >= ACCEPTABLE_DIGITS__COUNT_I;
     text__number_text := human__number_text(value__long_double, options__numfmt_options);
-    start context_suffix if options__numfmt_options.suffix_at__count_i >= 0 {
-        text__number_text := with_bytes__number_text(text__number_text,
-                argument(options__numfmt_options.suffix_at__count_i)[first
-                + options__numfmt_options.suffix_skip__count_i .. last]);
-        leave context_suffix;
-    } end context_suffix;
+    text__number_text := with_bytes__number_text(text__number_text, suffix__byte);
     return CONVERTED__NUMFMT_CONVERSION(text__number_text);
 } end conversion__numfmt_conversion;
 
 // How long the field is without the suffix of `--suffix`, which GNU
-// takes off only at its end, and only from a field longer than it. A
-// procedure: it reads the suffix from its argument (LN-015).
-procedure trimmed_length__count_i(text__byte[],
-        options__numfmt_options) range 0 .. LINE_LIMIT__COUNT_I {
-    variable suffix_length__count_i range 0 .. LINE_LIMIT__COUNT_I;
-    return text__byte.capacity() if options__numfmt_options.suffix_at__count_i < 0;
-    suffix_length__count_i := argument(options__numfmt_options.suffix_at__count_i).capacity()
-            - options__numfmt_options.suffix_skip__count_i;
-    return text__byte.capacity() if text__byte.capacity() <= suffix_length__count_i;
-    return text__byte.capacity() - suffix_length__count_i if same_bytes__flag(
-            text__byte[last - (suffix_length__count_i - 1__count_i) .. last],
-            argument(options__numfmt_options.suffix_at__count_i)[first
-            + options__numfmt_options.suffix_skip__count_i .. last]);
+// takes off only at its end, and only from a field longer than it.
+function trimmed_length__count_i(text__byte[],
+        suffix__byte[]) range 0 .. LINE_LIMIT__COUNT_I {
+    constant SUFFIX_LENGTH__COUNT_I := suffix__byte.capacity();
+    return text__byte.capacity() if text__byte.capacity() <= SUFFIX_LENGTH__COUNT_I;
+    return text__byte.capacity() - SUFFIX_LENGTH__COUNT_I if same_bytes__flag(
+            text__byte[last - (SUFFIX_LENGTH__COUNT_I - 1__count_i) .. last],
+            suffix__byte);
     return text__byte.capacity();
 } end trimmed_length__count_i;
 
-// --- Reading options ---
+// --- Reading values ---
 
 // A whole number as GNU's `xstrtol` (`signed__flag`) or `xstrtoumax`
 // reads it with no suffixes: white space, a sign (`-` only when signed),
@@ -1885,84 +1805,11 @@ function included__flag(field__count_i range 1__count_i .. LINE_LIMIT__COUNT_I, 
     return false;
 } end included__flag;
 
-// Which name of the list (each followed by a space) the value names, as
-// GNU's `argmatch` finds it: the name it is, else the one name it
-// starts; NO_MATCH__COUNT_I if none, AMBIGUOUS_MATCH__COUNT_I if more
-// than one.
-function argmatch__count_i(value__byte[],
-        names__text[]) range AMBIGUOUS_MATCH__COUNT_I .. 64__count_i {
-    variable start__count_i range 0 .. LINE_LIMIT__COUNT_I := 0;
-    variable k__count_i range 0 .. 64__count_i := 0;
-    variable found__count_i range AMBIGUOUS_MATCH__COUNT_I .. 64__count_i := NO_MATCH__COUNT_I;
-    start loop_names for symbol__character in names__text {
-        constant AT__COUNT_I := loop_names.restarts();
-        constant NAME_LENGTH__COUNT_I := AT__COUNT_I - start__count_i;
-        variable prefix__flag := value__byte.capacity() <= NAME_LENGTH__COUNT_I;
-        restart loop_names if symbol__character != " ";
-        start loop_compare for byte__byte in value__byte {
-            leave loop_compare if not prefix__flag;
-            prefix__flag
-                    := byte__byte
-                    == to_byte(names__text[first
-                    + (start__count_i + loop_compare.restarts())]);
-            restart loop_compare;
-        } end loop_compare;
-        start context_match if prefix__flag {
-            return k__count_i if value__byte.capacity() == NAME_LENGTH__COUNT_I;
-            start context_second if found__count_i != NO_MATCH__COUNT_I {
-                found__count_i := AMBIGUOUS_MATCH__COUNT_I;
-                leave context_match;
-            } end context_second;
-            found__count_i := k__count_i;
-            leave context_match;
-        } end context_match;
-        start__count_i := AT__COUNT_I + 1__count_i;
-        k__count_i := k__count_i + 1__count_i;
-        restart loop_names;
-    } end loop_names;
-    return found__count_i;
-} end argmatch__count_i;
-
 // Whether two long doubles are equal.
 function same_value__flag(left__long_double, right__long_double) {
     return (not less__flag(left__long_double, right__long_double))
             and (not less__flag(right__long_double, left__long_double));
 } end same_value__flag;
-
-// Whether the option (its position in LONG_NAMES__TEXT) takes a value.
-function requires_value__flag(option__count_i range 0 .. 64__count_i) {
-    return (option__count_i <= SUFFIX_OPTION__COUNT_I)
-            or (option__count_i == DELIMITER_OPTION__COUNT_I)
-            or (option__count_i == FIELD_OPTION__COUNT_I)
-            or (option__count_i == FORMAT_OPTION__COUNT_I)
-            or (option__count_i == INVALID_OPTION__COUNT_I);
-} end requires_value__flag;
-
-// Whether the option `word__byte` (all options were read
-// already) takes the next argument as its value.
-function value_follows__flag(word__byte[]) {
-    start context_long if starts_with_text__flag(word__byte, "--") {
-        constant MATCH__OPTION_MATCH
-                := long_option__option_match(word__byte,
-                LONG_NAMES__TEXT);
-        start context_match on MATCH__OPTION_MATCH {
-            FOUND__OPTION_MATCH {
-                return requires_value__flag(MATCH__OPTION_MATCH.option__count_i)
-                        and (not has_value__flag(word__byte));
-            }
-            UNKNOWN__OPTION_MATCH, AMBIGUOUS__OPTION_MATCH {
-                return false;
-            }
-        } end context_match;
-    } end context_long;
-    start loop_letters
-            for letter__byte in word__byte[first + 1__count_i .. last] {
-        return (loop_letters.restarts() + 1__count_i + 1__count_i) == word__byte.capacity()
-                if letter__byte == to_byte("d");
-        restart loop_letters;
-    } end loop_letters;
-    return false;
-} end value_follows__flag;
 
 // --- Reporting ---
 
@@ -2004,37 +1851,13 @@ procedure write_quoted(bytes__byte[]) {
     return;
 } end write_quoted;
 
-// Writes GNU's report of a value an option doesn't take (argmatch's),
-// with the values it does take, then the line `write_try_help` writes.
-procedure write_bad_value(match__count_i range AMBIGUOUS_MATCH__COUNT_I .. 64__count_i,
-        value__byte[],
-        option__text[], names__text[]) {
-    variable start__count_i range 0 .. LINE_LIMIT__COUNT_I := 0;
-    start context_kind if match__count_i == AMBIGUOUS_MATCH__COUNT_I {
-        write_error("numfmt: ambiguous argument ");
-        leave context_kind;
-    } else {
-        write_error("numfmt: invalid argument ");
-        leave context_kind;
-    }
-    end context_kind;
-    write_quoted(value__byte);
-    write_error(" for '");
-    write_error(option__text);
-    write_error("'\nValid arguments are:");
-    start loop_names for symbol__character in names__text {
-        constant AT__COUNT_I := loop_names.restarts();
-        restart loop_names if symbol__character != " ";
-        write_error("\n  - '");
-        write_error(names__text[first + start__count_i .. first + (AT__COUNT_I - 1__count_i)]);
-        write_error("'");
-        start__count_i := AT__COUNT_I + 1__count_i;
-        restart loop_names;
-    } end loop_names;
+// Writes GNU's report of a unit size it doesn't take.
+procedure write_bad_unit(bytes__byte[]) {
+    write_error("numfmt: invalid unit size: ");
+    write_quoted(bytes__byte);
     write_error("\n");
-    write_try_help("numfmt");
     return;
-} end write_bad_value;
+} end write_bad_unit;
 
 // Writes GNU's report of a refused `--field` list, then the line
 // `write_try_help` writes.
@@ -2168,11 +1991,11 @@ procedure write_spaces(count__count_i range 0 .. INTMAX_MAX__COUNT_I) {
 // converted, writes it as it is after GNU's report, as `--invalid` says.
 procedure number__numfmt_status(number__byte[],
         start__count_i range 0 .. LINE_LIMIT__COUNT_I,
-        after__byte[], width__count_i range 0 .. INTMAX_MAX__COUNT_I,
-                options__numfmt_options) {
+        after__byte[], suffix__byte[], width__count_i range 0 .. INTMAX_MAX__COUNT_I,
+        options__numfmt_options) {
     constant INVALID__NUMFMT_INVALID := options__numfmt_options.invalid__numfmt_invalid;
     constant RESULT__NUMFMT_CONVERSION := conversion__numfmt_conversion(
-            number__byte[first + start__count_i .. last], after__byte,
+            number__byte[first + start__count_i .. last], after__byte, suffix__byte,
             options__numfmt_options);
     start context_conversion on RESULT__NUMFMT_CONVERSION {
         CONVERTED__NUMFMT_CONVERSION {
@@ -2223,10 +2046,10 @@ procedure number__numfmt_status(number__byte[],
 // `--suffix` starts, if it ends with it, and pads it automatically to its
 // width when there is no delimiter and it has blanks before it or is not
 // the first. `after__byte`: the bytes after the field in GNU's memory.
-procedure field__numfmt_status(text__byte[], after__byte[],
+procedure field__numfmt_status(text__byte[], after__byte[], suffix__byte[],
         field__count_i range 1__count_i .. LINE_LIMIT__COUNT_I, options__numfmt_options) {
     constant TRIMMED__COUNT_I
-            := trimmed_length__count_i(text__byte, options__numfmt_options);
+            := trimmed_length__count_i(text__byte, suffix__byte);
     variable start__count_i range 0 .. LINE_LIMIT__COUNT_I := 0;
     variable width__count_i range 0 .. INTMAX_MAX__COUNT_I
             := options__numfmt_options.padding__count_i;
@@ -2248,15 +2071,14 @@ procedure field__numfmt_status(text__byte[], after__byte[],
         // The suffix's first byte became the end: the rest of it follows.
         converted__numfmt_status
                 := number__numfmt_status(text__byte[first .. first + (TRIMMED__COUNT_I - 1__count_i)],
-                start__count_i, argument(options__numfmt_options.suffix_at__count_i)[first
-                + (options__numfmt_options.suffix_skip__count_i + 1__count_i) .. last],
+                start__count_i, suffix__byte[first + 1__count_i .. last], suffix__byte,
                 width__count_i,
                 options__numfmt_options);
         return converted__numfmt_status;
     } end context_trimmed;
     converted__numfmt_status
             := number__numfmt_status(text__byte, start__count_i, after__byte,
-            width__count_i, options__numfmt_options);
+            suffix__byte, width__count_i, options__numfmt_options);
     return converted__numfmt_status;
 } end field__numfmt_status;
 
@@ -2270,7 +2092,8 @@ function separator__flag(byte__byte) {
 // input without its delimiter, `newline__flag` when it had one), field
 // by field, as GNU's `process_line` does. GNU reads the line as a
 // string, so it ends at a byte 0.
-procedure line__numfmt_status(line__byte[], newline__flag, options__numfmt_options,
+procedure line__numfmt_status(line__byte[], newline__flag, suffix__byte[],
+        options__numfmt_options,
         fields__cut_list,
         fields_given__flag) {
     variable length__count_i range 0 .. LINE_LIMIT__COUNT_I := line__byte.capacity();
@@ -2317,7 +2140,7 @@ procedure line__numfmt_status(line__byte[], newline__flag, options__numfmt_optio
             field_result__numfmt_status := field__numfmt_status(
                     line__byte[first + FROM__COUNT_I .. first + (at__count_i - 1__count_i)],
                     line__byte[first + AFTER__COUNT_I .. first + (length__count_i - 1__count_i)],
-                    field__count_i, options__numfmt_options);
+                    suffix__byte, field__count_i, options__numfmt_options);
             return field_result__numfmt_status
                     if field_result__numfmt_status == FAILED__NUMFMT_STATUS;
             return field_result__numfmt_status
@@ -2363,7 +2186,7 @@ procedure line__numfmt_status(line__byte[], newline__flag, options__numfmt_optio
 
 // Converts each line of standard input, after the header lines (written
 // as they are, up to a byte 0 as GNU's `fputs` writes them).
-procedure input__numfmt_status(options__numfmt_options, fields__cut_list,
+procedure input__numfmt_status(suffix__byte[], options__numfmt_options, fields__cut_list,
         fields_given__flag) {
     variable delimiter__byte := to_byte("\n");
     variable line__byte[LINE_LIMIT__COUNT_I] := { all := 0x00 };
@@ -2409,7 +2232,7 @@ procedure input__numfmt_status(options__numfmt_options, fields__cut_list,
                 } end context_line;
                 line_result__numfmt_status
                         := line__numfmt_status(line__byte[first .. first + (length__count_i - 1__count_i)],
-                        true,
+                        true, suffix__byte,
                         options__numfmt_options, fields__cut_list, fields_given__flag);
                 length__count_i := 0;
                 return line_result__numfmt_status
@@ -2431,7 +2254,7 @@ procedure input__numfmt_status(options__numfmt_options, fields__cut_list,
             start context_last if length__count_i > 0 {
                 last__numfmt_status
                         := line__numfmt_status(line__byte[first .. first + (length__count_i - 1__count_i)],
-                        false,
+                        false, suffix__byte,
                         options__numfmt_options, fields__cut_list, fields_given__flag);
                 status__numfmt_status
                         := maximum(status__numfmt_status,
@@ -2450,8 +2273,15 @@ procedure input__numfmt_status(options__numfmt_options, fields__cut_list,
     return status__numfmt_status;
 } end input__numfmt_status;
 
-procedure numfmt__numfmt_status(void) {
+procedure numfmt__numfmt_status(arguments__numfmt_command) {
     constant ONE__LONG_DOUBLE := long_double_of__long_double(1__count_i);
+    constant FROM__LONG_WORD := arguments__numfmt_command.from_unit__long_word;
+    constant FROM_UNIT__PARSED_VALUE := unit_size__parsed_value(FROM__LONG_WORD.bytes__byte[first
+            .. first + (FROM__LONG_WORD.size__count_i - 1__count_i)]);
+    constant TO__LONG_WORD := arguments__numfmt_command.to_unit__long_word;
+    constant TO_UNIT__PARSED_VALUE := unit_size__parsed_value(TO__LONG_WORD.bytes__byte[first
+            .. first + (TO__LONG_WORD.size__count_i - 1__count_i)]);
+    constant SUFFIX__LONG_WORD := arguments__numfmt_command.suffix__long_word;
     variable options__numfmt_options := DEFAULT__NUMFMT_OPTIONS;
     variable fields__cut_list := cut_list {
         lows__count_i := NO_RANGES__COUNT_I,
@@ -2462,319 +2292,135 @@ procedure numfmt__numfmt_status(void) {
         length__count_i := 0,
     };
     variable fields_given__flag := false;
-    variable ended__flag := false;
-    variable k__count_i range 0 .. 2_147_483_647__count_i := 0;
-    variable operands__count_i range 0 .. 2_147_483_647__count_i := 0;
     variable status__numfmt_status := SUCCESS__NUMFMT_STATUS;
-    options__numfmt_options.from_unit__long_double := ONE__LONG_DOUBLE;
-    options__numfmt_options.to_unit__long_double := ONE__LONG_DOUBLE;
-    start loop_options if k__count_i < argument_count() {
-        constant SIZE__COUNT_I := argument(k__count_i).capacity();
-        // An option's value: its argument (-1: none), where it starts, and
-        // which option it is for.
-        variable holder__count_i range -1__count_i .. 2_147_483_647__count_i := -1__count_i;
-        variable skip__count_i range 0 .. 65_536__count_i := 0;
-        variable option__count_i range 0 .. 64__count_i := 0;
-        start context_kind if ended__flag or (SIZE__COUNT_I < BINARY_BASE__COUNT_I)
-                or (not starts_with_text__flag(argument(k__count_i), "-")) {
-            operands__count_i := operands__count_i + 1__count_i;
-            leave context_kind;
-        } else if same_text__flag(argument(k__count_i), "--") {
-            ended__flag := true;
-            leave context_kind;
-        } else if starts_with_text__flag(argument(k__count_i), "--") {
-            constant MATCH__OPTION_MATCH
-                    := long_option__option_match(argument(k__count_i), LONG_NAMES__TEXT);
-            constant VALUE__FLAG := has_value__flag(argument(k__count_i));
-            start context_match on MATCH__OPTION_MATCH {
-                FOUND__OPTION_MATCH {
-                    option__count_i := MATCH__OPTION_MATCH.option__count_i;
-                    leave context_match;
-                }
-                UNKNOWN__OPTION_MATCH {
-                    write_unrecognized_option("numfmt", argument(k__count_i));
-                    return FAILED__NUMFMT_STATUS;
-                }
-                AMBIGUOUS__OPTION_MATCH {
-                    write_ambiguous("numfmt", argument(k__count_i), LONG_NAMES__TEXT);
-                    return FAILED__NUMFMT_STATUS;
-                }
-            } end context_match;
-            start context_long if requires_value__flag(option__count_i) {
-                start context_where if VALUE__FLAG {
-                    holder__count_i := k__count_i;
-                    skip__count_i := value_at__count_i(argument(k__count_i));
-                    leave context_where;
-                } else if (k__count_i + 1__count_i) < argument_count() {
-                    k__count_i := k__count_i + 1__count_i;
-                    holder__count_i := k__count_i;
-                    leave context_where;
-                } else {
-                    write_long_failure("numfmt", LONG_NAMES__TEXT, option__count_i,
-                            "requires an argument");
-                    return FAILED__NUMFMT_STATUS;
-                }
-                end context_where;
-                start context_format if option__count_i == FORMAT_OPTION__COUNT_I {
-                    write_unsupported("numfmt", LONG_NAMES__TEXT, option__count_i);
-                    return FAILED__NUMFMT_STATUS;
-                } end context_format;
-                leave context_long;
-            } else if option__count_i == HEADER_OPTION__COUNT_I {
-                // An optional value, after `=` only.
-                start context_where_2 if VALUE__FLAG {
-                    holder__count_i := k__count_i;
-                    skip__count_i := value_at__count_i(argument(k__count_i));
-                    leave context_where_2;
-                } end context_where_2;
-                options__numfmt_options.header__count_i := 1__count_i;
-                leave context_long;
-            } else {
-                start context_value if VALUE__FLAG {
-                    write_long_failure("numfmt", LONG_NAMES__TEXT, option__count_i,
-                            "doesn't allow an argument");
-                    return FAILED__NUMFMT_STATUS;
-                } end context_value;
-                start context_flag if option__count_i == GROUPING_OPTION__COUNT_I {
-                    options__numfmt_options.grouping__flag := true;
-                    leave context_flag;
-                } else if option__count_i == ZERO_OPTION__COUNT_I {
-                    options__numfmt_options.zero__flag := true;
-                    leave context_flag;
-                } else {
-                    write_unsupported("numfmt", LONG_NAMES__TEXT, option__count_i);
-                    return FAILED__NUMFMT_STATUS;
-                }
-                end context_flag;
-                leave context_long;
-            }
-            end context_long;
-            leave context_kind;
-        } else {
-            start loop_letters
-                    for letter__byte in argument(k__count_i)[first + 1__count_i .. first + (SIZE__COUNT_I - 1__count_i)] {
-                constant AT__COUNT_I := loop_letters.restarts() + 1__count_i;
-                start context_letter if letter__byte == to_byte("z") {
-                    options__numfmt_options.zero__flag := true;
-                    restart loop_letters;
-                } else if letter__byte == to_byte("d") {
-                    option__count_i := DELIMITER_OPTION__COUNT_I;
-                    start context_where_3 if (AT__COUNT_I + 1__count_i) < SIZE__COUNT_I {
-                        holder__count_i := k__count_i;
-                        skip__count_i := AT__COUNT_I + 1__count_i;
-                        leave context_where_3;
-                    } else if (k__count_i + 1__count_i) < argument_count() {
-                        k__count_i := k__count_i + 1__count_i;
-                        holder__count_i := k__count_i;
-                        leave context_where_3;
-                    } else {
-                        write_missing_argument("numfmt", letter__byte);
-                        return FAILED__NUMFMT_STATUS;
-                    }
-                    end context_where_3;
-                    leave loop_letters;
-                } else {
-                    write_invalid_option("numfmt", letter__byte);
-                    return FAILED__NUMFMT_STATUS;
-                }
-                end context_letter;
-            } end loop_letters;
-            leave context_kind;
+    options__numfmt_options.from__numfmt_scale := arguments__numfmt_command.from__numfmt_scale;
+    options__numfmt_options.to__numfmt_scale := arguments__numfmt_command.to__numfmt_scale;
+    options__numfmt_options.round__numfmt_round
+            := arguments__numfmt_command.round__numfmt_round;
+    options__numfmt_options.invalid__numfmt_invalid
+            := arguments__numfmt_command.invalid__numfmt_invalid;
+    options__numfmt_options.grouping__flag := arguments__numfmt_command.grouping__flag;
+    options__numfmt_options.zero__flag := arguments__numfmt_command.zero__flag;
+    // `--from-unit`, then `--to-unit`.
+    start context_from_unit on FROM_UNIT__PARSED_VALUE {
+        VALUE__PARSED_VALUE {
+            options__numfmt_options.from_unit__long_double
+                    := FROM_UNIT__PARSED_VALUE.value__long_double;
+            leave context_from_unit;
         }
-        end context_kind;
-        // The option's value, if it has one.
-        start context_value_2 if holder__count_i >= 0 {
-            start context_option if (option__count_i == FROM_OPTION__COUNT_I)
-                    or (option__count_i == TO_OPTION__COUNT_I)
-                    or (option__count_i == ROUND_OPTION__COUNT_I)
-                    or (option__count_i == INVALID_OPTION__COUNT_I) {
-                variable match__count_i range AMBIGUOUS_MATCH__COUNT_I .. 64__count_i;
-                start context_names if option__count_i == FROM_OPTION__COUNT_I {
-                    match__count_i
-                            := argmatch__count_i(argument(holder__count_i)[first
-                            + skip__count_i .. last],
-                            FROM_NAMES__TEXT);
-                    start context_bad if match__count_i < 0 {
-                        write_bad_value(match__count_i,
-                                argument(holder__count_i)[first + skip__count_i .. last],
-                                "--from", FROM_NAMES__TEXT);
-                        return FAILED__NUMFMT_STATUS;
-                    } end context_bad;
-                    options__numfmt_options.from__numfmt_scale
-                            := FROM_SCALES__NUMFMT_SCALE[first + match__count_i];
-                    leave context_names;
-                } else if option__count_i == TO_OPTION__COUNT_I {
-                    match__count_i
-                            := argmatch__count_i(argument(holder__count_i)[first
-                            + skip__count_i .. last],
-                            TO_NAMES__TEXT);
-                    start context_bad_2 if match__count_i < 0 {
-                        write_bad_value(match__count_i,
-                                argument(holder__count_i)[first + skip__count_i .. last],
-                                "--to", TO_NAMES__TEXT);
-                        return FAILED__NUMFMT_STATUS;
-                    } end context_bad_2;
-                    options__numfmt_options.to__numfmt_scale
-                            := TO_SCALES__NUMFMT_SCALE[first + match__count_i];
-                    leave context_names;
-                } else if option__count_i == ROUND_OPTION__COUNT_I {
-                    match__count_i
-                            := argmatch__count_i(argument(holder__count_i)[first
-                            + skip__count_i .. last],
-                            ROUND_NAMES__TEXT);
-                    start context_bad_3 if match__count_i < 0 {
-                        write_bad_value(match__count_i,
-                                argument(holder__count_i)[first + skip__count_i .. last],
-                                "--round", ROUND_NAMES__TEXT);
-                        return FAILED__NUMFMT_STATUS;
-                    } end context_bad_3;
-                    options__numfmt_options.round__numfmt_round
-                            := ROUNDS__NUMFMT_ROUND[first + match__count_i];
-                    leave context_names;
-                } else {
-                    match__count_i
-                            := argmatch__count_i(argument(holder__count_i)[first
-                            + skip__count_i .. last],
-                            INVALID_NAMES__TEXT);
-                    start context_bad_4 if match__count_i < 0 {
-                        write_bad_value(match__count_i,
-                                argument(holder__count_i)[first + skip__count_i .. last],
-                                "--invalid", INVALID_NAMES__TEXT);
-                        return FAILED__NUMFMT_STATUS;
-                    } end context_bad_4;
-                    options__numfmt_options.invalid__numfmt_invalid
-                            := INVALIDS__NUMFMT_INVALID[first + match__count_i];
-                    leave context_names;
-                }
-                end context_names;
-                leave context_option;
-            } else if (option__count_i == FROM_UNIT_OPTION__COUNT_I)
-                    or (option__count_i == TO_UNIT_OPTION__COUNT_I) {
-                constant UNIT__PARSED_VALUE
-                        := unit_size__parsed_value(argument(holder__count_i)[first
-                        + skip__count_i
-                        .. last]);
-                start context_unit on UNIT__PARSED_VALUE {
-                    VALUE__PARSED_VALUE {
-                        start context_which
-                                if option__count_i == FROM_UNIT_OPTION__COUNT_I {
-                            options__numfmt_options.from_unit__long_double
-                                    := UNIT__PARSED_VALUE.value__long_double;
-                            leave context_which;
-                        } else {
-                            options__numfmt_options.to_unit__long_double
-                                    := UNIT__PARSED_VALUE.value__long_double;
-                            leave context_which;
-                        }
-                        end context_which;
-                        leave context_unit;
-                    }
-                    REFUSED__PARSED_VALUE {
-                        write_error("numfmt: invalid unit size: ");
-                        write_quoted(argument(holder__count_i)[first
-                                + skip__count_i .. last]);
-                        write_error("\n");
-                        return FAILED__NUMFMT_STATUS;
-                    }
-                } end context_unit;
-                leave context_option;
-            } else if option__count_i == PADDING_OPTION__COUNT_I {
-                constant PADDING__PARSED_WHOLE
-                        := option_whole__parsed_whole(argument(holder__count_i)[first
-                        + skip__count_i
-                        .. last], true);
-                start context_padding on PADDING__PARSED_WHOLE {
-                    WHOLE__PARSED_WHOLE {
-                        start context_valid if (not PADDING__PARSED_WHOLE.beyond__flag)
-                                and (PADDING__PARSED_WHOLE.magnitude__count_i > 0) {
-                            options__numfmt_options.padding__count_i
-                                    := PADDING__PARSED_WHOLE.magnitude__count_i;
-                            options__numfmt_options.left__flag
-                                    := PADDING__PARSED_WHOLE.negative__flag;
-                            leave context_padding;
-                        } end context_valid;
-                        leave context_padding;
-                    }
-                    INVALID__PARSED_WHOLE {
-                        leave context_padding;
-                    }
-                } end context_padding;
-                start context_bad_5 if options__numfmt_options.padding__count_i == 0 {
-                    write_error("numfmt: invalid padding value ");
-                    write_quoted(argument(holder__count_i)[first
-                            + skip__count_i .. last]);
-                    write_error("\n");
-                    return FAILED__NUMFMT_STATUS;
-                } end context_bad_5;
-                leave context_option;
-            } else if option__count_i == SUFFIX_OPTION__COUNT_I {
-                options__numfmt_options.suffix_at__count_i := holder__count_i;
-                options__numfmt_options.suffix_skip__count_i := skip__count_i;
-                leave context_option;
-            } else if option__count_i == DELIMITER_OPTION__COUNT_I {
-                start context_long_2
-                        if (argument(holder__count_i).capacity() - skip__count_i) > 1__count_i {
-                    write_error("numfmt: the delimiter must be a single character\n");
-                    return FAILED__NUMFMT_STATUS;
-                } end context_long_2;
-                options__numfmt_options.delimiter__flag := true;
-                options__numfmt_options.delimiter__byte := 0x00;
-                start context_byte if argument(holder__count_i).capacity() > skip__count_i {
-                    options__numfmt_options.delimiter__byte
-                            := argument(holder__count_i)[first + skip__count_i];
-                    leave context_byte;
-                } end context_byte;
-                leave context_option;
-            } else if option__count_i == FIELD_OPTION__COUNT_I {
-                start context_twice if fields_given__flag {
-                    write_error("numfmt: multiple field specifications\n");
-                    return FAILED__NUMFMT_STATUS;
-                } end context_twice;
-                fields__cut_list
-                        := field_list__cut_list(argument(holder__count_i)[first
-                        + skip__count_i .. last]);
-                start context_bad_6 if fields__cut_list.failure__count_i > 0 {
-                    write_bad_fields(fields__cut_list,
-                            argument(holder__count_i)[first + skip__count_i .. last]);
-                    return FAILED__NUMFMT_STATUS;
-                } end context_bad_6;
-                fields_given__flag := true;
-                leave context_option;
-            } else {
-                // `--header=N`.
-                constant HEADER__PARSED_WHOLE
-                        := option_whole__parsed_whole(argument(holder__count_i)[first
-                        + skip__count_i
-                        .. last], false);
-                options__numfmt_options.header__count_i := 0;
-                start context_header on HEADER__PARSED_WHOLE {
-                    WHOLE__PARSED_WHOLE {
-                        start context_valid_2 if not HEADER__PARSED_WHOLE.overflowed__flag {
-                            options__numfmt_options.header__count_i
-                                    := HEADER__PARSED_WHOLE.magnitude__count_i;
-                            leave context_header;
-                        } end context_valid_2;
-                        leave context_header;
-                    }
-                    INVALID__PARSED_WHOLE {
-                        leave context_header;
-                    }
-                } end context_header;
-                start context_bad_7 if options__numfmt_options.header__count_i == 0 {
-                    write_error("numfmt: invalid header value ");
-                    write_quoted(argument(holder__count_i)[first
-                            + skip__count_i .. last]);
-                    write_error("\n");
-                    return FAILED__NUMFMT_STATUS;
-                } end context_bad_7;
-                leave context_option;
+        REFUSED__PARSED_VALUE {
+            write_bad_unit(FROM__LONG_WORD.bytes__byte[first
+                    .. first + (FROM__LONG_WORD.size__count_i - 1__count_i)]);
+            return FAILED__NUMFMT_STATUS;
+        }
+    } end context_from_unit;
+    start context_to_unit on TO_UNIT__PARSED_VALUE {
+        VALUE__PARSED_VALUE {
+            options__numfmt_options.to_unit__long_double
+                    := TO_UNIT__PARSED_VALUE.value__long_double;
+            leave context_to_unit;
+        }
+        REFUSED__PARSED_VALUE {
+            write_bad_unit(TO__LONG_WORD.bytes__byte[first
+                    .. first + (TO__LONG_WORD.size__count_i - 1__count_i)]);
+            return FAILED__NUMFMT_STATUS;
+        }
+    } end context_to_unit;
+    start context_padding if arguments__numfmt_command.padding__long_word_n is not null {
+        constant WORD__LONG_WORD := arguments__numfmt_command.padding__long_word_n;
+        constant PADDING__PARSED_WHOLE := option_whole__parsed_whole(
+                WORD__LONG_WORD.bytes__byte[first
+                .. first + (WORD__LONG_WORD.size__count_i - 1__count_i)], true);
+        start context_value on PADDING__PARSED_WHOLE {
+            WHOLE__PARSED_WHOLE {
+                start context_valid if not PADDING__PARSED_WHOLE.beyond__flag {
+                    options__numfmt_options.padding__count_i
+                            := PADDING__PARSED_WHOLE.magnitude__count_i;
+                    options__numfmt_options.left__flag
+                            := PADDING__PARSED_WHOLE.negative__flag;
+                    leave context_valid;
+                } end context_valid;
+                leave context_value;
             }
-            end context_option;
-            leave context_value_2;
+            INVALID__PARSED_WHOLE {
+                leave context_value;
+            }
+        } end context_value;
+        start context_bad if options__numfmt_options.padding__count_i == 0 {
+            write_error("numfmt: invalid padding value ");
+            write_quoted(WORD__LONG_WORD.bytes__byte[first
+                    .. first + (WORD__LONG_WORD.size__count_i - 1__count_i)]);
+            write_error("\n");
+            return FAILED__NUMFMT_STATUS;
+        } end context_bad;
+        leave context_padding;
+    } end context_padding;
+    // `--field`: the first list is checked before a second is refused.
+    start context_fields if arguments__numfmt_command.fields__numfmt_fields.count__count_i
+            > 0 {
+        constant WORD__LONG_WORD
+                := arguments__numfmt_command.fields__numfmt_fields.words__long_word[first];
+        fields__cut_list := field_list__cut_list(WORD__LONG_WORD.bytes__byte[first
+                .. first + (WORD__LONG_WORD.size__count_i - 1__count_i)]);
+        start context_bad_2 if fields__cut_list.failure__count_i > 0 {
+            write_bad_fields(fields__cut_list, WORD__LONG_WORD.bytes__byte[first
+                    .. first + (WORD__LONG_WORD.size__count_i - 1__count_i)]);
+            return FAILED__NUMFMT_STATUS;
+        } end context_bad_2;
+        start context_twice
+                if arguments__numfmt_command.fields__numfmt_fields.count__count_i
+                > 1__count_i {
+            write_error("numfmt: multiple field specifications\n");
+            return FAILED__NUMFMT_STATUS;
+        } end context_twice;
+        fields_given__flag := true;
+        leave context_fields;
+    } end context_fields;
+    start context_delimiter if arguments__numfmt_command.delimiter__long_word_n is not null {
+        constant WORD__LONG_WORD := arguments__numfmt_command.delimiter__long_word_n;
+        start context_long if WORD__LONG_WORD.size__count_i > 1__count_i {
+            write_error("numfmt: the delimiter must be a single character\n");
+            return FAILED__NUMFMT_STATUS;
+        } end context_long;
+        // An empty delimiter is byte 0.
+        options__numfmt_options.delimiter__flag := true;
+        start context_byte if WORD__LONG_WORD.size__count_i > 0 {
+            options__numfmt_options.delimiter__byte := WORD__LONG_WORD.bytes__byte[first];
+            leave context_byte;
+        } end context_byte;
+        leave context_delimiter;
+    } end context_delimiter;
+    start context_header if arguments__numfmt_command.header__long_word_n is not null {
+        constant WORD__LONG_WORD := arguments__numfmt_command.header__long_word_n;
+        constant HEADER__PARSED_WHOLE := option_whole__parsed_whole(
+                WORD__LONG_WORD.bytes__byte[first
+                .. first + (WORD__LONG_WORD.size__count_i - 1__count_i)], false);
+        start context_value_2 on HEADER__PARSED_WHOLE {
+            WHOLE__PARSED_WHOLE {
+                start context_valid_2 if not HEADER__PARSED_WHOLE.overflowed__flag {
+                    options__numfmt_options.header__count_i
+                            := HEADER__PARSED_WHOLE.magnitude__count_i;
+                    leave context_valid_2;
+                } end context_valid_2;
+                leave context_value_2;
+            }
+            INVALID__PARSED_WHOLE {
+                leave context_value_2;
+            }
         } end context_value_2;
-        k__count_i := k__count_i + 1__count_i;
-        restart loop_options;
-    } end loop_options;
+        start context_bad_3 if options__numfmt_options.header__count_i == 0 {
+            write_error("numfmt: invalid header value ");
+            write_quoted(WORD__LONG_WORD.bytes__byte[first
+                    .. first + (WORD__LONG_WORD.size__count_i - 1__count_i)]);
+            write_error("\n");
+            return FAILED__NUMFMT_STATUS;
+        } end context_bad_3;
+        leave context_header;
+    } end context_header;
+    start context_format if arguments__numfmt_command.format__long_word_n is not null {
+        write_error("numfmt: option '--format' is not supported yet\n");
+        return FAILED__NUMFMT_STATUS;
+    } end context_format;
     start context_grouping if options__numfmt_options.grouping__flag
             and (options__numfmt_options.to__numfmt_scale != NONE__NUMFMT_SCALE) {
         write_error("numfmt: grouping cannot be combined with --to\n");
@@ -2783,49 +2429,32 @@ procedure numfmt__numfmt_status(void) {
     options__numfmt_options.units__flag
             := (not same_value__flag(options__numfmt_options.from_unit__long_double,
             ONE__LONG_DOUBLE))
-                    or (not same_value__flag(options__numfmt_options.to_unit__long_double,
-                    ONE__LONG_DOUBLE));
-    start context_input if operands__count_i == 0 {
-        status__numfmt_status
-                := input__numfmt_status(options__numfmt_options, fields__cut_list,
-                fields_given__flag);
+            or (not same_value__flag(options__numfmt_options.to_unit__long_double,
+            ONE__LONG_DOUBLE));
+    start context_input if arguments__numfmt_command.numbers__numfmt_numbers.count__count_i
+            == 0 {
+        status__numfmt_status := input__numfmt_status(SUFFIX__LONG_WORD.bytes__byte[first
+                .. first + (SUFFIX__LONG_WORD.size__count_i - 1__count_i)],
+                options__numfmt_options, fields__cut_list, fields_given__flag);
         return status__numfmt_status;
     } end context_input;
     // Then the numbers, in order, each a line.
-    k__count_i := 0;
-    ended__flag := false;
-    start loop_numbers if k__count_i < argument_count() {
-        variable line_result__numfmt_status;
-        start context_which_2 if (not ended__flag)
-                and same_text__flag(argument(k__count_i), "--") {
-            ended__flag := true;
-            leave context_which_2;
-        } else if (not ended__flag)
-                and (argument(k__count_i).capacity() >= BINARY_BASE__COUNT_I)
-                and starts_with_text__flag(argument(k__count_i), "-") {
-            start context_skip if value_follows__flag(argument(k__count_i)) {
-                k__count_i := k__count_i + 1__count_i;
-                leave context_skip;
-            } end context_skip;
-            leave context_which_2;
-        } else {
-            line_result__numfmt_status
-                    := line__numfmt_status(argument(k__count_i), true,
-                    options__numfmt_options,
-                    fields__cut_list, fields_given__flag);
-            return line_result__numfmt_status
-                    if line_result__numfmt_status == FAILED__NUMFMT_STATUS;
-            return line_result__numfmt_status
-                    if (line_result__numfmt_status == INVALID__NUMFMT_STATUS)
-                    and (options__numfmt_options.invalid__numfmt_invalid
-                    == ABORT__NUMFMT_INVALID);
-            status__numfmt_status
-                    := maximum(status__numfmt_status,
-                    line_result__numfmt_status);
-            leave context_which_2;
-        }
-        end context_which_2;
-        k__count_i := k__count_i + 1__count_i;
+    start loop_numbers
+            if loop_numbers.restarts()
+            < arguments__numfmt_command.numbers__numfmt_numbers.count__count_i {
+        constant NUMBER__NUMFMT_NUMBER := arguments__numfmt_command.numbers__numfmt_numbers
+                .words__numfmt_number[first + loop_numbers.restarts()];
+        constant ENDED__NUMFMT_STATUS := line__numfmt_status(NUMBER__NUMFMT_NUMBER.bytes__byte[first
+                .. first + (NUMBER__NUMFMT_NUMBER.size__count_i - 1__count_i)], true,
+                SUFFIX__LONG_WORD.bytes__byte[first
+                .. first + (SUFFIX__LONG_WORD.size__count_i - 1__count_i)],
+                options__numfmt_options, fields__cut_list, fields_given__flag);
+        return ENDED__NUMFMT_STATUS if ENDED__NUMFMT_STATUS == FAILED__NUMFMT_STATUS;
+        return ENDED__NUMFMT_STATUS
+                if (ENDED__NUMFMT_STATUS == INVALID__NUMFMT_STATUS)
+                and (options__numfmt_options.invalid__numfmt_invalid
+                == ABORT__NUMFMT_INVALID);
+        status__numfmt_status := maximum(status__numfmt_status, ENDED__NUMFMT_STATUS);
         restart loop_numbers;
     } end loop_numbers;
     return status__numfmt_status;

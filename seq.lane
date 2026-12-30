@@ -11,32 +11,25 @@
 // whole numbers are written by exactly, as GNU's long double does; `%%`
 // is a `%`. GNU's errors for a format with no directive or more than
 // one, another conversion, or a `%` at the end, and for `-f` with `-w`.
-// Options
-// come before the operands, as GNU's seq takes them, and `-5` or `-.5`
-// is an operand. A negative zero FIRST is written `-0`, as GNU's is.
+// Options come before the operands, as GNU's seq takes them, and `-5` is
+// an operand. A negative zero FIRST is written `-0`, as GNU's is. The
+// command line is declared in commands.recipe (`seq_command`, LN-198), so
+// GNU's `--help` and `--version` are taken too.
 // Not supported yet: decimal numbers (refused as GNU refuses a word
 // that is no number: "invalid floating point argument"; Lane has no
-// decimal numbers yet, LN-182), numbers of more than 18 digits, leading
-// blanks, and `--help`, `--version` (LN-185). A width or a precision of
-// 2^31 - 1 or more is GNU's "write error".
+// decimal numbers yet, LN-182), numbers of more than 18 digits and leading
+// blanks. A word that starts `-.` is read as options, so `-.5` is an
+// "invalid option" (it was an invalid number). A format, separator, or
+// operand is at most 65536 bytes (static memory, LN-1859), where GNU has
+// no limit. A width or a precision of 2^31 - 1 or more is GNU's "write
+// error".
 // Run: lane run seq.lane --main seq__seq_status -- [OPTION]... [FIRST [INCREMENT]] LAST
 
 use local common::bytes { DECIMAL_BASE__COUNT_I, HEX_BASE__COUNT_I, NUMBER_LIMIT__COUNT_I,
-        decimal_digit__count_i_n, number__count_i_n, same_text__flag };
+        decimal_digit__count_i_n, number__count_i_n };
 use local common::formats { FIELD_LIMIT__COUNT_I, base_digits__digits, write_field };
-use local common::options { has_value__flag, long_option__option_match, value_at__count_i,
-        write_ambiguous, write_long_failure, write_unsupported };
-use local common::report { write_invalid_option, write_missing_argument, write_quoted,
-        write_try_help, write_unrecognized_option };
+use local common::report { write_quoted, write_try_help };
 
-// GNU's long options, in its order (`common::options`), and the position
-// of each this seq reads.
-constant LONG_NAMES__TEXT := "equal-width format separator help version ";
-constant EQUAL_WIDTH_OPTION__COUNT_I := 0;
-constant FORMAT_OPTION__COUNT_I := 1__count_i;
-constant SEPARATOR_OPTION__COUNT_I := 2__count_i;
-// The shortest option word, `-w`: a lone `-` is an operand.
-constant SHORTEST_OPTION__COUNT_I := 2__count_i;
 // The most operands, FIRST INCREMENT LAST.
 constant OPERANDS_LIMIT__COUNT_I := 3__count_i;
 // The flags of a directive of `seq -f`, and its conversions.
@@ -623,15 +616,15 @@ procedure write_number(spec__format_directive, negative__flag,
     return;
 } end write_number;
 
-// The operand at the position as a whole number, or null after GNU's
-// report of a word that is no number.
-procedure scanned__count_i_n(position__count_i range 0 .. 2_147_483_647__count_i)
+// The operand as a whole number, or null after GNU's report of a word
+// that is no number.
+procedure scanned__count_i_n(word__byte[])
         range -NUMBER_LIMIT__COUNT_I .. NUMBER_LIMIT__COUNT_I {
-    constant VALUE__COUNT_I_N := number__count_i_n(argument(position__count_i));
+    constant VALUE__COUNT_I_N := number__count_i_n(word__byte);
     start context_number on VALUE__COUNT_I_N {
         null {
             write_error("seq: invalid floating point argument: ");
-            write_quoted(argument(position__count_i));
+            write_quoted(word__byte);
             write_error("\n");
             write_try_help("seq");
             return null;
@@ -650,25 +643,17 @@ function operand_width__count_i(word__byte[]) range 0 .. 65_536__count_i {
     return word__byte.capacity();
 } end operand_width__count_i;
 
-// Whether the word is a negative number to GNU's seq, not an option: `-`
-// then a digit or a point.
-function negative_number__flag(word__byte[]) {
-    return false if (word__byte.capacity() < SHORTEST_OPTION__COUNT_I)
-            or (word__byte[first] != to_byte("-"));
-    return (word__byte[first + 1__count_i] == to_byte("."))
-            or (decimal_digit__count_i_n(word__byte[first + 1__count_i]) is not null);
-} end negative_number__flag;
-
-procedure seq__seq_status(void) {
-    variable k__count_i range 0 .. 2_147_483_647__count_i := 0;
-    variable equal_width__flag := false;
+procedure seq__seq_status(arguments__seq_command) {
+    constant EQUAL_WIDTH__FLAG := arguments__seq_command.equal_width__flag;
+    // The format given with `-f`, empty when none is.
+    variable format__long_word := long_word {
+        bytes__byte := { all := 0x0 },
+        size__count_i := 0,
+    };
     variable format__flag := false;
-    variable format_at__count_i range 0 .. 2_147_483_647__count_i := 0;
-    variable format_skip__count_i range 0 .. 65_536__count_i := 0;
-    variable separator__flag := false;
-    variable separator_at__count_i range 0 .. 2_147_483_647__count_i := 0;
-    variable separator_skip__count_i range 0 .. 65_536__count_i := 0;
-    variable operands__count_i range 0 .. 2_147_483_647__count_i := 0;
+    // The operands: LAST, FIRST LAST, or FIRST INCREMENT LAST.
+    variable words__long_word[OPERANDS_LIMIT__COUNT_I] := { all := arguments__seq_command.first__long_word };
+    variable operands__count_i range 1__count_i .. OPERANDS_LIMIT__COUNT_I := 1__count_i;
     variable spec__format_directive := default_directive__format_directive(false, 0);
     variable directive_at__count_i range 0 .. 65_536__count_i := 0;
     variable first__count_i range -NUMBER_LIMIT__COUNT_I .. NUMBER_LIMIT__COUNT_I := 1__count_i;
@@ -680,140 +665,40 @@ procedure seq__seq_status(void) {
     variable started__flag := false;
     // The number after the last one written may pass the limit by a step.
     variable at__count_i range -STEPPED_LIMIT__COUNT_I .. STEPPED_LIMIT__COUNT_I;
-    // The options, up to the first operand (GNU's seq doesn't look past it).
-    start loop_options if k__count_i < argument_count() {
-        constant LENGTH__COUNT_I := argument(k__count_i).capacity();
-        // The argument holding a format or separator, and the bytes before it.
-        variable holder__count_i range 0 .. 2_147_483_647__count_i := k__count_i;
-        variable skip__count_i range 0 .. 65_536__count_i := 0;
-        variable valued__flag := false;
-        variable format_value__flag := false;
-        leave loop_options if negative_number__flag(argument(k__count_i));
-        leave loop_options if (LENGTH__COUNT_I < SHORTEST_OPTION__COUNT_I)
-                or (argument(k__count_i)[first] != to_byte("-"));
-        start context_kind if same_text__flag(argument(k__count_i), "--") {
-            k__count_i := k__count_i + 1__count_i;
-            leave loop_options;
-        } else if argument(k__count_i)[first + 1__count_i] == to_byte("-") {
-            constant MATCH__OPTION_MATCH :=
-                    long_option__option_match(argument(k__count_i), LONG_NAMES__TEXT);
-            constant VALUE__FLAG := has_value__flag(argument(k__count_i));
-            variable option__count_i range 0 .. 64__count_i;
-            start context_match on MATCH__OPTION_MATCH {
-                FOUND__OPTION_MATCH {
-                    option__count_i := MATCH__OPTION_MATCH.option__count_i;
-                    leave context_match;
-                }
-                UNKNOWN__OPTION_MATCH {
-                    write_unrecognized_option("seq", argument(k__count_i));
-                    return FAILED__SEQ_STATUS;
-                }
-                AMBIGUOUS__OPTION_MATCH {
-                    write_ambiguous("seq", argument(k__count_i), LONG_NAMES__TEXT);
-                    return FAILED__SEQ_STATUS;
-                }
-            } end context_match;
-            start context_long if option__count_i == EQUAL_WIDTH_OPTION__COUNT_I {
-                start context_value if VALUE__FLAG {
-                    write_long_failure("seq", LONG_NAMES__TEXT, option__count_i,
-                            "doesn't allow an argument");
-                    return FAILED__SEQ_STATUS;
-                } end context_value;
-                equal_width__flag := true;
-                leave context_long;
-            } else if (option__count_i == FORMAT_OPTION__COUNT_I)
-                    or (option__count_i == SEPARATOR_OPTION__COUNT_I) {
-                valued__flag := true;
-                format_value__flag := option__count_i == FORMAT_OPTION__COUNT_I;
-                start context_where if VALUE__FLAG {
-                    skip__count_i := value_at__count_i(argument(k__count_i));
-                    leave context_where;
-                } else if (k__count_i + 1__count_i) < argument_count() {
-                    k__count_i := k__count_i + 1__count_i;
-                    holder__count_i := k__count_i;
-                    leave context_where;
-                } else {
-                    write_long_failure("seq", LONG_NAMES__TEXT, option__count_i,
-                            "requires an argument");
-                    return FAILED__SEQ_STATUS;
-                }
-                end context_where;
-                leave context_long;
-            } else {
-                write_unsupported("seq", LONG_NAMES__TEXT, option__count_i);
-                return FAILED__SEQ_STATUS;
-            }
-            end context_long;
-            leave context_kind;
-        } else {
-            start loop_letters
-                    for letter__byte in argument(k__count_i)[first + 1__count_i .. first + (LENGTH__COUNT_I - 1__count_i)] {
-                constant LETTER_AT__COUNT_I := loop_letters.restarts() + 1__count_i;
-                start context_letter if letter__byte == to_byte("w") {
-                    equal_width__flag := true;
-                    leave context_letter;
-                } else if (letter__byte == to_byte("f"))
-                        or (letter__byte == to_byte("s")) {
-                    valued__flag := true;
-                    format_value__flag := letter__byte == to_byte("f");
-                    // The value: the rest of the word, or the next argument.
-                    start context_where_2 if (LETTER_AT__COUNT_I + 1__count_i) < LENGTH__COUNT_I {
-                        skip__count_i := LETTER_AT__COUNT_I + 1__count_i;
-                        leave context_where_2;
-                    } else if (k__count_i + 1__count_i) < argument_count() {
-                        k__count_i := k__count_i + 1__count_i;
-                        holder__count_i := k__count_i;
-                        leave context_where_2;
-                    } else {
-                        write_missing_argument("seq", letter__byte);
-                        return FAILED__SEQ_STATUS;
-                    }
-                    end context_where_2;
-                    leave loop_letters;
-                } else {
-                    write_invalid_option("seq", letter__byte);
-                    return FAILED__SEQ_STATUS;
-                }
-                end context_letter;
-                restart loop_letters;
-            } end loop_letters;
-            leave context_kind;
+    start context_second on arguments__seq_command.second__long_word_n {
+        null {
+            leave context_second;
         }
-        end context_kind;
-        start context_value_2 if valued__flag and format_value__flag {
+        not null {
+            words__long_word[first + 1__count_i] := arguments__seq_command.second__long_word_n;
+            operands__count_i := OPERANDS_LIMIT__COUNT_I - 1__count_i;
+            leave context_second;
+        }
+    } end context_second;
+    start context_third_word on arguments__seq_command.third__long_word_n {
+        null {
+            leave context_third_word;
+        }
+        not null {
+            words__long_word[last] := arguments__seq_command.third__long_word_n;
+            operands__count_i := OPERANDS_LIMIT__COUNT_I;
+            leave context_third_word;
+        }
+    } end context_third_word;
+    start context_given on arguments__seq_command.format__long_word_n {
+        null {
+            leave context_given;
+        }
+        not null {
+            format__long_word := arguments__seq_command.format__long_word_n;
             format__flag := true;
-            format_at__count_i := holder__count_i;
-            format_skip__count_i := skip__count_i;
-            leave context_value_2;
-        } else if valued__flag {
-            separator__flag := true;
-            separator_at__count_i := holder__count_i;
-            separator_skip__count_i := skip__count_i;
-            leave context_value_2;
-        } else {
-            // No value: `-w` alone.
-            leave context_value_2;
+            leave context_given;
         }
-        end context_value_2;
-        k__count_i := k__count_i + 1__count_i;
-        restart loop_options;
-    } end loop_options;
-    operands__count_i := argument_count() - k__count_i;
-    start context_missing if operands__count_i == 0 {
-        write_error("seq: missing operand\n");
-        write_try_help("seq");
-        return FAILED__SEQ_STATUS;
-    } end context_missing;
-    start context_extra if operands__count_i > OPERANDS_LIMIT__COUNT_I {
-        write_error("seq: extra operand ");
-        write_quoted(argument(k__count_i + OPERANDS_LIMIT__COUNT_I));
-        write_error("\n");
-        write_try_help("seq");
-        return FAILED__SEQ_STATUS;
-    } end context_extra;
+    } end context_given;
     start context_format if format__flag {
         constant FORMAT__SEQ_FORMAT := checked_format__seq_format(
-                argument(format_at__count_i)[first + format_skip__count_i .. last]);
+                format__long_word.bytes__byte[first
+                .. first + (format__long_word.size__count_i - 1__count_i)]);
         start context_checked on FORMAT__SEQ_FORMAT {
             PARSED__SEQ_FORMAT {
                 spec__format_directive := FORMAT__SEQ_FORMAT.spec__format_directive;
@@ -824,7 +709,7 @@ procedure seq__seq_status(void) {
                 return FAILED__SEQ_STATUS;
             }
         } end context_checked;
-        start context_both if equal_width__flag {
+        start context_both if EQUAL_WIDTH__FLAG {
             write_error("seq: format string may not be specified "
                     "when printing equal width strings\n");
             write_try_help("seq");
@@ -834,16 +719,19 @@ procedure seq__seq_status(void) {
     } end context_format;
     // The operands in GNU's order: a zero increment is refused before LAST
     // is read.
-    last__count_i_n := scanned__count_i_n(k__count_i);
+    last__count_i_n := scanned__count_i_n(words__long_word[first].bytes__byte[first
+            .. first + (words__long_word[first].size__count_i - 1__count_i)]);
     return FAILED__SEQ_STATUS if last__count_i_n is null;
     last__count_i := last__count_i_n;
     start context_first if operands__count_i > 1__count_i {
-        constant SECOND__COUNT_I_N := scanned__count_i_n(k__count_i + 1__count_i);
+        constant SECOND__COUNT_I_N := scanned__count_i_n(words__long_word[first + 1__count_i].bytes__byte[first
+                .. first + (words__long_word[first + 1__count_i].size__count_i - 1__count_i)]);
         return FAILED__SEQ_STATUS if SECOND__COUNT_I_N is null;
         first__count_i := last__count_i;
-        first_width__count_i := operand_width__count_i(argument(k__count_i));
-        negative_zero__flag :=
-                (first__count_i == 0) and (argument(k__count_i)[first] == to_byte("-"));
+        first_width__count_i := operand_width__count_i(words__long_word[first].bytes__byte[first
+                .. first + (words__long_word[first].size__count_i - 1__count_i)]);
+        negative_zero__flag := (first__count_i == 0)
+                and (words__long_word[first].bytes__byte[first] == to_byte("-"));
         last__count_i := SECOND__COUNT_I_N;
         leave context_first;
     } end context_first;
@@ -851,13 +739,15 @@ procedure seq__seq_status(void) {
         step__count_i := last__count_i;
         start context_zero if step__count_i == 0 {
             write_error("seq: invalid Zero increment value: ");
-            write_quoted(argument(k__count_i + 1__count_i));
+            write_quoted(words__long_word[first + 1__count_i].bytes__byte[first
+                    .. first + (words__long_word[first + 1__count_i].size__count_i - 1__count_i)]);
             write_error("\n");
             write_try_help("seq");
             return FAILED__SEQ_STATUS;
         } end context_zero;
         start context_third {
-            constant THIRD__COUNT_I_N := scanned__count_i_n(k__count_i + PAIR__COUNT_I);
+            constant THIRD__COUNT_I_N := scanned__count_i_n(words__long_word[last].bytes__byte[first
+                    .. first + (words__long_word[last].size__count_i - 1__count_i)]);
             return FAILED__SEQ_STATUS if THIRD__COUNT_I_N is null;
             last__count_i := THIRD__COUNT_I_N;
             leave context_third;
@@ -865,9 +755,11 @@ procedure seq__seq_status(void) {
         leave context_step;
     } end context_step;
     start context_default if not format__flag {
-        spec__format_directive := default_directive__format_directive(equal_width__flag,
+        constant LAST_WORD__COUNT_I := operands__count_i - 1__count_i;
+        spec__format_directive := default_directive__format_directive(EQUAL_WIDTH__FLAG,
                 maximum(first_width__count_i,
-                operand_width__count_i(argument(k__count_i + (operands__count_i - 1__count_i)))));
+                operand_width__count_i(words__long_word[first + LAST_WORD__COUNT_I].bytes__byte[first
+                .. first + (words__long_word[first + LAST_WORD__COUNT_I].size__count_i - 1__count_i)])));
         leave context_default;
     } end context_default;
     at__count_i := first__count_i;
@@ -880,30 +772,22 @@ procedure seq__seq_status(void) {
             write_error("seq: write error: Value too large for defined data type\n");
             return FAILED__SEQ_STATUS;
         } end context_wide;
-        start context_separator if started__flag and separator__flag {
-            write_output(argument(separator_at__count_i)[first + separator_skip__count_i
-                    .. last]);
+        start context_separator if started__flag {
+            write_output(arguments__seq_command.separator__long_word.bytes__byte[first
+                    .. first + (arguments__seq_command.separator__long_word.size__count_i - 1__count_i)]);
             leave context_separator;
-        } else if started__flag {
-            write_output("\n");
-            leave context_separator;
-        } else {
-            // The first number: no separator before it.
-            leave context_separator;
-        }
-        end context_separator;
+        } end context_separator;
         start context_prefix if format__flag {
-            write_literal(argument(format_at__count_i)[first + format_skip__count_i
-                    .. first + format_skip__count_i + (directive_at__count_i - 1__count_i)]);
+            write_literal(format__long_word.bytes__byte[first
+                    .. first + (directive_at__count_i - 1__count_i)]);
             leave context_prefix;
         } end context_prefix;
         write_number(spec__format_directive, (at__count_i < 0)
                 or (negative_zero__flag and (not started__flag)),
                 absolute_value(at__count_i));
         start context_suffix if format__flag {
-            write_literal(argument(format_at__count_i)[first
-                    + (format_skip__count_i + spec__format_directive.end__count_i)
-                    .. last]);
+            write_literal(format__long_word.bytes__byte[first + spec__format_directive.end__count_i
+                    .. first + (format__long_word.size__count_i - 1__count_i)]);
             leave context_suffix;
         } end context_suffix;
         started__flag := true;

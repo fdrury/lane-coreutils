@@ -1,11 +1,18 @@
 // Sums: what `md5sum`, `sha1sum`, `sha224sum`, `sha256sum`, `sha384sum`,
 // `sha512sum`, and `b2sum` share, which is all of them but the digest:
-// reading the options, writing a digest line for each file, and checking
+// the options' effects, writing a digest line for each file, and checking
 // the files a checksum file lists (`-c`). For BLAKE2b (`b2sum`), also
 // `-l BITS` and digests of any length in a checksum file.
-// Imported by name, e.g. `use local common::sums { run_sums__shared_run };`.
+// Imported by name, e.g.
+// `use local common::sums { run_declared_sums__shared_run };`.
 
-// Runs the tool named `tool__text` on its arguments, with the digest of
-// `kind__digest_kind`, named `tag__text` in `--tag` lines ("MD5"). Each
-// tool gives back its own status for the run's result.
+// Runs `b2sum` (named `tool__text`) on its arguments, with the digest of
+// `kind__digest_kind`, named `tag__text` in `--tag` lines ("BLAKE2b").
+// It reads them itself, with `-l`. The tool gives back its own status for
+// the run's result.
 procedure run_sums__shared_run(tool__text[], tag__text[], kind__digest_kind);
+
+// Runs one of the other digest tools on its command line, read and
+// checked (`digest_command`, commands.recipe).
+procedure run_declared_sums__shared_run(tool__text[], tag__text[], kind__digest_kind,
+        arguments__digest_command);

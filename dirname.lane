@@ -2,13 +2,13 @@
 // it, as GNU `dirname` does: `a/b/` is `a`, `a` is `.`, `/` and `//x/` are
 // `/`. Its option -z is not supported yet.
 // The operands are declared in commands.recipe (`dirname_command`, LN-198):
-// a command with no options reads every word as it is. A name longer than
+// no options of its own, so `--help`, `--version`, and GNU's usage errors
+// come from the declaration (LN-2141). A name longer than
 // 4096 bytes, or more than 1024 names, is a usage error (LN-1859), where
 // GNU has no limit.
 // Run: lane run dirname.lane --main dirname__dirname_status -- NAME...
 
 use local common::bytes { last_part__count_i };
-use local common::report { write_try_help };
 
 // The length of the folder part of a path: up to its last part, without
 // the slashes before it, but keeping a leading slash (the root).
@@ -32,8 +32,7 @@ function folder_length__count_i(path__byte[]) range 0 .. 65_536__count_i {
 procedure dirname__dirname_status(arguments__dirname_command) {
     constant COUNT__COUNT_I := arguments__dirname_command.names__file_names.count__count_i;
     start context_operands if COUNT__COUNT_I == 0 {
-        write_error("dirname: missing operand\n");
-        write_try_help("dirname");
+        write_usage_error("missing operand");
         return FAILED__DIRNAME_STATUS;
     } end context_operands;
     start loop_names for name__file_name in arguments__dirname_command.names__file_names.names__file_name[first .. first + (COUNT__COUNT_I - 1__count_i)] {

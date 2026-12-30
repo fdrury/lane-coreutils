@@ -3,7 +3,8 @@
 // `basename a/b.txt .txt` is `b`; `basename /` is `/`. As GNU `basename`
 // with one or two operands; its options (-a, -s, -z) are not supported
 // yet. The operands are declared in commands.recipe (`basename_command`,
-// LN-198): a command with no options reads every word as it is. A word
+// LN-198): no options of its own, so `--help`, `--version`, and GNU's
+// usage errors come from the declaration (LN-2141). A word
 // longer than 4096 bytes is a usage error (LN-1859), where GNU has no limit.
 // Run: lane run basename.lane --main basename__basename_status -- NAME [SUFFIX]
 
@@ -26,8 +27,7 @@ procedure basename__basename_status(arguments__basename_command) {
     variable name__file_name := arguments__basename_command.names__file_names.names__file_name[first];
     variable suffix__file_name := arguments__basename_command.names__file_names.names__file_name[first + 1__count_i];
     start context_operands if COUNT__COUNT_I == 0 {
-        write_error("basename: missing operand\n");
-        write_try_help("basename");
+        write_usage_error("missing operand");
         return FAILED__BASENAME_STATUS;
     } end context_operands;
     start context_extra if COUNT__COUNT_I > OPERANDS_LIMIT__COUNT_I {

@@ -13,18 +13,14 @@
 // GNU's C strings do. Static memory: at most 262144 distinct tokens of
 // 16777216 bytes in all (with the token being read), and 524288 pairs;
 // past any of them, tsort writes nothing, says which limit was passed, and
-// exits 1, where GNU's has no limit. GNU's only options, `--help` and
-// `--version`, are not supported yet.
+// exits 1, where GNU's has no limit. GNU's only options are `--help` and
+// `--version`. The command line is declared in commands.recipe
+// (`tsort_command`, LN-198): FILE's name is at most 4096 bytes (LN-1859).
 // Run: lane run tsort.lane --main tsort__tsort_status -- [FILE]
 
 use local common::bytes { DASH__BYTE, same_text__flag };
 use local common::lines { order__byte_order };
-use local common::options { argument_kind__argument_kind, has_value__flag,
-        long_option__option_match, write_ambiguous, write_long_failure,
-        write_unsupported };
-use local common::report { write_extra_operand, write_file_failure,
-        write_invalid_option, write_name, write_reason,
-        write_unrecognized_option };
+use local common::report { write_file_failure, write_name, write_reason };
 
 // The bytes of the distinct tokens, and of the token being read.
 constant TEXT_LIMIT__COUNT_I := 16_777_216__count_i;
@@ -39,24 +35,6 @@ constant RELATIONS_FULL__TEXT := "there are more than 524288 pairs";
 // The deepest path in the tree: a balanced tree of ITEM_LIMIT tokens is
 // at most 27 deep (1.44 log2 of its size), so 64 is room to spare.
 constant DEPTH_LIMIT__COUNT_I := 64__count_i;
-// The operands, FILE and an extra one to report.
-constant OPERANDS_HELD__COUNT_I := 2__count_i;
-// GNU's long options, in its order (`common::options`).
-constant LONG_NAMES__TEXT := "help version ";
-
-// Writes the input's name as GNU's `quotef` writes it: argument
-// `name_at__count_i`, or `-` for standard input (-1).
-procedure write_input_name(name_at__count_i range -1__count_i .. 2_147_483_647__count_i) {
-    start context_name if name_at__count_i < 0 {
-        write_name(DASH__BYTE, false);
-        leave context_name;
-    } else {
-        write_name(argument(name_at__count_i), false);
-        leave context_name;
-    }
-    end context_name;
-    return;
-} end write_input_name;
 
 // Writes the report of a static-memory limit passed, and gives the
 // failure.
@@ -67,10 +45,9 @@ procedure refused__tsort_status(what__text[]) {
 } end refused__tsort_status;
 
 // Sorts the open file, as GNU's `tsort` does (its steps T1 to T8 are
-// Knuth's Algorithm T). Reports by argument `name_at__count_i` (-1:
-// standard input).
+// Knuth's Algorithm T). Reports by `name__byte` (`-` is standard input).
 procedure sorted__tsort_status(file__count_i range 0 .. 9_223_372_036_854_775_807__count_i,
-        name_at__count_i range -1__count_i .. 2_147_483_647__count_i) {
+        name__byte[]) {
     // The bytes of each distinct token, one after another; the token
     // being read follows them.
     variable text__byte[TEXT_LIMIT__COUNT_I] := { all := 0x0 };
@@ -138,7 +115,7 @@ procedure sorted__tsort_status(file__count_i range 0 .. 9_223_372_036_854_775_80
             }
             FAILED__READ_RESULT {
                 write_error("tsort: ");
-                write_input_name(name_at__count_i);
+                write_name(name__byte, false);
                 write_error(": read error: ");
                 write_reason(read__read_result.read_error__file_error);
                 write_error("\n");
@@ -416,7 +393,7 @@ procedure sorted__tsort_status(file__count_i range 0 .. 9_223_372_036_854_775_80
     } end loop_read;
     start context_odd if before__count_i >= 0 {
         write_error("tsort: ");
-        write_input_name(name_at__count_i);
+        write_name(name__byte, false);
         write_error(": input contains an odd number of tokens\n");
         return FAILED__TSORT_STATUS;
     } end context_odd;
@@ -490,7 +467,7 @@ procedure sorted__tsort_status(file__count_i range 0 .. 9_223_372_036_854_775_80
         // T8: tokens left over hold a loop.
         leave loop_passes if left_to_write__count_i == 0;
         write_error("tsort: ");
-        write_input_name(name_at__count_i);
+        write_name(name__byte, false);
         write_error(": input contains a loop:\n");
         status__tsort_status := FAILED__TSORT_STATUS;
         // GNU's `detect_loop` on each item in the tree's order, the walk
@@ -573,83 +550,24 @@ procedure sorted__tsort_status(file__count_i range 0 .. 9_223_372_036_854_775_80
     return status__tsort_status;
 } end sorted__tsort_status;
 
-procedure tsort__tsort_status(void) {
-    variable ended__flag := false;
-    variable k__count_i range 0 .. 2_147_483_647__count_i := 0;
-    variable operand__count_i[OPERANDS_HELD__COUNT_I] range 0 .. 2_147_483_647__count_i
-            := { all := 0 };
-    variable operands__count_i range 0 .. OPERANDS_HELD__COUNT_I := 0;
+// Sorts the file named `name__byte` (`-` is standard input).
+procedure sorted_named__tsort_status(name__byte[]) {
     variable status__tsort_status;
-    // GNU reads options with `parse_gnu_standard_options_only`: the first
-    // option anywhere before `--` is the only one looked at, and every
-    // option here is refused.
-    start loop_options if k__count_i < argument_count() {
-        constant KIND__ARGUMENT_KIND := argument_kind__argument_kind(argument(k__count_i));
-        start context_kind if ended__flag
-                or (KIND__ARGUMENT_KIND == OPERAND__ARGUMENT_KIND) {
-            start context_room if operands__count_i < OPERANDS_HELD__COUNT_I {
-                operand__count_i[first + operands__count_i] := k__count_i;
-                operands__count_i := operands__count_i + 1__count_i;
-                leave context_room;
-            } end context_room;
-            leave context_kind;
-        } else if KIND__ARGUMENT_KIND == END_OF_OPTIONS__ARGUMENT_KIND {
-            ended__flag := true;
-            leave context_kind;
-        } else if KIND__ARGUMENT_KIND == LONG_OPTION__ARGUMENT_KIND {
-            constant MATCH__OPTION_MATCH := long_option__option_match(
-                    argument(k__count_i), LONG_NAMES__TEXT);
-            start context_match on MATCH__OPTION_MATCH {
-                FOUND__OPTION_MATCH {
-                    start context_value if has_value__flag(argument(k__count_i)) {
-                        write_long_failure("tsort", LONG_NAMES__TEXT,
-                                MATCH__OPTION_MATCH.option__count_i,
-                                "doesn't allow an argument");
-                        return FAILED__TSORT_STATUS;
-                    } end context_value;
-                    write_unsupported("tsort", LONG_NAMES__TEXT,
-                            MATCH__OPTION_MATCH.option__count_i);
-                    return FAILED__TSORT_STATUS;
-                }
-                UNKNOWN__OPTION_MATCH {
-                    write_unrecognized_option("tsort", argument(k__count_i));
-                    return FAILED__TSORT_STATUS;
-                }
-                AMBIGUOUS__OPTION_MATCH {
-                    write_ambiguous("tsort", argument(k__count_i), LONG_NAMES__TEXT);
-                    return FAILED__TSORT_STATUS;
-                }
-            } end context_match;
-        } else {
-            // Letters: tsort has none.
-            write_invalid_option("tsort", argument(k__count_i)[first + 1__count_i]);
-            return FAILED__TSORT_STATUS;
-        }
-        end context_kind;
-        k__count_i := k__count_i + 1__count_i;
-        restart loop_options;
-    } end loop_options;
-    start context_extra if operands__count_i > 1__count_i {
-        write_extra_operand("tsort", argument(operand__count_i[first + 1__count_i]));
-        return FAILED__TSORT_STATUS;
-    } end context_extra;
-    start context_input if (operands__count_i == 0)
-            or same_text__flag(argument(operand__count_i[first]), "-") {
-        status__tsort_status := sorted__tsort_status(standard_input(), -1__count_i);
+    start context_input if same_text__flag(name__byte, "-") {
+        status__tsort_status := sorted__tsort_status(standard_input(), DASH__BYTE);
         leave context_input;
     } else {
-        constant NAME_AT__COUNT_I := operand__count_i[first];
-        variable open__open_result := open_file(argument(NAME_AT__COUNT_I));
+        variable open__open_result := open_file(name__byte);
         start context_open on open__open_result {
             OPENED__OPEN_RESULT {
                 status__tsort_status
                         := sorted__tsort_status(open__open_result.file__count_i,
-                        NAME_AT__COUNT_I);
+                        name__byte);
                 close_file(open__open_result.file__count_i);
                 leave context_open;
             }
             FAILED__OPEN_RESULT {
-                write_file_failure("tsort", argument(NAME_AT__COUNT_I),
+                write_file_failure("tsort", name__byte,
                         open__open_result.open_error__file_error);
                 return FAILED__TSORT_STATUS;
             }
@@ -658,4 +576,9 @@ procedure tsort__tsort_status(void) {
     }
     end context_input;
     return status__tsort_status;
+} end sorted_named__tsort_status;
+
+procedure tsort__tsort_status(arguments__tsort_command) {
+    constant NAME__FILE_NAME := arguments__tsort_command.file__file_name;
+    return sorted_named__tsort_status(NAME__FILE_NAME.bytes__byte[first .. first + (NAME__FILE_NAME.size__count_i - 1__count_i)]);
 } end tsort__tsort_status;

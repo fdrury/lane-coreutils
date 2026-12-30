@@ -6,7 +6,9 @@
 // `\b`, `\e`, `\f`, `\n`, `\r`, `\t`, `\v`, `\0NNN` and `\NNN` (octal, up
 // to three digits), `\xHH` (hex, one or two digits); `\c` ends the output
 // there, newline too. Any other backslash stays as it is.
-// GNU's `--help` and `--version` are not supported yet.
+// GNU's `--help` and `--version` are not supported yet. The words are
+// declared in commands.recipe (`echo_command`, LN-198): at most 1024 of
+// them, each at most 4096 bytes (LN-1859), where GNU has no limit.
 // Run: lane run echo.lane --main echo__echo_status -- [-neE] WORD...
 
 use local common::bytes { HEX_BASE__COUNT_I, OCTAL_BASE__COUNT_I, hex_digit__count_i_n,
@@ -166,13 +168,46 @@ function escape_code__count_i(letter__byte) range 0 .. 256__count_i {
     return NO_ESCAPE__COUNT_I;
 } end escape_code__count_i;
 
-procedure echo__echo_status(void) {
-    variable k__count_i range ? := 0;
+// Writes the word, with its escapes if `escapes__flag`; false if `\c`
+// stopped the output in it.
+procedure written_whole__flag(word__byte[], escapes__flag) {
+    variable whole__flag := true;
+    start context_write if not escapes__flag {
+        write_output(word__byte);
+        leave context_write;
+    } else {
+        constant STOP__COUNT_I_N := stop_position__count_i_n(word__byte);
+        start context_escapes on STOP__COUNT_I_N {
+            null {
+                write_escaped(word__byte);
+                leave context_escapes;
+            }
+            not null {
+                start context_before if STOP__COUNT_I_N > 0 {
+                    write_escaped(word__byte[first .. first + (STOP__COUNT_I_N - 1__count_i)]);
+                    leave context_before;
+                } end context_before;
+                whole__flag := false;
+                leave context_escapes;
+            }
+        } end context_escapes;
+        leave context_write;
+    }
+    end context_write;
+    return whole__flag;
+} end written_whole__flag;
+
+procedure echo__echo_status(arguments__echo_command) {
+    constant WORDS__COUNT_I := arguments__echo_command.words__file_names.count__count_i;
+    variable k__count_i range 0 .. 1_024__count_i := 0;
     variable newline__flag := true;
     variable escapes__flag := false;
-    start loop_options if k__count_i < argument_count() {
-        leave loop_options if not option__flag(argument(k__count_i));
-        start loop_letters for byte__byte in argument(k__count_i)[first + 1__count_i .. last] {
+    start loop_options if k__count_i < WORDS__COUNT_I {
+        constant OPTION__FILE_NAME := arguments__echo_command.words__file_names.names__file_name[first + k__count_i];
+        constant SIZE__COUNT_I := OPTION__FILE_NAME.size__count_i;
+        leave loop_options if SIZE__COUNT_I < SHORTEST_OPTION__COUNT_I;
+        leave loop_options if not option__flag(OPTION__FILE_NAME.bytes__byte[first .. first + (SIZE__COUNT_I - 1__count_i)]);
+        start loop_letters for byte__byte in OPTION__FILE_NAME.bytes__byte[first + 1__count_i .. first + (SIZE__COUNT_I - 1__count_i)] {
             newline__flag := newline__flag and (byte__byte != to_byte("n"));
             escapes__flag := (escapes__flag or (byte__byte == to_byte("e"))) and (byte__byte != to_byte("E"));
             restart loop_letters;
@@ -180,28 +215,16 @@ procedure echo__echo_status(void) {
         k__count_i := k__count_i + 1__count_i;
         restart loop_options;
     } end loop_options;
-    start loop_words if k__count_i < argument_count() {
-        constant STOP__COUNT_I_N := stop_position__count_i_n(argument(k__count_i));
-        start context_write if not escapes__flag {
-            write_output(argument(k__count_i));
-            leave context_write;
-        } else {
-            start context_escapes on STOP__COUNT_I_N {
-                null {
-                    write_escaped(argument(k__count_i));
-                    leave context_escapes;
-                }
-                not null {
-                    // `\c`: the output ends here, with no newline.
-                    write_escaped(argument(k__count_i)[first .. first + (STOP__COUNT_I_N - 1__count_i)]);
-                    return SUCCESS__ECHO_STATUS;
-                }
-            } end context_escapes;
-            leave context_write;
-        }
-        end context_write;
+    start loop_words if k__count_i < WORDS__COUNT_I {
+        constant WORD__FILE_NAME := arguments__echo_command.words__file_names.names__file_name[first + k__count_i];
+        start context_word if WORD__FILE_NAME.size__count_i > 0 {
+            variable whole__flag := written_whole__flag(WORD__FILE_NAME.bytes__byte[first .. first + (WORD__FILE_NAME.size__count_i - 1__count_i)], escapes__flag);
+            // `\c`: the output ends here, with no newline.
+            return SUCCESS__ECHO_STATUS if not whole__flag;
+            leave context_word;
+        } end context_word;
         k__count_i := k__count_i + 1__count_i;
-        start context_space if k__count_i < argument_count() {
+        start context_space if k__count_i < WORDS__COUNT_I {
             write_output(" ");
             leave context_space;
         } end context_space;
