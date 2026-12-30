@@ -560,3 +560,49 @@ command expand_command {
         help "With no FILE, or when FILE is -, read standard input.";
     }
 }
+
+// What `wc` has of one input once it is read: the counts, whether it has a
+// line (it could be opened), whether it is a regular file (for the width),
+// and whether it failed.
+record wc_input {
+    counts__counts;
+    shown__flag;
+    regular__flag;
+    failed__flag;
+}
+
+// `wc`: the counts chosen (none means all three) and the files.
+command wc_command {
+    summary "Print newline, word, and byte counts for each FILE, and a total line if";
+    summary "more than one FILE is specified.";
+    usage_status FAILED__WC_STATUS;
+    option bytes__flag {
+        short "-c";
+        long "--bytes";
+        help "print the byte counts";
+    }
+    unsupported {
+        short "-m";
+        long "--chars";
+    }
+    option lines__flag {
+        short "-l";
+        long "--lines";
+        help "print the newline counts";
+    }
+    unsupported {
+        long "--files0-from";
+        short "-L";
+        long "--max-line-length";
+        long "--total";
+    }
+    option words__flag {
+        short "-w";
+        long "--words";
+        help "print the word counts";
+    }
+    positional files__file_names {
+        placeholder "FILE";
+        help "With no FILE, or when FILE is -, read standard input.";
+    }
+}
