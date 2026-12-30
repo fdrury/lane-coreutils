@@ -176,3 +176,15 @@ command cksum_command {
         help "With no FILE, or when FILE is -, read standard input.";
     }
 }
+
+// `tsort`: one file, standard input by default; only `--help` and
+// `--version` are options.
+command tsort_command {
+    summary "Write the tokens of FILE in an order that keeps the partial order of its pairs.";
+    usage_status FAILED__TSORT_STATUS;
+    positional file__file_name {
+        placeholder "FILE";
+        default "-";
+        help "With no FILE, or when FILE is -, read standard input.";
+    }
+}
