@@ -1397,3 +1397,40 @@ command factor_command {
         placeholder "NUMBER";
     }
 }
+
+// `seq`: its options stop at the first operand, as GNU's do, and `-5` is an
+// operand. One to three operands, whose meaning depends on how many there
+// are: LAST, FIRST LAST, or FIRST INCREMENT LAST (seq.lane).
+command seq_command {
+    summary "Print numbers from FIRST to LAST, in steps of INCREMENT.";
+    usage_status FAILED__SEQ_STATUS;
+    options before operands;
+    option format__long_word_n {
+        short "-f";
+        long "--format";
+        placeholder "FORMAT";
+        help "use printf style floating-point FORMAT";
+    }
+    option separator__long_word {
+        short "-s";
+        long "--separator";
+        placeholder "STRING";
+        default "\n";
+        help "use STRING to separate numbers (default: \\n)";
+    }
+    option equal_width__flag {
+        short "-w";
+        long "--equal-width";
+        help "equalize width by padding with leading zeroes";
+    }
+    positional first__long_word {
+        placeholder "FIRST";
+    }
+    positional second__long_word_n {
+        placeholder "INCREMENT";
+    }
+    positional third__long_word_n {
+        placeholder "LAST";
+    }
+    notes { "With one number it is LAST, with two FIRST and LAST. FIRST and INCREMENT are 1 by default."; }
+}
