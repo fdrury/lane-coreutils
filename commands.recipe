@@ -45,6 +45,112 @@ command head_command {
     }
 }
 
+// How `pwd` names the current folder: with symbolic links (`-L`), or
+// without them (`-P`, the default); the last option given wins.
+choice folder_mode {
+    PHYSICAL__FOLDER_MODE,
+    LOGICAL__FOLDER_MODE,
+}
+
+// `pwd`: its two options, and the operands it ignores with a warning (GNU's
+// words, pwd.lane), so the words are declared and read as they are.
+command pwd_command {
+    summary "Print the full filename of the current working directory.";
+    usage_status FAILED__PWD_STATUS;
+    option folder__folder_mode {
+        default PHYSICAL__FOLDER_MODE;
+        LOGICAL__FOLDER_MODE {
+            short "-L";
+            long "--logical";
+            help "use PWD from environment, even if it contains symlinks";
+        }
+        PHYSICAL__FOLDER_MODE {
+            short "-P";
+            long "--physical";
+            help "avoid all symlinks";
+        }
+    }
+    positional operands__file_names {
+        placeholder "FILE";
+    }
+}
+
+// Which sum `sum` writes: BSD's, with 1024-byte blocks (`-r`, the default),
+// or System V's, with 512-byte blocks (`-s`); the last option given wins.
+choice sum_algorithm {
+    BSD__SUM_ALGORITHM,
+    SYSV__SUM_ALGORITHM,
+}
+
+command sum_command {
+    summary "Checksum and count the blocks in each FILE.";
+    usage_status FAILED__SUM_STATUS;
+    option algorithm__sum_algorithm {
+        default BSD__SUM_ALGORITHM;
+        BSD__SUM_ALGORITHM {
+            short "-r";
+            help "use the BSD algorithm and 1024-byte blocks (the default)";
+        }
+        SYSV__SUM_ALGORITHM {
+            short "-s";
+            long "--sysv";
+            help "use System V's algorithm and 512-byte blocks";
+        }
+    }
+    positional files__file_names {
+        placeholder "FILE";
+    }
+}
+
+// `tac`: the separator is a word (any bytes, as long as an argument), a
+// newline by default; `-r` (regular expressions) is not declared yet.
+command tac_command {
+    summary "Write each FILE with its records in reverse order.";
+    usage_status FAILED__TAC_STATUS;
+    option before__flag {
+        short "-b";
+        long "--before";
+        help "attach the separator before each record, not after it";
+    }
+    option separator__file_name {
+        short "-s";
+        long "--separator";
+        placeholder "SEP";
+        default "\n";
+        help "use SEP as the separator instead of a newline";
+    }
+    positional files__file_names {
+        placeholder "FILE";
+    }
+}
+
+// The operands of `cat`: no options yet (GNU's -n, -A, ... are not declared),
+// so every word is read as it is (LN-1862).
+command cat_command {
+    usage_status FAILED__CAT_STATUS;
+    positional files__file_names {
+        placeholder "FILE";
+    }
+}
+
+// The operands of `dirname`: no options, so every word is read as it is
+// (LN-1862); the usage error for none is the program's own.
+command dirname_command {
+    usage_status FAILED__DIRNAME_STATUS;
+    positional names__file_names {
+        placeholder "NAME";
+    }
+}
+
+// The operands of `basename`: no options (-a, -s, -z are not declared yet),
+// so every word is read as it is (LN-1862).
+command basename_command {
+    usage_status FAILED__BASENAME_STATUS;
+    positional names__file_names {
+        placeholder "NAME";
+    }
+}
+
 command tee_command {
     summary "Copy standard input to each FILE, and also to standard output.";
     usage_status FAILED__TEE_STATUS;

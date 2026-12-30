@@ -207,6 +207,8 @@ run cat_space_name  $none cat 'with space.txt' 'no such.txt'
 run cat_folder      $none cat folder a.txt
 run cat_locked      $none cat locked.txt
 run cat_not_folder  $none cat a.txt/x
+limit cat_many_files 'more than 1024 FILE' $none cat $(printf 'a.txt %.0s' $(seq 1025))
+limit cat_long_name 'longer than 4096 bytes' $none cat "$(head -c 5000 /dev/zero | tr '\0' a)"
 
 run head_default    $none head twelve.txt
 run head_n          $none head -n 3 twelve.txt
@@ -265,10 +267,14 @@ run basename_roots  $none basename //
 run basename_empty  $none basename ''
 run basename_none   $none basename
 run basename_extra  $none basename a b c
+run basename_empty_suffix $none basename a.b ''
+run basename_suffix_slash $none basename /x/a.txt .txt '' extra
+limit basename_long 'longer than 4096 bytes' $none basename "$(head -c 5000 /dev/zero | tr '\0' a)"
 
 run dirname         $none dirname /usr/lib/file.txt
 run dirname_many    $none dirname a/b/ //x/ x//y a / // '' ./a ../b/
 run dirname_none    $none dirname
+limit dirname_long  'longer than 4096 bytes' $none dirname "$(head -c 5000 /dev/zero | tr '\0' a)"
 
 run seq_last        $none seq 5
 run seq_range       $none seq -2 3
@@ -409,6 +415,11 @@ run pwd_logical     $none pwd -L
 run pwd_operands    $none pwd a b
 run pwd_dashdash    $none pwd -- a
 run pwd_bad_option  $none pwd -x
+run pwd_cluster     $none pwd -LP
+run pwd_long_prefix $none pwd --logi
+run pwd_last_wins   $none pwd --logical --physical
+run pwd_bad_letter  $none pwd -LQ
+run pwd_bad_long    $none pwd --bogus
 
 # tr
 run tr_upper        big.txt tr a-z A-Z
@@ -656,6 +667,8 @@ run sum_folder      $none sum folder
 run sum_locked      $none sum locked.txt
 run sum_bad_option  $none sum -x a.txt
 run sum_bad_long    $none sum --bogus
+run sum_long_prefix $none sum --sy a.txt
+run sum_dashdash    $none sum -- -s
 run cksum_file      $none cksum a.txt
 run cksum_files     $none cksum a.txt bytes.bin empty.txt big.txt long_line.txt
 run cksum_stdin     big.txt cksum
@@ -697,6 +710,9 @@ run tac_bad_long    $none tac --bogus a.txt
 run tac_no_sep      $none tac a.txt -s
 run tac_no_sep_long $none tac a.txt --separator
 run tac_long_value  $none tac --before=1 a.txt
+run tac_cluster     $none tac -bsXY separated.txt
+run tac_long_prefix $none tac --bef --sep XY separated.txt
+limit tac_long_separator 'longer than 4096 bytes' $none tac -s "$(head -c 5000 /dev/zero | tr '\0' a)" a.txt
 limit tac_held      'static memory limit' /dev/zero tac
 
 printf 'a\nb\nd\ne' > sorted1.txt
