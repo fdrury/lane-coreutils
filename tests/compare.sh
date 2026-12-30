@@ -72,6 +72,7 @@ awk 'BEGIN { for (i = 0; i < 30000; i++) printf "line %d with some words in it\n
 head -c 70000 /dev/zero | tr '\0' 'x' > long_line.txt
 cp a.txt 'with space.txt'
 printf 'Apple\nbanana\nCHERRY\n[x]\nZ-z\n' > cases.txt
+printf 'foo bar foobar\nbarfoo foo_x foo\n\nxyz abc-def\n' > words.txt
 mkdir folder
 printf 'secret\n' > locked.txt
 chmod 000 locked.txt
@@ -2307,6 +2308,36 @@ run grep_m_negative $none grep -m -1 e a.txt
 limit_status=2 limit grep_m_invalid 'invalid max count' $none grep -m x e a.txt
 run grep_m_long     $none grep --max-count=1 e a.txt
 run grep_m_l        $none grep -m1 -l e a.txt
+run grep_o_n                $none grep -on 'fo*' words.txt
+run grep_w                  $none grep -w foo words.txt
+run grep_o_w                $none grep -ow foo words.txt
+run grep_o_empty_matches    $none grep -o 'x*' words.txt
+run grep_o_w_shorter        $none grep -ow 'foo.*' words.txt
+run grep_o_c                $none grep -c -o foo words.txt
+run grep_o_v                $none grep -ov foo words.txt
+run grep_o_x                $none grep -ox 'foo.bar.foobar' words.txt
+run grep_o_patterns         $none grep -o -e foo -e foob -e bar words.txt
+run grep_o_E                $none grep -oE '(foo|bar)+' words.txt
+run grep_o_w_any            $none grep -ow '[a-z]*' words.txt
+run grep_o_i                $none grep -oi FOO words.txt
+run grep_w_empty            $none grep -w 'x*' words.txt
+run grep_w_empty_n          $none grep -wn 'x*' words.txt
+run grep_w_c                $none grep -wc 'b.*' words.txt
+run grep_w_patterns         $none grep -w -e foob -e bar words.txt
+run grep_o_w_prefix         $none grep -ow 'f[a-z]*' words.txt
+run grep_w_E_alternatives   $none grep -wE 'foo|foobar' words.txt
+run grep_o_w_E_alternatives $none grep -owE 'foo|foobar' words.txt
+run grep_w_x                $none grep -wx foo words.txt
+run grep_o_H_anchor         $none grep -oH '^f' words.txt
+run grep_o_anchor_once      $none grep -o '^.' words.txt
+run grep_o_end              $none grep -o '.$' words.txt
+run grep_o_w_star           $none grep -ow 'o*' words.txt
+run grep_w_F                $none grep -wF foo words.txt
+run grep_o_w_F              $none grep -owF -e foo -e bar words.txt
+run grep_o_backreference    $none grep -o '\(o\)\1' words.txt
+run grep_o_w_backreference  $none grep -ow '\(o\)\1' words.txt
+run grep_w_backreference    $none grep -w '\(fo\)o' words.txt
+run grep_o_m                $none grep -om1 o words.txt
 run grep_conflict   $none grep -E -F o a.txt
 run grep_conflict_G $none grep -G -E o a.txt
 run grep_no_args    $none grep

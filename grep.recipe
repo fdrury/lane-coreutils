@@ -80,6 +80,11 @@ command grep_command {
             help "do not ignore case distinctions (default)";
         }
     }
+    option word__flag {
+        short "-w";
+        long "--word-regexp";
+        help "match only whole words";
+    }
     option whole_line__flag {
         short "-x";
         long "--line-regexp";
@@ -137,6 +142,11 @@ command grep_command {
         invalid "invalid max count";
         help "stop after NUM selected lines";
     }
+    option only_matching__flag {
+        short "-o";
+        long "--only-matching";
+        help "show only nonempty parts of lines that match";
+    }
     option count__flag {
         short "-c";
         long "--count";
@@ -153,4 +163,18 @@ command grep_command {
 outcome grep_file {
     SEARCHED__GREP_FILE gives selected__count_i range 0 .. 4_611_686_018_427_387_903__count_i,
     FAILED__GREP_FILE,
+}
+
+// Where a match is in a line, from its first byte, and how long it is.
+record grep_span {
+    at__count_i range 0 .. 65_536__count_i;
+    length__count_i range 0 .. 65_536__count_i;
+}
+
+// A search of a line from a position: the match, none, or a
+// back-reference's search that ran out of steps.
+outcome grep_match {
+    FOUND__GREP_MATCH gives found__grep_span,
+    NONE__GREP_MATCH,
+    SPENT__GREP_MATCH,
 }

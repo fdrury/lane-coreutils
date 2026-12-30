@@ -4,7 +4,10 @@
 // newline inside one separates two. They are POSIX basic regular
 // expressions, extended ones with `-E`, or strings with `-F`, compiled
 // while running (LN-1836); a line is selected when one of them matches
-// it (`-x`: the whole of it), or, with `-v`, when none does. With `-i`
+// it (`-x`: the whole of it; `-w`: a whole word of it, found as GNU
+// finds one, LN-1838), or, with `-v`, when none does. `-o` writes each
+// match that isn't empty instead of the line: the leftmost of all the
+// patterns', the longest of those, then the next after its end. With `-i`
 // (`-y`), each letter is written as both cases before compiling, `a` as
 // `[aA]` and `[a-c]` as `[a-cA-C]`, as GNU's `-i` matches in the C locale
 // (a back-reference still matches its group's own case). `-n` puts
@@ -22,10 +25,12 @@
 // in grep.recipe (`grep_command`), with GNU's usage errors, `--help` and
 // `--version` (LN-198); GNU's other options are invalid options here.
 // Static limits: 8 patterns of up to 4096 bytes, a line of up to 65536
-// bytes, and 1048576 steps for each line a back-reference searches. A
-// pattern Lane refuses that GNU takes (GNU's `\+`, `\?`, `\|`, `\w`,
-// `a**`, an extended `{` or `)` as a character, ...) is an error, exit
-// status 2.
+// bytes, and 1048576 steps for each line a back-reference searches.
+// `-w` tries a match shorter at the same start in the line cut just
+// before its end, where `$` still matches at the cut, as GNU's doesn't
+// (LN-2084). A pattern Lane refuses that GNU takes (GNU's `\+`, `\?`,
+// `\|`, `\w`, `a**`, an extended `{` or `)` as a character, ...) is an
+// error, exit status 2.
 // Run: lane run grep.lane --main grep__grep_status -- [OPTION]... PATTERNS [FILE]...
 
 use local common::bytes { same_text__flag };
@@ -64,10 +69,25 @@ constant MISSED__COUNT_I := 0;
 constant HIT__COUNT_I := 1__count_i;
 constant SPENT__COUNT_I := 2__count_i;
 
-// Whether the line matches the pattern (`whole__flag`: all of it): hit,
-// missed, or spent (a back-reference's search ran out of steps).
-function line_match__count_i(result__pattern_result, line__byte[], whole__flag)
+// Whether the line matches the pattern (`whole__flag`: all of it;
+// `words__flag`: a whole word of it): hit, missed, or spent (a
+// back-reference's search ran out of steps).
+function line_match__count_i(result__pattern_result, line__byte[], whole__flag, words__flag)
         range 0 .. 2__count_i {
+    start context_words if words__flag {
+        constant WORD__GREP_MATCH := word_from__grep_match(result__pattern_result, line__byte, 0);
+        start context_word on WORD__GREP_MATCH {
+            FOUND__GREP_MATCH {
+                return HIT__COUNT_I;
+            }
+            NONE__GREP_MATCH {
+                return MISSED__COUNT_I;
+            }
+            SPENT__GREP_MATCH {
+                return SPENT__COUNT_I;
+            }
+        } end context_word;
+    } end context_words;
     start context_result on result__pattern_result {
         COMPILED__PATTERN_RESULT {
             start context_kind if result__pattern_result.compiled__compiled_pattern.back_references__flag {
@@ -118,6 +138,195 @@ function line_match__count_i(result__pattern_result, line__byte[], whole__flag)
     } end context_result;
 } end line_match__count_i;
 
+// The first match of the pattern at or after byte `from__count_i` of the
+// line, searched in all of it, so `^` matches only at the line's start
+// (LN-1838): where and how long, none, or spent.
+function match_from__grep_match(result__pattern_result, line__byte[],
+        from__count_i range 0 .. LINE_LIMIT__COUNT_I) {
+    start context_result on result__pattern_result {
+        COMPILED__PATTERN_RESULT {
+            start context_kind if result__pattern_result.compiled__compiled_pattern.back_references__flag {
+                constant SEARCHED__BACKTRACKED_MATCH := line__byte.find_backtracking_compiled_from(
+                        result__pattern_result.compiled__compiled_pattern, BUDGET__COUNT_I,
+                        first + from__count_i);
+                start context_searched on SEARCHED__BACKTRACKED_MATCH {
+                    FOUND__BACKTRACKED_MATCH {
+                        return FOUND__GREP_MATCH(grep_span {
+                            at__count_i := SEARCHED__BACKTRACKED_MATCH.found__pattern_match.at__index_i - first,
+                            length__count_i := SEARCHED__BACKTRACKED_MATCH.found__pattern_match.length__count_i,
+                        });
+                    }
+                    NOT_FOUND__BACKTRACKED_MATCH {
+                        return NONE__GREP_MATCH;
+                    }
+                    BUDGET_SPENT__BACKTRACKED_MATCH {
+                        return SPENT__GREP_MATCH;
+                    }
+                } end context_searched;
+            } else {
+                constant FOUND__PATTERN_MATCH_N := line__byte.find_compiled_from(
+                        result__pattern_result.compiled__compiled_pattern, first + from__count_i);
+                start context_found on FOUND__PATTERN_MATCH_N {
+                    null {
+                        return NONE__GREP_MATCH;
+                    }
+                    not null {
+                        return FOUND__GREP_MATCH(grep_span {
+                            at__count_i := FOUND__PATTERN_MATCH_N.at__index_i - first,
+                            length__count_i := FOUND__PATTERN_MATCH_N.length__count_i,
+                        });
+                    }
+                } end context_found;
+            }
+            end context_kind;
+        }
+        MALFORMED__PATTERN_RESULT {
+            // Never searched: a malformed pattern ends grep first.
+            return NONE__GREP_MATCH;
+        }
+    } end context_result;
+} end match_from__grep_match;
+
+// Whether the byte is part of a word: a letter, a digit or `_`.
+function word_byte__flag(byte__byte) {
+    return lower__flag(byte__byte) or upper__flag(byte__byte)
+            or ((to_count(byte__byte) >= character_code("0"))
+            and (to_count(byte__byte) <= character_code("9")))
+            or (byte__byte == to_byte("_"));
+} end word_byte__flag;
+
+// Whether the bytes from `at__count_i` for `length__count_i` are a whole
+// word: no word byte just before them or just after.
+function bounded__flag(line__byte[], at__count_i range 0 .. LINE_LIMIT__COUNT_I,
+        length__count_i range 0 .. LINE_LIMIT__COUNT_I) {
+    start context_before if at__count_i > 0 {
+        return false if word_byte__flag(line__byte[first + (at__count_i - 1__count_i)]);
+        leave context_before;
+    } end context_before;
+    start context_after if (at__count_i + length__count_i) < line__byte.capacity() {
+        return false if word_byte__flag(line__byte[first + (at__count_i + length__count_i)]);
+        leave context_after;
+    } end context_after;
+    return true;
+} end bounded__flag;
+
+// `-w`: the first match at or after `from__count_i` that is a whole word,
+// as GNU finds it: a match that isn't is tried shorter at the same start
+// (in the line cut just before its end), then the search goes on one byte
+// further.
+function word_from__grep_match(result__pattern_result, line__byte[],
+        from__count_i range 0 .. LINE_LIMIT__COUNT_I) {
+    variable searched__grep_match := match_from__grep_match(result__pattern_result, line__byte, from__count_i);
+    variable at__count_i range 0 .. LINE_LIMIT__COUNT_I := 0;
+    variable length__count_i range 0 .. LINE_LIMIT__COUNT_I := 0;
+    start loop_word {
+        start context_found on searched__grep_match {
+            FOUND__GREP_MATCH {
+                at__count_i := searched__grep_match.found__grep_span.at__count_i;
+                length__count_i := searched__grep_match.found__grep_span.length__count_i;
+                leave context_found;
+            }
+            NONE__GREP_MATCH {
+                return NONE__GREP_MATCH;
+            }
+            SPENT__GREP_MATCH {
+                return SPENT__GREP_MATCH;
+            }
+        } end context_found;
+        start loop_shorter {
+            variable shorter__count_i range 0 .. LINE_LIMIT__COUNT_I := 0;
+            return FOUND__GREP_MATCH(grep_span {
+                at__count_i := at__count_i,
+                length__count_i := length__count_i,
+            }) if bounded__flag(line__byte, at__count_i, length__count_i);
+            start context_shorter if length__count_i > 1__count_i {
+                constant SHORTER__GREP_MATCH := match_from__grep_match(result__pattern_result,
+                        line__byte[first .. first + (at__count_i + (length__count_i - 2__count_i))], at__count_i);
+                start context_shorter_found on SHORTER__GREP_MATCH {
+                    FOUND__GREP_MATCH {
+                        start context_same if SHORTER__GREP_MATCH.found__grep_span.at__count_i == at__count_i {
+                            shorter__count_i := SHORTER__GREP_MATCH.found__grep_span.length__count_i;
+                            leave context_same;
+                        } end context_same;
+                        leave context_shorter_found;
+                    }
+                    NONE__GREP_MATCH {
+                        leave context_shorter_found;
+                    }
+                    SPENT__GREP_MATCH {
+                        return SPENT__GREP_MATCH;
+                    }
+                } end context_shorter_found;
+                leave context_shorter;
+            } end context_shorter;
+            leave loop_shorter if shorter__count_i == 0;
+            length__count_i := shorter__count_i;
+            restart loop_shorter;
+        } end loop_shorter;
+        return NONE__GREP_MATCH if at__count_i >= line__byte.capacity();
+        searched__grep_match := match_from__grep_match(result__pattern_result, line__byte, at__count_i + 1__count_i);
+        restart loop_word;
+    } end loop_word;
+} end word_from__grep_match;
+
+// The first match of the patterns at or after `from__count_i`: the
+// leftmost, and of those the longest, as GNU's `-o` finds it. `-x`
+// (`whole__flag`) takes only all of the line, and `-w` (`words__flag`)
+// only whole words.
+function next_match__grep_match(results__pattern_result[],
+        patterns__count_i range 1__count_i .. PATTERN_LIMIT__COUNT_I, line__byte[],
+        from__count_i range 0 .. LINE_LIMIT__COUNT_I, whole__flag, words__flag) {
+    variable best__grep_match := NONE__GREP_MATCH;
+    variable best_at__count_i range 0 .. LINE_LIMIT__COUNT_I := 0;
+    variable best_length__count_i range 0 .. LINE_LIMIT__COUNT_I := 0;
+    variable some__flag := false;
+    start loop_patterns if loop_patterns.restarts() < patterns__count_i {
+        variable searched__grep_match := NONE__GREP_MATCH;
+        start context_how if whole__flag {
+            start context_start if from__count_i == 0 {
+                searched__grep_match := match_from__grep_match(results__pattern_result[first + loop_patterns.restarts()],
+                        line__byte, 0);
+                leave context_start;
+            } end context_start;
+            leave context_how;
+        } else if words__flag {
+            searched__grep_match := word_from__grep_match(results__pattern_result[first + loop_patterns.restarts()],
+                    line__byte, from__count_i);
+            leave context_how;
+        } else {
+            searched__grep_match := match_from__grep_match(results__pattern_result[first + loop_patterns.restarts()],
+                    line__byte, from__count_i);
+            leave context_how;
+        }
+        end context_how;
+        start context_found on searched__grep_match {
+            FOUND__GREP_MATCH {
+                constant AT__COUNT_I := searched__grep_match.found__grep_span.at__count_i;
+                constant LENGTH__COUNT_I := searched__grep_match.found__grep_span.length__count_i;
+                // `-x`: only a match of all of the line.
+                leave context_found if whole__flag and (LENGTH__COUNT_I < line__byte.capacity());
+                start context_better if (not some__flag) or (AT__COUNT_I < best_at__count_i)
+                        or ((AT__COUNT_I == best_at__count_i) and (LENGTH__COUNT_I > best_length__count_i)) {
+                    some__flag := true;
+                    best_at__count_i := AT__COUNT_I;
+                    best_length__count_i := LENGTH__COUNT_I;
+                    best__grep_match := searched__grep_match;
+                    leave context_better;
+                } end context_better;
+                leave context_found;
+            }
+            NONE__GREP_MATCH {
+                leave context_found;
+            }
+            SPENT__GREP_MATCH {
+                return SPENT__GREP_MATCH;
+            }
+        } end context_found;
+        restart loop_patterns;
+    } end loop_patterns;
+    return best__grep_match;
+} end next_match__grep_match;
+
 // The byte at `at__count_i`, or 0 past the end.
 function byte_at__byte(bytes__byte[], at__count_i range 0 .. 65_536__count_i) {
     return 0x0 if at__count_i >= bytes__byte.capacity();
@@ -154,6 +363,29 @@ procedure write_file_name(name__byte[]) {
     end context_name;
     return;
 } end write_file_name;
+
+// Writes what goes before a selected line or match: the file's name and
+// the line's number, as asked.
+procedure write_prefix(name__byte[], prefix__flag, numbers__flag,
+        number__count_i range 0 .. COUNT_LIMIT__COUNT_I) {
+    start context_prefix if prefix__flag {
+        write_file_name(name__byte);
+        write_output(":");
+        leave context_prefix;
+    } end context_prefix;
+    start context_number if numbers__flag {
+        write_output("{number__count_i}:");
+        leave context_number;
+    } end context_number;
+    return;
+} end write_prefix;
+
+// Reports a back-reference's search that ran out of steps.
+procedure write_spent(void) {
+    write_error("grep: a back-reference's search took more than 1048576 steps"
+            " on a line, the most this grep takes (a static limit)\n");
+    return;
+} end write_spent;
 
 // Reports a pattern Lane refuses, with GNU's message where GNU refuses it
 // too.
@@ -217,7 +449,7 @@ procedure write_refused(error__pattern_error, extended__flag) {
 procedure search__grep_file(file__count_i range 0 .. 9_223_372_036_854_775_807__count_i,
         name__byte[], results__pattern_result[],
         patterns__count_i range 1__count_i .. PATTERN_LIMIT__COUNT_I,
-        whole__flag, invert__flag, mode__count_i range 0 .. 2__count_i,
+        whole__flag, words__flag, only__flag, invert__flag, mode__count_i range 0 .. 2__count_i,
         prefix__flag, numbers__flag,
         most__count_i range -1__count_i .. 999_999_999_999_999_999__count_i) {
     variable chunk__byte[LINE_LIMIT__COUNT_I] := { all := 0x0 };
@@ -304,10 +536,10 @@ procedure search__grep_file(file__count_i range 0 .. 9_223_372_036_854_775_807__
         number__count_i := minimum(number__count_i + 1__count_i, COUNT_LIMIT__COUNT_I);
         start loop_patterns if loop_patterns.restarts() < patterns__count_i {
             constant FOUND__COUNT_I := line_match__count_i(results__pattern_result[first + loop_patterns.restarts()],
-                    line__byte[first .. first + (length__count_i - 1__count_i)], whole__flag);
+                    line__byte[first .. first + (length__count_i - 1__count_i)], whole__flag,
+                    words__flag and (not whole__flag));
             start context_spent if FOUND__COUNT_I == SPENT__COUNT_I {
-                write_error("grep: a back-reference's search took more than 1048576 steps"
-                        " on a line, the most this grep takes (a static limit)\n");
+                write_spent();
                 return FAILED__GREP_FILE;
             } end context_spent;
             start context_hit if FOUND__COUNT_I == HIT__COUNT_I {
@@ -326,15 +558,43 @@ procedure search__grep_file(file__count_i range 0 .. 9_223_372_036_854_775_807__
                 write_error(": binary file matches\n");
                 return SEARCHED__GREP_FILE(selected__count_i);
             } end context_binary_match;
-            start context_prefix if prefix__flag {
-                write_file_name(name__byte);
-                write_output(":");
-                leave context_prefix;
-            } end context_prefix;
-            start context_number if numbers__flag {
-                write_output("{number__count_i}:");
-                leave context_number;
-            } end context_number;
+            start context_only if only__flag {
+                variable from__count_i range 0 .. LINE_LIMIT__COUNT_I := 0;
+                // `-o`: each match that isn't empty, after the one before;
+                // after an empty match the search goes on one byte further.
+                leave context_only if invert__flag;
+                start loop_only {
+                    constant NEXT__GREP_MATCH := next_match__grep_match(results__pattern_result, patterns__count_i,
+                            line__byte[first .. first + (length__count_i - 1__count_i)], from__count_i,
+                            whole__flag, words__flag);
+                    start context_next on NEXT__GREP_MATCH {
+                        FOUND__GREP_MATCH {
+                            constant MATCH_AT__COUNT_I := NEXT__GREP_MATCH.found__grep_span.at__count_i;
+                            constant MATCH_LENGTH__COUNT_I := NEXT__GREP_MATCH.found__grep_span.length__count_i;
+                            leave loop_only if MATCH_AT__COUNT_I >= length__count_i;
+                            start context_empty if MATCH_LENGTH__COUNT_I == 0 {
+                                from__count_i := MATCH_AT__COUNT_I + 1__count_i;
+                                restart loop_only;
+                            } end context_empty;
+                            write_prefix(name__byte, prefix__flag, numbers__flag, number__count_i);
+                            write_output(line__byte[first + MATCH_AT__COUNT_I .. first + MATCH_AT__COUNT_I + (MATCH_LENGTH__COUNT_I - 1__count_i)]);
+                            write_output("\n");
+                            from__count_i := MATCH_AT__COUNT_I + MATCH_LENGTH__COUNT_I;
+                            restart loop_only;
+                        }
+                        NONE__GREP_MATCH {
+                            leave loop_only;
+                        }
+                        SPENT__GREP_MATCH {
+                            write_spent();
+                            return FAILED__GREP_FILE;
+                        }
+                    } end context_next;
+                } end loop_only;
+                leave context_only;
+            } end context_only;
+            leave context_selected if only__flag;
+            write_prefix(name__byte, prefix__flag, numbers__flag, number__count_i);
             write_output(line__byte[first .. first + (length__count_i - 1__count_i)]);
             write_output("\n");
             leave context_selected;
@@ -666,7 +926,8 @@ procedure grep__grep_status(arguments__grep_command) {
             result__grep_file := search__grep_file(standard_input(),
                     bytes__byte[first .. first + (bytes_size__count_i - 1__count_i)],
                     results__pattern_result, maximum(patterns__count_i, 1__count_i),
-                    arguments__grep_command.whole_line__flag, arguments__grep_command.invert__flag,
+                    arguments__grep_command.whole_line__flag, arguments__grep_command.word__flag,
+                    arguments__grep_command.only_matching__flag, arguments__grep_command.invert__flag,
                     mode__count_i, prefix__flag, arguments__grep_command.line_number__flag,
                             arguments__grep_command.max_count__count_i);
             leave context_open;
@@ -677,7 +938,8 @@ procedure grep__grep_status(arguments__grep_command) {
                     result__grep_file := search__grep_file(open__open_result.file__count_i,
                             bytes__byte[first .. first + (bytes_size__count_i - 1__count_i)],
                             results__pattern_result, maximum(patterns__count_i, 1__count_i),
-                            arguments__grep_command.whole_line__flag, arguments__grep_command.invert__flag,
+                            arguments__grep_command.whole_line__flag, arguments__grep_command.word__flag,
+                            arguments__grep_command.only_matching__flag, arguments__grep_command.invert__flag,
                             mode__count_i, prefix__flag, arguments__grep_command.line_number__flag,
                             arguments__grep_command.max_count__count_i);
                     close_file(open__open_result.file__count_i);
