@@ -21,10 +21,11 @@
 // has no limit. `-o` (`-o auto`), `-i`, `-z`, and `--header` are not
 // supported yet (refused). `-j1` is read as `-j 1`; the older form where
 // its field is the next word (`-j1 FIELD`) is not read. The command line
-// is declared in commands.recipe (`join_command`, LN-198): a file name, a
-// field or file number, and a `-t` value are at most 4096 bytes each
-// (LN-1859), and each option is taken at most 32 times, `-e` 16 (LN-2122),
-// where GNU has no limit.
+// is declared in commands.recipe (`join_command`, LN-198). When `-1`,
+// `-2`, and `-j` are all given and differ, the message may name another
+// pair than GNU's. A file name, a field or file number, and a `-t` value
+// are at most 4096 bytes each (LN-1859), and each option is taken at most
+// 32 times, `-e` 16 (LN-2122), where GNU has no limit.
 // Run: lane run join.lane --main join__join_status -- [-t CHAR] [-1 F] [-2 F] FILE1 FILE2
 
 use local common::bytes { same_bytes__flag, same_text__flag };
@@ -622,11 +623,17 @@ procedure refuse_field(value__byte[]) {
     return;
 } end refuse_field;
 
-// The join field, from 0, after the values of `-1`, `-2`, or `-j`, when an
-// earlier option named `earlier__count_i` (`NO_FIELD__COUNT_I`: none did).
-// Null if a value is refused, or names another field, which is reported.
-procedure agreed_field__count_i_n(values__join_values, earlier__count_i range NO_FIELD__COUNT_I .. FIELD_LIMIT__COUNT_I) range NO_FIELD__COUNT_I .. FIELD_LIMIT__COUNT_I {
-    variable agreed__count_i range NO_FIELD__COUNT_I .. FIELD_LIMIT__COUNT_I := earlier__count_i;
+// GNU's message for two join fields that differ, the earlier one first,
+// counted from 0 as GNU writes them.
+procedure write_incompatible(earlier__count_i range 0 .. FIELD_LIMIT__COUNT_I, later__count_i range 0 .. FIELD_LIMIT__COUNT_I) {
+    write_error("join: incompatible join fields {earlier__count_i}, {later__count_i}\n");
+    return;
+} end write_incompatible;
+
+// The join field, from 0, that the values of one of `-1`, `-2`, or `-j`
+// name (`NO_FIELD__COUNT_I`: the option wasn't given). Null if a value is refused, or names another field, which is reported.
+procedure agreed_field__count_i_n(values__join_values) range NO_FIELD__COUNT_I .. FIELD_LIMIT__COUNT_I {
+    variable agreed__count_i range NO_FIELD__COUNT_I .. FIELD_LIMIT__COUNT_I := NO_FIELD__COUNT_I;
     start loop_values if loop_values.restarts() < values__join_values.count__count_i {
         constant AT__COUNT_I := loop_values.restarts();
         constant SIZE__COUNT_I := values__join_values.words__join_value[first + AT__COUNT_I].size__count_i;
@@ -636,7 +643,7 @@ procedure agreed_field__count_i_n(values__join_values, earlier__count_i range NO
             return null;
         } end context_valid;
         start context_incompatible if (agreed__count_i != NO_FIELD__COUNT_I) and (agreed__count_i != FIELD__COUNT_I_N) {
-            write_error("join: incompatible join fields {agreed__count_i}, {FIELD__COUNT_I_N}\n");
+            write_incompatible(agreed__count_i, FIELD__COUNT_I_N);
             return null;
         } end context_incompatible;
         agreed__count_i := FIELD__COUNT_I_N;
@@ -644,6 +651,51 @@ procedure agreed_field__count_i_n(values__join_values, earlier__count_i range NO
     } end loop_values;
     return agreed__count_i;
 } end agreed_field__count_i_n;
+
+// Reports `-j` naming another field than `-1` or `-2`, and says whether it
+// did. GNU names the earlier field first, and the parser keeps only which
+// of the three was last: exact when `-j` and one of `-1` and `-2` are
+// given, a likely order when all three are.
+procedure clash__flag(both__count_i range NO_FIELD__COUNT_I .. FIELD_LIMIT__COUNT_I, first_field__count_i range NO_FIELD__COUNT_I .. FIELD_LIMIT__COUNT_I, second_field__count_i range NO_FIELD__COUNT_I .. FIELD_LIMIT__COUNT_I, last_field__join_last) {
+    constant FIRST_CLASHES__FLAG := (both__count_i != NO_FIELD__COUNT_I) and (first_field__count_i != NO_FIELD__COUNT_I) and (both__count_i != first_field__count_i);
+    constant SECOND_CLASHES__FLAG := (both__count_i != NO_FIELD__COUNT_I) and (second_field__count_i != NO_FIELD__COUNT_I) and (both__count_i != second_field__count_i);
+    return false if not (FIRST_CLASHES__FLAG or SECOND_CLASHES__FLAG);
+    // With both files clashing, a `-1` or `-2` given last is not the first
+    // to clash: the other file's is reported, as given before the `-j`.
+    start context_report if FIRST_CLASHES__FLAG and SECOND_CLASHES__FLAG {
+        start context_side if last_field__join_last == ONE__JOIN_LAST {
+            write_incompatible(second_field__count_i, both__count_i);
+            leave context_side;
+        } else {
+            write_incompatible(first_field__count_i, both__count_i);
+            leave context_side;
+        }
+        end context_side;
+        leave context_report;
+    } else if FIRST_CLASHES__FLAG {
+        start context_order if last_field__join_last == BOTH__JOIN_LAST {
+            write_incompatible(first_field__count_i, both__count_i);
+            leave context_order;
+        } else {
+            write_incompatible(both__count_i, first_field__count_i);
+            leave context_order;
+        }
+        end context_order;
+        leave context_report;
+    } else {
+        start context_order_2 if last_field__join_last == BOTH__JOIN_LAST {
+            write_incompatible(second_field__count_i, both__count_i);
+            leave context_order_2;
+        } else {
+            write_incompatible(both__count_i, second_field__count_i);
+            leave context_order_2;
+        }
+        end context_order_2;
+        leave context_report;
+    }
+    end context_report;
+    return true;
+} end clash__flag;
 
 // Which file, from 0, the value of `-a` or `-v` names: null if it is
 // neither `1` nor `2`.
@@ -655,7 +707,8 @@ function file_side__count_i_n(bytes__byte[]) range 0 .. 1__count_i {
 
 // Reads and checks the values of the options, then joins the two files. The
 // parser keeps each option's values apart, so they are checked option by
-// option: `-j`, `-1`, `-2`, `-a`, `-v`, `-e`, then `-t`.
+// option: `-j`, `-1`, `-2`, `-a`, `-v`, `-e`, then `-t`. Which of `-j`
+// `-1`, and `-2` came last is kept, for GNU's order in its message.
 procedure join__join_status(arguments__join_command) {
     // The join fields, from 0.
     variable join_fields__count_i[2__count_i] range 0 .. FIELD_LIMIT__COUNT_I := { all := 0 };
@@ -666,13 +719,22 @@ procedure join__join_status(arguments__join_command) {
     variable files__count_i[2__count_i] range 0 .. 9_223_372_036_854_775_807__count_i := { all := 0 };
     variable filler_length__count_i range 0 .. 65_536__count_i := 0;
     variable names__file_name[2__count_i];
-    constant BOTH__COUNT_I_N := agreed_field__count_i_n(arguments__join_command.both_fields__join_values, NO_FIELD__COUNT_I);
+    constant BOTH__COUNT_I_N := agreed_field__count_i_n(arguments__join_command.both_fields__join_values);
     return FAILED__JOIN_STATUS if BOTH__COUNT_I_N is null;
     start context_sides {
-        constant FIRST_FIELD__COUNT_I_N := agreed_field__count_i_n(arguments__join_command.first_fields__join_values, BOTH__COUNT_I_N);
-        constant SECOND_FIELD__COUNT_I_N := agreed_field__count_i_n(arguments__join_command.second_fields__join_values, BOTH__COUNT_I_N);
+        constant FIRST_FIELD__COUNT_I_N := agreed_field__count_i_n(arguments__join_command.first_fields__join_values);
+        constant SECOND_FIELD__COUNT_I_N := agreed_field__count_i_n(arguments__join_command.second_fields__join_values);
         return FAILED__JOIN_STATUS if FIRST_FIELD__COUNT_I_N is null;
         return FAILED__JOIN_STATUS if SECOND_FIELD__COUNT_I_N is null;
+        start context_clash {
+            constant CLASHED__FLAG := clash__flag(BOTH__COUNT_I_N, FIRST_FIELD__COUNT_I_N, SECOND_FIELD__COUNT_I_N, arguments__join_command.last_field__join_last);
+            return FAILED__JOIN_STATUS if CLASHED__FLAG;
+            leave context_clash;
+        } end context_clash;
+        start context_both if BOTH__COUNT_I_N != NO_FIELD__COUNT_I {
+            join_fields__count_i := { all := BOTH__COUNT_I_N };
+            leave context_both;
+        } end context_both;
         start context_first_field if FIRST_FIELD__COUNT_I_N != NO_FIELD__COUNT_I {
             join_fields__count_i[first] := FIRST_FIELD__COUNT_I_N;
             leave context_first_field;

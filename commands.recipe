@@ -630,6 +630,14 @@ record join_fillers {
     count__count_i range 0 .. 16__count_i;
 }
 
+// Which of `join`'s `-1`, `-2`, and `-j` was given last: GNU names the
+// earlier field first when two differ.
+choice join_last {
+    ONE__JOIN_LAST,
+    TWO__JOIN_LAST,
+    BOTH__JOIN_LAST,
+}
+
 // `join`: the values are words, read and checked by the program, with
 // GNU's words. GNU's long options are listed in GNU's order. Both files are
 // nullable so that join.lane checks the values first, and says which
@@ -638,6 +646,9 @@ command join_command {
     summary "For each pair of input lines with identical join fields, write a line to";
     summary "standard output. The join field is the first, delimited by blanks.";
     usage_status FAILED__JOIN_STATUS;
+    option last_field__join_last {
+        default ONE__JOIN_LAST;
+    }
     option unpaired__join_values {
         short "-a";
         placeholder "FILENUM";
@@ -655,16 +666,19 @@ command join_command {
     }
     option first_fields__join_values {
         short "-1";
+        chooses ONE__JOIN_LAST;
         placeholder "FIELD";
         help "join on this FIELD of file 1";
     }
     option second_fields__join_values {
         short "-2";
+        chooses TWO__JOIN_LAST;
         placeholder "FIELD";
         help "join on this FIELD of file 2";
     }
     option both_fields__join_values {
         short "-j";
+        chooses BOTH__JOIN_LAST;
         placeholder "FIELD";
         help "the same as '-1 FIELD -2 FIELD'";
     }
