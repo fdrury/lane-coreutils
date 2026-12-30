@@ -966,7 +966,6 @@ outcome parsed_whole {
 
 // The options of numfmt that shape each number: the scales; the
 // rounding; what to do with a number that can't be converted; the
-// suffix (its argument, -1 for none, and where it starts there); the
 // unit sizes, and whether either is not 1; the padding (0: GNU's
 // automatic padding, with a blank delimiter) and whether it is on the
 // right; `--grouping`; the delimiter, if one is given; `-z`; the
@@ -976,8 +975,6 @@ record numfmt_options {
     to__numfmt_scale;
     round__numfmt_round;
     invalid__numfmt_invalid;
-    suffix_at__count_i range -1__count_i .. 2_147_483_647__count_i;
-    suffix_skip__count_i range 0 .. 65_536__count_i;
     from_unit__long_double;
     to_unit__long_double;
     units__flag;

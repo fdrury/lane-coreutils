@@ -1696,3 +1696,135 @@ command tail_command {
         help "With no FILE, or when FILE is -, read standard input.";
     }
 }
+
+// A NUMBER of `numfmt`, and all of them (1024 are as many as it holds).
+record numfmt_number {
+    bytes__byte[4_096__count_i];
+    size__count_i range 0 .. 4_096__count_i;
+}
+
+record numfmt_numbers {
+    words__numfmt_number[1_024__count_i];
+    count__count_i range 0 .. 1_024__count_i;
+}
+
+// The `--field` lists: two are enough to see that the option was given
+// twice, which GNU refuses (numfmt.lane).
+record numfmt_fields {
+    words__long_word[2__count_i];
+    count__count_i range 0 .. 2__count_i;
+}
+
+// `numfmt`: the choices are checked as they are read, as GNU's are; the
+// other values are words the program checks. `-0` is declared so a word
+// such as `-5` is an unknown option, as in GNU, not a NUMBER.
+command numfmt_command {
+    summary "Reformat NUMBER(s), or the numbers from standard input if none";
+    summary "are specified.";
+    usage_status FAILED__NUMFMT_STATUS;
+    unsupported {
+        short "-0";
+    }
+    option from__numfmt_scale {
+        long "--from";
+        placeholder "UNIT";
+        default NONE__NUMFMT_SCALE;
+        help "auto-scale input numbers to UNITs: none (the default), auto, si, iec, iec-i";
+        NONE__NUMFMT_SCALE { value "none"; }
+        AUTO__NUMFMT_SCALE { value "auto"; }
+        SI__NUMFMT_SCALE { value "si"; }
+        IEC__NUMFMT_SCALE { value "iec"; }
+        IEC_I__NUMFMT_SCALE { value "iec-i"; }
+    }
+    option from_unit__long_word {
+        long "--from-unit";
+        placeholder "N";
+        default "1";
+        help "specify the input unit size (instead of the default 1)";
+    }
+    option to__numfmt_scale {
+        long "--to";
+        placeholder "UNIT";
+        default NONE__NUMFMT_SCALE;
+        help "auto-scale output numbers to UNITs: none (the default), si, iec, iec-i";
+        NONE__NUMFMT_SCALE { value "none"; }
+        SI__NUMFMT_SCALE { value "si"; }
+        IEC__NUMFMT_SCALE { value "iec"; }
+        IEC_I__NUMFMT_SCALE { value "iec-i"; }
+    }
+    option to_unit__long_word {
+        long "--to-unit";
+        placeholder "N";
+        default "1";
+        help "specify the output unit size (instead of the default 1)";
+    }
+    option round__numfmt_round {
+        long "--round";
+        placeholder "METHOD";
+        default FROM_ZERO__NUMFMT_ROUND;
+        help "round by METHOD: up, down, from-zero (default), towards-zero, nearest";
+        UP__NUMFMT_ROUND { value "up"; }
+        DOWN__NUMFMT_ROUND { value "down"; }
+        FROM_ZERO__NUMFMT_ROUND { value "from-zero"; }
+        TOWARDS_ZERO__NUMFMT_ROUND { value "towards-zero"; }
+        NEAREST__NUMFMT_ROUND { value "nearest"; }
+    }
+    option padding__long_word_n {
+        long "--padding";
+        placeholder "N";
+        help "pad the output to N bytes; negative N pads on the right";
+    }
+    option suffix__long_word {
+        long "--suffix";
+        placeholder "SUFFIX";
+        default "";
+        help "take SUFFIX off input numbers and add it to output numbers";
+    }
+    option grouping__flag {
+        long "--grouping";
+        help "use locale-defined grouping of digits (nothing in the C locale)";
+    }
+    option delimiter__long_word_n {
+        short "-d";
+        long "--delimiter";
+        placeholder "X";
+        help "use X instead of whitespace for field delimiter";
+    }
+    option fields__numfmt_fields {
+        long "--field";
+        placeholder "FIELDS";
+        help "replace the numbers in these input fields (default is 1)";
+    }
+    unsupported {
+        long "--debug";
+    }
+    option header__long_word_n {
+        long "--header";
+        placeholder "N";
+        bare "1";
+        help "print (without converting) the first N header lines";
+    }
+    option format__long_word_n {
+        long "--format";
+        placeholder "FORMAT";
+        help "not supported yet";
+    }
+    option invalid__numfmt_invalid {
+        long "--invalid";
+        placeholder "MODE";
+        default ABORT__NUMFMT_INVALID;
+        help "failure mode for invalid numbers: abort (default), fail, warn, ignore";
+        ABORT__NUMFMT_INVALID { value "abort"; }
+        FAIL__NUMFMT_INVALID { value "fail"; }
+        WARN__NUMFMT_INVALID { value "warn"; }
+        IGNORE__NUMFMT_INVALID { value "ignore"; }
+    }
+    option zero__flag {
+        short "-z";
+        long "--zero-terminated";
+        help "line delimiter is NUL, not newline";
+    }
+    positional numbers__numfmt_numbers {
+        placeholder "NUMBER";
+    }
+}
