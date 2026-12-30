@@ -53,7 +53,7 @@ choice folder_mode {
 }
 
 // `pwd`: its two options, and the operands it ignores with a warning (GNU's
-// words, pwd.lane), so the words are declared and read as they are.
+// words, pwd.lane), declared so they are read, and hidden from `--help`.
 command pwd_command {
     summary "Print the full filename of the current working directory.";
     usage_status FAILED__PWD_STATUS;
@@ -72,6 +72,7 @@ command pwd_command {
     }
     positional operands__file_names {
         placeholder "FILE";
+        hidden;
     }
 }
 
@@ -125,7 +126,7 @@ command tac_command {
 }
 
 // The operands of `cat`: no options yet (GNU's -n, -A, ... are not declared),
-// so every word is read as it is (LN-1862).
+// so only `--help` and `--version` are options (LN-2141).
 command cat_command {
     usage_status FAILED__CAT_STATUS;
     positional files__file_names {
@@ -133,8 +134,9 @@ command cat_command {
     }
 }
 
-// The operands of `dirname`: no options, so every word is read as it is
-// (LN-1862); the usage error for none is the program's own.
+// The operands of `dirname`: no options of its own, so only `--help` and
+// `--version` are options (LN-2141); the usage error for none is the
+// program's own.
 command dirname_command {
     usage_status FAILED__DIRNAME_STATUS;
     positional names__file_names {
@@ -142,8 +144,8 @@ command dirname_command {
     }
 }
 
-// The operands of `basename`: no options (-a, -s, -z are not declared yet),
-// so every word is read as it is (LN-1862).
+// The operands of `basename`: no options of its own (-a, -s, -z are not
+// declared yet), so only `--help` and `--version` are options (LN-2141).
 command basename_command {
     usage_status FAILED__BASENAME_STATUS;
     positional names__file_names {
