@@ -285,3 +285,62 @@ command comm_command {
         help "When FILE1 or FILE2 (not both) is -, read standard input.";
     }
 }
+
+// `uniq`: which lines to write, the count, and INPUT and OUTPUT. GNU's
+// other options are listed in GNU's order, so that an ambiguous prefix
+// names them as GNU does; `-0` to `-9` are GNU's older way to skip fields.
+command uniq_command {
+    summary "Filter adjacent matching lines from INPUT (or standard input),";
+    summary "writing to OUTPUT (or standard output).";
+    usage_status FAILED__UNIQ_STATUS;
+    option count__flag {
+        short "-c";
+        long "--count";
+        help "prefix lines by the number of occurrences";
+    }
+    option repeated__flag {
+        short "-d";
+        long "--repeated";
+        help "only print duplicate lines, one for each group";
+    }
+    unsupported {
+        short "-D";
+        long "--all-repeated";
+        long "--group";
+        short "-i";
+        long "--ignore-case";
+    }
+    option unique__flag {
+        short "-u";
+        long "--unique";
+        help "only print unique lines";
+    }
+    unsupported {
+        short "-f";
+        long "--skip-fields";
+        short "-s";
+        long "--skip-chars";
+        short "-w";
+        long "--check-chars";
+        short "-z";
+        long "--zero-terminated";
+        short "-0";
+        short "-1";
+        short "-2";
+        short "-3";
+        short "-4";
+        short "-5";
+        short "-6";
+        short "-7";
+        short "-8";
+        short "-9";
+    }
+    positional input__file_name {
+        placeholder "INPUT";
+        default "-";
+    }
+    positional output__file_name {
+        placeholder "OUTPUT";
+        default "-";
+    }
+}
