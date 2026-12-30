@@ -344,3 +344,50 @@ command uniq_command {
         default "-";
     }
 }
+
+// An operand of `tr`: a set as it is written, up to 65536 bytes.
+record tr_word {
+    bytes__byte[65_536__count_i];
+    size__count_i range 0 .. 65_536__count_i;
+}
+
+// `tr`: its options stop at the first set, as GNU's do. SET2 may be left
+// out, and the operands after it are read, hidden from `--help`, so the
+// program words GNU's "extra operand" and "missing operand after" itself.
+command tr_command {
+    summary "Translate, squeeze, and/or delete bytes from standard input,";
+    summary "writing to standard output.";
+    usage_status FAILED__TR_STATUS;
+    options before operands;
+    option complement__flag {
+        short "-c";
+        short "-C";
+        long "--complement";
+        help "use the complement of SET1";
+    }
+    option delete__flag {
+        short "-d";
+        long "--delete";
+        help "delete the bytes in SET1, do not translate";
+    }
+    option squeeze__flag {
+        short "-s";
+        long "--squeeze-repeats";
+        help "replace each run of a byte in the last SET with one";
+    }
+    option truncate__flag {
+        short "-t";
+        long "--truncate-set1";
+        help "first cut SET1 to the length of SET2";
+    }
+    positional string1__tr_word {
+        placeholder "SET1";
+    }
+    positional string2__tr_word_n {
+        placeholder "SET2";
+    }
+    positional extra__file_names {
+        placeholder "EXTRA";
+        hidden;
+    }
+}
