@@ -934,3 +934,129 @@ command split_command {
         hidden;
     }
 }
+
+// `sort`'s keys, one word for each `-k`: the program reads them in order
+// (sort.lane). 64 is as many keys as it holds.
+record sort_keys {
+    words__long_word[64__count_i];
+    count__count_i range 0 .. 64__count_i;
+}
+
+// The words `-t` or `-o` was given. A second one that differs is GNU's
+// error, which the program words; 16 may be given.
+record sort_words {
+    words__file_name[16__count_i];
+    count__count_i range 0 .. 16__count_i;
+}
+
+// `sort`: the generated parser lists the long options it declares before
+// the `unsupported` ones. So `--files0-from`, `--random-sort`,
+// `--random-source`, and `--sort` are declared as options, in GNU's order,
+// for an ambiguous prefix (`--s`, `--r`, `--f`) to list them as GNU does;
+// the program refuses them. `-0` is named for the sake of the other
+// digits: a command with no digit option reads `-5` as a file, and with
+// one, `-5` is an invalid option, as in GNU.
+command sort_command {
+    summary "Write sorted concatenation of all FILE(s) to standard output.";
+    usage_status FAILED__SORT_STATUS;
+    option ignore_blanks__flag {
+        short "-b";
+        long "--ignore-leading-blanks";
+        help "ignore leading blanks";
+    }
+    option files_from__long_word_n {
+        long "--files0-from";
+        placeholder "F";
+        help "not supported yet";
+    }
+    option keys__sort_keys {
+        short "-k";
+        long "--key";
+        placeholder "KEYDEF";
+        help "sort via a key; KEYDEF gives location and type";
+    }
+    option numeric__flag {
+        short "-n";
+        long "--numeric-sort";
+        help "compare according to string numerical value";
+    }
+    option random__flag {
+        short "-R";
+        long "--random-sort";
+        help "not supported yet";
+    }
+    option random_source__long_word_n {
+        long "--random-source";
+        placeholder "FILE";
+        help "not supported yet";
+    }
+    option sort_word__long_word_n {
+        long "--sort";
+        placeholder "WORD";
+        help "not supported yet";
+    }
+    option outputs__sort_words {
+        short "-o";
+        long "--output";
+        placeholder "FILE";
+        help "write result to FILE instead of standard output";
+    }
+    option reverse__flag {
+        short "-r";
+        long "--reverse";
+        help "reverse the result of comparisons";
+    }
+    option stable__flag {
+        short "-s";
+        long "--stable";
+        help "stabilize sort by disabling last-resort comparison";
+    }
+    option tabs__sort_words {
+        short "-t";
+        long "--field-separator";
+        placeholder "SEP";
+        help "use SEP instead of non-blank to blank transition";
+    }
+    option unique__flag {
+        short "-u";
+        long "--unique";
+        help "output only the first of an equal run";
+    }
+    unsupported {
+        short "-c";
+        short "-C";
+        long "--check";
+        long "--compress-program";
+        long "--debug";
+        short "-d";
+        long "--dictionary-order";
+        short "-f";
+        long "--ignore-case";
+        short "-g";
+        long "--general-numeric-sort";
+        short "-i";
+        long "--ignore-nonprinting";
+        short "-m";
+        long "--merge";
+        short "-M";
+        long "--month-sort";
+        short "-h";
+        long "--human-numeric-sort";
+        short "-V";
+        long "--version-sort";
+        short "-S";
+        long "--buffer-size";
+        short "-T";
+        long "--temporary-directory";
+        short "-y";
+        short "-z";
+        long "--zero-terminated";
+        long "--parallel";
+        short "-0";
+    }
+    positional files__file_names {
+        placeholder "FILE";
+        default "-";
+        help "With no FILE, or when FILE is -, read standard input.";
+    }
+}

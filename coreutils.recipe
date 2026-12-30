@@ -126,8 +126,7 @@ record sort_key {
 // What `sort`'s options asked for: its keys in order (up to 64, as
 // sort.lane's KEY_LIMIT__COUNT_I); the options given for every key
 // (`-b`, `-n`, `-r`), kept as a key over the whole line; `-u` and `-s`;
-// the field separator of `-t`, if any; and the output file of `-o`, if
-// any: argument `output_at__count_i`, from byte `output_skip__count_i`.
+// the field separator of `-t`, if any; and whether `-o` names a file.
 record sort_options {
     keys__sort_key[64__count_i];
     key_count__count_i range 0 .. 64__count_i;
@@ -137,8 +136,6 @@ record sort_options {
     tab__flag;
     tab__byte;
     output__flag;
-    output_at__count_i range 0 .. 2_147_483_647__count_i;
-    output_skip__count_i range 0 .. 65_536__count_i;
 }
 
 // Why `sort` refuses a key (`-k`), in GNU's words: no count at its start,
@@ -160,13 +157,6 @@ choice key_problem {
 outcome parsed_key {
     KEY__PARSED_KEY gives key__sort_key,
     FAILED__PARSED_KEY gives (problem__key_problem, at__count_i range 0 .. 65_536__count_i),
-}
-
-// `sort`'s options with one more option applied, or a refusal that has
-// been reported already.
-outcome sort_setup {
-    SET__SORT_SETUP gives options__sort_options,
-    REFUSED__SORT_SETUP,
 }
 
 // A number as `sort -n` reads it from a key: whether it is negative, and
