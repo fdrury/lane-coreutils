@@ -75,6 +75,15 @@ command pwd_command {
     }
 }
 
+// The operands of `cat`: no options yet (GNU's -n, -A, ... are not declared),
+// so every word is read as it is (LN-1862).
+command cat_command {
+    usage_status FAILED__CAT_STATUS;
+    positional files__file_names {
+        placeholder "FILE";
+    }
+}
+
 // The operands of `dirname`: no options, so every word is read as it is
 // (LN-1862); the usage error for none is the program's own.
 command dirname_command {

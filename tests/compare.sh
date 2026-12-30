@@ -207,6 +207,8 @@ run cat_space_name  $none cat 'with space.txt' 'no such.txt'
 run cat_folder      $none cat folder a.txt
 run cat_locked      $none cat locked.txt
 run cat_not_folder  $none cat a.txt/x
+limit cat_many_files 'more than 1024 FILE' $none cat $(printf 'a.txt %.0s' $(seq 1025))
+limit cat_long_name 'longer than 4096 bytes' $none cat "$(head -c 5000 /dev/zero | tr '\0' a)"
 
 run head_default    $none head twelve.txt
 run head_n          $none head -n 3 twelve.txt

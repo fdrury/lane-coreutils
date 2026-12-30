@@ -2,7 +2,9 @@
 // byte; `-`, or no file at all, is standard input. A file that can't be
 // opened or read is reported on standard error ("cat: x: No such file or
 // directory"), the others are still copied, and the exit status is 1.
-// GNU's options (-n, -A, ...) are not supported yet.
+// GNU's options (-n, -A, ...) are not supported yet. The files are declared
+// in commands.recipe (`cat_command`, LN-198): at most 1024 of them, each
+// name at most 4096 bytes (LN-1859), where GNU has no limit.
 // Run: lane run cat.lane --main cat__cat_status -- FILE...
 
 use local common::bytes { DASH__BYTE, same_text__flag };
@@ -55,16 +57,15 @@ procedure copied_named__cat_status(name__byte[]) {
     return status__cat_status;
 } end copied_named__cat_status;
 
-procedure cat__cat_status(void) {
+procedure cat__cat_status(arguments__cat_command) {
+    constant FILES__COUNT_I := arguments__cat_command.files__file_names.count__count_i;
     variable status__cat_status := SUCCESS__CAT_STATUS;
-    variable k__count_i range ? := 0;
-    start context_none if argument_count() == 0 {
+    start context_none if FILES__COUNT_I == 0 {
         return copied__cat_status(standard_input(), DASH__BYTE);
     } end context_none;
-    start loop_files if k__count_i < argument_count() {
-        variable file__cat_status := copied_named__cat_status(argument(k__count_i));
+    start loop_files for name__file_name in arguments__cat_command.files__file_names.names__file_name[first .. first + (FILES__COUNT_I - 1__count_i)] {
+        variable file__cat_status := copied_named__cat_status(name__file_name.bytes__byte[first .. first + (name__file_name.size__count_i - 1__count_i)]);
         status__cat_status := maximum(status__cat_status, file__cat_status);
-        k__count_i := k__count_i + 1__count_i;
         restart loop_files;
     } end loop_files;
     return status__cat_status;
