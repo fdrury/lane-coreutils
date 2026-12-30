@@ -458,3 +458,69 @@ command paste_command {
         help "With no FILE, or when FILE is -, read standard input.";
     }
 }
+
+// Each word an option of `cut`'s lists was given: two are enough to see
+// that the option was given twice, which GNU refuses (cut.lane).
+record long_words {
+    words__long_word[2__count_i];
+    count__count_i range 0 .. 2__count_i;
+}
+
+// `cut`: each list option collects its words, so the program can refuse a
+// second list as GNU does; `-n` is read and ignored.
+command cut_command {
+    summary "Print selected parts of lines from each FILE to standard output.";
+    usage_status FAILED__CUT_STATUS;
+    option bytes__long_words {
+        short "-b";
+        long "--bytes";
+        placeholder "LIST";
+        help "select only these bytes";
+    }
+    option characters__long_words {
+        short "-c";
+        long "--characters";
+        placeholder "LIST";
+        help "select only these characters";
+    }
+    option fields__long_words {
+        short "-f";
+        long "--fields";
+        placeholder "LIST";
+        help "select only these fields";
+    }
+    option delimiter__long_word_n {
+        short "-d";
+        long "--delimiter";
+        placeholder "DELIM";
+        help "use DELIM instead of TAB for field delimiter";
+    }
+    option only_delimited__flag {
+        short "-s";
+        long "--only-delimited";
+        help "do not print lines not containing delimiters";
+    }
+    option output_delimiter__long_word_n {
+        long "--output-delimiter";
+        placeholder "STRING";
+        help "use STRING as the output delimiter";
+    }
+    option complement__flag {
+        long "--complement";
+        help "complement the set of selected bytes, characters or fields";
+    }
+    option zero_terminated__flag {
+        short "-z";
+        long "--zero-terminated";
+        help "line delimiter is NUL, not newline";
+    }
+    option ignored__flag {
+        short "-n";
+        help "(ignored)";
+    }
+    positional files__file_names {
+        placeholder "FILE";
+        default "-";
+        help "With no FILE, or when FILE is -, read standard input.";
+    }
+}
