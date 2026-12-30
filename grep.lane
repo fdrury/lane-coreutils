@@ -27,7 +27,7 @@
 // Static limits: 8 patterns of up to 4096 bytes, a line of up to 65536
 // bytes, and 1048576 steps for each line a back-reference searches.
 // `-w` tries a match shorter at the same start in the line cut just
-// before its end, where `$` still matches at the cut, as GNU's doesn't
+// before its end, where `$` doesn't match at the cut, as in GNU's
 // (LN-2084). A pattern Lane refuses that GNU takes (GNU's `\+`, `\?`,
 // `\|`, `\w`, `a**`, an extended `{` or `)` as a character, ...) is an
 // error, exit status 2.
@@ -125,16 +125,17 @@ function line_match__count_i(result__pattern_result, line__byte[], whole__flag, 
 } end line_match__count_i;
 
 // The first match of the pattern at or after byte `from__count_i` of the
-// line, searched in all of it, so `^` matches only at the line's start
-// (LN-1838): where and how long, none, or spent.
-function match_from__grep_match(result__pattern_result, line__byte[],
-        from__count_i range 0 .. LINE_LIMIT__COUNT_I) {
+// line, ending at byte `end__count_i` or before it, searched in all of
+// the line, so `^` matches only at its start and `$` only at its end
+// (LN-1838, LN-2084): where and how long, none, or spent.
+function match_within__grep_match(result__pattern_result, line__byte[],
+        from__count_i range 0 .. LINE_LIMIT__COUNT_I, end__count_i range 0 .. LINE_LIMIT__COUNT_I) {
     start context_result on result__pattern_result {
         COMPILED__PATTERN_RESULT {
             start context_kind if result__pattern_result.compiled__compiled_pattern.back_references__flag {
-                constant SEARCHED__BACKTRACKED_MATCH := line__byte.find_backtracking_compiled_from(
+                constant SEARCHED__BACKTRACKED_MATCH := line__byte.find_backtracking_compiled_within(
                         result__pattern_result.compiled__compiled_pattern, BUDGET__COUNT_I,
-                        first + from__count_i);
+                        first + from__count_i, first + end__count_i);
                 start context_searched on SEARCHED__BACKTRACKED_MATCH {
                     FOUND__BACKTRACKED_MATCH {
                         return FOUND__GREP_MATCH(grep_span {
@@ -150,8 +151,9 @@ function match_from__grep_match(result__pattern_result, line__byte[],
                     }
                 } end context_searched;
             } else {
-                constant FOUND__PATTERN_MATCH_N := line__byte.find_compiled_from(
-                        result__pattern_result.compiled__compiled_pattern, first + from__count_i);
+                constant FOUND__PATTERN_MATCH_N := line__byte.find_compiled_within(
+                        result__pattern_result.compiled__compiled_pattern, first + from__count_i,
+                        first + end__count_i);
                 start context_found on FOUND__PATTERN_MATCH_N {
                     null {
                         return NONE__GREP_MATCH;
@@ -171,6 +173,13 @@ function match_from__grep_match(result__pattern_result, line__byte[],
             return NONE__GREP_MATCH;
         }
     } end context_result;
+} end match_within__grep_match;
+
+// The first match at or after byte `from__count_i`, in all of the line.
+function match_from__grep_match(result__pattern_result, line__byte[],
+        from__count_i range 0 .. LINE_LIMIT__COUNT_I) {
+    return match_within__grep_match(result__pattern_result, line__byte, from__count_i,
+            minimum(line__byte.capacity(), LINE_LIMIT__COUNT_I));
 } end match_from__grep_match;
 
 // Whether the byte is part of a word: a letter, a digit or `_`.
@@ -198,8 +207,8 @@ function bounded__flag(line__byte[], at__count_i range 0 .. LINE_LIMIT__COUNT_I,
 
 // `-w`: the first match at or after `from__count_i` that is a whole word,
 // as GNU finds it: a match that isn't is tried shorter at the same start
-// (in the line cut just before its end), then the search goes on one byte
-// further.
+// (ending before its end, `$` not matching there), then the search goes
+// on one byte further.
 function word_from__grep_match(result__pattern_result, line__byte[],
         from__count_i range 0 .. LINE_LIMIT__COUNT_I) {
     variable searched__grep_match := match_from__grep_match(result__pattern_result, line__byte, from__count_i);
@@ -226,8 +235,9 @@ function word_from__grep_match(result__pattern_result, line__byte[],
                 length__count_i := length__count_i,
             }) if bounded__flag(line__byte, at__count_i, length__count_i);
             start context_shorter if length__count_i > 1__count_i {
-                constant SHORTER__GREP_MATCH := match_from__grep_match(result__pattern_result,
-                        line__byte[first .. first + (at__count_i + (length__count_i - 2__count_i))], at__count_i);
+                constant SHORTER__GREP_MATCH := match_within__grep_match(result__pattern_result,
+                        line__byte, at__count_i,
+                        minimum(at__count_i + (length__count_i - 1__count_i), LINE_LIMIT__COUNT_I));
                 start context_shorter_found on SHORTER__GREP_MATCH {
                     FOUND__GREP_MATCH {
                         start context_same if SHORTER__GREP_MATCH.found__grep_span.at__count_i == at__count_i {

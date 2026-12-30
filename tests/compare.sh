@@ -2345,6 +2345,8 @@ run grep_o_backreference    $none grep -o '\(o\)\1' words.txt
 run grep_o_w_backreference  $none grep -ow '\(o\)\1' words.txt
 run grep_w_backreference    $none grep -w '\(fo\)o' words.txt
 run grep_o_m                $none grep -om1 o words.txt
+run grep_w_cut_dollar       $none grep -wE 'abc$|abc-' words.txt
+run grep_o_w_cut_dollar     $none grep -owE 'abc$|abc-|def$' words.txt
 run grep_conflict   $none grep -E -F o a.txt
 run grep_conflict_G $none grep -G -E o a.txt
 run grep_no_args    $none grep
