@@ -1,0 +1,822 @@
+// csplit: cut a file (`-` is standard input) into pieces at the lines
+// its patterns pick, as GNU's `csplit` does in the C locale, writing
+// each piece to a file named `xx00`, `xx01`, ... and each piece's size
+// in bytes to standard output. A pattern is a line number N (the next
+// piece starts at line N), `/RE/` (at the next line the POSIX basic
+// regular expression matches, compiled while running, LN-1836) or
+// `%RE%` (the same, but the lines before it are skipped, not written),
+// with an offset after it (`/RE/+2`, `%RE%-1`), and `{N}` after a
+// pattern repeats it N more times (a line number adds itself each time)
+// and `{*}` while it matches. A pattern searches from the line after
+// the last line a pattern matched (or its offset, when that is ahead),
+// or from the first line not yet written if that is later, as GNU's
+// does. Options: `-f PREFIX` (`--prefix`), `-n DIGITS` (`--digits`),
+// `-k` (`--keep-files`), `-s` and `-q` (`--quiet`, `--silent`), `-z`
+// (`--elide-empty-files`). On a failure the sizes of the pieces cut so
+// far, the last one too, are still written, then GNU's message; no file
+// is left unless `-k` (this csplit cuts all of the input before it writes
+// a file, where GNU writes them and then removes them). The exit status is
+// 0, or 1 for any failure. The command line is declared in csplit.recipe
+// (`csplit_command`, LN-198).
+// Static limits: 16 MiB of input, 1048576 lines, 65536 pieces, 8 regular
+// expressions, numbers of up to 18 digits (a longer one is an invalid
+// pattern), and 1048576 steps for each search of a back-reference.
+// GNU's `-b FORMAT` and `--suppress-matched` are refused, exit status 1,
+// as are GNU's regex extensions (`\+`, `\?`, `\|`, `\/`, ...).
+// Run: lane run csplit.lane --main csplit__csplit_status -- [OPTION]... FILE PATTERN...
+
+use local common::bytes { same_text__flag, number__count_i_n };
+use local common::report { write_file_failure, write_open_failure, write_quoted, write_reason };
+
+// The most input, in bytes and in lines; the most pieces.
+constant TEXT_LIMIT__COUNT_I := 16_777_216__count_i;
+constant LINE_LIMIT__COUNT_I := 1_048_576__count_i;
+constant PIECE_LIMIT__COUNT_I := 65_536__count_i;
+// The most regular expressions, and the steps a search with a
+// back-reference may take.
+constant REGEX_LIMIT__COUNT_I := 8__count_i;
+constant BUDGET__COUNT_I := 1_048_576__count_i;
+// The largest number a pattern takes.
+constant BIGGEST__COUNT_I := 999_999_999_999_999_999__count_i;
+// What a pattern is.
+constant LINE_PATTERN__COUNT_I := 0;
+constant REGEX_PATTERN__COUNT_I := 1__count_i;
+constant SKIP_PATTERN__COUNT_I := 2__count_i;
+// Why a word isn't a pattern.
+constant INVALID_WORD__COUNT_I := 1__count_i;
+constant UNCLOSED_WORD__COUNT_I := 2__count_i;
+constant OFFSET_WORD__COUNT_I := 3__count_i;
+// Why the cutting stopped short.
+constant LINE_RANGE__COUNT_I := 1__count_i;
+constant REGEX_RANGE__COUNT_I := 2__count_i;
+constant NOT_FOUND__COUNT_I := 3__count_i;
+constant STEPS_SPENT__COUNT_I := 4__count_i;
+constant TOO_MANY__COUNT_I := 5__count_i;
+// Not a failure: `{*}` found no more matches, and csplit is done.
+constant FOREVER_DONE__COUNT_I := 6__count_i;
+
+// A word read as a pattern (not `{N}`): a line number, or `/RE/` or
+// `%RE%` with the text between the delimiters (up to the last one, as
+// GNU's) and an offset after it.
+function read_pattern__csplit_read(word__byte[], word__count_i range 0 .. 1_024__count_i) {
+    constant SIZE__COUNT_I := word__byte.capacity();
+    variable result__csplit_read := csplit_read {
+        pattern__csplit_pattern := csplit_pattern {
+            kind__count_i := LINE_PATTERN__COUNT_I,
+            line__count_i := 0,
+            regex__count_i := 0,
+            offset__count_i := 0,
+            repeats__count_i := 0,
+            forever__flag := false,
+            word__count_i := word__count_i,
+        },
+        text_from__count_i := 0,
+        text_size__count_i := 0,
+        error__count_i := 0,
+    };
+    variable close__count_i range 0 .. 4_096__count_i := 0;
+    start context_empty if SIZE__COUNT_I == 0 {
+        result__csplit_read.error__count_i := INVALID_WORD__COUNT_I;
+        return result__csplit_read;
+    } end context_empty;
+    start context_kind if (word__byte[first] == to_byte("/")) or (word__byte[first] == to_byte("%")) {
+        start loop_close for byte__byte in word__byte[first + 1__count_i .. last] {
+            start context_delimiter if byte__byte == word__byte[first] {
+                close__count_i := loop_close.restarts() + 1__count_i;
+                leave context_delimiter;
+            } end context_delimiter;
+            restart loop_close;
+        } end loop_close;
+        start context_unclosed if close__count_i == 0 {
+            result__csplit_read.error__count_i := UNCLOSED_WORD__COUNT_I;
+            return result__csplit_read;
+        } end context_unclosed;
+        start context_skip if word__byte[first] == to_byte("%") {
+            result__csplit_read.pattern__csplit_pattern.kind__count_i := SKIP_PATTERN__COUNT_I;
+            leave context_skip;
+        } else {
+            result__csplit_read.pattern__csplit_pattern.kind__count_i := REGEX_PATTERN__COUNT_I;
+            leave context_skip;
+        }
+        end context_skip;
+        result__csplit_read.text_from__count_i := 1__count_i;
+        result__csplit_read.text_size__count_i := close__count_i - 1__count_i;
+        return result__csplit_read if (close__count_i + 1__count_i) >= SIZE__COUNT_I;
+        start context_offset {
+            constant OFFSET__COUNT_I_N := number__count_i_n(word__byte[first + (close__count_i + 1__count_i) .. last]);
+            start context_number on OFFSET__COUNT_I_N {
+                null {
+                    result__csplit_read.error__count_i := OFFSET_WORD__COUNT_I;
+                    leave context_number;
+                }
+                not null {
+                    result__csplit_read.pattern__csplit_pattern.offset__count_i := OFFSET__COUNT_I_N;
+                    leave context_number;
+                }
+            } end context_number;
+            leave context_offset;
+        } end context_offset;
+        return result__csplit_read;
+    } end context_kind;
+    // A line number: digits, with a `+` before them or not.
+    start context_minus if word__byte[first] == to_byte("-") {
+        result__csplit_read.error__count_i := INVALID_WORD__COUNT_I;
+        return result__csplit_read;
+    } end context_minus;
+    start context_line {
+        constant LINE__COUNT_I_N := number__count_i_n(word__byte);
+        start context_value on LINE__COUNT_I_N {
+            null {
+                result__csplit_read.error__count_i := INVALID_WORD__COUNT_I;
+                leave context_value;
+            }
+            not null {
+                result__csplit_read.pattern__csplit_pattern.line__count_i := maximum(LINE__COUNT_I_N, 0);
+                leave context_value;
+            }
+        } end context_value;
+        leave context_line;
+    } end context_line;
+    return result__csplit_read;
+} end read_pattern__csplit_read;
+
+// The number in `{N}`, or -1 when it isn't a number (`*` is read by the
+// caller).
+function repeat_count__count_i(word__byte[]) range -1__count_i .. BIGGEST__COUNT_I {
+    variable times__count_i range -1__count_i .. BIGGEST__COUNT_I := -1__count_i;
+    return -1__count_i if word__byte.capacity() < 3__count_i;
+    return -1__count_i if word__byte[first + 1__count_i] == to_byte("-");
+    start context_count {
+        constant COUNT__COUNT_I_N := number__count_i_n(word__byte[first + 1__count_i .. last - 1__count_i]);
+        start context_value on COUNT__COUNT_I_N {
+            null {
+                // Not a number.
+                leave context_value;
+            }
+            not null {
+                times__count_i := maximum(COUNT__COUNT_I_N, 0);
+                leave context_value;
+            }
+        } end context_value;
+        leave context_count;
+    } end context_count;
+    return times__count_i;
+} end repeat_count__count_i;
+
+// A regular expression compiled. A back-reference is allowed, and
+// searched by backtracking.
+function regex__pattern_result(pattern__byte[]) {
+    return compile_backtracking_basic(pattern__byte);
+} end regex__pattern_result;
+
+// Whether a line (without its newline) matches.
+function line_found__csplit_found(result__pattern_result, line__byte[]) {
+    variable found__csplit_found := UNMATCHED__CSPLIT_FOUND;
+    start context_result on result__pattern_result {
+        COMPILED__PATTERN_RESULT {
+            start context_kind if result__pattern_result.compiled__compiled_pattern.back_references__flag {
+                constant SEARCHED__BACKTRACKED_MATCH := line__byte.find_backtracking_compiled_from(
+                        result__pattern_result.compiled__compiled_pattern, BUDGET__COUNT_I, first);
+                start context_searched on SEARCHED__BACKTRACKED_MATCH {
+                    FOUND__BACKTRACKED_MATCH {
+                        found__csplit_found := MATCHED__CSPLIT_FOUND;
+                        leave context_searched;
+                    }
+                    NOT_FOUND__BACKTRACKED_MATCH {
+                        // Unmatched, as it stands.
+                        leave context_searched;
+                    }
+                    BUDGET_SPENT__BACKTRACKED_MATCH {
+                        found__csplit_found := SPENT__CSPLIT_FOUND;
+                        leave context_searched;
+                    }
+                } end context_searched;
+                leave context_kind;
+            } else {
+                constant SEARCHED__PATTERN_MATCH_N := line__byte.find_compiled_from(
+                        result__pattern_result.compiled__compiled_pattern, first);
+                start context_found on SEARCHED__PATTERN_MATCH_N {
+                    null {
+                        // Unmatched, as it stands.
+                        leave context_found;
+                    }
+                    not null {
+                        found__csplit_found := MATCHED__CSPLIT_FOUND;
+                        leave context_found;
+                    }
+                } end context_found;
+                leave context_kind;
+            }
+            end context_kind;
+            leave context_result;
+        }
+        MALFORMED__PATTERN_RESULT {
+            // Never searched: a malformed pattern ends csplit first.
+            leave context_result;
+        }
+    } end context_result;
+    return found__csplit_found;
+} end line_found__csplit_found;
+
+// The first line from `from__count_i` on that a pattern matches, 0 for
+// none, or -1 when a back-reference's search ran out of steps.
+function matching_line__count_i(result__pattern_result, text__byte[], starts__count_i[] range 0 .. TEXT_LIMIT__COUNT_I,
+        lines__count_i range 0 .. LINE_LIMIT__COUNT_I, from__count_i range 1__count_i .. LINE_LIMIT__COUNT_I + 1__count_i)
+        range -1__count_i .. LINE_LIMIT__COUNT_I {
+    variable line__count_i range 1__count_i .. LINE_LIMIT__COUNT_I + 1__count_i := from__count_i;
+    start loop_lines if line__count_i <= lines__count_i {
+        constant START__COUNT_I := starts__count_i[first + (line__count_i - 1__count_i)];
+        variable stop_at__count_i range 0 .. TEXT_LIMIT__COUNT_I := starts__count_i[first + line__count_i];
+        start context_newline if (stop_at__count_i > START__COUNT_I) and (text__byte[first + (stop_at__count_i - 1__count_i)] == to_byte("\n")) {
+            stop_at__count_i := stop_at__count_i - 1__count_i;
+            leave context_newline;
+        } end context_newline;
+        start context_line {
+            constant LINE_RESULT__CSPLIT_FOUND := line_found__csplit_found(result__pattern_result,
+                    text__byte[first + START__COUNT_I .. first + (stop_at__count_i - 1__count_i)]);
+            return line__count_i if LINE_RESULT__CSPLIT_FOUND == MATCHED__CSPLIT_FOUND;
+            return -1__count_i if LINE_RESULT__CSPLIT_FOUND == SPENT__CSPLIT_FOUND;
+            leave context_line;
+        } end context_line;
+        line__count_i := line__count_i + 1__count_i;
+        restart loop_lines;
+    } end loop_lines;
+    return 0;
+} end matching_line__count_i;
+
+// The pieces the patterns cut the input into, as GNU's csplit cuts them:
+// each pattern from its first repetition, then the rest of the input.
+function cut__csplit_pieces(patterns__csplit_pattern[], patterns__count_i range 0 .. 1_024__count_i,
+        results__pattern_result[], text__byte[], starts__count_i[] range 0 .. TEXT_LIMIT__COUNT_I, lines__count_i range 0 .. LINE_LIMIT__COUNT_I) {
+    constant END__COUNT_I := lines__count_i + 1__count_i;
+    variable pieces__csplit_pieces := csplit_pieces {
+        froms__count_i := { all := 1__count_i },
+        ends__count_i := { all := 1__count_i },
+        count__count_i := 0,
+        error__count_i := 0,
+        pattern__count_i := 0,
+        repetition__count_i := 0,
+    };
+    // The first line not yet in a piece, and the line a search goes on
+    // after (GNU's `current_line`).
+    variable next__count_i range 1__count_i .. LINE_LIMIT__COUNT_I + 1__count_i := 1__count_i;
+    variable current__count_i range 0 .. LINE_LIMIT__COUNT_I + 1__count_i := 0;
+    start loop_patterns if loop_patterns.restarts() < patterns__count_i {
+        constant P__CSPLIT_PATTERN := patterns__csplit_pattern[first + loop_patterns.restarts()];
+        variable repetition__count_i range 0 .. BIGGEST__COUNT_I := 0;
+        variable target__count_i range 0 .. LINE_LIMIT__COUNT_I + 2__count_i := 0;
+        pieces__csplit_pieces.pattern__count_i := loop_patterns.restarts();
+        start loop_repeat if P__CSPLIT_PATTERN.forever__flag or (repetition__count_i <= P__CSPLIT_PATTERN.repeats__count_i) {
+            variable piece_end__count_i range 1__count_i .. LINE_LIMIT__COUNT_I + 1__count_i := 1__count_i;
+            variable piece__flag := true;
+            variable stop__count_i range 0 .. 6__count_i := 0;
+            pieces__csplit_pieces.repetition__count_i := repetition__count_i;
+            start context_kind if P__CSPLIT_PATTERN.kind__count_i == LINE_PATTERN__COUNT_I {
+                // Up to line N, N times the repetition: the lines before
+                // it, which must be there, and one after them.
+                target__count_i := minimum(target__count_i + minimum(P__CSPLIT_PATTERN.line__count_i, LINE_LIMIT__COUNT_I + 2__count_i),
+                        LINE_LIMIT__COUNT_I + 2__count_i);
+                piece_end__count_i := maximum(next__count_i, minimum(target__count_i, END__COUNT_I));
+                start context_range if piece_end__count_i >= END__COUNT_I {
+                    stop__count_i := LINE_RANGE__COUNT_I;
+                    leave context_range;
+                } end context_range;
+                leave context_kind;
+            } else {
+                constant SEARCH_FROM__COUNT_I := maximum(minimum(current__count_i + 1__count_i, END__COUNT_I), next__count_i);
+                constant MATCH__COUNT_I := matching_line__count_i(results__pattern_result[first + P__CSPLIT_PATTERN.regex__count_i],
+                        text__byte, starts__count_i, lines__count_i, SEARCH_FROM__COUNT_I);
+                piece__flag := P__CSPLIT_PATTERN.kind__count_i == REGEX_PATTERN__COUNT_I;
+                start context_found if MATCH__COUNT_I < 0 {
+                    pieces__csplit_pieces.error__count_i := STEPS_SPENT__COUNT_I;
+                    return pieces__csplit_pieces;
+                } else if MATCH__COUNT_I == 0 {
+                    // No match: the rest is the piece, and `{*}` ends
+                    // csplit there, as GNU's does.
+                    piece_end__count_i := END__COUNT_I;
+                    start context_forever if P__CSPLIT_PATTERN.forever__flag {
+                        stop__count_i := FOREVER_DONE__COUNT_I;
+                        leave context_forever;
+                    } else {
+                        stop__count_i := NOT_FOUND__COUNT_I;
+                        leave context_forever;
+                    }
+                    end context_forever;
+                    leave context_found;
+                } else {
+                    constant BREAK__COUNT_I := MATCH__COUNT_I + P__CSPLIT_PATTERN.offset__count_i;
+                    constant CLAMPED__COUNT_I := maximum(minimum(BREAK__COUNT_I, END__COUNT_I), 1__count_i);
+                    current__count_i := MATCH__COUNT_I;
+                    start context_break if BREAK__COUNT_I < next__count_i {
+                        piece_end__count_i := next__count_i;
+                        stop__count_i := REGEX_RANGE__COUNT_I;
+                        leave context_break;
+                    } else if BREAK__COUNT_I > END__COUNT_I {
+                        piece_end__count_i := END__COUNT_I;
+                        stop__count_i := REGEX_RANGE__COUNT_I;
+                        leave context_break;
+                    } else {
+                        piece_end__count_i := CLAMPED__COUNT_I;
+                        start context_ahead if P__CSPLIT_PATTERN.offset__count_i > 0 {
+                            current__count_i := CLAMPED__COUNT_I;
+                            leave context_ahead;
+                        } end context_ahead;
+                        leave context_break;
+                    }
+                    end context_break;
+                    leave context_found;
+                }
+                end context_found;
+                leave context_kind;
+            }
+            end context_kind;
+            start context_piece if piece__flag {
+                start context_room if pieces__csplit_pieces.count__count_i >= PIECE_LIMIT__COUNT_I {
+                    pieces__csplit_pieces.error__count_i := TOO_MANY__COUNT_I;
+                    return pieces__csplit_pieces;
+                } end context_room;
+                pieces__csplit_pieces.froms__count_i[first + pieces__csplit_pieces.count__count_i] := next__count_i;
+                pieces__csplit_pieces.ends__count_i[first + pieces__csplit_pieces.count__count_i] := piece_end__count_i;
+                pieces__csplit_pieces.count__count_i := pieces__csplit_pieces.count__count_i + 1__count_i;
+                leave context_piece;
+            } end context_piece;
+            next__count_i := maximum(next__count_i, piece_end__count_i);
+            start context_stop if stop__count_i == FOREVER_DONE__COUNT_I {
+                // `{*}` with no more matches: done.
+                return pieces__csplit_pieces;
+            } else if stop__count_i > 0 {
+                pieces__csplit_pieces.error__count_i := stop__count_i;
+                return pieces__csplit_pieces;
+            } else {
+                // The pattern cut its piece; on to its next repetition.
+                leave context_stop;
+            }
+            end context_stop;
+            repetition__count_i := minimum(repetition__count_i + 1__count_i, BIGGEST__COUNT_I);
+            restart loop_repeat;
+        } end loop_repeat;
+        restart loop_patterns;
+    } end loop_patterns;
+    // The rest of the input.
+    start context_last_room if pieces__csplit_pieces.count__count_i >= PIECE_LIMIT__COUNT_I {
+        pieces__csplit_pieces.error__count_i := TOO_MANY__COUNT_I;
+        return pieces__csplit_pieces;
+    } end context_last_room;
+    pieces__csplit_pieces.froms__count_i[first + pieces__csplit_pieces.count__count_i] := next__count_i;
+    pieces__csplit_pieces.ends__count_i[first + pieces__csplit_pieces.count__count_i] := END__COUNT_I;
+    pieces__csplit_pieces.count__count_i := pieces__csplit_pieces.count__count_i + 1__count_i;
+    return pieces__csplit_pieces;
+} end cut__csplit_pieces;
+
+// Writes `csplit: ` and a message about a word, quoted as GNU quotes it.
+procedure write_word_error(word__byte[], message__text[]) {
+    write_error("csplit: ");
+    write_quoted(word__byte);
+    write_error(message__text);
+    write_error("\n");
+    return;
+} end write_word_error;
+
+// Reports a regular expression Lane refuses, with GNU's message where
+// GNU refuses it too.
+procedure write_refused(word__byte[], error__pattern_error) {
+    write_error("csplit: ");
+    write_quoted(word__byte);
+    start context_gnu if error__pattern_error == UNCLOSED_BRACKET__PATTERN_ERROR {
+        write_error(": invalid regular expression: Unmatched [, [^, [:, [., or [=");
+        leave context_gnu;
+    } else if error__pattern_error == UNCLOSED_GROUP__PATTERN_ERROR {
+        write_error(": invalid regular expression: Unmatched ( or \\(");
+        leave context_gnu;
+    } else if error__pattern_error == UNOPENED_GROUP__PATTERN_ERROR {
+        write_error(": invalid regular expression: Unmatched ) or \\)");
+        leave context_gnu;
+    } else if error__pattern_error == UNMATCHED_BRACE__PATTERN_ERROR {
+        write_error(": invalid regular expression: Unmatched \\{{");
+        leave context_gnu;
+    } else if error__pattern_error == BAD_INTERVAL__PATTERN_ERROR {
+        write_error(": invalid regular expression: Invalid content of \\{{\\}}");
+        leave context_gnu;
+    } else if error__pattern_error == TRAILING_BACKSLASH__PATTERN_ERROR {
+        write_error(": invalid regular expression: Trailing backslash");
+        leave context_gnu;
+    } else if error__pattern_error == BAD_BACK_REFERENCE__PATTERN_ERROR {
+        write_error(": invalid regular expression: Invalid back reference");
+        leave context_gnu;
+    } else if error__pattern_error == BAD_RANGE__PATTERN_ERROR {
+        write_error(": invalid regular expression: Invalid range end");
+        leave context_gnu;
+    } else if error__pattern_error == BAD_CLASS__PATTERN_ERROR {
+        write_error(": invalid regular expression: Invalid character class name");
+        leave context_gnu;
+    } else if error__pattern_error == BAD_COLLATING__PATTERN_ERROR {
+        write_error(": invalid regular expression: Invalid collation character");
+        leave context_gnu;
+    } else if error__pattern_error == TOO_LARGE__PATTERN_ERROR {
+        write_error(": invalid regular expression: Regular expression too big");
+        leave context_gnu;
+    } else if error__pattern_error == TOO_MANY_GROUPS__PATTERN_ERROR {
+        write_error(": a pattern has more than 9 groups, the most this csplit holds (a static limit)");
+        leave context_gnu;
+    } else if error__pattern_error == NOT_ASCII__PATTERN_ERROR {
+        write_error(": a pattern holds a byte beyond 7-bit ASCII, which this csplit refuses");
+        leave context_gnu;
+    } else {
+        write_error(": a pattern uses what POSIX leaves undefined"
+                " (GNU's '\\+', '\\|', '\\w', '\\/', 'a**', ...), which this csplit refuses");
+        leave context_gnu;
+    }
+    end context_gnu;
+    write_error("\n");
+    return;
+} end write_refused;
+
+// Writes why the cutting stopped short.
+procedure write_stop(pieces__csplit_pieces, word__byte[]) {
+    start context_why if (pieces__csplit_pieces.error__count_i == LINE_RANGE__COUNT_I)
+            or (pieces__csplit_pieces.error__count_i == REGEX_RANGE__COUNT_I) {
+        write_error("csplit: ");
+        write_quoted(word__byte);
+        write_error(": line number out of range");
+        leave context_why;
+    } else if pieces__csplit_pieces.error__count_i == NOT_FOUND__COUNT_I {
+        write_error("csplit: ");
+        write_quoted(word__byte);
+        write_error(": match not found");
+        leave context_why;
+    } else if pieces__csplit_pieces.error__count_i == STEPS_SPENT__COUNT_I {
+        write_error("csplit: a back-reference's search took more than 1048576 steps, the most this csplit takes (a static limit)\n");
+        return;
+    } else {
+        write_error("csplit: the input is cut into more than 65536 pieces, the most this csplit holds (a static limit)\n");
+        return;
+    }
+    end context_why;
+    start context_repetition if (pieces__csplit_pieces.error__count_i != REGEX_RANGE__COUNT_I)
+            and (pieces__csplit_pieces.repetition__count_i > 0) {
+        constant REPETITION__COUNT_I := pieces__csplit_pieces.repetition__count_i;
+        write_error(" on repetition {REPETITION__COUNT_I}");
+        leave context_repetition;
+    } end context_repetition;
+    write_error("\n");
+    return;
+} end write_stop;
+
+// The name of piece `number__count_i`'s file: the prefix, then the
+// number with at least `digits__count_i` digits; empty when it would be
+// longer than 4096 bytes.
+function piece_name__file_name(prefix__file_name, digits__count_i range 0 .. 99__count_i,
+        number__count_i range 0 .. PIECE_LIMIT__COUNT_I) {
+    variable name__file_name := prefix__file_name;
+    variable width__count_i range 1__count_i .. 99__count_i := maximum(digits__count_i, 1__count_i);
+    variable scan__count_i range 0 .. PIECE_LIMIT__COUNT_I := (number__count_i / 10__count_i).round_toward_zero();
+    variable rest__count_i range 0 .. PIECE_LIMIT__COUNT_I := number__count_i;
+    variable needed__count_i range 1__count_i .. 99__count_i := 1__count_i;
+    start loop_width if scan__count_i > 0 {
+        needed__count_i := minimum(needed__count_i + 1__count_i, 99__count_i);
+        scan__count_i := (scan__count_i / 10__count_i).round_toward_zero();
+        restart loop_width;
+    } end loop_width;
+    width__count_i := maximum(width__count_i, needed__count_i);
+    start context_long if (prefix__file_name.size__count_i + width__count_i) > 4_096__count_i {
+        name__file_name.size__count_i := 0;
+        return name__file_name;
+    } end context_long;
+    start loop_digits if loop_digits.restarts() < width__count_i {
+        name__file_name.bytes__byte[first + (prefix__file_name.size__count_i + width__count_i - 1__count_i - loop_digits.restarts())] :=
+                to_byte(character_code("0") + (rest__count_i rem 10__count_i));
+        rest__count_i := (rest__count_i / 10__count_i).round_toward_zero();
+        restart loop_digits;
+    } end loop_digits;
+    name__file_name.size__count_i := prefix__file_name.size__count_i + width__count_i;
+    return name__file_name;
+} end piece_name__file_name;
+
+// Makes a piece's file and writes its bytes; false when that failed
+// (reported).
+procedure made__flag(name__file_name, bytes__byte[]) {
+    variable output__open_result;
+    start context_long if name__file_name.size__count_i == 0 {
+        write_error("csplit: a file name would be longer than 4096 bytes, the most this csplit makes\n");
+        return false;
+    } end context_long;
+    output__open_result := create_file(name__file_name.bytes__byte[first .. first + (name__file_name.size__count_i - 1__count_i)]);
+    start context_created on output__open_result {
+        OPENED__OPEN_RESULT {
+            start context_bytes if bytes__byte.capacity() > 0 {
+                constant WRITE__WRITE_RESULT := write_file(output__open_result.file__count_i, bytes__byte);
+                start context_written on WRITE__WRITE_RESULT {
+                    WRITTEN__WRITE_RESULT {
+                        leave context_written;
+                    }
+                    FAILED__WRITE_RESULT {
+                        write_file_failure("csplit", name__file_name.bytes__byte[first .. first + (name__file_name.size__count_i - 1__count_i)],
+                                WRITE__WRITE_RESULT.write_error__file_error);
+                        close_file(output__open_result.file__count_i);
+                        return false;
+                    }
+                } end context_written;
+                leave context_bytes;
+            } end context_bytes;
+            close_file(output__open_result.file__count_i);
+            leave context_created;
+        }
+        FAILED__OPEN_RESULT {
+            write_file_failure("csplit", name__file_name.bytes__byte[first .. first + (name__file_name.size__count_i - 1__count_i)],
+                    output__open_result.open_error__file_error);
+            return false;
+        }
+    } end context_created;
+    return true;
+} end made__flag;
+
+procedure csplit__csplit_status(arguments__csplit_command) {
+    constant WORDS__COUNT_I := arguments__csplit_command.words__file_names.count__count_i;
+    constant EMPTY__PATTERN_RESULT := compile_basic("");
+    constant PREFIX__FILE_NAME := arguments__csplit_command.prefix__file_name;
+    variable patterns__csplit_pattern[1_024__count_i] := { all := csplit_pattern {
+        kind__count_i := LINE_PATTERN__COUNT_I,
+        line__count_i := 0,
+        regex__count_i := 0,
+        offset__count_i := 0,
+        repeats__count_i := 0,
+        forever__flag := false,
+        word__count_i := 0,
+    } };
+    variable count__count_i range 0 .. 1_024__count_i := 0;
+    variable results__pattern_result[REGEX_LIMIT__COUNT_I] := { all := EMPTY__PATTERN_RESULT };
+    variable regexes__count_i range 0 .. REGEX_LIMIT__COUNT_I := 0;
+    variable repeatable__flag := false;
+    variable last_line__count_i range 0 .. BIGGEST__COUNT_I := 0;
+    variable file__count_i range 0 .. 9_223_372_036_854_775_807__count_i := 0;
+    variable standard__flag := true;
+    variable text__byte[TEXT_LIMIT__COUNT_I] := { all := 0x0 };
+    variable used__count_i range 0 .. TEXT_LIMIT__COUNT_I := 0;
+    variable starts__count_i[LINE_LIMIT__COUNT_I + 1__count_i] range 0 .. TEXT_LIMIT__COUNT_I := { all := 0 };
+    variable lines__count_i range 0 .. LINE_LIMIT__COUNT_I := 0;
+    variable pieces__csplit_pieces;
+    variable number__count_i range 0 .. PIECE_LIMIT__COUNT_I := 0;
+    variable status__csplit_status := DONE__CSPLIT_STATUS;
+    variable written__flag := true;
+    start context_operands if WORDS__COUNT_I < 2__count_i {
+        write_error("csplit: missing operand");
+        start context_after if WORDS__COUNT_I == 1__count_i {
+            constant FILE__FILE_NAME := arguments__csplit_command.words__file_names.names__file_name[first];
+            write_error(" after ");
+            write_quoted(FILE__FILE_NAME.bytes__byte[first .. first + (FILE__FILE_NAME.size__count_i - 1__count_i)]);
+            leave context_after;
+        } end context_after;
+        write_error("\nTry 'csplit --help' for more information.\n");
+        return FAILED__CSPLIT_STATUS;
+    } end context_operands;
+    start context_refused if arguments__csplit_command.suffix__file_name.size__count_i > 0 {
+        write_error("csplit: -b (--suffix-format) is an option GNU's csplit takes and this one doesn't\n");
+        return FAILED__CSPLIT_STATUS;
+    } else if arguments__csplit_command.suppress_matched__flag {
+        write_error("csplit: --suppress-matched is an option GNU's csplit takes and this one doesn't\n");
+        return FAILED__CSPLIT_STATUS;
+    } else {
+        // Neither was given.
+        leave context_refused;
+    }
+    end context_refused;
+    // The file, opened first, as GNU's.
+    start context_open {
+        constant INPUT__FILE_NAME := arguments__csplit_command.words__file_names.names__file_name[first];
+        variable input__byte[4_096__count_i] := INPUT__FILE_NAME.bytes__byte;
+        start context_input {
+        constant INPUT_NAME__BYTE := input__byte[first .. first + (INPUT__FILE_NAME.size__count_i - 1__count_i)];
+        start context_named if not same_text__flag(INPUT_NAME__BYTE, "-") {
+            variable open__open_result := open_file(INPUT_NAME__BYTE);
+            start context_opened on open__open_result {
+                OPENED__OPEN_RESULT {
+                    file__count_i := open__open_result.file__count_i;
+                    standard__flag := false;
+                    leave context_opened;
+                }
+                FAILED__OPEN_RESULT {
+                    write_open_failure("csplit", INPUT_NAME__BYTE, open__open_result.open_error__file_error);
+                    return FAILED__CSPLIT_STATUS;
+                }
+            } end context_opened;
+            leave context_named;
+        } else {
+            file__count_i := standard_input();
+            leave context_named;
+        }
+        end context_named;
+        leave context_input;
+        } end context_input;
+        leave context_open;
+    } end context_open;
+    // The patterns, each compiled as it is read.
+    start loop_words if (loop_words.restarts() + 1__count_i) < WORDS__COUNT_I {
+        constant K__COUNT_I := loop_words.restarts() + 1__count_i;
+        constant ARGUMENT__FILE_NAME := arguments__csplit_command.words__file_names.names__file_name[first + K__COUNT_I];
+        variable argument__byte[4_096__count_i] := ARGUMENT__FILE_NAME.bytes__byte;
+        variable read__csplit_read;
+        start context_word {
+        constant WORD_TEXT__BYTE := argument__byte[first .. first + (ARGUMENT__FILE_NAME.size__count_i - 1__count_i)];
+        start context_repeat if (ARGUMENT__FILE_NAME.size__count_i > 0) and (WORD_TEXT__BYTE[first] == to_byte("{{")) {
+            start context_after_pattern if not repeatable__flag {
+                write_word_error(WORD_TEXT__BYTE, ": invalid pattern");
+                return FAILED__CSPLIT_STATUS;
+            } end context_after_pattern;
+            start context_closed if WORD_TEXT__BYTE[last] != to_byte("}}") {
+                write_word_error(WORD_TEXT__BYTE, ": '}}' is required in repeat count");
+                return FAILED__CSPLIT_STATUS;
+            } end context_closed;
+            start context_star if same_text__flag(WORD_TEXT__BYTE, "{{*}}") {
+                patterns__csplit_pattern[first + maximum(count__count_i - 1__count_i, 0)].forever__flag := true;
+                leave context_star;
+            } else {
+                constant TIMES__COUNT_I := repeat_count__count_i(WORD_TEXT__BYTE);
+                start context_number if TIMES__COUNT_I < 0 {
+                    // GNU quotes the word without its `}`.
+                    write_error("csplit: ");
+                    write_quoted(WORD_TEXT__BYTE[first .. last - 1__count_i]);
+                    write_error("}}: integer required between '{{' and '}}'\n");
+                    return FAILED__CSPLIT_STATUS;
+                } end context_number;
+                patterns__csplit_pattern[first + maximum(count__count_i - 1__count_i, 0)].repeats__count_i := maximum(TIMES__COUNT_I, 0);
+                leave context_star;
+            }
+            end context_star;
+            repeatable__flag := false;
+            restart loop_words;
+        } end context_repeat;
+        read__csplit_read := read_pattern__csplit_read(WORD_TEXT__BYTE, K__COUNT_I);
+        start context_word_error if read__csplit_read.error__count_i == INVALID_WORD__COUNT_I {
+            write_word_error(WORD_TEXT__BYTE, ": invalid pattern");
+            return FAILED__CSPLIT_STATUS;
+        } else if read__csplit_read.error__count_i == UNCLOSED_WORD__COUNT_I {
+            write_error("csplit: ");
+            write_error(WORD_TEXT__BYTE);
+            write_error(": closing delimiter '");
+            write_error(WORD_TEXT__BYTE[first .. first]);
+            write_error("' missing\n");
+            return FAILED__CSPLIT_STATUS;
+        } else if read__csplit_read.error__count_i == OFFSET_WORD__COUNT_I {
+            write_word_error(WORD_TEXT__BYTE, ": integer expected after delimiter");
+            return FAILED__CSPLIT_STATUS;
+        } else {
+            // A pattern.
+            leave context_word_error;
+        }
+        end context_word_error;
+        start context_pattern_kind if read__csplit_read.pattern__csplit_pattern.kind__count_i == LINE_PATTERN__COUNT_I {
+            constant LINE_NUMBER__COUNT_I := read__csplit_read.pattern__csplit_pattern.line__count_i;
+            start context_zero if LINE_NUMBER__COUNT_I == 0 {
+                write_error("csplit: ");
+                write_error(WORD_TEXT__BYTE);
+                write_error(": line number must be greater than zero\n");
+                return FAILED__CSPLIT_STATUS;
+            } end context_zero;
+            start context_order if LINE_NUMBER__COUNT_I < last_line__count_i {
+                write_error("csplit: line number ");
+                write_quoted(WORD_TEXT__BYTE);
+                write_error(" is smaller than preceding line number, {last_line__count_i}\n");
+                return FAILED__CSPLIT_STATUS;
+            } else if LINE_NUMBER__COUNT_I == last_line__count_i {
+                write_error("csplit: warning: line number ");
+                write_quoted(WORD_TEXT__BYTE);
+                write_error(" is the same as preceding line number\n");
+                leave context_order;
+            } else {
+                // After the line number before it.
+                leave context_order;
+            }
+            end context_order;
+            last_line__count_i := LINE_NUMBER__COUNT_I;
+            leave context_pattern_kind;
+        } else {
+            start context_regex_room if regexes__count_i >= REGEX_LIMIT__COUNT_I {
+                write_error("csplit: more than 8 regular expressions, the most this csplit holds (a static limit)\n");
+                return FAILED__CSPLIT_STATUS;
+            } end context_regex_room;
+            results__pattern_result[first + regexes__count_i] := regex__pattern_result(
+                    WORD_TEXT__BYTE[first + read__csplit_read.text_from__count_i .. first + (read__csplit_read.text_from__count_i + read__csplit_read.text_size__count_i - 1__count_i)]);
+            start context_compiled {
+                constant RESULT__PATTERN_RESULT := results__pattern_result[first + regexes__count_i];
+                start context_result on RESULT__PATTERN_RESULT {
+                    COMPILED__PATTERN_RESULT {
+                        leave context_result;
+                    }
+                    MALFORMED__PATTERN_RESULT {
+                        write_refused(WORD_TEXT__BYTE, RESULT__PATTERN_RESULT.error__pattern_error);
+                        return FAILED__CSPLIT_STATUS;
+                    }
+                } end context_result;
+                leave context_compiled;
+            } end context_compiled;
+            read__csplit_read.pattern__csplit_pattern.regex__count_i := regexes__count_i;
+            regexes__count_i := regexes__count_i + 1__count_i;
+            leave context_pattern_kind;
+        }
+        end context_pattern_kind;
+        patterns__csplit_pattern[first + count__count_i] := read__csplit_read.pattern__csplit_pattern;
+        count__count_i := count__count_i + 1__count_i;
+        repeatable__flag := true;
+        leave context_word;
+        } end context_word;
+        restart loop_words;
+    } end loop_words;
+    // All of the input, and where each line starts.
+    start context_read {
+        variable read__read_result := read_chunk(file__count_i);
+        start loop_read on read__read_result {
+            DATA__READ_RESULT {
+                constant SIZE__COUNT_I := read__read_result.size__count_i;
+                start context_full if (used__count_i + SIZE__COUNT_I) > TEXT_LIMIT__COUNT_I {
+                    write_error("csplit: the input is longer than 16777216 bytes, the most this csplit holds (a static memory limit)\n");
+                    return FAILED__CSPLIT_STATUS;
+                } end context_full;
+                text__byte[first + used__count_i .. first + used__count_i + (SIZE__COUNT_I - 1__count_i)] := read__read_result.data__byte[first .. first + (SIZE__COUNT_I - 1__count_i)];
+                used__count_i := used__count_i + SIZE__COUNT_I;
+                read__read_result := read_chunk(file__count_i);
+                restart loop_read;
+            }
+            ENDED__READ_RESULT {
+                leave loop_read;
+            }
+            FAILED__READ_RESULT {
+                // GNU's has made its first file when it reads.
+                start context_made if (not arguments__csplit_command.quiet__flag) and (not arguments__csplit_command.elide__flag)
+                        and (patterns__csplit_pattern[first].kind__count_i != SKIP_PATTERN__COUNT_I) {
+                    write_output("0\n");
+                    leave context_made;
+                } end context_made;
+                write_error("csplit: read error: ");
+                write_reason(read__read_result.read_error__file_error);
+                write_error("\n");
+                return FAILED__CSPLIT_STATUS;
+            }
+        } end loop_read;
+        leave context_read;
+    } end context_read;
+    start context_close if not standard__flag {
+        close_file(file__count_i);
+        leave context_close;
+    } end context_close;
+    start loop_starts if loop_starts.restarts() < used__count_i {
+        start context_newline if text__byte[first + loop_starts.restarts()] == to_byte("\n") {
+            start context_lines if lines__count_i >= LINE_LIMIT__COUNT_I {
+                write_error("csplit: the input has more than 1048576 lines, the most this csplit holds (a static memory limit)\n");
+                return FAILED__CSPLIT_STATUS;
+            } end context_lines;
+            lines__count_i := lines__count_i + 1__count_i;
+            starts__count_i[first + lines__count_i] := loop_starts.restarts() + 1__count_i;
+            leave context_newline;
+        } end context_newline;
+        restart loop_starts;
+    } end loop_starts;
+    // A last line without a newline is still a line.
+    start context_partial if (used__count_i > 0) and (starts__count_i[first + lines__count_i] < used__count_i) {
+        start context_partial_room if lines__count_i >= LINE_LIMIT__COUNT_I {
+            write_error("csplit: the input has more than 1048576 lines, the most this csplit holds (a static memory limit)\n");
+            return FAILED__CSPLIT_STATUS;
+        } end context_partial_room;
+        lines__count_i := lines__count_i + 1__count_i;
+        starts__count_i[first + lines__count_i] := used__count_i;
+        leave context_partial;
+    } end context_partial;
+    // Empty input and a line number first: GNU's makes its first file
+    // and stops.
+    start context_disappeared if (lines__count_i == 0) and (patterns__csplit_pattern[first].kind__count_i == LINE_PATTERN__COUNT_I) {
+        written__flag := made__flag(piece_name__file_name(PREFIX__FILE_NAME, arguments__csplit_command.digits__count_i, 0),
+                text__byte[first .. first + (used__count_i - 1__count_i)]);
+        return FAILED__CSPLIT_STATUS if not written__flag;
+        write_error("csplit: input disappeared\n");
+        return FAILED__CSPLIT_STATUS;
+    } end context_disappeared;
+    pieces__csplit_pieces := cut__csplit_pieces(patterns__csplit_pattern, count__count_i, results__pattern_result,
+            text__byte[first .. first + (used__count_i - 1__count_i)], starts__count_i, lines__count_i);
+    // Each piece: its file, unless the cutting failed (and not `-k`), then
+    // its size.
+    start loop_pieces if loop_pieces.restarts() < pieces__csplit_pieces.count__count_i {
+        constant PIECE_FROM__COUNT_I := starts__count_i[first + (pieces__csplit_pieces.froms__count_i[first + loop_pieces.restarts()] - 1__count_i)];
+        constant PIECE_TO__COUNT_I := starts__count_i[first + (pieces__csplit_pieces.ends__count_i[first + loop_pieces.restarts()] - 1__count_i)];
+        constant BYTES__COUNT_I := maximum(PIECE_TO__COUNT_I - PIECE_FROM__COUNT_I, 0);
+        restart loop_pieces if arguments__csplit_command.elide__flag and (BYTES__COUNT_I == 0);
+        start context_file if (pieces__csplit_pieces.error__count_i == 0) or arguments__csplit_command.keep__flag {
+            written__flag := made__flag(piece_name__file_name(PREFIX__FILE_NAME, arguments__csplit_command.digits__count_i, number__count_i),
+                    text__byte[first + PIECE_FROM__COUNT_I .. first + (PIECE_FROM__COUNT_I + BYTES__COUNT_I - 1__count_i)]);
+            return FAILED__CSPLIT_STATUS if not written__flag;
+            leave context_file;
+        } end context_file;
+        start context_size if not arguments__csplit_command.quiet__flag {
+            write_output("{BYTES__COUNT_I}\n");
+            leave context_size;
+        } end context_size;
+        number__count_i := minimum(number__count_i + 1__count_i, PIECE_LIMIT__COUNT_I);
+        restart loop_pieces;
+    } end loop_pieces;
+    start context_stopped if pieces__csplit_pieces.error__count_i > 0 {
+        constant STOP__FILE_NAME := arguments__csplit_command.words__file_names.names__file_name[first
+                + patterns__csplit_pattern[first + pieces__csplit_pieces.pattern__count_i].word__count_i];
+        write_stop(pieces__csplit_pieces, STOP__FILE_NAME.bytes__byte[first .. first + (STOP__FILE_NAME.size__count_i - 1__count_i)]);
+        status__csplit_status := FAILED__CSPLIT_STATUS;
+        leave context_stopped;
+    } end context_stopped;
+    return status__csplit_status;
+} end csplit__csplit_status;

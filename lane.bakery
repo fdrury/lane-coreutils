@@ -42,6 +42,10 @@ program comm {
     main: comm__comm_status,
 }
 
+program csplit {
+    main: csplit__csplit_status,
+}
+
 program cut {
     main: cut__cut_status,
 }

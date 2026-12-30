@@ -1,0 +1,110 @@
+// csplit (csplit.lane): its exit status, its command line, and the
+// patterns it takes.
+
+// GNU's: 0, or 1 for any failure.
+ordered choice csplit_status {
+    DONE__CSPLIT_STATUS,
+    FAILED__CSPLIT_STATUS,
+}
+
+encoding csplit_status exit_code {
+    DONE__CSPLIT_STATUS := 0,
+    FAILED__CSPLIT_STATUS := 1,
+}
+
+command csplit_command {
+    summary "Output pieces of FILE separated by PATTERN(s) to files 'xx00', 'xx01', ..., and output byte counts of each piece to standard output.";
+    usage_status FAILED__CSPLIT_STATUS;
+    option suffix__file_name {
+        short "-b";
+        long "--suffix-format";
+        placeholder "FORMAT";
+        default "";
+        help "use sprintf FORMAT instead of %02d (refused by this csplit)";
+    }
+    option prefix__file_name {
+        short "-f";
+        long "--prefix";
+        placeholder "PREFIX";
+        default "xx";
+        help "use PREFIX instead of 'xx'";
+    }
+    option keep__flag {
+        short "-k";
+        long "--keep-files";
+        help "do not remove output files on errors";
+    }
+    option suppress_matched__flag {
+        long "--suppress-matched";
+        help "suppress the lines matching PATTERN (refused by this csplit)";
+    }
+    option digits__count_i range 0 .. 99__count_i {
+        short "-n";
+        long "--digits";
+        placeholder "DIGITS";
+        default 2__count_i;
+        invalid "invalid number";
+        help "use specified number of digits instead of 2";
+    }
+    option quiet__flag {
+        short "-s";
+        short "-q";
+        long "--quiet";
+        long "--silent";
+        help "do not print counts of output file sizes";
+    }
+    option elide__flag {
+        short "-z";
+        long "--elide-empty-files";
+        help "suppress empty output files";
+    }
+    positional words__file_names {
+        placeholder "FILE PATTERN";
+        help "Read standard input if FILE is -.";
+    }
+}
+
+// A pattern from the command line: its kind (a line number, `/RE/`, or
+// `%RE%`, which skips), the line number or the pattern's index among the
+// compiled ones, the offset after a pattern, how many more times it
+// repeats (`{N}`) or whether it repeats while it matches (`{*}`), and
+// its word on the command line, for a message.
+record csplit_pattern {
+    kind__count_i range 0 .. 2__count_i;
+    line__count_i range 0 .. 999_999_999_999_999_999__count_i;
+    regex__count_i range 0 .. 8__count_i;
+    offset__count_i range -999_999_999_999_999_999__count_i .. 999_999_999_999_999_999__count_i;
+    repeats__count_i range 0 .. 999_999_999_999_999_999__count_i;
+    forever__flag;
+    word__count_i range 0 .. 1_024__count_i;
+}
+
+// A word read as a pattern, or why it was refused (0: it wasn't): the
+// pattern, and for `/RE/` and `%RE%` where its text is in the word.
+record csplit_read {
+    pattern__csplit_pattern;
+    text_from__count_i range 0 .. 4_096__count_i;
+    text_size__count_i range 0 .. 4_096__count_i;
+    error__count_i range 0 .. 4__count_i;
+}
+
+// The pieces the patterns cut the input into, as lines (each from its
+// first line up to but not including its end line, counted from 1), and
+// how many; then why the cutting stopped short (0: it didn't), at which
+// pattern, on which repetition.
+record csplit_pieces {
+    froms__count_i[65_536__count_i] range 1__count_i .. 1_048_577__count_i;
+    ends__count_i[65_536__count_i] range 1__count_i .. 1_048_577__count_i;
+    count__count_i range 0 .. 65_536__count_i;
+    error__count_i range 0 .. 5__count_i;
+    pattern__count_i range 0 .. 1_024__count_i;
+    repetition__count_i range 0 .. 999_999_999_999_999_999__count_i;
+}
+
+// A line searched: matched, not, or a back-reference's search that ran
+// out of steps.
+choice csplit_found {
+    MATCHED__CSPLIT_FOUND,
+    UNMATCHED__CSPLIT_FOUND,
+    SPENT__CSPLIT_FOUND,
+}

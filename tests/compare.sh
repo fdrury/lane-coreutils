@@ -28,7 +28,7 @@ verbose=0
 [ "${1:-}" = "-v" ] && { verbose=1; shift; }
 export LC_ALL=C
 
-tools="true false echo yes cat head wc basename dirname seq tee pwd tr uniq cut nl fold tail paste sum cksum tac comm join expand unexpand od base64 base32 md5sum sha1sum sha256sum factor split sort basenc pr sha224sum sha384sum sha512sum b2sum tsort fmt expr test [ printf numfmt grep sed"
+tools="true false echo yes cat head wc basename dirname seq tee pwd tr uniq cut nl fold tail paste sum cksum tac comm join expand unexpand od base64 base32 md5sum sha1sum sha256sum factor split sort basenc pr sha224sum sha384sum sha512sum b2sum tsort fmt expr test [ printf numfmt grep sed csplit"
 [ $# -gt 0 ] && tools="$*"
 
 # The file each tool is written in: its own name, but `[`, which no file
@@ -75,6 +75,9 @@ printf 'Apple\nbanana\nCHERRY\n[x]\nZ-z\n' > cases.txt
 printf 'foo bar foobar\nbarfoo foo_x foo\n\nxyz abc-def\n' > words.txt
 printf '1\n2\n3\n4\n5\n' > five.txt
 printf 'hello world\nfoo bar foobar\n\nbaaac\nabc\n' > edit.txt
+printf '1\n2\n3\n4\n5\n6\n7\n8\n9\n10\n' > csplit_ten.txt
+printf 'a\nb\na\nc\na\n' > csplit_abc.txt
+printf 'x\ny' > csplit_partial.txt
 mkdir folder
 printf 'secret\n' > locked.txt
 chmod 000 locked.txt
@@ -2432,6 +2435,104 @@ limit sed_extension 'this sed refuses' $none sed 's/o\+/x/' a.txt
 limit sed_long_line 'longer than 65536 bytes' $none sed p long_line.txt
 limit sed_patterns 'more than 8 patterns' $none sed -n '/1/p;/2/p;/3/p;/4/p;/5/p;/6/p;/7/p;/8/p;/9/p' a.txt
 limit sed_expressions 'more than 8 times' $none sed -e p -e p -e p -e p -e p -e p -e p -e p -e p a.txt
+# csplit's cases run in a fresh folder, then show the files it left.
+pieces='; s=$?; head -v -n 99 -- * 2>&1; exit $s'
+scripted csplit_3 csplit '$t ../csplit_ten.txt 3'"$pieces"
+scripted csplit_3_7 csplit '$t ../csplit_ten.txt 3 7'"$pieces"
+scripted csplit_3_repeat_2 csplit '$t ../csplit_ten.txt 3 {2}'"$pieces"
+scripted csplit_3_forever csplit '$t ../csplit_ten.txt 3 {*}'"$pieces"
+scripted csplit_4_forever csplit '$t ../csplit_ten.txt 4 {*}'"$pieces"
+scripted csplit_11 csplit '$t ../csplit_ten.txt 11'"$pieces"
+scripted csplit_10 csplit '$t ../csplit_ten.txt 10'"$pieces"
+scripted csplit_1 csplit '$t ../csplit_ten.txt 1'"$pieces"
+scripted csplit_3_3 csplit '$t ../csplit_ten.txt 3 3'"$pieces"
+scripted csplit_5_3 csplit '$t ../csplit_ten.txt 5 3'"$pieces"
+scripted csplit_0 csplit '$t ../csplit_ten.txt 0'"$pieces"
+scripted csplit_re_a_forever csplit '$t ../csplit_abc.txt /a/ {*}'"$pieces"
+scripted csplit_re_a csplit '$t ../csplit_abc.txt /a/'"$pieces"
+scripted csplit_re_a_re_a csplit '$t ../csplit_abc.txt /a/ /a/'"$pieces"
+scripted csplit_re_a_1_forever csplit '$t ../csplit_abc.txt /a/1 {*}'"$pieces"
+scripted csplit_re_a_minus_1_forever csplit '$t ../csplit_abc.txt /a/-1 {*}'"$pieces"
+scripted csplit_skip_a_skip_re_c csplit '$t ../csplit_abc.txt %a% /c/'"$pieces"
+scripted csplit_skip_b_skip_1 csplit '$t ../csplit_abc.txt %b%1'"$pieces"
+scripted csplit_re_x csplit '$t ../csplit_abc.txt /x/'"$pieces"
+scripted csplit_minus_k_re_x csplit '$t -k ../csplit_abc.txt /x/'"$pieces"
+scripted csplit_re_a_repeat_5 csplit '$t ../csplit_abc.txt /a/ {5}'"$pieces"
+scripted csplit_minus_k_re_a_repeat_5 csplit '$t -k ../csplit_abc.txt /a/ {5}'"$pieces"
+scripted csplit_re_b_forever csplit '$t ../csplit_abc.txt /b/ {*}'"$pieces"
+scripted csplit_minus_z_re_a_forever csplit '$t -z ../csplit_abc.txt /a/ {*}'"$pieces"
+scripted csplit_minus_s_re_c csplit '$t -s ../csplit_abc.txt /c/'"$pieces"
+scripted csplit_minus_f_pre_minus_n_3_re_c csplit '$t -f pre -n 3 ../csplit_abc.txt /c/'"$pieces"
+scripted csplit_partial_re_y csplit '$t ../csplit_partial.txt /y/'"$pieces"
+scripted csplit_re_5_plus_2_re_3 csplit '$t ../csplit_ten.txt /5/+2 /3/'"$pieces"
+scripted csplit_5_re_3 csplit '$t ../csplit_ten.txt 5 /3/'"$pieces"
+scripted csplit_re_5_minus_6 csplit '$t ../csplit_ten.txt /5/-6'"$pieces"
+scripted csplit_re_a_repeat_0 csplit '$t ../csplit_abc.txt '\''/a/'\'' '\''{0}'\'''"$pieces"
+scripted csplit_none csplit '$t ../csplit_abc.txt'"$pieces"
+scripted csplit_x csplit '$t ../csplit_abc.txt '\''x'\'''"$pieces"
+scripted csplit_re_a_2 csplit '$t ../csplit_abc.txt '\''/a'\'''"$pieces"
+scripted csplit_re_a_x csplit '$t ../csplit_abc.txt '\''/a/x'\'''"$pieces"
+scripted csplit_repeat_2 csplit '$t ../csplit_abc.txt '\''{2}'\'''"$pieces"
+scripted csplit_nofile_1 csplit '$t nofile 1'"$pieces"
+scripted csplit_0x2 csplit '$t ../csplit_ten.txt 0x2'"$pieces"
+scripted csplit_2_repeat_3_9 csplit '$t ../csplit_ten.txt 2 {3} 9'"$pieces"
+scripted csplit_re_paren csplit '$t ../csplit_abc.txt '\''/\(/'\'''"$pieces"
+scripted csplit_re_a_repeat_x csplit '$t ../csplit_abc.txt '\''/a/'\'' '\''{x}'\'''"$pieces"
+scripted csplit_re_a_repeat_2 csplit '$t ../csplit_abc.txt '\''/a/'\'' '\''{2'\'''"$pieces"
+scripted csplit_re_a_repeat_minus_1 csplit '$t ../csplit_abc.txt '\''/a/'\'' '\''{-1}'\'''"$pieces"
+scripted csplit_minus_n_x_re_c csplit '$t -n x ../csplit_abc.txt /c/'"$pieces"
+scripted csplit_minus_n_1_re_a_forever csplit '$t -n 1 ../csplit_abc.txt /a/ {*}'"$pieces"
+scripted csplit_minus_n_0_re_c csplit '$t -n 0 ../csplit_abc.txt /c/'"$pieces"
+scripted csplit_re_a_plus csplit '$t ../csplit_abc.txt /a/+'"$pieces"
+scripted csplit_re_a_plus_1x csplit '$t ../csplit_abc.txt /a/+1x'"$pieces"
+scripted csplit_skip_a_skip_minus_1 csplit '$t ../csplit_abc.txt '\''%a%-1'\'''"$pieces"
+scripted csplit_skip_c_skip_minus_1_re_a csplit '$t ../csplit_abc.txt '\''%c%-1'\'' /a/'"$pieces"
+scripted csplit_empty_re_a csplit '$t ../empty.txt /a/'"$pieces"
+scripted csplit_empty_1 csplit '$t ../empty.txt 1'"$pieces"
+scripted csplit_2_re_3 csplit '$t ../csplit_ten.txt 2 /3/ '"$pieces"
+scripted csplit_3_re_1 csplit '$t ../csplit_ten.txt 3 /1/'"$pieces"
+scripted csplit_3_re_2 csplit '$t ../csplit_ten.txt 3 /2/'"$pieces"
+scripted csplit_re_2_1 csplit '$t ../csplit_ten.txt /2/ 1'"$pieces"
+scripted csplit_re_3_2 csplit '$t ../csplit_ten.txt /3/ 2'"$pieces"
+scripted csplit_minus_k_3_12 csplit '$t -k ../csplit_ten.txt 3 12'"$pieces"
+scripted csplit_minus_k_5_forever csplit '$t -k ../csplit_ten.txt 5 {*}'"$pieces"
+scripted csplit_plus_3 csplit '$t ../csplit_ten.txt +3'"$pieces"
+scripted csplit_03 csplit '$t ../csplit_ten.txt 03'"$pieces"
+scripted csplit_3x csplit '$t ../csplit_ten.txt 3x'"$pieces"
+scripted csplit_re_1_forever_4 csplit '$t ../csplit_ten.txt '\''/1/'\'' '\''{*}'\'' 4'"$pieces"
+scripted csplit_skip_1_skip_forever csplit '$t ../csplit_ten.txt '\''%1%'\'' '\''{*}'\'''"$pieces"
+scripted csplit_skip_0_minus_9_skip_forever csplit '$t ../csplit_ten.txt '\''%[0-9]%'\'' '\''{*}'\'' '"$pieces"
+scripted csplit_minus_z_1_1_2 csplit '$t -z ../csplit_ten.txt 1 1 2'"$pieces"
+scripted csplit_re_a_i csplit '$t ../csplit_abc.txt '\''/a/I'\'''"$pieces"
+scripted csplit_re_a_3 csplit '$t ../csplit_abc.txt '\''/A/'\'''"$pieces"
+scripted csplit_minus_e_re_c csplit '$t -E ../csplit_abc.txt /c/'"$pieces"
+scripted csplit_a csplit '$t ../csplit_abc.txt '\''|a|'\'''"$pieces"
+scripted csplit_re_a_0 csplit '$t ../csplit_abc.txt '\''/a/0'\'''"$pieces"
+scripted csplit_re_a_minus_0 csplit '$t ../csplit_abc.txt '\''/a/-0'\'''"$pieces"
+scripted csplit_re_a_1_re_a_minus_1 csplit '$t ../csplit_abc.txt '\''/a/1'\'' '\''/a/-1'\'''"$pieces"
+scripted csplit_re_5_minus_2_re_5 csplit '$t ../csplit_ten.txt '\''/5/-2'\'' '\''/5/'\'''"$pieces"
+scripted csplit_minus_q_re_c csplit '$t -q ../csplit_abc.txt /c/'"$pieces"
+scripted csplit_minus_minus_quiet_re_c csplit '$t --quiet ../csplit_abc.txt /c/'"$pieces"
+scripted csplit_minus_minus_silent_re_c csplit '$t --silent ../csplit_abc.txt /c/'"$pieces"
+scripted csplit_minus_minus_prefix_yy_minus_minus_di csplit '$t --prefix=yy --digits=3 --keep-files --elide-empty-files ../csplit_abc.txt /a/ {*}'"$pieces"
+scripted csplit_minus_f_re_c csplit '$t -f '\'''\'' ../csplit_abc.txt /c/'"$pieces"
+scripted csplit_re_c_extra_re csplit '$t ../csplit_abc.txt /c/ extra/'"$pieces"
+scripted csplit_minus_re_c csplit '$t - /c/ < ../csplit_abc.txt < ../csplit_abc.txt'"$pieces"
+scripted csplit_99999999999999999999 csplit '$t ../csplit_ten.txt 99999999999999999999'"$pieces"
+scripted csplit_re_apeat_1_re csplit '$t ../csplit_ten.txt '\''/a\{1/'\'''"$pieces"
+scripted csplit_re_a_repeat_99999999999999999999 csplit '$t ../csplit_ten.txt '\''/a/'\'' '\''{99999999999999999999}'\'''"$pieces"
+scripted csplit_folder_1 csplit '$t ../folder 1'"$pieces"
+scripted csplit_re_a_repeat_1_repeat_1 csplit '$t ../csplit_abc.txt /a/ {1} {1}'"$pieces"
+scripted csplit_2_repeat_plus_1 csplit '$t ../csplit_abc.txt 2 {+1}'"$pieces"
+scripted csplit_re_re csplit '$t ../csplit_abc.txt '\''//'\'' '"$pieces"
+scripted csplit_re_a_b_re csplit '$t ../csplit_abc.txt '\''/a/b/'\'''"$pieces"
+scripted csplit_its csplit '$t ../csplit_abc.txt "it'\''s"'"$pieces"
+scripted csplit_1_x csplit '$t ../csplit_abc.txt 1 x'"$pieces"
+scripted csplit_minus_minus_minus_1 csplit '$t -- ../csplit_abc.txt -1'"$pieces"
+scripted csplit_locked csplit '$t ../locked.txt 1'"$pieces"
+limit csplit_suffix_format '-b (--suffix-format)' $none csplit -b '%03d' a.txt /o/
+limit csplit_suppress_matched '--suppress-matched' $none csplit --suppress-matched a.txt /o/
+limit csplit_extension 'this csplit refuses' $none csplit a.txt '/a\/b/'
 run test_none       $none test
 run test_string     $none test hello
 run test_empty      $none test ''
