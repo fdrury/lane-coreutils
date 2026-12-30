@@ -8,14 +8,16 @@
 // ranges (`a-z`), the classes of the C locale (`[:alpha:]` ...),
 // `[=c=]`, and repeats (`[c*n]`, and `[c*]` to fill SET2). Options come
 // before the sets, as GNU's do (an option after them is a set). GNU's
-// messages for every misuse it reports. Sets are written out in static
-// memory: one longer than 65536 bytes (with its repeats) is refused.
-// Bytes beyond ASCII are bytes, as in the C locale; GNU's hidden `-A` is
-// not supported.
+// messages for every misuse it reports. The command line is declared in
+// commands.recipe (`tr_command`, LN-198): each set as written is at most
+// 65536 bytes, and an operand after the second at most 4096 (it is only
+// named in "extra operand"). Sets are written out in static memory: one
+// longer than 65536 bytes (with its repeats) is refused. Bytes beyond
+// ASCII are bytes, as in the C locale; GNU's hidden `-A` is not supported.
 // Run: lane run tr.lane --main tr__tr_status -- [-cdst] SET1 [SET2]
 
-use local common::bytes { DECIMAL_BASE__COUNT_I, DELETE_CODE__COUNT_I, same_text__flag, starts_with_text__flag };
-use local common::report { write_invalid_option, write_name, write_reason, write_try_help, write_unrecognized_option };
+use local common::bytes { DECIMAL_BASE__COUNT_I, DELETE_CODE__COUNT_I, same_text__flag };
+use local common::report { write_name, write_reason, write_try_help };
 
 // The longest set, written out.
 constant SET_LIMIT__COUNT_I := 65_536__count_i;
@@ -71,8 +73,6 @@ constant RANGE_LENGTH__COUNT_I := 3__count_i;
 
 // The sets, SET1 and SET2.
 constant BOTH_SETS__COUNT_I := 2__count_i;
-// The shortest option word, `-d`: a lone `-` is a set.
-constant SHORTEST_OPTION__COUNT_I := 2__count_i;
 
 // The byte an escape stands for: `\a`, `\b`, `\f`, `\n`, `\r`, `\t`,
 // `\v`, and any other byte for itself (`\\`, `\-`).
@@ -525,11 +525,12 @@ function misaligned__flag(first__set_bytes, second__set_bytes) {
 } end misaligned__flag;
 
 // Translates, deletes, and squeezes standard input onto standard output,
-// with SET1 (and SET2 if `second__flag`) at arguments `at__count_i` on.
+// with SET1 the operand `string1__byte` (and SET2 `string2__byte` if
+// `second__flag`).
 // Gives the exit status: 1 if a set is refused or reading fails.
-procedure run__tr_status(at__count_i range 0 .. 2_147_483_647__count_i, second__flag, complement__flag, delete__flag, squeeze__flag, truncate__flag) {
+procedure run__tr_status(string1__byte[], string2__byte[], second__flag, complement__flag, delete__flag, squeeze__flag, truncate__flag) {
     constant TRANSLATING__FLAG := second__flag and (not delete__flag);
-    constant FIRST__UNESCAPED := unescaped__unescaped(argument(at__count_i));
+    constant FIRST__UNESCAPED := unescaped__unescaped(string1__byte);
     variable first__set_bytes := parsed__set_bytes(FIRST__UNESCAPED, 0);
     variable second__unescaped := FIRST__UNESCAPED;
     variable second__set_bytes := first__set_bytes;
@@ -549,7 +550,7 @@ procedure run__tr_status(at__count_i range 0 .. 2_147_483_647__count_i, second__
         return FAILED__TR_STATUS;
     } end context_first;
     start context_second if second__flag {
-        second__unescaped := unescaped__unescaped(argument(at__count_i + 1__count_i));
+        second__unescaped := unescaped__unescaped(string2__byte);
         warn(second__unescaped);
         second__set_bytes := parsed__set_bytes(second__unescaped, 0);
         leave context_second if second__set_bytes.problem__count_i == 0;
@@ -719,110 +720,79 @@ procedure run__tr_status(at__count_i range 0 .. 2_147_483_647__count_i, second__
     return status__tr_status;
 } end run__tr_status;
 
-// Reports a usage error's first line, then GNU's hint (the caller exits
-// with 1).
-procedure misuse(message__text[], word__count_i range 0 .. 2_147_483_647__count_i, note__text[]) {
+// Reports a usage error's first line, naming an operand, then GNU's hint
+// (the caller exits with 1).
+procedure misuse(message__text[], word__byte[], note__text[]) {
     write_error("tr: ");
     write_error(message__text);
-    write_name(argument(word__count_i), true);
+    write_name(word__byte, true);
     write_error("\n");
     write_error(note__text);
     write_try_help("tr");
     return;
 } end misuse;
 
-procedure tr__tr_status(void) {
-    variable complement__flag := false;
-    variable delete__flag := false;
-    variable squeeze__flag := false;
-    variable truncate__flag := false;
-    variable k__count_i range 0 .. 2_147_483_647__count_i := 0;
-    variable operands__count_i range 0 .. 2_147_483_647__count_i;
+procedure tr__tr_status(arguments__tr_command) {
+    constant COMPLEMENT__FLAG := arguments__tr_command.complement__flag;
+    constant DELETE__FLAG := arguments__tr_command.delete__flag;
+    constant SQUEEZE__FLAG := arguments__tr_command.squeeze__flag;
+    constant TRUNCATE__FLAG := arguments__tr_command.truncate__flag;
+    constant STRING1__TR_WORD := arguments__tr_command.string1__tr_word;
+    constant STRING2__TR_WORD_N := arguments__tr_command.string2__tr_word_n;
+    variable operands__count_i range 1__count_i .. 1_026__count_i := 1__count_i;
     variable least__count_i range 1__count_i .. 2__count_i := 1__count_i;
     variable most__count_i range 1__count_i .. 2__count_i := BOTH_SETS__COUNT_I;
-    variable status__tr_status;
-    // The options, up to the first set (or `--`).
-    start loop_options if k__count_i < argument_count() {
-        constant SIZE__COUNT_I := argument(k__count_i).capacity();
-        leave loop_options if (SIZE__COUNT_I < SHORTEST_OPTION__COUNT_I) or (not starts_with_text__flag(argument(k__count_i), "-"));
-        start context_end if same_text__flag(argument(k__count_i), "--") {
-            k__count_i := k__count_i + 1__count_i;
-            leave loop_options;
-        } end context_end;
-        start context_kind if same_text__flag(argument(k__count_i), "--complement") {
-            complement__flag := true;
-            leave context_kind;
-        } else if same_text__flag(argument(k__count_i), "--delete") {
-            delete__flag := true;
-            leave context_kind;
-        } else if same_text__flag(argument(k__count_i), "--squeeze-repeats") {
-            squeeze__flag := true;
-            leave context_kind;
-        } else if same_text__flag(argument(k__count_i), "--truncate-set1") {
-            truncate__flag := true;
-            leave context_kind;
-        } else if starts_with_text__flag(argument(k__count_i), "--") {
-            write_unrecognized_option("tr", argument(k__count_i));
-            return FAILED__TR_STATUS;
-        } else {
-            start loop_letters for letter__byte in argument(k__count_i)[first + 1__count_i .. first + (SIZE__COUNT_I - 1__count_i)] {
-                start context_letter if (letter__byte == to_byte("c")) or (letter__byte == to_byte("C")) {
-                    complement__flag := true;
-                    leave context_letter;
-                } else if letter__byte == to_byte("d") {
-                    delete__flag := true;
-                    leave context_letter;
-                } else if letter__byte == to_byte("s") {
-                    squeeze__flag := true;
-                    leave context_letter;
-                } else if letter__byte == to_byte("t") {
-                    truncate__flag := true;
-                    leave context_letter;
-                } else {
-                    write_invalid_option("tr", letter__byte);
-                    return FAILED__TR_STATUS;
-                }
-                end context_letter;
-                restart loop_letters;
-            } end loop_letters;
-            leave context_kind;
-        }
-        end context_kind;
-        k__count_i := k__count_i + 1__count_i;
-        restart loop_options;
-    } end loop_options;
+    variable status__tr_status := SUCCESS__TR_STATUS;
     // How many sets: two to translate, or to delete and squeeze; one to
     // delete, or to squeeze; one or two to squeeze.
-    operands__count_i := argument_count() - k__count_i;
-    start context_least if not (delete__flag xor squeeze__flag) {
+    start context_count on STRING2__TR_WORD_N {
+        null {
+            leave context_count;
+        }
+        not null {
+            operands__count_i := BOTH_SETS__COUNT_I + arguments__tr_command.extra__file_names.count__count_i;
+            leave context_count;
+        }
+    } end context_count;
+    start context_least if not (DELETE__FLAG xor SQUEEZE__FLAG) {
         least__count_i := BOTH_SETS__COUNT_I;
         leave context_least;
     } end context_least;
-    start context_most if delete__flag and (not squeeze__flag) {
+    start context_most if DELETE__FLAG and (not SQUEEZE__FLAG) {
         most__count_i := 1__count_i;
         leave context_most;
     } end context_most;
-    start context_missing if operands__count_i == 0 {
-        write_error("tr: missing operand\n");
-        write_try_help("tr");
+    start context_missing if operands__count_i < least__count_i {
+        start context_both if SQUEEZE__FLAG {
+            misuse("missing operand after ", STRING1__TR_WORD.bytes__byte[first .. first + (STRING1__TR_WORD.size__count_i - 1__count_i)], "Two strings must be given when both deleting and squeezing repeats.\n");
+            return FAILED__TR_STATUS;
+        } end context_both;
+        misuse("missing operand after ", STRING1__TR_WORD.bytes__byte[first .. first + (STRING1__TR_WORD.size__count_i - 1__count_i)], "Two strings must be given when translating.\n");
         return FAILED__TR_STATUS;
-    } else if (operands__count_i < least__count_i) and squeeze__flag {
-        misuse("missing operand after ", argument_count() - 1__count_i, "Two strings must be given when both deleting and squeezing repeats.\n");
-        return FAILED__TR_STATUS;
-    } else if operands__count_i < least__count_i {
-        misuse("missing operand after ", argument_count() - 1__count_i, "Two strings must be given when translating.\n");
-        return FAILED__TR_STATUS;
-    } else if (operands__count_i > most__count_i) and (operands__count_i == BOTH_SETS__COUNT_I) {
-        misuse("extra operand ", k__count_i + most__count_i, "Only one string may be given when deleting without squeezing repeats.\n");
-        return FAILED__TR_STATUS;
-    } else if operands__count_i > most__count_i {
-        misuse("extra operand ", k__count_i + most__count_i, "");
-        return FAILED__TR_STATUS;
-    } else {
-        // One or two sets, as the options need.
-        leave context_missing;
-    }
-    end context_missing;
-    status__tr_status := run__tr_status(k__count_i, operands__count_i == BOTH_SETS__COUNT_I, complement__flag, delete__flag, squeeze__flag, truncate__flag);
+    } end context_missing;
+    start context_one on STRING2__TR_WORD_N {
+        null {
+            status__tr_status := run__tr_status(STRING1__TR_WORD.bytes__byte[first .. first + (STRING1__TR_WORD.size__count_i - 1__count_i)], STRING1__TR_WORD.bytes__byte[first .. first + (STRING1__TR_WORD.size__count_i - 1__count_i)], false, COMPLEMENT__FLAG, DELETE__FLAG, SQUEEZE__FLAG, TRUNCATE__FLAG);
+            leave context_one;
+        }
+        not null {
+            // The first operand beyond the most is the one named.
+            start context_second_extra if most__count_i == 1__count_i {
+                start context_note if operands__count_i == BOTH_SETS__COUNT_I {
+                    misuse("extra operand ", STRING2__TR_WORD_N.bytes__byte[first .. first + (STRING2__TR_WORD_N.size__count_i - 1__count_i)], "Only one string may be given when deleting without squeezing repeats.\n");
+                    return FAILED__TR_STATUS;
+                } end context_note;
+                misuse("extra operand ", STRING2__TR_WORD_N.bytes__byte[first .. first + (STRING2__TR_WORD_N.size__count_i - 1__count_i)], "");
+                return FAILED__TR_STATUS;
+            } end context_second_extra;
+            start context_third_extra if operands__count_i > BOTH_SETS__COUNT_I {
+                constant EXTRA__FILE_NAME := arguments__tr_command.extra__file_names.names__file_name[first];
+                misuse("extra operand ", EXTRA__FILE_NAME.bytes__byte[first .. first + (EXTRA__FILE_NAME.size__count_i - 1__count_i)], "");
+                return FAILED__TR_STATUS;
+            } end context_third_extra;
+            status__tr_status := run__tr_status(STRING1__TR_WORD.bytes__byte[first .. first + (STRING1__TR_WORD.size__count_i - 1__count_i)], STRING2__TR_WORD_N.bytes__byte[first .. first + (STRING2__TR_WORD_N.size__count_i - 1__count_i)], true, COMPLEMENT__FLAG, DELETE__FLAG, SQUEEZE__FLAG, TRUNCATE__FLAG);
+            leave context_one;
+        }
+    } end context_one;
     return status__tr_status;
 } end tr__tr_status;

@@ -91,7 +91,7 @@ program join {
 }
 
 program md5sum {
-    main: md5sum__md5sum_status,
+    main: md5sum__digest_status,
 }
 
 program nl {
@@ -127,23 +127,23 @@ program seq {
 }
 
 program sha1sum {
-    main: sha1sum__sha1sum_status,
+    main: sha1sum__digest_status,
 }
 
 program sha224sum {
-    main: sha224sum__sha224sum_status,
+    main: sha224sum__digest_status,
 }
 
 program sha256sum {
-    main: sha256sum__sha256sum_status,
+    main: sha256sum__digest_status,
 }
 
 program sha384sum {
-    main: sha384sum__sha384sum_status,
+    main: sha384sum__digest_status,
 }
 
 program sha512sum {
-    main: sha512sum__sha512sum_status,
+    main: sha512sum__digest_status,
 }
 
 program sort {

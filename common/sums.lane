@@ -1,5 +1,6 @@
-// Sums: the body of the procedure that sums.liner lists, with the
-// helpers it uses.
+// Sums: the bodies of the procedures that sums.liner lists, with the
+// helpers they use. `b2sum` reads its own words (`run_sums__shared_run`);
+// the other tools' command line is declared (`digest_command`).
 
 use local common::bytes { DASH__BYTE, DECIMAL_BASE__COUNT_I, same_text__flag,
         starts_with_text__flag };
@@ -1032,9 +1033,8 @@ procedure write_only_checking(tool__text[], name__text[]) {
 // Whether the option word `word__byte` takes the next argument
 // as its value, as `b2sum`'s `-l` does when it ends the word (`-bl 256`),
 // and `--length` without `=`.
-function takes_next__flag(word__byte[], sized__flag) {
+function takes_next__flag(word__byte[]) {
     constant SIZE__COUNT_I := word__byte.capacity();
-    return false if not sized__flag;
     start context_long if starts_with_text__flag(word__byte, "--") {
         constant MATCH__OPTION_MATCH :=
                 long_option__option_match(word__byte, LONG_NAMES__TEXT);
@@ -1070,13 +1070,143 @@ procedure write_invalid_length(tool__text[], value__byte[], reason__text[]) {
     return;
 } end write_invalid_length;
 
+// Writes GNU's report of the first options that don't go together, in
+// GNU's order, if any don't.
+procedure clashing_options__shared_run(tool__text[], flags__sum_flags) {
+    start context_text if flags__sum_flags.tag__flag and (not flags__sum_flags.binary__flag) {
+        write_usage(tool__text, "--tag does not support --text mode");
+        return FAILED__SHARED_RUN;
+    } end context_text;
+    start context_checking if flags__sum_flags.check__flag {
+        start context_zero if flags__sum_flags.zero__flag {
+            write_usage(tool__text, "the --zero option is not supported when verifying checksums");
+            return FAILED__SHARED_RUN;
+        } end context_zero;
+        start context_tag if flags__sum_flags.tag__flag {
+            write_usage(tool__text, "the --tag option is meaningless when verifying checksums");
+            return FAILED__SHARED_RUN;
+        } end context_tag;
+        start context_mode if flags__sum_flags.mode_given__flag {
+            write_usage(tool__text, "the --binary and --text options are meaningless when verifying checksums");
+            return FAILED__SHARED_RUN;
+        } end context_mode;
+        leave context_checking;
+    } else {
+        start context_missing_3 if flags__sum_flags.ignore_missing__flag {
+            write_only_checking(tool__text, "ignore-missing");
+            return FAILED__SHARED_RUN;
+        } end context_missing_3;
+        start context_status if flags__sum_flags.status__flag {
+            write_only_checking(tool__text, "status");
+            return FAILED__SHARED_RUN;
+        } end context_status;
+        start context_warn if flags__sum_flags.warn__flag {
+            write_only_checking(tool__text, "warn");
+            return FAILED__SHARED_RUN;
+        } end context_warn;
+        start context_quiet if flags__sum_flags.quiet__flag {
+            write_only_checking(tool__text, "quiet");
+            return FAILED__SHARED_RUN;
+        } end context_quiet;
+        start context_strict if flags__sum_flags.strict__flag {
+            write_only_checking(tool__text, "strict");
+            return FAILED__SHARED_RUN;
+        } end context_strict;
+        leave context_checking;
+    }
+    end context_checking;
+    return SUCCEEDED__SHARED_RUN;
+} end clashing_options__shared_run;
+
+// Checks the files the file named lists (`-c`), or writes its digest
+// line.
+procedure run_named__shared_run(tool__text[], tag__text[], kind__digest_kind,
+        size__count_i range 1__count_i .. 64__count_i, name__byte[], flags__sum_flags)
+{
+    variable status__shared_run;
+    start context_how if flags__sum_flags.check__flag {
+        status__shared_run := check_list__shared_run(tool__text, tag__text,
+                kind__digest_kind, name__byte, flags__sum_flags);
+        leave context_how;
+    } else {
+        status__shared_run := sum_named__shared_run(tool__text, tag__text,
+                kind__digest_kind, size__count_i, name__byte, flags__sum_flags);
+        leave context_how;
+    }
+    end context_how;
+    return status__shared_run;
+} end run_named__shared_run;
+
+procedure run_declared_sums__shared_run(tool__text[], tag__text[], kind__digest_kind,
+        arguments__digest_command)
+{
+    constant FILES__COUNT_I := arguments__digest_command.files__file_names.count__count_i;
+    constant SIZE__COUNT_I := (hex_length__count_i(kind__digest_kind) / HEX_PER_BYTE__COUNT_I)
+            .round_toward_zero();
+    variable flags__sum_flags := NO_FLAGS__SUM_FLAGS;
+    variable status__shared_run := SUCCEEDED__SHARED_RUN;
+    variable clash__shared_run;
+    flags__sum_flags.check__flag := arguments__digest_command.check__flag;
+    flags__sum_flags.ignore_missing__flag := arguments__digest_command.ignore_missing__flag;
+    flags__sum_flags.strict__flag := arguments__digest_command.strict__flag;
+    flags__sum_flags.tag__flag := arguments__digest_command.tag__flag;
+    flags__sum_flags.zero__flag := arguments__digest_command.zero__flag;
+    start context_report on arguments__digest_command.report__sum_report {
+        ALL__SUM_REPORT {
+            leave context_report;
+        }
+        QUIET__SUM_REPORT {
+            flags__sum_flags.quiet__flag := true;
+            leave context_report;
+        }
+        STATUS__SUM_REPORT {
+            flags__sum_flags.status__flag := true;
+            leave context_report;
+        }
+        WARN__SUM_REPORT {
+            flags__sum_flags.warn__flag := true;
+            leave context_report;
+        }
+    } end context_report;
+    start context_mode on arguments__digest_command.mode__sum_mode {
+        UNSAID__SUM_MODE {
+            leave context_mode;
+        }
+        BINARY__SUM_MODE {
+            flags__sum_flags.mode_given__flag := true;
+            flags__sum_flags.binary__flag := true;
+            leave context_mode;
+        }
+        TEXT__SUM_MODE {
+            // With `--tag`, `-t` came after it: GNU refuses that below.
+            flags__sum_flags.mode_given__flag := true;
+            leave context_mode;
+        }
+    } end context_mode;
+    clash__shared_run := clashing_options__shared_run(tool__text, flags__sum_flags);
+    return FAILED__SHARED_RUN if clash__shared_run == FAILED__SHARED_RUN;
+    // The files, in order: `-` if none was named.
+    start loop_files for name__file_name in arguments__digest_command.files__file_names
+            .names__file_name[first .. first + (FILES__COUNT_I - 1__count_i)]
+    {
+        constant FILE__SHARED_RUN := run_named__shared_run(tool__text, tag__text,
+                kind__digest_kind, SIZE__COUNT_I,
+                name__file_name.bytes__byte[first
+                .. first + (name__file_name.size__count_i - 1__count_i)],
+                flags__sum_flags);
+        status__shared_run := maximum(status__shared_run, FILE__SHARED_RUN);
+        restart loop_files;
+    } end loop_files;
+    return status__shared_run;
+} end run_declared_sums__shared_run;
+
 procedure run_sums__shared_run(tool__text[], tag__text[], kind__digest_kind) {
-    constant SIZED__FLAG := kind__digest_kind == BLAKE2B__DIGEST_KIND;
     variable flags__sum_flags := NO_FLAGS__SUM_FLAGS;
     variable ended__flag := false;
     variable files__count_i range 0 .. 2_147_483_647__count_i := 0;
     variable k__count_i range 0 .. 2_147_483_647__count_i := 0;
     variable status__shared_run := SUCCEEDED__SHARED_RUN;
+    variable clash__shared_run;
     // `b2sum -l`: the length in bits (0 for the longest), or where the
     // last value too long is (argument `length_word__count_i`, from byte
     // `length_from__count_i`), which GNU refuses after reading every
@@ -1104,10 +1234,6 @@ procedure run_sums__shared_run(tool__text[], tag__text[], kind__digest_kind) {
                 FOUND__OPTION_MATCH {
                     constant OPTION__SUM_OPTION := LONG_OPTIONS__SUM_OPTION[first + MATCH__OPTION_MATCH.option__count_i];
                     start context_length if OPTION__SUM_OPTION == LENGTH__SUM_OPTION {
-                        start context_other if not SIZED__FLAG {
-                            write_unrecognized_option(tool__text, argument(k__count_i));
-                            return FAILED__SHARED_RUN;
-                        } end context_other;
                         value__flag := true;
                         start context_where if has_value__flag(argument(k__count_i)) {
                             value_from__count_i :=
@@ -1168,7 +1294,7 @@ procedure run_sums__shared_run(tool__text[], tag__text[], kind__digest_kind) {
                 } else if letter__byte == to_byte("z") {
                     flags__sum_flags := with_option__sum_flags(flags__sum_flags, ZERO__SUM_OPTION);
                     leave context_letter;
-                } else if SIZED__FLAG and (letter__byte == to_byte("l")) {
+                } else if letter__byte == to_byte("l") {
                     // The rest of the word is the value, or else the next
                     // argument is.
                     value__flag := true;
@@ -1255,60 +1381,11 @@ procedure run_sums__shared_run(tool__text[], tag__text[], kind__digest_kind) {
         digest_size__count_i := (bits__count_i / BYTE_BITS__COUNT_I).round_toward_zero();
         leave context_bits;
     } end context_bits;
-    start context_text if flags__sum_flags.tag__flag and (not flags__sum_flags.binary__flag) {
-        write_usage(tool__text, "--tag does not support --text mode");
-        return FAILED__SHARED_RUN;
-    } end context_text;
-    start context_checking if flags__sum_flags.check__flag {
-        start context_zero if flags__sum_flags.zero__flag {
-            write_usage(tool__text, "the --zero option is not supported when verifying checksums");
-            return FAILED__SHARED_RUN;
-        } end context_zero;
-        start context_tag if flags__sum_flags.tag__flag {
-            write_usage(tool__text, "the --tag option is meaningless when verifying checksums");
-            return FAILED__SHARED_RUN;
-        } end context_tag;
-        start context_mode if flags__sum_flags.mode_given__flag {
-            write_usage(tool__text, "the --binary and --text options are meaningless when verifying checksums");
-            return FAILED__SHARED_RUN;
-        } end context_mode;
-        leave context_checking;
-    } else {
-        start context_missing_3 if flags__sum_flags.ignore_missing__flag {
-            write_only_checking(tool__text, "ignore-missing");
-            return FAILED__SHARED_RUN;
-        } end context_missing_3;
-        start context_status if flags__sum_flags.status__flag {
-            write_only_checking(tool__text, "status");
-            return FAILED__SHARED_RUN;
-        } end context_status;
-        start context_warn if flags__sum_flags.warn__flag {
-            write_only_checking(tool__text, "warn");
-            return FAILED__SHARED_RUN;
-        } end context_warn;
-        start context_quiet if flags__sum_flags.quiet__flag {
-            write_only_checking(tool__text, "quiet");
-            return FAILED__SHARED_RUN;
-        } end context_quiet;
-        start context_strict if flags__sum_flags.strict__flag {
-            write_only_checking(tool__text, "strict");
-            return FAILED__SHARED_RUN;
-        } end context_strict;
-        leave context_checking;
-    }
-    end context_checking;
+    clash__shared_run := clashing_options__shared_run(tool__text, flags__sum_flags);
+    return FAILED__SHARED_RUN if clash__shared_run == FAILED__SHARED_RUN;
     start context_none if files__count_i == 0 {
-        start context_how if flags__sum_flags.check__flag {
-            status__shared_run := check_list__shared_run(tool__text, tag__text,
-                    kind__digest_kind, DASH__BYTE, flags__sum_flags);
-            leave context_how;
-        } else {
-            status__shared_run := sum_named__shared_run(tool__text, tag__text,
-                    kind__digest_kind, digest_size__count_i, DASH__BYTE,
-                    flags__sum_flags);
-            leave context_how;
-        }
-        end context_how;
+        status__shared_run := run_named__shared_run(tool__text, tag__text,
+                kind__digest_kind, digest_size__count_i, DASH__BYTE, flags__sum_flags);
         return status__shared_run;
     } end context_none;
     // Then the files, in order.
@@ -1322,16 +1399,13 @@ procedure run_sums__shared_run(tool__text[], tag__text[], kind__digest_kind) {
         } else if (not ended__flag) and option__flag(argument(k__count_i)) {
             // An option, read above, and the value after it if it takes
             // one.
-            start context_value_3 if takes_next__flag(argument(k__count_i), SIZED__FLAG) {
+            start context_value_3 if takes_next__flag(argument(k__count_i)) {
                 k__count_i := k__count_i + 1__count_i;
                 leave context_value_3;
             } end context_value_3;
             leave context_which;
-        } else if flags__sum_flags.check__flag {
-            file__shared_run := check_list__shared_run(tool__text, tag__text, kind__digest_kind, argument(k__count_i), flags__sum_flags);
-            leave context_which;
         } else {
-            file__shared_run := sum_named__shared_run(tool__text, tag__text,
+            file__shared_run := run_named__shared_run(tool__text, tag__text,
                     kind__digest_kind, digest_size__count_i, argument(k__count_i),
                     flags__sum_flags);
             leave context_which;

@@ -53,7 +53,7 @@ choice folder_mode {
 }
 
 // `pwd`: its two options, and the operands it ignores with a warning (GNU's
-// words, pwd.lane), so the words are declared and read as they are.
+// words, pwd.lane), declared so they are read, and hidden from `--help`.
 command pwd_command {
     summary "Print the full filename of the current working directory.";
     usage_status FAILED__PWD_STATUS;
@@ -72,6 +72,7 @@ command pwd_command {
     }
     positional operands__file_names {
         placeholder "FILE";
+        hidden;
     }
 }
 
@@ -125,7 +126,7 @@ command tac_command {
 }
 
 // The operands of `cat`: no options yet (GNU's -n, -A, ... are not declared),
-// so every word is read as it is (LN-1862).
+// so only `--help` and `--version` are options (LN-2141).
 command cat_command {
     usage_status FAILED__CAT_STATUS;
     positional files__file_names {
@@ -133,8 +134,9 @@ command cat_command {
     }
 }
 
-// The operands of `dirname`: no options, so every word is read as it is
-// (LN-1862); the usage error for none is the program's own.
+// The operands of `dirname`: no options of its own, so only `--help` and
+// `--version` are options (LN-2141); the usage error for none is the
+// program's own.
 command dirname_command {
     usage_status FAILED__DIRNAME_STATUS;
     positional names__file_names {
@@ -142,8 +144,8 @@ command dirname_command {
     }
 }
 
-// The operands of `basename`: no options (-a, -s, -z are not declared yet),
-// so every word is read as it is (LN-1862).
+// The operands of `basename`: no options of its own (-a, -s, -z are not
+// declared yet), so only `--help` and `--version` are options (LN-2141).
 command basename_command {
     usage_status FAILED__BASENAME_STATUS;
     positional names__file_names {
@@ -161,5 +163,1698 @@ command tee_command {
     }
     positional files__file_names {
         placeholder "FILE";
+    }
+}
+
+// The operands of `cksum`: no options yet (GNU's -a, --tag, ... are not
+// declared), so only `--help` and `--version` are options (LN-2141).
+command cksum_command {
+    summary "Write the POSIX CRC checksum and the size in bytes of each FILE.";
+    usage_status FAILED__CKSUM_STATUS;
+    positional files__file_names {
+        placeholder "FILE";
+        help "With no FILE, or when FILE is -, read standard input.";
+    }
+}
+
+// `tsort`: one file, standard input by default; only `--help` and
+// `--version` are options.
+command tsort_command {
+    summary "Write the tokens of FILE in an order that keeps the partial order of its pairs.";
+    usage_status FAILED__TSORT_STATUS;
+    positional file__file_name {
+        placeholder "FILE";
+        default "-";
+        help "With no FILE, or when FILE is -, read standard input.";
+    }
+}
+
+// A word of `yes`: longer than a file name (LN-1859).
+record yes_word {
+    bytes__byte[16_384__count_i];
+    size__count_i range 0 .. 16_384__count_i;
+}
+
+// The words `yes` writes on its line: at most 256.
+record yes_words {
+    words__yes_word[256__count_i];
+    count__count_i range 0 .. 256__count_i;
+}
+
+// `yes`: only `--help` and `--version` are options.
+command yes_command {
+    summary "Repeatedly output a line with all specified STRINGs, or 'y'.";
+    usage_status FAILED__YES_STATUS;
+    positional words__yes_words {
+        placeholder "STRING";
+    }
+}
+
+// `echo`: no options are read here, so every word is one of the words to
+// write; echo.lane reads -n, -e, and -E from their front itself, as GNU's
+// does.
+command echo_command {
+    usage_status FAILED__ECHO_STATUS;
+    options none;
+    positional words__file_names {
+        placeholder "STRING";
+    }
+}
+
+// One `--output-delimiter` word of `comm`, and all those given, in order.
+// GNU refuses a second, different one, so comm.lane checks that they are
+// all the same (LN-2122).
+record delimiter_word {
+    bytes__byte[4_096__count_i];
+    size__count_i range 0 .. 4_096__count_i;
+}
+
+record delimiter_words {
+    words__delimiter_word[16__count_i];
+    count__count_i range 0 .. 16__count_i;
+}
+
+// `comm`: the three columns to leave out, the order check (the last option
+// given wins), the delimiter, the total, and the two files.
+command comm_command {
+    summary "Compare sorted files FILE1 and FILE2 line by line.";
+    usage_status FAILED__COMM_STATUS;
+    option hide_first__flag {
+        short "-1";
+        help "suppress column 1 (lines unique to FILE1)";
+    }
+    option hide_second__flag {
+        short "-2";
+        help "suppress column 2 (lines unique to FILE2)";
+    }
+    option hide_both__flag {
+        short "-3";
+        help "suppress column 3 (lines that appear in both files)";
+    }
+    option check__order_check {
+        default DEFAULT__ORDER_CHECK;
+        ENABLED__ORDER_CHECK {
+            long "--check-order";
+            help "check that the input is correctly sorted";
+        }
+        DISABLED__ORDER_CHECK {
+            long "--nocheck-order";
+            help "do not check that the input is correctly sorted";
+        }
+    }
+    option delimiters__delimiter_words {
+        long "--output-delimiter";
+        placeholder "STR";
+        help "separate columns with STR";
+    }
+    option total__flag {
+        long "--total";
+        help "output a summary";
+    }
+    unsupported {
+        short "-z";
+        long "--zero-terminated";
+    }
+    positional first__file_name {
+        placeholder "FILE1";
+    }
+    // Nullable so that comm.lane can say which operand is missing, as GNU's
+    // "missing operand after 'FILE1'" does.
+    positional second__file_name_n {
+        placeholder "FILE2";
+        help "When FILE1 or FILE2 (not both) is -, read standard input.";
+    }
+}
+
+// `uniq`: which lines to write, the count, and INPUT and OUTPUT. GNU's
+// other options are listed in GNU's order, so that an ambiguous prefix
+// names them as GNU does; `-0` to `-9` are GNU's older way to skip fields.
+command uniq_command {
+    summary "Filter adjacent matching lines from INPUT (or standard input),";
+    summary "writing to OUTPUT (or standard output).";
+    usage_status FAILED__UNIQ_STATUS;
+    option count__flag {
+        short "-c";
+        long "--count";
+        help "prefix lines by the number of occurrences";
+    }
+    option repeated__flag {
+        short "-d";
+        long "--repeated";
+        help "only print duplicate lines, one for each group";
+    }
+    unsupported {
+        short "-D";
+        long "--all-repeated";
+        long "--group";
+        short "-i";
+        long "--ignore-case";
+    }
+    option unique__flag {
+        short "-u";
+        long "--unique";
+        help "only print unique lines";
+    }
+    unsupported {
+        short "-f";
+        long "--skip-fields";
+        short "-s";
+        long "--skip-chars";
+        short "-w";
+        long "--check-chars";
+        short "-z";
+        long "--zero-terminated";
+        short "-0";
+        short "-1";
+        short "-2";
+        short "-3";
+        short "-4";
+        short "-5";
+        short "-6";
+        short "-7";
+        short "-8";
+        short "-9";
+    }
+    positional input__file_name {
+        placeholder "INPUT";
+        default "-";
+    }
+    positional output__file_name {
+        placeholder "OUTPUT";
+        default "-";
+    }
+}
+
+// An operand of `tr`: a set as it is written, up to 65536 bytes.
+record tr_word {
+    bytes__byte[65_536__count_i];
+    size__count_i range 0 .. 65_536__count_i;
+}
+
+// `tr`: its options stop at the first set, as GNU's do. SET2 may be left
+// out, and the operands after it are read, hidden from `--help`, so the
+// program words GNU's "extra operand" and "missing operand after" itself.
+command tr_command {
+    summary "Translate, squeeze, and/or delete bytes from standard input,";
+    summary "writing to standard output.";
+    usage_status FAILED__TR_STATUS;
+    options before operands;
+    option complement__flag {
+        short "-c";
+        short "-C";
+        long "--complement";
+        help "use the complement of SET1";
+    }
+    option delete__flag {
+        short "-d";
+        long "--delete";
+        help "delete the bytes in SET1, do not translate";
+    }
+    option squeeze__flag {
+        short "-s";
+        long "--squeeze-repeats";
+        help "replace each run of a byte in the last SET with one";
+    }
+    option truncate__flag {
+        short "-t";
+        long "--truncate-set1";
+        help "first cut SET1 to the length of SET2";
+    }
+    positional string1__tr_word {
+        placeholder "SET1";
+    }
+    positional string2__tr_word_n {
+        placeholder "SET2";
+    }
+    positional extra__file_names {
+        placeholder "EXTRA";
+        hidden;
+    }
+}
+
+// `fold`: the width, the older `-N` too, and how columns are counted. A
+// width of 0 is read here and refused by the program, with GNU's words.
+command fold_command {
+    summary "Wrap the lines of each FILE, writing to standard output.";
+    usage_status FAILED__FOLD_STATUS;
+    option bytes__flag {
+        short "-b";
+        long "--bytes";
+        help "count bytes rather than columns";
+    }
+    option spaces__flag {
+        short "-s";
+        long "--spaces";
+        help "break at blanks";
+    }
+    option width__count_i range 0 .. 999_999_999_999_999_999__count_i {
+        short "-w";
+        long "--width";
+        obsolete "-NUM";
+        placeholder "WIDTH";
+        default 80__count_i;
+        invalid "invalid number of columns";
+        help "use WIDTH columns instead of 80";
+    }
+    positional files__file_names {
+        placeholder "FILE";
+        default "-";
+        help "With no FILE, or when FILE is -, read standard input.";
+    }
+}
+
+// A word as long as an argument may be (65536 bytes), for `paste`'s
+// delimiter list and `cut`'s lists and output delimiter.
+record long_word {
+    bytes__byte[65_536__count_i];
+    size__count_i range 0 .. 65_536__count_i;
+}
+
+// `paste`: the delimiter list is a word whose escapes the program replaces
+// (paste.lane), a tab by default; `-z` is not built yet.
+command paste_command {
+    summary "Write lines consisting of the sequentially corresponding lines from";
+    summary "each FILE, separated by TABs, to standard output.";
+    usage_status FAILED__PASTE_STATUS;
+    unsupported {
+        short "-z";
+        long "--zero-terminated";
+    }
+    option delimiters__long_word {
+        short "-d";
+        long "--delimiters";
+        placeholder "LIST";
+        default "\t";
+        help "reuse characters from LIST instead of TABs";
+    }
+    option serial__flag {
+        short "-s";
+        long "--serial";
+        help "paste one file at a time instead of in parallel";
+    }
+    positional files__file_names {
+        placeholder "FILE";
+        default "-";
+        help "With no FILE, or when FILE is -, read standard input.";
+    }
+}
+
+// The one list `cut` is given, by the option that gave it.
+outcome cut_selection {
+    BYTES__CUT_SELECTION gives bytes__long_word,
+    CHARACTERS__CUT_SELECTION gives characters__long_word,
+    FIELDS__CUT_SELECTION gives fields__long_word,
+}
+
+// `cut`: exactly one list option must be given, once; `-n` is read and
+// ignored.
+command cut_command {
+    summary "Print selected parts of lines from each FILE to standard output.";
+    usage_status FAILED__CUT_STATUS;
+    option selection__cut_selection {
+        conflict "only one list may be specified";
+        missing "you must specify a list of bytes, characters, or fields";
+        BYTES__CUT_SELECTION {
+            short "-b";
+            long "--bytes";
+            placeholder "LIST";
+            help "select only these bytes";
+        }
+        CHARACTERS__CUT_SELECTION {
+            short "-c";
+            long "--characters";
+            placeholder "LIST";
+            help "select only these characters";
+        }
+        FIELDS__CUT_SELECTION {
+            short "-f";
+            long "--fields";
+            placeholder "LIST";
+            help "select only these fields";
+        }
+    }
+    option delimiter__long_word_n {
+        short "-d";
+        long "--delimiter";
+        placeholder "DELIM";
+        help "use DELIM instead of TAB for field delimiter";
+    }
+    option only_delimited__flag {
+        short "-s";
+        long "--only-delimited";
+        help "do not print lines not containing delimiters";
+    }
+    option output_delimiter__long_word_n {
+        long "--output-delimiter";
+        placeholder "STRING";
+        help "use STRING as the output delimiter";
+    }
+    option complement__flag {
+        long "--complement";
+        help "complement the set of selected bytes, characters or fields";
+    }
+    option zero_terminated__flag {
+        short "-z";
+        long "--zero-terminated";
+        help "line delimiter is NUL, not newline";
+    }
+    option ignored__flag {
+        short "-n";
+        help "(ignored)";
+    }
+    positional files__file_names {
+        placeholder "FILE";
+        default "-";
+        help "With no FILE, or when FILE is -, read standard input.";
+    }
+}
+
+// One list of tab stops as it is written (`-t`, `--tabs`, or the older
+// `-N`), and all those given, in order.
+record tabs_word {
+    bytes__byte[4_096__count_i];
+    size__count_i range 0 .. 4_096__count_i;
+}
+
+record tabs_words {
+    words__tabs_word[128__count_i];
+    count__count_i range 0 .. 128__count_i;
+}
+
+// `expand`: every list of stops is kept, in order, and the program reads
+// them as one (common/tabs).
+command expand_command {
+    summary "Convert tabs in each FILE to spaces, writing to standard output.";
+    usage_status FAILED__EXPAND_STATUS;
+    option initial__flag {
+        short "-i";
+        long "--initial";
+        help "do not convert tabs after other bytes of a line";
+    }
+    option tabs__tabs_words {
+        short "-t";
+        long "--tabs";
+        obsolete "-NUM";
+        placeholder "LIST";
+        help "tab stops every N columns, or at the columns of LIST";
+    }
+    positional files__file_names {
+        placeholder "FILE";
+        default "-";
+        help "With no FILE, or when FILE is -, read standard input.";
+    }
+}
+
+// What `wc` has of one input once it is read: the counts, whether it has a
+// line (it could be opened), whether it is a regular file (for the width),
+// and whether it failed.
+record wc_input {
+    counts__counts;
+    shown__flag;
+    regular__flag;
+    failed__flag;
+}
+
+// `wc`: the counts chosen (none means all three) and the files.
+command wc_command {
+    summary "Print newline, word, and byte counts for each FILE, and a total line if";
+    summary "more than one FILE is specified.";
+    usage_status FAILED__WC_STATUS;
+    option bytes__flag {
+        short "-c";
+        long "--bytes";
+        help "print the byte counts";
+    }
+    unsupported {
+        short "-m";
+        long "--chars";
+    }
+    option lines__flag {
+        short "-l";
+        long "--lines";
+        help "print the newline counts";
+    }
+    unsupported {
+        long "--files0-from";
+        short "-L";
+        long "--max-line-length";
+        long "--total";
+    }
+    option words__flag {
+        short "-w";
+        long "--words";
+        help "print the word counts";
+    }
+    positional files__file_names {
+        placeholder "FILE";
+        help "With no FILE, or when FILE is -, read standard input.";
+    }
+}
+
+// A value of `join`'s `-1`, `-2`, `-j`, `-a`, `-v`, or `-t`, and all
+// those an option was given: GNU refuses two that differ, so join.lane
+// checks them all.
+record join_value {
+    bytes__byte[4_096__count_i];
+    size__count_i range 0 .. 4_096__count_i;
+}
+
+record join_values {
+    words__join_value[32__count_i];
+    count__count_i range 0 .. 32__count_i;
+}
+
+// Every `-e` word of `join`, each as long as an argument may be.
+record join_fillers {
+    words__long_word[16__count_i];
+    count__count_i range 0 .. 16__count_i;
+}
+
+// Which of `join`'s `-1`, `-2`, and `-j` was given last: GNU names the
+// earlier field first when two differ.
+choice join_last {
+    ONE__JOIN_LAST,
+    TWO__JOIN_LAST,
+    BOTH__JOIN_LAST,
+}
+
+// `join`: the values are words, read and checked by the program, with
+// GNU's words. GNU's long options are listed in GNU's order. Both files are
+// nullable so that join.lane checks the values first, and says which
+// operand is missing, as GNU's join does.
+command join_command {
+    summary "For each pair of input lines with identical join fields, write a line to";
+    summary "standard output. The join field is the first, delimited by blanks.";
+    usage_status FAILED__JOIN_STATUS;
+    option last_field__join_last {
+        default ONE__JOIN_LAST;
+    }
+    option unpaired__join_values {
+        short "-a";
+        placeholder "FILENUM";
+        help "also write the unpaired lines of file FILENUM, 1 or 2";
+    }
+    option only_unpaired__join_values {
+        short "-v";
+        placeholder "FILENUM";
+        help "like -a FILENUM, but write only the unpaired lines";
+    }
+    option fillers__join_fillers {
+        short "-e";
+        placeholder "EMPTY";
+        help "write EMPTY for an empty or missing field";
+    }
+    option first_fields__join_values {
+        short "-1";
+        chooses ONE__JOIN_LAST;
+        placeholder "FIELD";
+        help "join on this FIELD of file 1";
+    }
+    option second_fields__join_values {
+        short "-2";
+        chooses TWO__JOIN_LAST;
+        placeholder "FIELD";
+        help "join on this FIELD of file 2";
+    }
+    option both_fields__join_values {
+        short "-j";
+        chooses BOTH__JOIN_LAST;
+        placeholder "FIELD";
+        help "the same as '-1 FIELD -2 FIELD'";
+    }
+    option tabs__join_values {
+        short "-t";
+        placeholder "CHAR";
+        help "use CHAR as the input and output field separator";
+    }
+    unsupported {
+        short "-o";
+        short "-i";
+        long "--ignore-case";
+    }
+    option check__order_check {
+        default DEFAULT__ORDER_CHECK;
+        ENABLED__ORDER_CHECK {
+            long "--check-order";
+            help "check that the input is correctly sorted";
+        }
+        DISABLED__ORDER_CHECK {
+            long "--nocheck-order";
+            help "do not check that the input is correctly sorted";
+        }
+    }
+    unsupported {
+        short "-z";
+        long "--zero-terminated";
+        long "--header";
+    }
+    positional first__file_name_n {
+        placeholder "FILE1";
+    }
+    positional second__file_name_n {
+        placeholder "FILE2";
+        help "When FILE1 or FILE2 (not both) is -, read standard input.";
+    }
+}
+
+// A `-w` value of `base64`, `base32`, or `basenc`, as given.
+record wrap_word {
+    bytes__byte[4_096__count_i];
+    size__count_i range 0 .. 4_096__count_i;
+}
+
+// Each `-w` value, in order: GNU refuses the first bad one, even if a good
+// one follows (common::encodings).
+record wrap_words {
+    words__wrap_word[64__count_i];
+    count__count_i range 0 .. 64__count_i;
+}
+
+command base32_command {
+    summary "Base32 encode or decode FILE, or standard input, to standard output.";
+    usage_status FAILED__BASE32_STATUS;
+    option decode__flag {
+        short "-d";
+        long "--decode";
+        help "decode data";
+    }
+    option wraps__wrap_words {
+        short "-w";
+        long "--wrap";
+        placeholder "COLS";
+        help "wrap encoded lines after COLS characters (default 76; 0: no wrapping)";
+    }
+    option ignore_garbage__flag {
+        short "-i";
+        long "--ignore-garbage";
+        help "when decoding, ignore non-alphabet characters";
+    }
+    positional files__file_names {
+        placeholder "FILE";
+        help "With no FILE, or when FILE is -, read standard input.";
+    }
+}
+
+command base64_command {
+    summary "Base64 encode or decode FILE, or standard input, to standard output.";
+    usage_status FAILED__BASE64_STATUS;
+    option decode__flag {
+        short "-d";
+        long "--decode";
+        help "decode data";
+    }
+    option wraps__wrap_words {
+        short "-w";
+        long "--wrap";
+        placeholder "COLS";
+        help "wrap encoded lines after COLS characters (default 76; 0: no wrapping)";
+    }
+    option ignore_garbage__flag {
+        short "-i";
+        long "--ignore-garbage";
+        help "when decoding, ignore non-alphabet characters";
+    }
+    positional files__file_names {
+        placeholder "FILE";
+        help "With no FILE, or when FILE is -, read standard input.";
+    }
+}
+
+// The encoding `basenc`'s options choose, the last one winning; it must
+// be chosen.
+choice basenc_choice {
+    UNCHOSEN__BASENC_CHOICE,
+    BASE64__BASENC_CHOICE,
+    BASE64URL__BASENC_CHOICE,
+    BASE32__BASENC_CHOICE,
+    BASE32HEX__BASENC_CHOICE,
+    BASE16__BASENC_CHOICE,
+    BASE2MSBF__BASENC_CHOICE,
+    BASE2LSBF__BASENC_CHOICE,
+    Z85__BASENC_CHOICE,
+}
+
+command basenc_command {
+    summary "Encode or decode FILE, or standard input, to standard output.";
+    usage_status FAILED__BASENC_STATUS;
+    option decode__flag {
+        short "-d";
+        long "--decode";
+        help "decode data";
+    }
+    option wraps__wrap_words {
+        short "-w";
+        long "--wrap";
+        placeholder "COLS";
+        help "wrap encoded lines after COLS characters (default 76; 0: no wrapping)";
+    }
+    option ignore_garbage__flag {
+        short "-i";
+        long "--ignore-garbage";
+        help "when decoding, ignore non-alphabet characters";
+    }
+    option encoding__basenc_choice {
+        default UNCHOSEN__BASENC_CHOICE;
+        BASE64__BASENC_CHOICE {
+            long "--base64";
+            help "same as base64 (RFC 4648 section 4)";
+        }
+        BASE64URL__BASENC_CHOICE {
+            long "--base64url";
+            help "file- and url-safe base64 (RFC 4648 section 5)";
+        }
+        BASE32__BASENC_CHOICE {
+            long "--base32";
+            help "same as base32 (RFC 4648 section 6)";
+        }
+        BASE32HEX__BASENC_CHOICE {
+            long "--base32hex";
+            help "extended hex alphabet base32 (RFC 4648 section 7)";
+        }
+        BASE16__BASENC_CHOICE {
+            long "--base16";
+            help "hex encoding (RFC 4648 section 8)";
+        }
+        BASE2MSBF__BASENC_CHOICE {
+            long "--base2msbf";
+            help "bit string, most significant bit first";
+        }
+        BASE2LSBF__BASENC_CHOICE {
+            long "--base2lsbf";
+            help "bit string, least significant bit first";
+        }
+        Z85__BASENC_CHOICE {
+            long "--z85";
+            help "ascii85-like encoding (ZeroMQ spec:32/Z85)";
+        }
+    }
+    positional files__file_names {
+        placeholder "FILE";
+        help "With no FILE, or when FILE is -, read standard input.";
+    }
+}
+
+// A value of `split`'s `-l`, `-b`, `-a`, or `--additional-suffix`, or the
+// digits of its older `-N`, and all of one option's values, in order: GNU
+// checks each, so split.lane does too.
+record split_word {
+    bytes__byte[4_096__count_i];
+    size__count_i range 0 .. 4_096__count_i;
+}
+
+record split_words {
+    words__split_word[16__count_i];
+    count__count_i range 0 .. 16__count_i;
+}
+
+// `split`: the older `-N` has an option of its own, read only as `-N`; each
+// one adds its digits, and any letters after them, to a list. GNU's other
+// options are listed in GNU's order, so that an ambiguous prefix names them
+// as GNU does. A second file name after PREFIX is read, hidden from
+// `--help`, so that split.lane can refuse it after its other checks, as GNU
+// does.
+command split_command {
+    summary "Output pieces of FILE to PREFIXaa, PREFIXab, ...";
+    usage_status FAILED__SPLIT_STATUS;
+    option bytes__split_words {
+        short "-b";
+        long "--bytes";
+        placeholder "SIZE";
+        help "put SIZE bytes per output file";
+    }
+    option lines__split_words {
+        short "-l";
+        long "--lines";
+        placeholder "NUMBER";
+        help "put NUMBER lines per output file, instead of 1000";
+    }
+    option digits__split_words {
+        obsolete "-NUM";
+        placeholder "NUM";
+        help "-NUM is the same as -l NUM";
+    }
+    unsupported {
+        short "-C";
+        long "--line-bytes";
+        short "-n";
+        long "--number";
+    }
+    option elide__flag {
+        short "-e";
+        long "--elide-empty-files";
+        help "do not generate empty output files";
+    }
+    option unbuffered__flag {
+        short "-u";
+        long "--unbuffered";
+        help "immediately copy input to output";
+    }
+    option lengths__split_words {
+        short "-a";
+        long "--suffix-length";
+        placeholder "N";
+        help "use suffixes of length N";
+    }
+    option additional__split_words {
+        long "--additional-suffix";
+        placeholder "SUFFIX";
+        help "append an additional SUFFIX to file names";
+    }
+    option alphabet__suffix_alphabet {
+        default LETTERS__SUFFIX_ALPHABET;
+        DECIMAL__SUFFIX_ALPHABET {
+            short "-d";
+            long "--numeric-suffixes";
+            help "use numeric suffixes";
+        }
+        HEXADECIMAL__SUFFIX_ALPHABET {
+            short "-x";
+            long "--hex-suffixes";
+            help "use hex suffixes";
+        }
+    }
+    unsupported {
+        long "--filter";
+        long "--verbose";
+        short "-t";
+        long "--separator";
+    }
+    positional input__file_name {
+        placeholder "FILE";
+        default "-";
+    }
+    positional prefix__file_name {
+        placeholder "PREFIX";
+        default "x";
+    }
+    positional extra__file_names {
+        placeholder "EXTRA";
+        hidden;
+    }
+}
+
+// `sort`'s keys, one word for each `-k`: the program reads them in order
+// (sort.lane). 64 is as many keys as it holds.
+record sort_keys {
+    words__long_word[64__count_i];
+    count__count_i range 0 .. 64__count_i;
+}
+
+// The words `-t` or `-o` was given. A second one that differs is GNU's
+// error, which the program words; 16 may be given.
+record sort_words {
+    words__file_name[16__count_i];
+    count__count_i range 0 .. 16__count_i;
+}
+
+// `sort`: the generated parser lists the long options it declares before
+// the `unsupported` ones. So `--files0-from`, `--random-sort`,
+// `--random-source`, and `--sort` are declared as options, in GNU's order,
+// for an ambiguous prefix (`--s`, `--r`, `--f`) to list them as GNU does;
+// the program refuses them. `-0` is named for the sake of the other
+// digits: a command with no digit option reads `-5` as a file, and with
+// one, `-5` is an invalid option, as in GNU.
+command sort_command {
+    summary "Write sorted concatenation of all FILE(s) to standard output.";
+    usage_status FAILED__SORT_STATUS;
+    option ignore_blanks__flag {
+        short "-b";
+        long "--ignore-leading-blanks";
+        help "ignore leading blanks";
+    }
+    option files_from__long_word_n {
+        long "--files0-from";
+        placeholder "F";
+        help "not supported yet";
+    }
+    option keys__sort_keys {
+        short "-k";
+        long "--key";
+        placeholder "KEYDEF";
+        help "sort via a key; KEYDEF gives location and type";
+    }
+    option numeric__flag {
+        short "-n";
+        long "--numeric-sort";
+        help "compare according to string numerical value";
+    }
+    option random__flag {
+        short "-R";
+        long "--random-sort";
+        help "not supported yet";
+    }
+    option random_source__long_word_n {
+        long "--random-source";
+        placeholder "FILE";
+        help "not supported yet";
+    }
+    option sort_word__long_word_n {
+        long "--sort";
+        placeholder "WORD";
+        help "not supported yet";
+    }
+    option outputs__sort_words {
+        short "-o";
+        long "--output";
+        placeholder "FILE";
+        help "write result to FILE instead of standard output";
+    }
+    option reverse__flag {
+        short "-r";
+        long "--reverse";
+        help "reverse the result of comparisons";
+    }
+    option stable__flag {
+        short "-s";
+        long "--stable";
+        help "stabilize sort by disabling last-resort comparison";
+    }
+    option tabs__sort_words {
+        short "-t";
+        long "--field-separator";
+        placeholder "SEP";
+        help "use SEP instead of non-blank to blank transition";
+    }
+    option unique__flag {
+        short "-u";
+        long "--unique";
+        help "output only the first of an equal run";
+    }
+    unsupported {
+        short "-c";
+        short "-C";
+        long "--check";
+        long "--compress-program";
+        long "--debug";
+        short "-d";
+        long "--dictionary-order";
+        short "-f";
+        long "--ignore-case";
+        short "-g";
+        long "--general-numeric-sort";
+        short "-i";
+        long "--ignore-nonprinting";
+        short "-m";
+        long "--merge";
+        short "-M";
+        long "--month-sort";
+        short "-h";
+        long "--human-numeric-sort";
+        short "-V";
+        long "--version-sort";
+        short "-S";
+        long "--buffer-size";
+        short "-T";
+        long "--temporary-directory";
+        short "-y";
+        short "-z";
+        long "--zero-terminated";
+        long "--parallel";
+        short "-0";
+    }
+    positional files__file_names {
+        placeholder "FILE";
+        default "-";
+        help "With no FILE, or when FILE is -, read standard input.";
+    }
+}
+
+// A style, format, or width `nl` was given, and all those given to one
+// option, in order: GNU checks each one.
+record nl_word {
+    bytes__byte[4_096__count_i];
+    size__count_i range 0 .. 4_096__count_i;
+}
+
+record nl_words {
+    words__nl_word[32__count_i];
+    count__count_i range 0 .. 32__count_i;
+}
+
+// `nl`: the styles, the separator, the format, and the width are words the
+// program reads (nl.lane). `-0` is named for the sake of the other digits,
+// as for `sort`: with a digit option, `-5` is an invalid option, as in
+// GNU, not a file.
+command nl_command {
+    summary "Write each FILE to standard output, with line numbers added.";
+    usage_status FAILED__NL_STATUS;
+    option headers__nl_words {
+        short "-h";
+        long "--header-numbering";
+        placeholder "STYLE";
+        help "use STYLE for numbering header lines (n)";
+    }
+    option bodies__nl_words {
+        short "-b";
+        long "--body-numbering";
+        placeholder "STYLE";
+        help "use STYLE for numbering body lines (t)";
+    }
+    option footers__nl_words {
+        short "-f";
+        long "--footer-numbering";
+        placeholder "STYLE";
+        help "use STYLE for numbering footer lines (n)";
+    }
+    option start__count_i range -999_999_999_999_999_999__count_i .. 999_999_999_999_999_999__count_i {
+        short "-v";
+        long "--starting-line-number";
+        placeholder "NUMBER";
+        default 1__count_i;
+        invalid "invalid starting line number";
+        help "first line number for each section";
+    }
+    option increment__count_i range -999_999_999_999_999_999__count_i .. 999_999_999_999_999_999__count_i {
+        short "-i";
+        long "--line-increment";
+        placeholder "NUMBER";
+        default 1__count_i;
+        invalid "invalid line number increment";
+        help "line number increment at each line";
+    }
+    option no_renumber__flag {
+        short "-p";
+        long "--no-renumber";
+        help "do not reset line numbers for each section";
+    }
+    unsupported {
+        short "-l";
+        long "--join-blank-lines";
+    }
+    option separator__long_word {
+        short "-s";
+        long "--number-separator";
+        placeholder "STRING";
+        default "\t";
+        help "add STRING after (possible) line number";
+    }
+    option widths__nl_words {
+        short "-w";
+        long "--number-width";
+        placeholder "NUMBER";
+        help "use NUMBER columns for line numbers (6)";
+    }
+    option formats__nl_words {
+        short "-n";
+        long "--number-format";
+        placeholder "FORMAT";
+        help "insert line numbers according to FORMAT (rn)";
+    }
+    unsupported {
+        short "-d";
+        long "--section-delimiter";
+        short "-0";
+    }
+    positional files__file_names {
+        placeholder "FILE";
+        default "-";
+        help "With no FILE, or when FILE is -, read standard input.";
+    }
+}
+
+// Every value `pr` was given for one of `-n`, `-l`, `-w`, `-N`, or `-o`,
+// in order: GNU checks each one, and a later `-n` without a value keeps
+// what an earlier one gave.
+record pr_number_word {
+    bytes__byte[4_096__count_i];
+    size__count_i range 0 .. 4_096__count_i;
+}
+
+record pr_number_words {
+    words__pr_number_word[16__count_i];
+    count__count_i range 0 .. 16__count_i;
+}
+
+// What `pr` leaves out: the headers and trailers (`-t`), or those and the
+// input's form feeds (`-T`); the last option given wins.
+choice pr_omit {
+    NOTHING__PR_OMIT,
+    HEADER__PR_OMIT,
+    PAGINATION__PR_OMIT,
+}
+
+// `pr`: numbers are read as words and checked by the program, which words
+// GNU's reports of them. GNU's other options are listed in GNU's order, so
+// that an ambiguous prefix names them as GNU does.
+command pr_command {
+    summary "Paginate or columnate FILE(s) for printing.";
+    usage_status FAILED__PR_STATUS;
+    unsupported {
+        long "--pages";
+    }
+    option columns__long_word_n {
+        long "--columns";
+        obsolete "-NUM";
+        placeholder "COLUMN";
+        help "columns (not supported yet)";
+    }
+    unsupported {
+        short "-a";
+        long "--across";
+    }
+    option controls__flag {
+        short "-c";
+        long "--show-control-chars";
+        help "show control bytes as ^G, others beyond ASCII in octal";
+    }
+    option double_space__flag {
+        short "-d";
+        long "--double-space";
+        help "double space the output";
+    }
+    option date__long_word_n {
+        short "-D";
+        long "--date-format";
+        placeholder "FORMAT";
+        help "use FORMAT for the header date";
+    }
+    unsupported {
+        short "-e";
+        long "--expand-tabs";
+    }
+    option form_feed__flag {
+        short "-F";
+        short "-f";
+        long "--form-feed";
+        help "use form feeds instead of newlines to separate pages";
+    }
+    option header__long_word_n {
+        short "-h";
+        long "--header";
+        placeholder "HEADER";
+        help "use HEADER in place of the file name";
+    }
+    unsupported {
+        short "-i";
+        long "--output-tabs";
+        short "-J";
+        long "--join-lines";
+    }
+    option length__pr_number_words {
+        short "-l";
+        long "--length";
+        placeholder "PAGE_LENGTH";
+        help "set the page length (default 66 lines)";
+    }
+    unsupported {
+        short "-m";
+        long "--merge";
+    }
+    option number_lines__pr_number_words {
+        short "-n";
+        long "--number-lines";
+        placeholder "SEP[DIGITS]";
+        bare "\n\n";
+        help "number lines, with 5 digits and a tab by default";
+    }
+    option first_number__pr_number_words {
+        short "-N";
+        long "--first-line-number";
+        placeholder "NUMBER";
+        help "start counting at NUMBER";
+    }
+    option margin__pr_number_words {
+        short "-o";
+        long "--indent";
+        placeholder "MARGIN";
+        help "indent each line by MARGIN spaces";
+    }
+    option quiet__flag {
+        short "-r";
+        long "--no-file-warnings";
+        help "omit the warning when a file cannot be opened";
+    }
+    unsupported {
+        short "-s";
+        long "--separator";
+        short "-S";
+        long "--sep-string";
+    }
+    option omitted__pr_omit {
+        default NOTHING__PR_OMIT;
+        HEADER__PR_OMIT {
+            short "-t";
+            long "--omit-header";
+            help "omit page headers and trailers";
+        }
+        PAGINATION__PR_OMIT {
+            short "-T";
+            long "--omit-pagination";
+            help "omit headers, trailers, and the input's form feeds";
+        }
+    }
+    option escapes__flag {
+        short "-v";
+        long "--show-nonprinting";
+        help "show bytes that do not print in octal";
+    }
+    option width__pr_number_words {
+        short "-w";
+        long "--width";
+        placeholder "PAGE_WIDTH";
+        help "set the page width (default 72 columns)";
+    }
+    unsupported {
+        short "-W";
+        long "--page-width";
+    }
+    positional files__file_names {
+        placeholder "FILE";
+        default "-";
+        help "With no FILE, or when FILE is -, read standard input.";
+    }
+}
+
+// The values of `fmt`'s older `-WIDTH`, one for each given: GNU takes it
+// only as the first argument, so fmt.lane refuses the others.
+record width_words {
+    words__file_name[16__count_i];
+    count__count_i range 0 .. 16__count_i;
+}
+
+// The files of `fmt`: one more than the 1024 it takes, so that fmt.lane
+// reports the limit in its own words.
+record fmt_files {
+    names__file_name[1_025__count_i];
+    count__count_i range 0 .. 1_025__count_i;
+}
+
+// `fmt`: the width and the goal are words, which fmt.lane reads as GNU
+// does. The older `-WIDTH` has an option of its own, read only as `-WIDTH`,
+// so that fmt.lane can tell it from `-w`.
+command fmt_command {
+    summary "Reformat each paragraph in the FILE(s), writing to standard output.";
+    usage_status FAILED__FMT_STATUS;
+    option old_widths__width_words {
+        obsolete "-NUM";
+        placeholder "WIDTH";
+        help "the older -WIDTH, only as the first argument";
+    }
+    option crown__flag {
+        short "-c";
+        long "--crown-margin";
+        help "preserve the indentation of the first two lines";
+    }
+    option prefix__long_word {
+        short "-p";
+        long "--prefix";
+        placeholder "STRING";
+        default "";
+        help "reformat only the lines beginning with STRING, which is put back";
+    }
+    option split__flag {
+        short "-s";
+        long "--split-only";
+        help "split long lines, but do not refill";
+    }
+    option tagged__flag {
+        short "-t";
+        long "--tagged-paragraph";
+        help "indentation of first line different from second";
+    }
+    option uniform__flag {
+        short "-u";
+        long "--uniform-spacing";
+        help "one space between words, two after sentences";
+    }
+    option width__file_name_n {
+        short "-w";
+        long "--width";
+        placeholder "WIDTH";
+        help "maximum line width (default of 75 columns)";
+    }
+    option goal__file_name_n {
+        short "-g";
+        long "--goal";
+        placeholder "WIDTH";
+        help "goal width (default of 93% of width)";
+    }
+    positional files__fmt_files {
+        placeholder "FILE";
+        default "-";
+        help "With no FILE, or when FILE is -, read standard input.";
+    }
+}
+
+// A number named to `factor`, and all those named, in order: shorter and
+// more than file names, since a number is short.
+record number_word {
+    bytes__byte[256__count_i];
+    size__count_i range 0 .. 256__count_i;
+}
+
+record number_words {
+    words__number_word[16_384__count_i];
+    count__count_i range 0 .. 16_384__count_i;
+}
+
+// `factor`: `-0` is no option of GNU's; declaring a digit makes `-12` a
+// cluster of options, so it is refused as GNU refuses it.
+command factor_command {
+    summary "Print the prime factors of each specified integer NUMBER. If none";
+    summary "are specified on the command line, read them from standard input.";
+    usage_status FAILED__FACTOR_STATUS;
+    option exponents__flag {
+        short "-h";
+        long "--exponents";
+        help "print repeated factors in form p^e unless e is 1";
+    }
+    unsupported {
+        short "-0";
+    }
+    positional numbers__number_words {
+        placeholder "NUMBER";
+    }
+}
+
+// `seq`: its options stop at the first operand, as GNU's do, and `-5` is an
+// operand. One to three operands, whose meaning depends on how many there
+// are: LAST, FIRST LAST, or FIRST INCREMENT LAST (seq.lane).
+command seq_command {
+    summary "Print numbers from FIRST to LAST, in steps of INCREMENT.";
+    usage_status FAILED__SEQ_STATUS;
+    options before operands;
+    option format__long_word_n {
+        short "-f";
+        long "--format";
+        placeholder "FORMAT";
+        help "use printf style floating-point FORMAT";
+    }
+    option separator__long_word {
+        short "-s";
+        long "--separator";
+        placeholder "STRING";
+        default "\n";
+        help "use STRING to separate numbers (default: \\n)";
+    }
+    option equal_width__flag {
+        short "-w";
+        long "--equal-width";
+        help "equalize width by padding with leading zeroes";
+    }
+    positional first__long_word {
+        placeholder "FIRST";
+    }
+    positional second__long_word_n {
+        placeholder "INCREMENT";
+    }
+    positional third__long_word_n {
+        placeholder "LAST";
+    }
+    notes { "With one number it is LAST, with two FIRST and LAST. FIRST and INCREMENT are 1 by default."; }
+}
+
+// What a digest tool says of each file it checks: all of it, or less
+// (`--quiet`, `--status`, `--warn`); the last option given wins.
+choice sum_report {
+    ALL__SUM_REPORT,
+    QUIET__SUM_REPORT,
+    STATUS__SUM_REPORT,
+    WARN__SUM_REPORT,
+}
+
+// How a digest tool was told to read a file: `-b` or `-t`, the last one
+// given, or neither. `--tag` chooses `-b` too, so `--tag` with text mode
+// means a `-t` came after it.
+choice sum_mode {
+    UNSAID__SUM_MODE,
+    BINARY__SUM_MODE,
+    TEXT__SUM_MODE,
+}
+
+// `md5sum`, `sha1sum`, `sha224sum`, `sha256sum`, `sha384sum`, and
+// `sha512sum` share their command line and their status (common::sums).
+// `b2sum`, which has `-l` too, still reads its own.
+command digest_command {
+    summary "Write or check a digest of each FILE.";
+    usage_status FAILED__DIGEST_STATUS;
+    option check__flag {
+        short "-c";
+        long "--check";
+        help "check the files that each FILE lists";
+    }
+    option ignore_missing__flag {
+        long "--ignore-missing";
+        help "with -c, pass over listed files that don't exist";
+    }
+    option report__sum_report {
+        default ALL__SUM_REPORT;
+        QUIET__SUM_REPORT {
+            long "--quiet";
+            help "with -c, don't write OK for each file that matches";
+        }
+        STATUS__SUM_REPORT {
+            long "--status";
+            help "with -c, write nothing: the status says the result";
+        }
+        WARN__SUM_REPORT {
+            short "-w";
+            long "--warn";
+            help "with -c, report each improperly formatted line";
+        }
+    }
+    option strict__flag {
+        long "--strict";
+        help "with -c, fail on an improperly formatted line";
+    }
+    option tag__flag {
+        long "--tag";
+        chooses BINARY__SUM_MODE;
+        help "write lines in the BSD style";
+    }
+    option zero__flag {
+        short "-z";
+        long "--zero";
+        help "end each line with byte 0, and escape no names";
+    }
+    option mode__sum_mode {
+        default UNSAID__SUM_MODE;
+        BINARY__SUM_MODE {
+            short "-b";
+            long "--binary";
+            help "read in binary mode";
+        }
+        TEXT__SUM_MODE {
+            short "-t";
+            long "--text";
+            help "read in text mode (the default)";
+        }
+    }
+    positional files__file_names {
+        placeholder "FILE";
+        default "-";
+        help "With no FILE, or when FILE is -, read standard input.";
+    }
+}
+
+// One value of `od`'s `-t`, or the type a traditional letter stands for
+// (after a newline, which no type string holds).
+record od_type_word {
+    bytes__byte[1_024__count_i];
+    size__count_i range 0 .. 1_024__count_i;
+}
+
+record od_type_words {
+    words__od_type_word[65__count_i];
+    count__count_i range 0 .. 65__count_i;
+}
+
+// Every value `od` was given for `-A` or `-w`, in order: GNU checks each.
+record od_value_word {
+    bytes__byte[4_096__count_i];
+    size__count_i range 0 .. 4_096__count_i;
+}
+
+record od_value_words {
+    words__od_value_word[16__count_i];
+    count__count_i range 0 .. 16__count_i;
+}
+
+// `od`: `-A` and `-w` values are words, which od.lane reads as GNU does.
+// The options are listed in GNU's order, so that an ambiguous prefix names
+// them as GNU does. `-0` is no option of GNU's; declaring a digit makes
+// `-5` an unknown option, as GNU has it, not a file.
+command od_command {
+    summary "Write an unambiguous representation, octal bytes by default, of FILE.";
+    usage_status FAILED__OD_STATUS;
+    unsupported {
+        short "-j";
+        long "--skip-bytes";
+    }
+    option radixes__od_value_words {
+        short "-A";
+        long "--address-radix";
+        placeholder "RADIX";
+        help "addresses in decimal, octal, hex, or none: one of [doxn]";
+    }
+    unsupported {
+        short "-N";
+        long "--read-bytes";
+    }
+    option types__od_type_words {
+        short "-t";
+        long "--format";
+        placeholder "TYPE";
+        help "select output format or formats";
+        adds "\na" { short "-a"; help "same as -t a"; }
+        adds "\no1" { short "-b"; help "same as -t o1"; }
+        adds "\nc" { short "-c"; help "same as -t c"; }
+        adds "\nu2" { short "-d"; help "same as -t u2"; }
+        adds "\nu4" { short "-D"; help "same as -t u4"; }
+        adds "\nfD" { short "-e"; help "same as -t fD (not supported yet)"; }
+        adds "\nfF" { short "-f"; short "-F"; help "same as -t fF (not supported yet)"; }
+        adds "\nx4" { short "-H"; short "-X"; help "same as -t x4"; }
+        adds "\ndI" { short "-i"; help "same as -t dI"; }
+        adds "\ndL" { short "-I"; short "-L"; short "-l"; help "same as -t dL"; }
+        adds "\no2" { short "-B"; short "-o"; help "same as -t o2"; }
+        adds "\no4" { short "-O"; help "same as -t o4"; }
+        adds "\nd2" { short "-s"; help "same as -t d2"; }
+        adds "\nx2" { short "-h"; short "-x"; help "same as -t x2"; }
+    }
+    option output_duplicates__flag {
+        short "-v";
+        long "--output-duplicates";
+        help "do not use * to mark line suppression";
+    }
+    unsupported {
+        short "-S";
+        long "--strings";
+        long "--traditional";
+    }
+    option widths__od_value_words {
+        short "-w";
+        long "--width";
+        placeholder "BYTES";
+        bare "32";
+        help "write BYTES bytes per line; 32 when BYTES is left off";
+    }
+    unsupported {
+        long "--endian";
+        short "-0";
+    }
+    positional files__file_names {
+        placeholder "FILE";
+        default "-";
+        help "With no FILE, or when FILE is -, read standard input.";
+    }
+}
+
+// A count `tail` was given, or the rest of an older `-3c`, and all those
+// given to one option, in order: tail.lane checks each, as GNU does.
+record tail_word {
+    bytes__byte[4_096__count_i];
+    size__count_i range 0 .. 4_096__count_i;
+}
+
+record tail_words {
+    words__tail_word[64__count_i];
+    count__count_i range 0 .. 64__count_i;
+}
+
+// What `tail` counts: lines (`-n`) or bytes (`-c`); the last given wins.
+choice tail_unit {
+    LINES__TAIL_UNIT,
+    BYTES__TAIL_UNIT,
+}
+
+// `tail`: the counts are words, checked by the program. `-3`, `-l`, and
+// `-b` are GNU's older form, which the program allows only where GNU does.
+command tail_command {
+    summary "Print the last 10 lines of each FILE to standard output.";
+    summary "With more than one FILE, precede each with a header giving the file name.";
+    usage_status FAILED__TAIL_STATUS;
+    unsupported {
+        short "-f";
+        short "-F";
+        short "-s";
+        short "-z";
+        long "--follow";
+        long "--max-unchanged-stats";
+        long "--pid";
+        long "--retry";
+        long "--sleep-interval";
+        long "--debug";
+        long "--zero-terminated";
+    }
+    option unit__tail_unit {
+        default LINES__TAIL_UNIT;
+    }
+    option bytes__tail_words {
+        short "-c";
+        long "--bytes";
+        placeholder "[+]NUM";
+        chooses BYTES__TAIL_UNIT;
+        help "print the last NUM bytes; with +NUM, start at byte NUM";
+    }
+    option lines__tail_words {
+        short "-n";
+        long "--lines";
+        placeholder "[+]NUM";
+        chooses LINES__TAIL_UNIT;
+        help "print the last NUM lines instead of the last 10; with +NUM, start at line NUM";
+    }
+    option older__tail_words {
+        obsolete "-NUM";
+        placeholder "NUM";
+        help "the older form of -n NUM, only as the first word";
+    }
+    option older_lines__flag {
+        short "-l";
+        help "the older form: lines, only as the first word";
+    }
+    option older_blocks__flag {
+        short "-b";
+        help "the older form: blocks of 512 bytes, only as the first word";
+    }
+    option headers__header_mode {
+        default BY_COUNT__HEADER_MODE;
+        NEVER__HEADER_MODE {
+            short "-q";
+            long "--quiet";
+            long "--silent";
+            help "never print headers giving file names";
+        }
+        ALWAYS__HEADER_MODE {
+            short "-v";
+            long "--verbose";
+            help "always print headers giving file names";
+        }
+    }
+    positional files__file_names {
+        placeholder "FILE";
+        default "-";
+        help "With no FILE, or when FILE is -, read standard input.";
+    }
+}
+
+// A NUMBER of `numfmt`, and all of them (1024 are as many as it holds).
+record numfmt_number {
+    bytes__byte[4_096__count_i];
+    size__count_i range 0 .. 4_096__count_i;
+}
+
+record numfmt_numbers {
+    words__numfmt_number[1_024__count_i];
+    count__count_i range 0 .. 1_024__count_i;
+}
+
+// The `--field` lists: two are enough to see that the option was given
+// twice, which GNU refuses (numfmt.lane).
+record numfmt_fields {
+    words__long_word[2__count_i];
+    count__count_i range 0 .. 2__count_i;
+}
+
+// `numfmt`: the choices are checked as they are read, as GNU's are; the
+// other values are words the program checks. `-0` is declared so a word
+// such as `-5` is an unknown option, as in GNU, not a NUMBER.
+command numfmt_command {
+    summary "Reformat NUMBER(s), or the numbers from standard input if none";
+    summary "are specified.";
+    usage_status FAILED__NUMFMT_STATUS;
+    unsupported {
+        short "-0";
+    }
+    option from__numfmt_scale {
+        long "--from";
+        placeholder "UNIT";
+        default NONE__NUMFMT_SCALE;
+        help "auto-scale input numbers to UNITs: none (the default), auto, si, iec, iec-i";
+        NONE__NUMFMT_SCALE { value "none"; }
+        AUTO__NUMFMT_SCALE { value "auto"; }
+        SI__NUMFMT_SCALE { value "si"; }
+        IEC__NUMFMT_SCALE { value "iec"; }
+        IEC_I__NUMFMT_SCALE { value "iec-i"; }
+    }
+    option from_unit__long_word {
+        long "--from-unit";
+        placeholder "N";
+        default "1";
+        help "specify the input unit size (instead of the default 1)";
+    }
+    option to__numfmt_scale {
+        long "--to";
+        placeholder "UNIT";
+        default NONE__NUMFMT_SCALE;
+        help "auto-scale output numbers to UNITs: none (the default), si, iec, iec-i";
+        NONE__NUMFMT_SCALE { value "none"; }
+        SI__NUMFMT_SCALE { value "si"; }
+        IEC__NUMFMT_SCALE { value "iec"; }
+        IEC_I__NUMFMT_SCALE { value "iec-i"; }
+    }
+    option to_unit__long_word {
+        long "--to-unit";
+        placeholder "N";
+        default "1";
+        help "specify the output unit size (instead of the default 1)";
+    }
+    option round__numfmt_round {
+        long "--round";
+        placeholder "METHOD";
+        default FROM_ZERO__NUMFMT_ROUND;
+        help "round by METHOD: up, down, from-zero (default), towards-zero, nearest";
+        UP__NUMFMT_ROUND { value "up"; }
+        DOWN__NUMFMT_ROUND { value "down"; }
+        FROM_ZERO__NUMFMT_ROUND { value "from-zero"; }
+        TOWARDS_ZERO__NUMFMT_ROUND { value "towards-zero"; }
+        NEAREST__NUMFMT_ROUND { value "nearest"; }
+    }
+    option padding__long_word_n {
+        long "--padding";
+        placeholder "N";
+        help "pad the output to N bytes; negative N pads on the right";
+    }
+    option suffix__long_word {
+        long "--suffix";
+        placeholder "SUFFIX";
+        default "";
+        help "take SUFFIX off input numbers and add it to output numbers";
+    }
+    option grouping__flag {
+        long "--grouping";
+        help "use locale-defined grouping of digits (nothing in the C locale)";
+    }
+    option delimiter__long_word_n {
+        short "-d";
+        long "--delimiter";
+        placeholder "X";
+        help "use X instead of whitespace for field delimiter";
+    }
+    option fields__numfmt_fields {
+        long "--field";
+        placeholder "FIELDS";
+        help "replace the numbers in these input fields (default is 1)";
+    }
+    unsupported {
+        long "--debug";
+    }
+    option header__long_word_n {
+        long "--header";
+        placeholder "N";
+        bare "1";
+        help "print (without converting) the first N header lines";
+    }
+    option format__long_word_n {
+        long "--format";
+        placeholder "FORMAT";
+        help "not supported yet";
+    }
+    option invalid__numfmt_invalid {
+        long "--invalid";
+        placeholder "MODE";
+        default ABORT__NUMFMT_INVALID;
+        help "failure mode for invalid numbers: abort (default), fail, warn, ignore";
+        ABORT__NUMFMT_INVALID { value "abort"; }
+        FAIL__NUMFMT_INVALID { value "fail"; }
+        WARN__NUMFMT_INVALID { value "warn"; }
+        IGNORE__NUMFMT_INVALID { value "ignore"; }
+    }
+    option zero__flag {
+        short "-z";
+        long "--zero-terminated";
+        help "line delimiter is NUL, not newline";
+    }
+    positional numbers__numfmt_numbers {
+        placeholder "NUMBER";
     }
 }
