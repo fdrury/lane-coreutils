@@ -569,17 +569,6 @@ procedure csplit__csplit_status(arguments__csplit_command) {
         write_error("\nTry 'csplit --help' for more information.\n");
         return FAILED__CSPLIT_STATUS;
     } end context_operands;
-    start context_refused if arguments__csplit_command.suffix__file_name.size__count_i > 0 {
-        write_error("csplit: -b (--suffix-format) is an option GNU's csplit takes and this one doesn't\n");
-        return FAILED__CSPLIT_STATUS;
-    } else if arguments__csplit_command.suppress_matched__flag {
-        write_error("csplit: --suppress-matched is an option GNU's csplit takes and this one doesn't\n");
-        return FAILED__CSPLIT_STATUS;
-    } else {
-        // Neither was given.
-        leave context_refused;
-    }
-    end context_refused;
     // The file, opened first, as GNU's.
     start context_open {
         constant INPUT__FILE_NAME := arguments__csplit_command.words__file_names.names__file_name[first];

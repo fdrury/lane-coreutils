@@ -2353,6 +2353,8 @@ run grep_no_args    $none grep
 limit_status=2 limit grep_e_missing 'requires an argument' $none grep -e
 limit_status=2 limit grep_bad_option 'invalid option' $none grep -Q x a.txt
 limit_status=2 limit grep_bad_long 'unrecognized option' $none grep --foo x a.txt
+limit_status=2 limit grep_recursive 'option -r is not supported yet' $none grep -r x .
+limit_status=2 limit grep_context "option '--context' is not supported yet" $none grep --context=2 x a.txt
 limit_status=2 limit grep_long_line 'longer than 65536 bytes' $none grep -c x long_line.txt
 limit_status=2 limit grep_extension 'this grep refuses' $none grep 'o\+' a.txt
 limit_status=2 limit grep_extended_brace 'this grep refuses' $none grep -E 'a{1' a.txt
@@ -2430,6 +2432,8 @@ run sed_no_command    $none sed '1' a.txt
 run sed_bad_regex     $none sed 's/\(a/x/' a.txt
 limit sed_no_args 'a script is needed' $none sed
 limit sed_bad_option 'invalid option' $none sed -Q p a.txt
+limit sed_in_place 'option -i is not supported yet' $none sed -i p a.txt
+limit sed_file "option '--file' is not supported yet" $none sed --file=x.sed a.txt
 limit sed_block "the command '{'" $none sed -n '/b/{p}' a.txt
 limit sed_y "the command 'y'" $none sed 'y/abc/xyz/' a.txt
 limit sed_w_flag "the \`s' flag 'w'" $none sed 's/a/b/w out' a.txt
@@ -2532,8 +2536,8 @@ scripted csplit_its csplit '$t ../csplit_abc.txt "it'\''s"'"$pieces"
 scripted csplit_1_x csplit '$t ../csplit_abc.txt 1 x'"$pieces"
 scripted csplit_minus_minus_minus_1 csplit '$t -- ../csplit_abc.txt -1'"$pieces"
 scripted csplit_locked csplit '$t ../locked.txt 1'"$pieces"
-limit csplit_suffix_format '-b (--suffix-format)' $none csplit -b '%03d' a.txt /o/
-limit csplit_suppress_matched '--suppress-matched' $none csplit --suppress-matched a.txt /o/
+limit csplit_suffix_format 'option -b is not supported yet' $none csplit -b '%03d' a.txt /o/
+limit csplit_suppress_matched "option '--suppress-matched' is not supported yet" $none csplit --suppress-matched a.txt /o/
 limit csplit_extension 'this csplit refuses' $none csplit a.txt '/a\/b/'
 run test_none       $none test
 run test_string     $none test hello

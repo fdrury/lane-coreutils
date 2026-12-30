@@ -50,6 +50,26 @@ command sed_command {
         long "--regexp-extended";
         help "use extended regular expressions in the script";
     }
+    unsupported {
+        short "-i";
+        long "--in-place";
+        short "-f";
+        long "--file";
+        short "-s";
+        long "--separate";
+        short "-z";
+        long "--null-data";
+        short "-u";
+        long "--unbuffered";
+        short "-l";
+        long "--line-length";
+        short "-b";
+        long "--binary";
+        long "--posix";
+        long "--debug";
+        long "--sandbox";
+        long "--follow-symlinks";
+    }
     positional words__file_names {
         placeholder "{{script-only-if-no-other-script}} [input-file]";
         help "If no -e or --expression option is given, then the first non-option argument is taken as the sed script to interpret.";

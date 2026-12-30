@@ -15,13 +15,6 @@ encoding csplit_status exit_code {
 command csplit_command {
     summary "Output pieces of FILE separated by PATTERN(s) to files 'xx00', 'xx01', ..., and output byte counts of each piece to standard output.";
     usage_status FAILED__CSPLIT_STATUS;
-    option suffix__file_name {
-        short "-b";
-        long "--suffix-format";
-        placeholder "FORMAT";
-        default "";
-        help "use sprintf FORMAT instead of %02d (refused by this csplit)";
-    }
     option prefix__file_name {
         short "-f";
         long "--prefix";
@@ -33,10 +26,6 @@ command csplit_command {
         short "-k";
         long "--keep-files";
         help "do not remove output files on errors";
-    }
-    option suppress_matched__flag {
-        long "--suppress-matched";
-        help "suppress the lines matching PATTERN (refused by this csplit)";
     }
     option digits__count_i range 0 .. 99__count_i {
         short "-n";
@@ -57,6 +46,11 @@ command csplit_command {
         short "-z";
         long "--elide-empty-files";
         help "suppress empty output files";
+    }
+    unsupported {
+        short "-b";
+        long "--suffix-format";
+        long "--suppress-matched";
     }
     positional words__file_names {
         placeholder "FILE PATTERN";

@@ -152,6 +152,48 @@ command grep_command {
         long "--count";
         help "print only a count of selected lines per FILE";
     }
+    unsupported {
+        short "-f";
+        long "--file";
+        short "-P";
+        long "--perl-regexp";
+        short "-r";
+        long "--recursive";
+        short "-R";
+        long "--dereference-recursive";
+        short "-A";
+        long "--after-context";
+        short "-B";
+        long "--before-context";
+        short "-C";
+        long "--context";
+        short "-b";
+        long "--byte-offset";
+        short "-Z";
+        long "--null";
+        short "-z";
+        long "--null-data";
+        short "-a";
+        long "--text";
+        short "-I";
+        short "-T";
+        long "--initial-tab";
+        short "-U";
+        long "--binary";
+        short "-d";
+        long "--directories";
+        short "-D";
+        long "--devices";
+        long "--binary-files";
+        long "--color";
+        long "--colour";
+        long "--label";
+        long "--line-buffered";
+        long "--include";
+        long "--exclude";
+        long "--exclude-from";
+        long "--exclude-dir";
+    }
     positional words__file_names {
         placeholder "PATTERNS [FILE]";
         help "When FILE is '-', read standard input.  With no FILE, read '-'.";
