@@ -422,3 +422,39 @@ command fold_command {
         help "With no FILE, or when FILE is -, read standard input.";
     }
 }
+
+// A word as long as an argument may be (65536 bytes), for `paste`'s
+// delimiter list and `cut`'s lists and output delimiter.
+record long_word {
+    bytes__byte[65_536__count_i];
+    size__count_i range 0 .. 65_536__count_i;
+}
+
+// `paste`: the delimiter list is a word whose escapes the program replaces
+// (paste.lane), a tab by default; `-z` is not built yet.
+command paste_command {
+    summary "Write lines consisting of the sequentially corresponding lines from";
+    summary "each FILE, separated by TABs, to standard output.";
+    usage_status FAILED__PASTE_STATUS;
+    unsupported {
+        short "-z";
+        long "--zero-terminated";
+    }
+    option delimiters__long_word {
+        short "-d";
+        long "--delimiters";
+        placeholder "LIST";
+        default "\t";
+        help "reuse characters from LIST instead of TABs";
+    }
+    option serial__flag {
+        short "-s";
+        long "--serial";
+        help "paste one file at a time instead of in parallel";
+    }
+    positional files__file_names {
+        placeholder "FILE";
+        default "-";
+        help "With no FILE, or when FILE is -, read standard input.";
+    }
+}
