@@ -524,3 +524,39 @@ command cut_command {
         help "With no FILE, or when FILE is -, read standard input.";
     }
 }
+
+// One list of tab stops as it is written (`-t`, `--tabs`, or the older
+// `-N`), and all those given, in order.
+record tabs_word {
+    bytes__byte[4_096__count_i];
+    size__count_i range 0 .. 4_096__count_i;
+}
+
+record tabs_words {
+    words__tabs_word[128__count_i];
+    count__count_i range 0 .. 128__count_i;
+}
+
+// `expand`: every list of stops is kept, in order, and the program reads
+// them as one (common/tabs).
+command expand_command {
+    summary "Convert tabs in each FILE to spaces, writing to standard output.";
+    usage_status FAILED__EXPAND_STATUS;
+    option initial__flag {
+        short "-i";
+        long "--initial";
+        help "do not convert tabs after other bytes of a line";
+    }
+    option tabs__tabs_words {
+        short "-t";
+        long "--tabs";
+        obsolete "-NUM";
+        placeholder "LIST";
+        help "tab stops every N columns, or at the columns of LIST";
+    }
+    positional files__file_names {
+        placeholder "FILE";
+        default "-";
+        help "With no FILE, or when FILE is -, read standard input.";
+    }
+}
