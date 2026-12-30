@@ -165,3 +165,14 @@ command tee_command {
         placeholder "FILE";
     }
 }
+
+// The operands of `cksum`: no options yet (GNU's -a, --tag, ... are not
+// declared), so only `--help` and `--version` are options (LN-2141).
+command cksum_command {
+    summary "Write the POSIX CRC checksum and the size in bytes of each FILE.";
+    usage_status FAILED__CKSUM_STATUS;
+    positional files__file_names {
+        placeholder "FILE";
+        help "With no FILE, or when FILE is -, read standard input.";
+    }
+}
