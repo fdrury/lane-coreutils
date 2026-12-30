@@ -1,6 +1,10 @@
 // dirname: write each NAME without its last part and the slashes before
 // it, as GNU `dirname` does: `a/b/` is `a`, `a` is `.`, `/` and `//x/` are
 // `/`. Its option -z is not supported yet.
+// The operands are declared in commands.recipe (`dirname_command`, LN-198):
+// a command with no options reads every word as it is. A name longer than
+// 4096 bytes, or more than 1024 names, is a usage error (LN-1859), where
+// GNU has no limit.
 // Run: lane run dirname.lane --main dirname__dirname_status -- NAME...
 
 use local common::bytes { last_part__count_i };
@@ -25,26 +29,25 @@ function folder_length__count_i(path__byte[]) range 0 .. 65_536__count_i {
     return length__count_i;
 } end folder_length__count_i;
 
-procedure dirname__dirname_status(void) {
-    variable k__count_i range ? := 0;
-    start context_operands if argument_count() == 0 {
+procedure dirname__dirname_status(arguments__dirname_command) {
+    constant COUNT__COUNT_I := arguments__dirname_command.names__file_names.count__count_i;
+    start context_operands if COUNT__COUNT_I == 0 {
         write_error("dirname: missing operand\n");
         write_try_help("dirname");
         return FAILED__DIRNAME_STATUS;
     } end context_operands;
-    start loop_names if k__count_i < argument_count() {
-        constant LENGTH__COUNT_I := folder_length__count_i(argument(k__count_i));
+    start loop_names for name__file_name in arguments__dirname_command.names__file_names.names__file_name[first .. first + (COUNT__COUNT_I - 1__count_i)] {
+        constant LENGTH__COUNT_I := folder_length__count_i(name__file_name.bytes__byte[first .. first + (name__file_name.size__count_i - 1__count_i)]);
         start context_write if LENGTH__COUNT_I == 0 {
             // No folder: the current one.
             write_output(".");
             leave context_write;
         } else {
-            write_output(argument(k__count_i)[first .. first + (LENGTH__COUNT_I - 1__count_i)]);
+            write_output(name__file_name.bytes__byte[first .. first + (LENGTH__COUNT_I - 1__count_i)]);
             leave context_write;
         }
         end context_write;
         write_output("\n");
-        k__count_i := k__count_i + 1__count_i;
         restart loop_names;
     } end loop_names;
     return SUCCESS__DIRNAME_STATUS;

@@ -45,6 +45,15 @@ command head_command {
     }
 }
 
+// The operands of `dirname`: no options, so every word is read as it is
+// (LN-1862); the usage error for none is the program's own.
+command dirname_command {
+    usage_status FAILED__DIRNAME_STATUS;
+    positional names__file_names {
+        placeholder "NAME";
+    }
+}
+
 command tee_command {
     summary "Copy standard input to each FILE, and also to standard output.";
     usage_status FAILED__TEE_STATUS;

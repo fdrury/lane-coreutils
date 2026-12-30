@@ -269,6 +269,7 @@ run basename_extra  $none basename a b c
 run dirname         $none dirname /usr/lib/file.txt
 run dirname_many    $none dirname a/b/ //x/ x//y a / // '' ./a ../b/
 run dirname_none    $none dirname
+limit dirname_long  'longer than 4096 bytes' $none dirname "$(head -c 5000 /dev/zero | tr '\0' a)"
 
 run seq_last        $none seq 5
 run seq_range       $none seq -2 3
