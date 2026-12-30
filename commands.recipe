@@ -1065,6 +1065,18 @@ command sort_command {
     }
 }
 
+// A style, format, or width `nl` was given, and all those given to one
+// option, in order: GNU checks each one.
+record nl_word {
+    bytes__byte[4_096__count_i];
+    size__count_i range 0 .. 4_096__count_i;
+}
+
+record nl_words {
+    words__nl_word[32__count_i];
+    count__count_i range 0 .. 32__count_i;
+}
+
 // `nl`: the styles, the separator, the format, and the width are words the
 // program reads (nl.lane). `-0` is named for the sake of the other digits,
 // as for `sort`: with a digit option, `-5` is an invalid option, as in
@@ -1072,19 +1084,19 @@ command sort_command {
 command nl_command {
     summary "Write each FILE to standard output, with line numbers added.";
     usage_status FAILED__NL_STATUS;
-    option header__long_word_n {
+    option headers__nl_words {
         short "-h";
         long "--header-numbering";
         placeholder "STYLE";
         help "use STYLE for numbering header lines (n)";
     }
-    option body__long_word_n {
+    option bodies__nl_words {
         short "-b";
         long "--body-numbering";
         placeholder "STYLE";
         help "use STYLE for numbering body lines (t)";
     }
-    option footer__long_word_n {
+    option footers__nl_words {
         short "-f";
         long "--footer-numbering";
         placeholder "STYLE";
@@ -1122,13 +1134,13 @@ command nl_command {
         default "\t";
         help "add STRING after (possible) line number";
     }
-    option width__long_word_n {
+    option widths__nl_words {
         short "-w";
         long "--number-width";
         placeholder "NUMBER";
         help "use NUMBER columns for line numbers (6)";
     }
-    option format__long_word_n {
+    option formats__nl_words {
         short "-n";
         long "--number-format";
         placeholder "FORMAT";
