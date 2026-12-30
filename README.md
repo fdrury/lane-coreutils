@@ -45,8 +45,8 @@ to the compiler for `tests/compare.sh`.
 ## Status
 
 Compared with GNU coreutils 9.4 (Ubuntu, WSL 2) by `tests/compare.sh`:
-2102 cases over 48 tools, all identical (standard output, standard
-error, exit status), of which 38 check a documented limit of ours
+2118 cases over 48 tools, all identical (standard output, standard
+error, exit status), of which 43 check a documented limit of ours
 instead, where GNU has none: static memory, numbers over 18 digits, and
 the refusals where Lane has no clock or file metadata (`pr`'s date,
 `test -f`).
@@ -57,14 +57,14 @@ the refusals where Lane has no clock or file metadata (`pr`'s date,
 | `false` | exit status 1 | 2, same | `--help`, `--version` |
 | `echo` | `-n`, `-e`, `-E` (combined: `-neE`); every escape of `-e` (`\\ \a \b \c \e \f \n \r \t \v \0NNN \NNN \xHH`); bytes passed through | 12, same | `--help`, `--version`, `POSIXLY_CORRECT` |
 | `yes` | words, or `y`; written in 8 KiB blocks; stops when the reader goes (`yes \| head`) | 4, same | lines over 64 KiB, `--help` |
-| `cat` | files, `-`, standard input; any bytes; missing files, folders, unreadable files reported and skipped | 11, same | every option (`-n`, `-A`, ...); "input file is output file" |
+| `cat` | declared in `commands.recipe` (LN-198), operands only: files, `-`, standard input; any bytes; missing files, folders, unreadable files reported and skipped; up to 1024 files of 4096 bytes a name (LN-1859) | 13, same (2 limits) | every option (`-n`, `-A`, ...); "input file is output file" | every option (`-n`, `-A`, ...); "input file is output file" |
 | `head` | declared in `commands.recipe` (LN-198): `-n N`, `-nN`, `-N`, `--lines=N`, default 10; `-q` (`--quiet`, `--silent`), `-v` (`--verbose`), the last one winning; headers for several files; `-` and standard input; options clustered (`-qn1`) and anywhere before `--`; long-option prefixes; bad numbers, missing files, folders; GNU's usage errors; `--help` and `--version` | 30, same | `-c`, `-z` and their long forms (invalid options), negative `N`, size suffixes (`1K`), numbers over 18 digits; up to 1024 files of 4096 bytes a name |
 | `wc` | `-l`, `-w`, `-c` and combinations, default all three; several files with a total; GNU's column widths; options anywhere; missing files and folders | 16, same | `-m`, `-L`, `--files0-from`; multibyte words; a redirected file as standard input is sized like a pipe |
-| `basename` | `NAME [SUFFIX]`, trailing slashes, roots, empty names, missing and extra operands | 9, same | `-a`, `-s`, `-z` |
-| `dirname` | any number of names | 3, same | `-z` |
+| `basename` | declared in `commands.recipe` (LN-198): `NAME [SUFFIX]`, trailing slashes, roots, empty names, missing and extra operands | 12, same (1 a limit) | `-a`, `-s`, `-z` |
+| `dirname` | declared in `commands.recipe` (LN-198): any number of names | 4, same (1 a limit) | `-z` |
 | `seq` | `LAST`, `FIRST LAST`, `FIRST INCREMENT LAST`, whole numbers of up to 18 digits, either direction; `-s`, `-w` (negatives, `-0`), `-f` (one `%e %f %g %a` directive with flags, width, precision, written exactly for whole numbers, rounded to even as glibc does), long forms; options before operands, `-5` an operand; GNU's format, operand, and option errors | 97, same | decimal numbers (LN-182), over 18 digits, leading blanks |
 | `tee` | declared in `commands.recipe` (LN-198): files, `-a` (`--append`); options clustered and anywhere before `--`; long-option prefixes; `-` is a file, as in GNU; files that can't be opened or written (`/dev/full`) reported and dropped, the copy goes on; GNU's usage errors; `--help` and `--version`; up to 1024 files of 4096 bytes a name | 17, same | `-i`, `-p`, `--output-error` (invalid options) |
-| `pwd` | the current folder (`-P`, the default); operands ignored with GNU's warning | 6, same | `-L` naming the folder by `PWD` (accepted, but names it as `-P` does: no environment yet) |
+| `pwd` | declared in `commands.recipe` (LN-198): the current folder (`-L`, `-P`, the default, the last one winning); `--help`, `--version`; operands ignored with GNU's warning | 11, same | `-L` naming the folder by `PWD` (accepted, but names it as `-P` does: no environment yet) |
 | `tr` | SET1 [SET2]; escapes (`\NNN`, `\n` ...), ranges, the C locale's classes (`[:alpha:]` ..., `[:lower:]`/`[:upper:]` case mapping), `[=c=]`, `[c*n]`, `[c*]`; `-c`/`-C`, `-d`, `-s`, `-t` and their long forms; every GNU usage and set error, and its warnings | 37, same (1 a limit) | `-A`; abbreviated long options; sets over 65536 bytes written out (static memory) |
 | `uniq` | adjacent lines; `-c`, `-d`, `-u` and combinations (`--count`, `--repeated`, `--unique`, shortened as GNU allows: `--cou`); `[INPUT [OUTPUT]]` (`-` for either; OUTPUT emptied first); options anywhere; a last line without a newline; missing and folder inputs, unwritable outputs (`/dev/full`), extra operands, bad and ambiguous options | 27, same (1 a limit) | `-D`, `-f`, `-s`, `-w`, `-i`, `-z`, `--group` (refused as not supported); lines over 64 KiB (an error: the line held is static memory) |
 | `cut` | `-b`, `-c` (bytes), `-f` with `-d` (`''` is byte 0), `-s`, `--complement`, `--output-delimiter`, `-z`, `-n` (ignored); lists `1,3-5,7-` and `-3`, merged as GNU merges them; long options and their prefixes; every list and option-mix error of GNU's; missing files, folders | 41, same (1 a limit) | `-d` newline; UTF-8 characters; over 1023 ranges, positions over 18 digits, first fields over 64 KiB with `-f` (static memory) |
@@ -72,9 +72,9 @@ the refusals where Lane has no clock or file metadata (`pr`'s date,
 | `fold` | `-w N`, `-wN`, `-N`; `-s`, `-b` (`--spaces`, `--bytes`), clustered (`-sb3`); GNU's column rules (tab, backspace, carriage return); files and `-`; bad and zero widths; missing files, folders | 22, same (1 a limit) | `--width`; widths over 64 KiB on lines that long (an error: static memory) |
 | `tail` | `-n N`, `-nN`, `-n -N`, `--lines`, `-n +N`, `-c [+]N`, older `-3`, `+3`, `-3c`, `-2l`, `-3b`; `-q`, `-v`; headers; `-` and standard input; GNU's number errors (up to 2^64-1); missing files, folders; the last lines kept in a 1 MiB ring of static memory | 40, same (2 limits) | `-f`, `-F`, `--retry`, `--pid`, `-s`, `-z`, size suffixes (`2K`); ends over 1 MiB (an error); reads files from the start, not the end |
 | `paste` | files side by side (`-` shares standard input), `-s`, `-d LIST` with `\n \t \\ \0` escapes, `--serial`, `--delimiters=`; missing files, folders | 19, same (1 a limit) | `-z`; more than 32 files side by side (each holds a chunk of static memory) |
-| `sum` | BSD's sum (`-r`, the default) and System V's (`-s`, `--sysv`), the last one counting, in GNU's columns; files, `-`, standard input; missing files, folders | 13, same | |
+| `sum` | declared in `commands.recipe` (LN-198): BSD's sum (`-r`, the default) and System V's (`-s`, `--sysv`), the last one counting, in GNU's columns; `--help`, `--version`; files, `-`, standard input; missing files, folders | 15, same | |
 | `cksum` | POSIX's CRC and the size, GNU's default; files, `-`, standard input; missing files, folders | 10, same | `-a` (other digests), `--tag`, `--untagged`, `-l`, `-c` |
-| `tac` | files, `-`, standard input; `-b`, `-s SEP` (any bytes; overlapping copies matched from the end as GNU does; empty means the whole input); `--before`, `--separator[=SEP]`; options anywhere before `--`; missing files, folders (GNU's "read error: Invalid argument"), unreadable files | 28, same (1 a limit) | `-r` (regular expressions, refused); inputs over 16 MiB (each is read whole into static memory: no seeking, LN-183) |
+| `tac` | declared in `commands.recipe` (LN-198): files, `-`, standard input; `-b`, `-s SEP` (any bytes up to 4096, the last one given winning; overlapping copies matched from the end as GNU does; empty means the whole input); `--before`, `--separator[=SEP]`; `--help`, `--version`; options anywhere before `--`; missing files, folders (GNU's "read error: Invalid argument"), unreadable files | 31, same (2 limits) | `-r` (regular expressions, not declared yet: an invalid option); inputs over 16 MiB (each is read whole into static memory: no seeking, LN-183) |
 | `comm` | `-1 -2 -3` and combinations; `--output-delimiter` (empty means a byte 0; a second, different one is GNU's error); `--total`; GNU's default order check ("file N is not in sorted order", then exit 1), `--check-order`, `--nocheck-order`; `-`; missing and extra operands; missing files, folders | 45, same (1 a limit) | `-z`; lines over 64 KiB (static memory) |
 | `join` | blank-separated fields, `-t CHAR` (`''`, `'\0'`), `-1`, `-2`, `-j`, `-a`, `-v`, `-e`; every line of a key's group paired with every line of the other file's group; GNU's order check (default, `--check-order`, `--nocheck-order`); operand, field number, tab, and filler errors; missing files, folders | 59, same (2 limits) | `-o`, `-i`, `-z`, `--header`, the older `-j1 F` form (read as `-j 1`); lines over 64 KiB; one key's lines over 1 MiB or 16384 lines in one file (static memory) |
 | `expand` | `-t N`, `-tN`, `--tabs=N`, older `-N`; lists `-t 4,8` (commas or blanks, several `-t` add up), `/N`, `+N`; `-i` (`--initial`); backspace columns; files as one stream; GNU's tab-list errors (0, not ascending, bad characters, misplaced or doubled `/` and `+`, too large); missing files, folders | 40, same | stops over 18 digits or more than 1024 stops (an error); columns count bytes (no UTF-8) |
@@ -102,9 +102,13 @@ the refusals where Lane has no clock or file metadata (`pr`'s date,
 | `[` | as `test` (`bracket.lane`, which imports `test`'s evaluation), with GNU's "missing ']'" | 15, same | as `test` |
 | `printf` | `%d %i %o %u %x %X %c %s %b %%`; flags `- + space # 0` (and `'`, `I`); widths and precisions, `*` too; every format escape (`\\ \" \a \b \c \e \f \n \r \t \v \NNN \xHH`, `\u`/`\U` as GNU writes them in the C locale), `%b`'s `\0NNN` and `\c`; the format reused while arguments remain; missing arguments; numbers as `strtoimax` reads them (`'c`, `0x`, `010`, signs, blanks), negative ones unsigned modulo 2^64; GNU's warnings and errors | 90, same | floating point (`%f %e %g %a`, LN-182) and `%q`, refused before any output |
 
-`--help` and `--version` are missing from every tool but `head` and `tee`,
-whose command lines are declared in `commands.recipe` (LN-185, LN-198);
-the other tools still read their words themselves. A documented limit
+Eight tools declare their command lines in `commands.recipe` (LN-185,
+LN-198): `head`, `tee`, `pwd`, `sum`, and `tac`, which have options, so
+they have `--help` and `--version`; and `dirname`, `basename`, and `cat`,
+which take operands only. The other 28 still read their words with
+`argument_count()` and `argument(k)`, and `--help` and `--version` are
+missing from them; their reasons are in the findings (LN-2120 to LN-2127).
+A documented limit
 (`limit` cases in `compare.sh`) ends with a clear message on standard
 error and the tool's exit status for an error, as GNU's gives it (1;
 2 for `sort` and `test`, 3 for `expr`), never a wrong result.
@@ -140,6 +144,10 @@ reversed lines per checklist, where GNU decides once per run.
 ## Layout
 
 - `lane.bakery`: the project root.
+- `commands.recipe`: the command lines declared so far (LN-198): each
+  tool's options and operands, with its `--help` and `--version` where it
+  has options; a tool that declares one takes its parsed record as its main
+  procedure's parameter, as `head.lane` does.
 - `coreutils.recipe`: the records, choices, and outcomes the tools use
   (`escape` for `echo -e`, `counts` for `wc`, `unescaped` and
   `set_bytes` for `tr`, `cut_list` for `cut`, `sort_key` and
