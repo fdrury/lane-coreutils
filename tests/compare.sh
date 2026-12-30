@@ -413,6 +413,11 @@ run pwd_logical     $none pwd -L
 run pwd_operands    $none pwd a b
 run pwd_dashdash    $none pwd -- a
 run pwd_bad_option  $none pwd -x
+run pwd_cluster     $none pwd -LP
+run pwd_long_prefix $none pwd --logi
+run pwd_last_wins   $none pwd --logical --physical
+run pwd_bad_letter  $none pwd -LQ
+run pwd_bad_long    $none pwd --bogus
 
 # tr
 run tr_upper        big.txt tr a-z A-Z

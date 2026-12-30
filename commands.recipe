@@ -45,6 +45,36 @@ command head_command {
     }
 }
 
+// How `pwd` names the current folder: with symbolic links (`-L`), or
+// without them (`-P`, the default); the last option given wins.
+choice folder_mode {
+    PHYSICAL__FOLDER_MODE,
+    LOGICAL__FOLDER_MODE,
+}
+
+// `pwd`: its two options, and the operands it ignores with a warning (GNU's
+// words, pwd.lane), so the words are declared and read as they are.
+command pwd_command {
+    summary "Print the full filename of the current working directory.";
+    usage_status FAILED__PWD_STATUS;
+    option folder__folder_mode {
+        default PHYSICAL__FOLDER_MODE;
+        LOGICAL__FOLDER_MODE {
+            short "-L";
+            long "--logical";
+            help "use PWD from environment, even if it contains symlinks";
+        }
+        PHYSICAL__FOLDER_MODE {
+            short "-P";
+            long "--physical";
+            help "avoid all symlinks";
+        }
+    }
+    positional operands__file_names {
+        placeholder "FILE";
+    }
+}
+
 // The operands of `dirname`: no options, so every word is read as it is
 // (LN-1862); the usage error for none is the program's own.
 command dirname_command {
