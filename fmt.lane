@@ -19,10 +19,9 @@
 // GNU's line costs would overflow (they are squares of such widths).
 // Columns count bytes (no UTF-8, LN-170). The command line is declared in
 // commands.recipe (`fmt_command`, LN-198): there are at most 1024 files,
-// and a width, goal, or `-N` is at most 4096 bytes. The older `-N` is
-// read there as the option `-0`, so that a digit anywhere but in the
-// first argument can be refused as GNU refuses it; `--help` lists `-0`,
-// and the refusal of `-s0` does not always name the 0.
+// and a width, goal, or `-N` is at most 4096 bytes. The older `-N` has an
+// option of its own there, so that a digit anywhere but in the first
+// argument can be refused as GNU refuses it.
 // Run: lane run fmt.lane --main fmt__fmt_status -- [-WIDTH] [OPTION]... [FILE]...
 
 use local common::bytes { DECIMAL_BASE__COUNT_I, DELETE_CODE__COUNT_I, same_text__flag };
@@ -1013,19 +1012,12 @@ procedure leading_digit__flag(void) {
             and digit__flag(argument(0)[first + 1__count_i]);
 } end leading_digit__flag;
 
-// Refuses a digit that is not in the first argument, in GNU's words. A
-// value that starts with no digit came from `-0` itself (`-s0`).
+// Refuses a digit that is not in the first argument, in GNU's words: it
+// starts the word of the older `-WIDTH` it began.
 procedure refused_digit__fmt_status(word__byte[]) {
-    variable digit__byte := to_byte("0");
-    start context_digit if word__byte.capacity() > 0 {
-        start context_first if digit__flag(word__byte[first]) {
-            digit__byte := word__byte[first];
-            leave context_first;
-        } end context_first;
-        leave context_digit;
-    } end context_digit;
+    constant DIGIT__BYTE := word__byte[first];
     write_error("fmt: invalid option -- ");
-    write_error(digit__byte);
+    write_error(DIGIT__BYTE);
     write_error("; -WIDTH is recognized only when it is the first\n"
             "option; use -w N instead\n");
     write_try_help("fmt");

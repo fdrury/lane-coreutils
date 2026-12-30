@@ -849,11 +849,12 @@ record split_words {
     count__count_i range 0 .. 16__count_i;
 }
 
-// `split`: the older `-N` is named `-0` here, as an option must have a name;
-// a word of digits is read as that number. GNU's other options are listed in GNU's order, so that an
-// ambiguous prefix names them as GNU does. A second file name after PREFIX
-// is read, hidden from `--help`, so that split.lane can refuse it after its
-// other checks, as GNU does.
+// `split`: the older `-N` has an option of its own, read only as `-N`; each
+// one adds its digits, and any letters after them, to a list. GNU's other
+// options are listed in GNU's order, so that an ambiguous prefix names them
+// as GNU does. A second file name after PREFIX is read, hidden from
+// `--help`, so that split.lane can refuse it after its other checks, as GNU
+// does.
 command split_command {
     summary "Output pieces of FILE to PREFIXaa, PREFIXab, ...";
     usage_status FAILED__SPLIT_STATUS;
@@ -870,7 +871,6 @@ command split_command {
         help "put NUMBER lines per output file, instead of 1000";
     }
     option digits__split_words {
-        short "-0";
         obsolete "-NUM";
         placeholder "NUM";
         help "-NUM is the same as -l NUM";
@@ -1310,13 +1310,12 @@ record fmt_files {
 }
 
 // `fmt`: the width and the goal are words, which fmt.lane reads as GNU
-// does. The older `-WIDTH` has an option of its own, named `-0` (a digit
-// GNU takes no option by), so that fmt.lane can tell it from `-w`.
+// does. The older `-WIDTH` has an option of its own, read only as `-WIDTH`,
+// so that fmt.lane can tell it from `-w`.
 command fmt_command {
     summary "Reformat each paragraph in the FILE(s), writing to standard output.";
     usage_status FAILED__FMT_STATUS;
     option old_widths__width_words {
-        short "-0";
         obsolete "-NUM";
         placeholder "WIDTH";
         help "the older -WIDTH, only as the first argument";
