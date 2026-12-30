@@ -1141,3 +1141,156 @@ command nl_command {
         help "With no FILE, or when FILE is -, read standard input.";
     }
 }
+
+// Every value `pr` was given for one of `-n`, `-l`, `-w`, `-N`, or `-o`,
+// in order: GNU checks each one, and a later `-n` without a value keeps
+// what an earlier one gave.
+record pr_number_word {
+    bytes__byte[4_096__count_i];
+    size__count_i range 0 .. 4_096__count_i;
+}
+
+record pr_number_words {
+    words__pr_number_word[16__count_i];
+    count__count_i range 0 .. 16__count_i;
+}
+
+// What `pr` leaves out: the headers and trailers (`-t`), or those and the
+// input's form feeds (`-T`); the last option given wins.
+choice pr_omit {
+    NOTHING__PR_OMIT,
+    HEADER__PR_OMIT,
+    PAGINATION__PR_OMIT,
+}
+
+// `pr`: numbers are read as words and checked by the program, which words
+// GNU's reports of them. GNU's other options are listed in GNU's order, so
+// that an ambiguous prefix names them as GNU does.
+command pr_command {
+    summary "Paginate or columnate FILE(s) for printing.";
+    usage_status FAILED__PR_STATUS;
+    unsupported {
+        long "--pages";
+    }
+    option columns__long_word_n {
+        long "--columns";
+        obsolete "-NUM";
+        placeholder "COLUMN";
+        help "columns (not supported yet)";
+    }
+    unsupported {
+        short "-a";
+        long "--across";
+    }
+    option controls__flag {
+        short "-c";
+        long "--show-control-chars";
+        help "show control bytes as ^G, others beyond ASCII in octal";
+    }
+    option double_space__flag {
+        short "-d";
+        long "--double-space";
+        help "double space the output";
+    }
+    option date__long_word_n {
+        short "-D";
+        long "--date-format";
+        placeholder "FORMAT";
+        help "use FORMAT for the header date";
+    }
+    unsupported {
+        short "-e";
+        long "--expand-tabs";
+    }
+    option form_feed__flag {
+        short "-F";
+        short "-f";
+        long "--form-feed";
+        help "use form feeds instead of newlines to separate pages";
+    }
+    option header__long_word_n {
+        short "-h";
+        long "--header";
+        placeholder "HEADER";
+        help "use HEADER in place of the file name";
+    }
+    unsupported {
+        short "-i";
+        long "--output-tabs";
+        short "-J";
+        long "--join-lines";
+    }
+    option length__pr_number_words {
+        short "-l";
+        long "--length";
+        placeholder "PAGE_LENGTH";
+        help "set the page length (default 66 lines)";
+    }
+    unsupported {
+        short "-m";
+        long "--merge";
+    }
+    option number_lines__pr_number_words {
+        short "-n";
+        long "--number-lines";
+        placeholder "SEP[DIGITS]";
+        bare "\n\n";
+        help "number lines, with 5 digits and a tab by default";
+    }
+    option first_number__pr_number_words {
+        short "-N";
+        long "--first-line-number";
+        placeholder "NUMBER";
+        help "start counting at NUMBER";
+    }
+    option margin__pr_number_words {
+        short "-o";
+        long "--indent";
+        placeholder "MARGIN";
+        help "indent each line by MARGIN spaces";
+    }
+    option quiet__flag {
+        short "-r";
+        long "--no-file-warnings";
+        help "omit the warning when a file cannot be opened";
+    }
+    unsupported {
+        short "-s";
+        long "--separator";
+        short "-S";
+        long "--sep-string";
+    }
+    option omitted__pr_omit {
+        default NOTHING__PR_OMIT;
+        HEADER__PR_OMIT {
+            short "-t";
+            long "--omit-header";
+            help "omit page headers and trailers";
+        }
+        PAGINATION__PR_OMIT {
+            short "-T";
+            long "--omit-pagination";
+            help "omit headers, trailers, and the input's form feeds";
+        }
+    }
+    option escapes__flag {
+        short "-v";
+        long "--show-nonprinting";
+        help "show bytes that do not print in octal";
+    }
+    option width__pr_number_words {
+        short "-w";
+        long "--width";
+        placeholder "PAGE_WIDTH";
+        help "set the page width (default 72 columns)";
+    }
+    unsupported {
+        short "-W";
+        long "--page-width";
+    }
+    positional files__file_names {
+        placeholder "FILE";
+        default "-";
+        help "With no FILE, or when FILE is -, read standard input.";
+    }
+}

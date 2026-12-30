@@ -457,10 +457,9 @@ outcome parsed_size {
 // of 10 lines or fewer) and whether the input's form feeds are then
 // written (`-t`); double spacing (`-d`); a form feed for each trailer
 // (`-f`, `-F`); line numbers (`-n`, `-N`): their separator, digits, and
-// first number; the margin (`-o`); `-v`, `-c`, and `-r`. The date
-// format (`-D`) and the header (`-h`) are argument `..._at__count_i`
-// (-1: none) from byte `..._skip__count_i`; `fixed_date__flag`: the date
-// format writes the same text at any time, so no clock is needed.
+// first number; the margin (`-o`); `-v`, `-c`, and `-r`;
+// `fixed_date__flag`: the date format (`-D`) writes the same text at any
+// time, so no clock is needed.
 record pr_options {
     page_length__count_i range 1__count_i .. 2_147_483_647__count_i;
     page_width__count_i range 1__count_i .. 2_147_483_647__count_i;
@@ -477,11 +476,7 @@ record pr_options {
     escapes__flag;
     controls__flag;
     quiet__flag;
-    date_at__count_i range -1__count_i .. 2_147_483_647__count_i;
-    date_skip__count_i range 0 .. 65_536__count_i;
     fixed_date__flag;
-    header_at__count_i range -1__count_i .. 2_147_483_647__count_i;
-    header_skip__count_i range 0 .. 65_536__count_i;
 }
 
 // What `pr` does next with a file (pr.lane), as GNU's `print_page` and
