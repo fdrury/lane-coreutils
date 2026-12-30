@@ -4,12 +4,14 @@
 // System V's sum and 512-byte blocks with `-s` (`--sysv`); the last of
 // them counts. A file that can't be opened or read is reported on standard
 // error, the others are still summed, and the exit status is 1. Options
-// may come anywhere before `--`.
+// may come anywhere before `--`. The command line is declared in
+// commands.recipe (`sum_command`, LN-198): its options, GNU's usage errors,
+// `--help`, and `--version` come from there.
 // Run: lane run sum.lane --main sum__sum_status -- [-r | -s] [FILE...]
 
-use local common::bytes { DASH__BYTE, DECIMAL_BASE__COUNT_I, same_text__flag, starts_with_text__flag };
+use local common::bytes { DASH__BYTE, DECIMAL_BASE__COUNT_I, same_text__flag };
 use local common::checksums { bsd_sum_after__count_i, sysv_folded__count_i, sysv_sum_after__count_i };
-use local common::report { write_file_failure, write_invalid_option, write_unrecognized_option };
+use local common::report { write_file_failure };
 
 constant SIZE_LIMIT__COUNT_I := 4_611_686_018_427_387_903__count_i;
 // The blocks the sizes are given in: BSD's and System V's.
@@ -17,12 +19,6 @@ constant BSD_BLOCK__COUNT_I := 1_024__count_i;
 constant SYSV_BLOCK__COUNT_I := 512__count_i;
 // BSD's sum and size are each written 5 columns wide.
 constant BSD_COLUMN_WIDTH__COUNT_I := 5__count_i;
-// The shortest option word, `-r`: a lone `-` is a file.
-constant SHORTEST_OPTION__COUNT_I := 2__count_i;
-// The kinds of argument other than a file (0) and options (1).
-constant END_OF_OPTIONS__COUNT_I := 2__count_i;
-constant SYSV_OPTION__COUNT_I := 3__count_i;
-constant OTHER_LONG_OPTION__COUNT_I := 4__count_i;
 
 // Writes a number right-aligned in `width__count_i` columns, padded with
 // zeros or with spaces.
@@ -105,96 +101,54 @@ procedure sum_file__sum_status(file__count_i range 0 .. 9_223_372_036_854_775_80
     return SUCCESS__SUM_STATUS;
 } end sum_file__sum_status;
 
-// What the argument `word__byte` is: 0 a file, 1 options (`-rs`), 2
-// `--`, which makes every argument after it a file, 3 `--sysv`, 4 another
-// long option.
-function argument_kind__count_i(word__byte[]) range 0 .. 4__count_i {
-    constant SIZE__COUNT_I := word__byte.capacity();
-    return 0 if (SIZE__COUNT_I < SHORTEST_OPTION__COUNT_I) or (not starts_with_text__flag(word__byte, "-"));
-    return END_OF_OPTIONS__COUNT_I if same_text__flag(word__byte, "--");
-    return SYSV_OPTION__COUNT_I if same_text__flag(word__byte, "--sysv");
-    return OTHER_LONG_OPTION__COUNT_I if starts_with_text__flag(word__byte, "--");
-    return 1__count_i;
-} end argument_kind__count_i;
+// Sums the file named `name__byte` (`-` is standard input), reporting a
+// file that can't be opened.
+procedure named__sum_status(name__byte[], sysv__flag) {
+    variable summed__sum_status := SUCCESS__SUM_STATUS;
+    start context_which if same_text__flag(name__byte, "-") {
+        summed__sum_status := sum_file__sum_status(standard_input(), name__byte, true, sysv__flag);
+        leave context_which;
+    } else {
+        variable open__open_result := open_file(name__byte);
+        start context_open on open__open_result {
+            OPENED__OPEN_RESULT {
+                summed__sum_status := sum_file__sum_status(open__open_result.file__count_i, name__byte, true, sysv__flag);
+                close_file(open__open_result.file__count_i);
+                leave context_open;
+            }
+            FAILED__OPEN_RESULT {
+                write_file_failure("sum", name__byte, open__open_result.open_error__file_error);
+                summed__sum_status := FAILED__SUM_STATUS;
+                leave context_open;
+            }
+        } end context_open;
+        leave context_which;
+    }
+    end context_which;
+    return summed__sum_status;
+} end named__sum_status;
 
-procedure sum__sum_status(void) {
+procedure sum__sum_status(arguments__sum_command) {
+    constant FILES__COUNT_I := arguments__sum_command.files__file_names.count__count_i;
     variable sysv__flag := false;
-    variable ended__flag := false;
-    variable files__count_i range 0 .. 2_147_483_647__count_i := 0;
-    variable k__count_i range 0 .. 2_147_483_647__count_i := 0;
     variable status__sum_status := SUCCESS__SUM_STATUS;
-    // First the options, wherever they are; the last one counts.
-    start loop_options if k__count_i < argument_count() {
-        constant KIND__COUNT_I := argument_kind__count_i(argument(k__count_i));
-        start context_kind if ended__flag or (KIND__COUNT_I == 0) {
-            files__count_i := files__count_i + 1__count_i;
-            leave context_kind;
-        } else if KIND__COUNT_I == END_OF_OPTIONS__COUNT_I {
-            ended__flag := true;
-            leave context_kind;
-        } else if KIND__COUNT_I == SYSV_OPTION__COUNT_I {
-            sysv__flag := true;
-            leave context_kind;
-        } else if KIND__COUNT_I == OTHER_LONG_OPTION__COUNT_I {
-            write_unrecognized_option("sum", argument(k__count_i));
-            return FAILED__SUM_STATUS;
-        } else {
-            start loop_letters for letter__byte in argument(k__count_i)[first + 1__count_i .. last] {
-                start context_letter if letter__byte == to_byte("r") {
-                    sysv__flag := false;
-                    leave context_letter;
-                } else if letter__byte == to_byte("s") {
-                    sysv__flag := true;
-                    leave context_letter;
-                } else {
-                    write_invalid_option("sum", letter__byte);
-                    return FAILED__SUM_STATUS;
-                }
-                end context_letter;
-                restart loop_letters;
-            } end loop_letters;
-            leave context_kind;
+    start context_mode on arguments__sum_command.algorithm__sum_algorithm {
+        BSD__SUM_ALGORITHM {
+            leave context_mode;
         }
-        end context_kind;
-        k__count_i := k__count_i + 1__count_i;
-        restart loop_options;
-    } end loop_options;
-    start context_none if files__count_i == 0 {
+        SYSV__SUM_ALGORITHM {
+            sysv__flag := true;
+            leave context_mode;
+        }
+    } end context_mode;
+    start context_none if FILES__COUNT_I == 0 {
         status__sum_status := sum_file__sum_status(standard_input(), DASH__BYTE, false, sysv__flag);
         return status__sum_status;
     } end context_none;
     // Then the files, in order.
-    k__count_i := 0;
-    ended__flag := false;
-    start loop_files if k__count_i < argument_count() {
-        variable summed__sum_status := SUCCESS__SUM_STATUS;
-        constant KIND__COUNT_I := argument_kind__count_i(argument(k__count_i));
-        start context_which if (not ended__flag) and (KIND__COUNT_I != 0) {
-            ended__flag := KIND__COUNT_I == END_OF_OPTIONS__COUNT_I;
-            leave context_which;
-        } else if same_text__flag(argument(k__count_i), "-") {
-            summed__sum_status := sum_file__sum_status(standard_input(), argument(k__count_i), true, sysv__flag);
-            status__sum_status := maximum(status__sum_status, summed__sum_status);
-            leave context_which;
-        } else {
-            variable open__open_result := open_file(argument(k__count_i));
-            start context_open on open__open_result {
-                OPENED__OPEN_RESULT {
-                    summed__sum_status := sum_file__sum_status(open__open_result.file__count_i, argument(k__count_i), true, sysv__flag);
-                    status__sum_status := maximum(status__sum_status, summed__sum_status);
-                    close_file(open__open_result.file__count_i);
-                    leave context_open;
-                }
-                FAILED__OPEN_RESULT {
-                    write_file_failure("sum", argument(k__count_i), open__open_result.open_error__file_error);
-                    status__sum_status := FAILED__SUM_STATUS;
-                    leave context_open;
-                }
-            } end context_open;
-            leave context_which;
-        }
-        end context_which;
-        k__count_i := k__count_i + 1__count_i;
+    start loop_files for name__file_name in arguments__sum_command.files__file_names.names__file_name[first .. first + (FILES__COUNT_I - 1__count_i)] {
+        variable summed__sum_status := named__sum_status(name__file_name.bytes__byte[first .. first + (name__file_name.size__count_i - 1__count_i)], sysv__flag);
+        status__sum_status := maximum(status__sum_status, summed__sum_status);
         restart loop_files;
     } end loop_files;
     return status__sum_status;

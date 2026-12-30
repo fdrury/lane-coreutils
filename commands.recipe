@@ -75,6 +75,33 @@ command pwd_command {
     }
 }
 
+// Which sum `sum` writes: BSD's, with 1024-byte blocks (`-r`, the default),
+// or System V's, with 512-byte blocks (`-s`); the last option given wins.
+choice sum_algorithm {
+    BSD__SUM_ALGORITHM,
+    SYSV__SUM_ALGORITHM,
+}
+
+command sum_command {
+    summary "Checksum and count the blocks in each FILE.";
+    usage_status FAILED__SUM_STATUS;
+    option algorithm__sum_algorithm {
+        default BSD__SUM_ALGORITHM;
+        BSD__SUM_ALGORITHM {
+            short "-r";
+            help "use the BSD algorithm and 1024-byte blocks (the default)";
+        }
+        SYSV__SUM_ALGORITHM {
+            short "-s";
+            long "--sysv";
+            help "use System V's algorithm and 512-byte blocks";
+        }
+    }
+    positional files__file_names {
+        placeholder "FILE";
+    }
+}
+
 // The operands of `cat`: no options yet (GNU's -n, -A, ... are not declared),
 // so every word is read as it is (LN-1862).
 command cat_command {

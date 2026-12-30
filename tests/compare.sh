@@ -667,6 +667,8 @@ run sum_folder      $none sum folder
 run sum_locked      $none sum locked.txt
 run sum_bad_option  $none sum -x a.txt
 run sum_bad_long    $none sum --bogus
+run sum_long_prefix $none sum --sy a.txt
+run sum_dashdash    $none sum -- -s
 run cksum_file      $none cksum a.txt
 run cksum_files     $none cksum a.txt bytes.bin empty.txt big.txt long_line.txt
 run cksum_stdin     big.txt cksum
