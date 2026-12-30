@@ -1,0 +1,156 @@
+// grep (grep.lane): its exit status, its command line, and the patterns
+// it takes.
+
+// GNU's: 0 when a line was selected, 1 when none was, 2 for an error
+// (unless `-q` found a line first). Worst last, so `maximum` keeps it.
+ordered choice grep_status {
+    SELECTED__GREP_STATUS,
+    NONE__GREP_STATUS,
+    FAILED__GREP_STATUS,
+}
+
+encoding grep_status exit_code {
+    SELECTED__GREP_STATUS := 0,
+    NONE__GREP_STATUS := 1,
+    FAILED__GREP_STATUS := 2,
+}
+
+// The patterns given with `-e`, each of which may hold several, a line
+// apart.
+record grep_pattern {
+    bytes__byte[4_096__count_i];
+    size__count_i range 0 .. 4_096__count_i;
+}
+
+record grep_patterns {
+    patterns__grep_pattern[8__count_i];
+    count__count_i range 0 .. 8__count_i;
+}
+
+// Whether a selected line starts with its file's name: with more than one
+// file, never (`-h`), or always (`-H`); the last option given wins.
+choice grep_names {
+    BY_COUNT__GREP_NAMES,
+    NEVER__GREP_NAMES,
+    ALWAYS__GREP_NAMES,
+}
+
+// Whether letters match both cases (`-i`, `-y`), or only their own
+// (`--no-ignore-case`); the last option given wins.
+choice grep_case {
+    SENSITIVE__GREP_CASE,
+    IGNORED__GREP_CASE,
+}
+
+command grep_command {
+    summary "Search for PATTERNS in each FILE.";
+    summary "PATTERNS can contain multiple patterns separated by newlines.";
+    usage_status FAILED__GREP_STATUS;
+    option extended__flag {
+        short "-E";
+        long "--extended-regexp";
+        help "PATTERNS are extended regular expressions";
+    }
+    option fixed__flag {
+        short "-F";
+        long "--fixed-strings";
+        help "PATTERNS are strings";
+    }
+    option basic__flag {
+        short "-G";
+        long "--basic-regexp";
+        help "PATTERNS are basic regular expressions";
+    }
+    option patterns__grep_patterns {
+        short "-e";
+        long "--regexp";
+        placeholder "PATTERNS";
+        help "use PATTERNS for matching";
+    }
+    option case__grep_case {
+        default SENSITIVE__GREP_CASE;
+        IGNORED__GREP_CASE {
+            short "-i";
+            short "-y";
+            long "--ignore-case";
+            help "ignore case distinctions in patterns and data";
+        }
+        SENSITIVE__GREP_CASE {
+            long "--no-ignore-case";
+            help "do not ignore case distinctions (default)";
+        }
+    }
+    option whole_line__flag {
+        short "-x";
+        long "--line-regexp";
+        help "match only whole lines";
+    }
+    option no_messages__flag {
+        short "-s";
+        long "--no-messages";
+        help "suppress error messages";
+    }
+    option invert__flag {
+        short "-v";
+        long "--invert-match";
+        help "select non-matching lines";
+    }
+    option line_number__flag {
+        short "-n";
+        long "--line-number";
+        help "print line number with output lines";
+    }
+    option names__grep_names {
+        default BY_COUNT__GREP_NAMES;
+        ALWAYS__GREP_NAMES {
+            short "-H";
+            long "--with-filename";
+            help "print file name with output lines";
+        }
+        NEVER__GREP_NAMES {
+            short "-h";
+            long "--no-filename";
+            help "suppress the file name prefix on output";
+        }
+    }
+    option quiet__flag {
+        short "-q";
+        long "--quiet";
+        long "--silent";
+        help "suppress all normal output";
+    }
+    option without_match__flag {
+        short "-L";
+        long "--files-without-match";
+        help "print only names of FILEs with no selected lines";
+    }
+    option with_matches__flag {
+        short "-l";
+        long "--files-with-matches";
+        help "print only names of FILEs with selected lines";
+    }
+    option max_count__count_i range -1__count_i .. 999_999_999_999_999_999__count_i {
+        short "-m";
+        long "--max-count";
+        placeholder "NUM";
+        default -1__count_i;
+        invalid "invalid max count";
+        help "stop after NUM selected lines";
+    }
+    option count__flag {
+        short "-c";
+        long "--count";
+        help "print only a count of selected lines per FILE";
+    }
+    positional words__file_names {
+        placeholder "PATTERNS [FILE]";
+        help "When FILE is '-', read standard input.  With no FILE, read '-'.";
+    }
+}
+
+// One file searched: how many lines were selected (counting stops at the
+// first when only that matters), or a failure reported already.
+outcome grep_file {
+    SEARCHED__GREP_FILE gives selected__count_i range 0 .. 4_611_686_018_427_387_903__count_i,
+    FAILED__GREP_FILE,
+}

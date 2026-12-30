@@ -9,8 +9,16 @@
 // `substr`, `index`, `+ TOKEN` (a string, even an operator), and
 // parentheses. GNU's messages ("syntax error: unexpected argument", ...,
 // "non-integer argument", "division by zero").
-// Not supported yet: the regular expressions of `:` and `match` (LN-180),
-// refused with exit status 3 when GNU would match them. GNU computes
+// `STRING : PATTERN` and `match STRING PATTERN` match a POSIX basic
+// regular expression, compiled while running (LN-1836), at the string's
+// start: the text of the first group if the pattern has one, else the
+// length matched; a malformed pattern is GNU's message and exit status
+// 2. A pattern GNU takes that Lane refuses as POSIX leaves it undefined
+// (GNU's `\+`, `\?`, `\|` and `\w`, `a**`, a `\}` alone, a range from a
+// higher byte to a lower, an interval with no least count) is refused
+// with exit status 3, as are more than 9 groups, an interval above 255,
+// a byte beyond 7-bit ASCII in the pattern, and a back-reference that
+// takes more than 1048576 steps (static limits). GNU computes
 // with numbers of any size; this computes with whole numbers of up to 18
 // digits (-999999999999999999 to 999999999999999999, a static limit):
 // an operand or a result beyond them is an error, with exit status 3.
@@ -46,6 +54,14 @@ constant SUBSTR_OPERANDS__COUNT_I := 3__count_i;
 constant FAR__COUNT_I := 65_537__count_i;
 // A sum or difference of two numbers this expr holds is within this.
 constant SUM_LIMIT__COUNT_I := 1_999_999_999_999_999_998__count_i;
+// The steps a search with a back-reference may take, the most Lane
+// allows (GNU's search has no limit).
+constant BACKTRACKING_BUDGET__COUNT_I := 1_048_576__count_i;
+// What GNU's `regcomp` makes of an interval Lane refuses.
+constant UNCLOSED_INTERVAL__COUNT_I := 0;
+constant BAD_INTERVAL__COUNT_I := 1__count_i;
+constant INTERVAL_TOO_BIG__COUNT_I := 2__count_i;
+constant INTERVAL_REFUSED__COUNT_I := 3__count_i;
 // GNU's long options, taken only when they are the one argument.
 constant LONG_NAMES__TEXT := "help version ";
 
@@ -455,6 +471,261 @@ procedure arithmetic__expr_step(mark__expr_mark, left__expr_value, right__expr_v
     return VALUE__EXPR_STEP(number__expr_value(result__count_i));
 } end arithmetic__expr_step;
 
+// `STRING : PATTERN` with no match at the string's start: the empty
+// string if the pattern has a group, else 0.
+function missed__expr_value(groups__count_i range 0 .. 9__count_i) {
+    return EMPTY__EXPR_VALUE if groups__count_i > 0;
+    return number__expr_value(0);
+} end missed__expr_value;
+
+// `STRING : PATTERN` for the leftmost-longest match: GNU's `docolon`
+// takes only a match at the string's start, and gives the text of the
+// first group if the pattern has one (empty if the group took no part),
+// else the length matched.
+function colon__expr_value(string__expr_value, found__pattern_match,
+        groups__count_i range 0 .. 9__count_i) {
+    constant GROUP__PATTERN_SPAN_N := found__pattern_match.groups__pattern_span_n[first];
+    variable value__expr_value := EMPTY__EXPR_VALUE;
+    return missed__expr_value(groups__count_i) if found__pattern_match.at__index_i != first;
+    return number__expr_value(minimum(found__pattern_match.length__count_i,
+            string__expr_value.length__count_i)) if groups__count_i == 0;
+    start context_group on GROUP__PATTERN_SPAN_N {
+        null {
+            leave context_group;
+        }
+        not null {
+            value__expr_value.from__count_i := string__expr_value.from__count_i
+                    + minimum(GROUP__PATTERN_SPAN_N.at__index_i - first,
+                    string__expr_value.length__count_i);
+            value__expr_value.length__count_i := minimum(GROUP__PATTERN_SPAN_N.length__count_i,
+                    string__expr_value.length__count_i);
+            leave context_group;
+        }
+    } end context_group;
+    return value__expr_value;
+} end colon__expr_value;
+
+// What GNU's `regcomp` makes of an interval Lane refuses, its `\{` at
+// `at__count_i` in the pattern: never closed by a `\}` (`a\{1,x`), not
+// numbers (`a\{x\}`, `a\{2,1\}`), a count above 32767, or one GNU takes
+// that Lane refuses (a count of 256 to 32767, or no least count, as in
+// `a\{,2\}`).
+function interval_refusal__count_i(pattern__byte[], at__count_i range 0 .. 65_536__count_i)
+        range 0 .. 3__count_i {
+    constant LENGTH__COUNT_I := pattern__byte.capacity();
+    variable close__count_i range 0 .. 65_538__count_i := at__count_i + 2__count_i;
+    variable number__count_i range 0 .. 32_768__count_i := 0;
+    variable digits__flag := false;
+    variable comma__flag := false;
+    variable least__count_i range -1__count_i .. 32_768__count_i := -1__count_i;
+    variable most__count_i range -1__count_i .. 32_768__count_i := -1__count_i;
+    start loop_close {
+        -- decreases LENGTH__COUNT_I + 2__count_i - close__count_i;
+        return UNCLOSED_INTERVAL__COUNT_I if (close__count_i + 1__count_i) >= LENGTH__COUNT_I;
+        leave loop_close if (pattern__byte[first + close__count_i] == to_byte("\\"))
+                and (pattern__byte[first + close__count_i + 1__count_i] == to_byte("}}"));
+        close__count_i := close__count_i + 1__count_i;
+        restart loop_close;
+    } end loop_close;
+    start loop_content for byte__byte in pattern__byte[first + at__count_i + 2__count_i .. first + (close__count_i - 1__count_i)] {
+        start context_byte if digit__flag(byte__byte) {
+            number__count_i := minimum((number__count_i * DECIMAL_BASE__COUNT_I)
+                    + (to_count(byte__byte) - to_count(to_byte("0"))), 32_768__count_i);
+            digits__flag := true;
+            leave context_byte;
+        } else if (byte__byte == to_byte(",")) and (not comma__flag) {
+            start context_least if digits__flag {
+                least__count_i := number__count_i;
+                leave context_least;
+            } end context_least;
+            comma__flag := true;
+            number__count_i := 0;
+            digits__flag := false;
+            leave context_byte;
+        } else {
+            return BAD_INTERVAL__COUNT_I;
+        }
+        end context_byte;
+        restart loop_content;
+    } end loop_content;
+    start context_bounds if comma__flag {
+        start context_most if digits__flag {
+            most__count_i := number__count_i;
+            leave context_most;
+        } end context_most;
+        leave context_bounds;
+    } else {
+        // One count, as `\{3\}`; `\{\}` has none.
+        return BAD_INTERVAL__COUNT_I if not digits__flag;
+        least__count_i := number__count_i;
+        most__count_i := number__count_i;
+        leave context_bounds;
+    }
+    end context_bounds;
+    return INTERVAL_TOO_BIG__COUNT_I
+            if (least__count_i > 32_767__count_i) or (most__count_i > 32_767__count_i);
+    return BAD_INTERVAL__COUNT_I
+            if (most__count_i >= 0) and (most__count_i < least__count_i);
+    return INTERVAL_REFUSED__COUNT_I;
+} end interval_refusal__count_i;
+
+// Whether the pattern has a range from a higher byte to a lower at
+// `at__count_i`, as `[z-a]`, which GNU's `expr` takes as matching nothing.
+function reversed_range__flag(pattern__byte[], at__count_i range 0 .. 65_536__count_i) {
+    return false if (at__count_i + 2__count_i) >= pattern__byte.capacity();
+    return (pattern__byte[first + at__count_i] != to_byte("["))
+            and (pattern__byte[first + at__count_i + 1__count_i] == to_byte("-"))
+            and (pattern__byte[first + at__count_i + 2__count_i] != to_byte("["))
+            and (to_count(pattern__byte[first + at__count_i + 2__count_i])
+            < to_count(pattern__byte[first + at__count_i]));
+} end reversed_range__flag;
+
+// Reports a pattern `regcomp` refuses, with GNU's message (exit status
+// 2), or one GNU takes that this expr refuses (3), the error at
+// `at__count_i` in the pattern.
+procedure refused__expr_step(error__pattern_error, pattern__byte[],
+        at__count_i range 0 .. 65_536__count_i) {
+    variable interval__count_i range 0 .. 3__count_i := BAD_INTERVAL__COUNT_I;
+    start context_interval if ((error__pattern_error == UNMATCHED_BRACE__PATTERN_ERROR)
+            or (error__pattern_error == BAD_INTERVAL__PATTERN_ERROR))
+            and ((at__count_i + 1__count_i) < pattern__byte.capacity()) {
+        // A `\}` with no `\{` before it is a `}` to GNU.
+        interval__count_i := INTERVAL_REFUSED__COUNT_I;
+        leave context_interval
+                if pattern__byte[first + at__count_i + 1__count_i] != to_byte("{{");
+        interval__count_i := interval_refusal__count_i(pattern__byte, at__count_i);
+        leave context_interval;
+    } end context_interval;
+    start context_gnu if error__pattern_error == UNCLOSED_BRACKET__PATTERN_ERROR {
+        write_error("expr: Unmatched [, [^, [:, [., or [=\n");
+        leave context_gnu;
+    } else if ((error__pattern_error == UNMATCHED_BRACE__PATTERN_ERROR)
+            or (error__pattern_error == BAD_INTERVAL__PATTERN_ERROR))
+            and (interval__count_i == INTERVAL_REFUSED__COUNT_I) {
+        write_error("expr: the regular expression has an interval this expr refuses"
+                " (more than 255, no least count, or a '\\}}' alone)\n");
+        return FAILED__EXPR_STEP;
+    } else if (error__pattern_error == BAD_RANGE__PATTERN_ERROR)
+            and reversed_range__flag(pattern__byte, at__count_i) {
+        write_error("expr: the regular expression has a range from a higher byte"
+                " to a lower, which this expr refuses\n");
+        return FAILED__EXPR_STEP;
+    } else if interval__count_i == INTERVAL_TOO_BIG__COUNT_I {
+        write_error("expr: Regular expression too big\n");
+        leave context_gnu;
+    } else if error__pattern_error == UNCLOSED_GROUP__PATTERN_ERROR {
+        write_error("expr: Unmatched ( or \\(\n");
+        leave context_gnu;
+    } else if error__pattern_error == UNOPENED_GROUP__PATTERN_ERROR {
+        write_error("expr: Unmatched ) or \\)\n");
+        leave context_gnu;
+    } else if interval__count_i == UNCLOSED_INTERVAL__COUNT_I {
+        write_error("expr: Unmatched \\{{\n");
+        leave context_gnu;
+    } else if (error__pattern_error == UNMATCHED_BRACE__PATTERN_ERROR)
+            or (error__pattern_error == BAD_INTERVAL__PATTERN_ERROR) {
+        write_error("expr: Invalid content of \\{{\\}}\n");
+        leave context_gnu;
+    } else if error__pattern_error == TRAILING_BACKSLASH__PATTERN_ERROR {
+        write_error("expr: Trailing backslash\n");
+        leave context_gnu;
+    } else if error__pattern_error == BAD_BACK_REFERENCE__PATTERN_ERROR {
+        write_error("expr: Invalid back reference\n");
+        leave context_gnu;
+    } else if error__pattern_error == BAD_RANGE__PATTERN_ERROR {
+        write_error("expr: Invalid range end\n");
+        leave context_gnu;
+    } else if error__pattern_error == BAD_CLASS__PATTERN_ERROR {
+        write_error("expr: Invalid character class name\n");
+        leave context_gnu;
+    } else if error__pattern_error == BAD_COLLATING__PATTERN_ERROR {
+        write_error("expr: Invalid collation character\n");
+        leave context_gnu;
+    } else if error__pattern_error == TOO_LARGE__PATTERN_ERROR {
+        write_error("expr: Regular expression too big\n");
+        leave context_gnu;
+    } else if error__pattern_error == TOO_MANY_GROUPS__PATTERN_ERROR {
+        write_error("expr: the regular expression has more than 9 groups,"
+                " the most this expr holds (a static limit)\n");
+        return FAILED__EXPR_STEP;
+    } else if error__pattern_error == NOT_ASCII__PATTERN_ERROR {
+        write_error("expr: the regular expression holds a byte beyond 7-bit ASCII,"
+                " which this expr refuses\n");
+        return FAILED__EXPR_STEP;
+    } else if error__pattern_error == BAD_ESCAPE__PATTERN_ERROR {
+        write_error("expr: the regular expression has a backslash before a character"
+                " POSIX gives it no meaning with (GNU's '\\+', '\\?', '\\|', '\\w', ...),"
+                " which this expr refuses\n");
+        return FAILED__EXPR_STEP;
+    } else {
+        // A repetition of a repetition or of nothing (`a**`, `\(*a\)`), or
+        // an interval of more than 255: what POSIX leaves undefined.
+        write_error("expr: the regular expression repeats a repetition, or more than"
+                " 255 times, which POSIX leaves undefined and this expr refuses\n");
+        return FAILED__EXPR_STEP;
+    }
+    end context_gnu;
+    return INVALID__EXPR_STEP;
+} end refused__expr_step;
+
+// `STRING : PATTERN`, GNU's `docolon`: the pattern is a POSIX basic
+// regular expression, compiled while running, anchored at the string's
+// start.
+procedure colon__expr_step(string__expr_value, pattern__expr_value, pool__byte[]) {
+    constant STRING_AT__COUNT_I := string__expr_value.from__count_i;
+    constant STRING_LENGTH__COUNT_I := string__expr_value.length__count_i;
+    constant PATTERN_AT__COUNT_I := pattern__expr_value.from__count_i;
+    constant RESULT__PATTERN_RESULT := compile_backtracking_basic(
+            pool__byte[first + PATTERN_AT__COUNT_I .. first + PATTERN_AT__COUNT_I + (pattern__expr_value.length__count_i - 1__count_i)]);
+    start context_compiled on RESULT__PATTERN_RESULT {
+        MALFORMED__PATTERN_RESULT {
+            return refused__expr_step(RESULT__PATTERN_RESULT.error__pattern_error,
+                    pool__byte[first + PATTERN_AT__COUNT_I .. first + PATTERN_AT__COUNT_I + (pattern__expr_value.length__count_i - 1__count_i)],
+                    minimum(RESULT__PATTERN_RESULT.error_at__index_i - first,
+                    pattern__expr_value.length__count_i));
+        }
+        COMPILED__PATTERN_RESULT {
+            constant GROUPS__COUNT_I := RESULT__PATTERN_RESULT.compiled__compiled_pattern.groups__count_i;
+            start context_kind if RESULT__PATTERN_RESULT.compiled__compiled_pattern.back_references__flag {
+                constant SEARCHED__BACKTRACKED_MATCH :=
+                        pool__byte[first + STRING_AT__COUNT_I .. first + STRING_AT__COUNT_I + (STRING_LENGTH__COUNT_I - 1__count_i)].find_backtracking_compiled(
+                        RESULT__PATTERN_RESULT.compiled__compiled_pattern,
+                        BACKTRACKING_BUDGET__COUNT_I);
+                start context_searched on SEARCHED__BACKTRACKED_MATCH {
+                    FOUND__BACKTRACKED_MATCH {
+                        return VALUE__EXPR_STEP(colon__expr_value(string__expr_value,
+                                SEARCHED__BACKTRACKED_MATCH.found__pattern_match,
+                                GROUPS__COUNT_I));
+                    }
+                    NOT_FOUND__BACKTRACKED_MATCH {
+                        return VALUE__EXPR_STEP(missed__expr_value(GROUPS__COUNT_I));
+                    }
+                    BUDGET_SPENT__BACKTRACKED_MATCH {
+                        write_error("expr: the regular expression's back-reference took"
+                                " more than 1048576 steps, the most this expr takes"
+                                " (a static limit)\n");
+                        return FAILED__EXPR_STEP;
+                    }
+                } end context_searched;
+            } else {
+                constant FOUND__PATTERN_MATCH_N :=
+                        pool__byte[first + STRING_AT__COUNT_I .. first + STRING_AT__COUNT_I + (STRING_LENGTH__COUNT_I - 1__count_i)].find_compiled(
+                        RESULT__PATTERN_RESULT.compiled__compiled_pattern);
+                start context_found on FOUND__PATTERN_MATCH_N {
+                    null {
+                        return VALUE__EXPR_STEP(missed__expr_value(GROUPS__COUNT_I));
+                    }
+                    not null {
+                        return VALUE__EXPR_STEP(colon__expr_value(string__expr_value,
+                                FOUND__PATTERN_MATCH_N, GROUPS__COUNT_I));
+                    }
+                } end context_found;
+            }
+            end context_kind;
+        }
+    } end context_compiled;
+} end colon__expr_step;
+
 // Applies an operator or a keyword to its operands (a binary operator's
 // are `Left` and `Right`; a keyword's are `Left`, `Middle`, and `Right`,
 // as many as it takes, the last in `Right`), as GNU's `eval` to `eval6`
@@ -474,9 +745,7 @@ procedure applied__expr_step(mark__expr_mark, left__expr_value, middle__expr_val
     } else if (mark__expr_mark == COLON__EXPR_MARK)
             or (mark__expr_mark == MATCH__EXPR_MARK) {
         return VALUE__EXPR_STEP(left__expr_value) if not evaluate__flag;
-        write_error("expr: regular expressions (':' and 'match')"
-                " are not supported yet\n");
-        return FAILED__EXPR_STEP;
+        return colon__expr_step(left__expr_value, right__expr_value, pool__byte);
     } else if mark__expr_mark == OR__EXPR_MARK {
         return VALUE__EXPR_STEP(left__expr_value)
                 if not null__flag(left__expr_value, pool__byte);

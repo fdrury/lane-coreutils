@@ -44,9 +44,10 @@ to the compiler for `tests/compare.sh`.
 
 ## Status
 
-Compared with GNU coreutils 9.4 (Ubuntu, WSL 2) by `tests/compare.sh`:
-2118 cases over 48 tools, all identical (standard output, standard
-error, exit status), of which 43 check a documented limit of ours
+Compared with GNU coreutils 9.4 and GNU grep 3.11 (Ubuntu, WSL 2) by
+`tests/compare.sh`: 2314 cases over 49 tools, all identical (standard
+output, standard error, exit status), of which 62 check a documented
+limit of ours
 instead, where GNU has none: static memory, numbers over 18 digits, and
 the refusals where Lane has no clock or file metadata (`pr`'s date,
 `test -f`).
@@ -97,10 +98,11 @@ the refusals where Lane has no clock or file metadata (`pr`'s date,
 | `fmt` | GNU's fmt.c exactly: width 75 (`-w N`, `-wN`, `--width`, `-N` first), goal 93% (`-g`), its line costs, sentence ends and two spaces, indents and tabs, paragraphs over 1000 words or 5000 bytes written in parts as GNU's are; `-c`, `-t`, `-s`, `-u`, `-p STRING`, long forms and prefixes; files, `-`; GNU's width errors, the late `-N` error, missing files, folders | 103, same (2 limits) | indents or blank runs over 1000000 columns (an error, before the costs overflow); more than 1024 files; columns count bytes (LN-170) |
 | `pr` | one column: 66-line pages, a 5-line header and trailer, the last page padded; form feeds (one right after a full page dropped); `-t`, `-T`, `-l N` (10 or fewer implies `-t`), `-w N`, `-h`, `-D` with fixed text, `-n[SEP[DIGITS]]`, `-N`, `-o`, `-d`, `-f`/`-F`, `-r`, `-v`, `-c`, long options and prefixes; GNU's `+FIRST_PAGE` operand errors; number and option errors; missing files, folders | 95, same (2 limits) | the header's date: no clock or file times (LN-175, LN-172), so a header needs `-D` with no time conversion, else an error at the first header; columns (`-COLUMN`, `-a`, `-b`, `-m`, `-s`, `-S`, `-J`), `-e`, `-i`, `-W`, page ranges (refused) |
 | `numfmt` | `--to=si\|iec\|iec-i\|none`, `--from=si\|iec\|iec-i\|auto\|none` (`K` to `Q`); `--round` (all five); `--suffix`; `--padding` (negative: on the right; GNU's automatic padding); `--from-unit`, `--to-unit`; `--field` (cut's lists, `-`), `-d`, `--header[=N]`, `--invalid`, `-z`, `--grouping` (no effect in the C locale); arguments or lines of standard input; GNU's `long double` steps repeated exactly in whole numbers, so whole numbers past 64 bits and up to 999Q come out as GNU writes them; GNU's errors, exit status 2 for a number it can't convert | 167, same (5 limits) | decimal input (`1.5`, `1.5K`, LN-182: refused), `--format`, `--debug`; lines over 1 MiB, more than 1024 field ranges (static memory); blanks after a last field with `--from`, where GNU reads past the field |
-| `expr` | `+ - * / %` on whole numbers, comparisons (as numbers of any length, else bytes), `\|` and `&` with GNU's null rules and unevaluated sides (`1 \| 1 / 0`), parentheses, `length`, `substr`, `index`, `+ TOKEN`, `--`; GNU's precedence, messages, and exit statuses 0 to 3 | 137, same (5 limits) | `:` and `match` (regular expressions, LN-180: refused, exit 3, where GNU would match); arithmetic beyond 18 digits; over 16384 nested parts or 4 MiB of strings (static memory) |
+| `expr` | `+ - * / %` on whole numbers, comparisons (as numbers of any length, else bytes), `\|` and `&` with GNU's null rules and unevaluated sides (`1 \| 1 / 0`), parentheses, `length`, `substr`, `index`, `+ TOKEN`, `--`; `:` and `match` (POSIX basic regular expressions compiled while running, LN-1836: anchored, the first group's text or the length matched, back-references, GNU's messages for malformed patterns); GNU's precedence, messages, and exit statuses 0 to 3 | 214, same (15 limits) | GNU's regex extensions (`\+`, `\?`, `\|`, `\w`, `a**`, `\{,n\}`, a `\}` alone, `[z-a]`), more than 9 groups, intervals above 255, bytes beyond 7-bit ASCII in a pattern, a back-reference search over 1048576 steps (refused, exit 3); arithmetic beyond 18 digits; over 16384 nested parts or 4 MiB of strings (static memory) |
 | `test` | `-n`, `-z`, a string, `=`, `==`, `!=`; `-eq -ne -lt -le -gt -ge` on whole numbers of any length, `-l`; `!`, `-a`, `-o`, parentheses; GNU's rules for one to four arguments and its grammar beyond; GNU's messages (GNU 9.4 has no `<` or `>`) | 90, same (4 limits) | file tests (`-e -f -d -r -w -x -s -L` ...), `-nt`, `-ot`, `-ef`, `-t` (file metadata, LN-172: refused with exit 2 where GNU would look at the file); over 16384 deep |
 | `[` | as `test` (`bracket.lane`, which imports `test`'s evaluation), with GNU's "missing ']'" | 15, same | as `test` |
 | `printf` | `%d %i %o %u %x %X %c %s %b %%`; flags `- + space # 0` (and `'`, `I`); widths and precisions, `*` too; every format escape (`\\ \" \a \b \c \e \f \n \r \t \v \NNN \xHH`, `\u`/`\U` as GNU writes them in the C locale), `%b`'s `\0NNN` and `\c`; the format reused while arguments remain; missing arguments; numbers as `strtoimax` reads them (`'c`, `0x`, `010`, signs, blanks), negative ones unsigned modulo 2^64; GNU's warnings and errors | 90, same | floating point (`%f %e %g %a`, LN-182) and `%q`, refused before any output |
+| `grep` | not a coreutil (GNU grep), the first user of patterns compiled while running (LN-1836); declared in `grep.recipe` (LN-198): PATTERNS or `-e` (newlines separate patterns, up to 8), `-G`, `-E`, `-F` (conflicting ones refused as GNU's), `-i` and `-y` (each letter written as both cases), `--no-ignore-case`, `-x`, `-v`, `-n`, `-m NUM`, `-c`, `-l`, `-L`, `-q`, `-s`, `-h`, `-H`; files, `-`, standard input; back-references; binary files as GNU's "binary file matches" (from the first 64 KiB chunk with a 0 byte, which ends lines there; GNU's buffers are larger); GNU's messages for malformed patterns; exit statuses 0, 1, 2 | 119, same (9 limits; 4 of them GNU's usage messages, which a declared command doesn't write yet, LN-2081) | `-w`, `-o`, a back-reference's other case with `-i`, context (`-A`, `-B`, `-C`), `-r`, `-z`, `-f` and the rest (LN-1838); GNU's regex extensions and an extended `{` or `)` as a character (refused, exit 2); lines over 65536 bytes, more than 8 patterns (static memory) |
 
 Eight tools declare their command lines in `commands.recipe` (LN-185,
 LN-198): `head`, `tee`, `pwd`, `sum`, and `tac`, which have options, so
@@ -108,10 +110,11 @@ they have `--help` and `--version`; and `dirname`, `basename`, and `cat`,
 which take operands only. The other 28 still read their words with
 `argument_count()` and `argument(k)`, and `--help` and `--version` are
 missing from them; their reasons are in the findings (LN-2120 to LN-2127).
+`grep` declares its command line in its own `grep.recipe`.
 A documented limit
 (`limit` cases in `compare.sh`) ends with a clear message on standard
 error and the tool's exit status for an error, as GNU's gives it (1;
-2 for `sort` and `test`, 3 for `expr`), never a wrong result.
+2 for `sort`, `test` and `grep`, 3 for `expr`), never a wrong result.
 
 **`sort`'s static-memory limit.** Lane has no heap (R5), so `sort` holds
 all its input at once in static memory: 16 MiB of bytes (16_777_216,
@@ -256,7 +259,7 @@ Language and library pieces other tools need, with the tools they block:
 | **Environment** (LN-177) (variables, running other programs) | `env`, `printenv`, `nice`, `nohup`, `timeout`, `chroot`, `stdbuf`, `split --filter`, `pwd -L` (`PWD`), `POSIXLY_CORRECT` everywhere |
 | **Changing the current folder** (LN-178) (`chdir`) and resolving paths (reading the current folder now exists) | `realpath`, `readlink -f`, `env -C` |
 | **Locales** (LN-179) (messages, collation, number formats) | `sort`, `uniq`, `comm`, `join`, `ls` (order), `numfmt --grouping`, `printf` (`%'d`), every tool's messages outside the C locale |
-| **Regular expressions** (LN-180) | `csplit`, `expr :` and `match`, `nl -b p`, `tac -r`, `ptx` |
+| **Regular expressions** (LN-180) | `csplit`, `nl -b p`, `tac -r`, `ptx` (`expr :` and `match` are built, LN-1836) |
 | **Large-input sorting** (LN-181) (temporary files, merging beyond static memory) | `sort` over 16 MiB (it sorts in memory now), `tsort` beyond its static limits, `shuf` |
 | **Decimal numbers** (LN-182) (fixed point or floats; Lane has `_q` and `_f` planned) | `seq` with fractions, `printf %f %e %g %a`, `numfmt` with fractions (`1.5K` as input), `sleep 0.5`, `timeout 1.5`, `sort -g`, `od -f` |
 | **Seeking and positioned reads** (LN-183) (`lseek`, `pread`) | `tail` (reads a whole file today, and keeps its end in a 1 MiB ring), `tac` (reads each input whole, up to 16 MiB), `od -j`, `dd skip=`, `truncate`, `split -n` |

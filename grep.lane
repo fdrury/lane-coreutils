@@ -1,0 +1,739 @@
+// grep: write each line of the files named (`-`, or no file, is standard
+// input) that matches one of the patterns, as GNU's `grep` does in the C
+// locale. The patterns are the first word, or each `-e PATTERNS`, and a
+// newline inside one separates two. They are POSIX basic regular
+// expressions, extended ones with `-E`, or strings with `-F`, compiled
+// while running (LN-1836); a line is selected when one of them matches
+// it (`-x`: the whole of it), or, with `-v`, when none does. With `-i`
+// (`-y`), each letter is written as both cases before compiling, `a` as
+// `[aA]` and `[a-c]` as `[a-cA-C]`, as GNU's `-i` matches in the C locale
+// (a back-reference still matches its group's own case). `-n` puts
+// the line's number first, and the file's name goes first with more than
+// one file or `-H` (never with `-h`). `-m NUM` stops each file after NUM
+// selected lines (`-m 0` reads nothing). `-c` writes how many lines were
+// selected, `-l` the names of the files with one, `-L` of those with
+// none, and `-q` nothing at all, stopping at the first. A file is
+// binary from the first chunk of 65536 bytes that holds a 0 byte (GNU's
+// buffers are larger): a 0 byte ends a line there, and selected lines
+// aren't written, only "grep: NAME: binary file matches" on standard
+// error at the first. The exit status is 0 if a line was selected, 1 if none was,
+// and 2 for an error (unless `-q` found a line first); `-s` keeps the
+// messages for files that can't be read. The command line is declared
+// in grep.recipe (`grep_command`), with GNU's usage errors, `--help` and
+// `--version` (LN-198); GNU's other options are invalid options here.
+// Static limits: 8 patterns of up to 4096 bytes, a line of up to 65536
+// bytes, and 1048576 steps for each line a back-reference searches. A
+// pattern Lane refuses that GNU takes (GNU's `\+`, `\?`, `\|`, `\w`,
+// `a**`, an extended `{` or `)` as a character, ...) is an error, exit
+// status 2.
+// Run: lane run grep.lane --main grep__grep_status -- [OPTION]... PATTERNS [FILE]...
+
+use local common::bytes { same_text__flag };
+use local common::report { write_file_failure, write_try_help };
+
+// The longest line searched, in bytes (without its newline).
+constant LINE_LIMIT__COUNT_I := 65_536__count_i;
+// The most patterns, and the longest.
+constant PATTERN_LIMIT__COUNT_I := 8__count_i;
+constant PATTERN_BYTES__COUNT_I := 4_096__count_i;
+// The steps a search with a back-reference may take on one line.
+constant BUDGET__COUNT_I := 1_048_576__count_i;
+// The most lines counted in a file.
+constant COUNT_LIMIT__COUNT_I := 4_611_686_018_427_387_903__count_i;
+// What is written for each file: its selected lines, how many there are
+// (`-c`), or nothing, stopping at the first (`-l`, `-L`, `-q`).
+constant LINES_MODE__COUNT_I := 0;
+constant COUNT_MODE__COUNT_I := 1__count_i;
+constant FIRST_MODE__COUNT_I := 2__count_i;
+// A letter's distance from the other case of it.
+constant CASE_DISTANCE__COUNT_I := 32__count_i;
+// `[:alpha:]`, which `-i` writes for `[:upper:]` and `[:lower:]`.
+constant ALPHA_CLASS__BYTE[9__count_i] := {
+    0x5B,
+    0x3A,
+    0x61,
+    0x6C,
+    0x70,
+    0x68,
+    0x61,
+    0x3A,
+    0x5D,
+};
+// What `line_match__count_i` finds.
+constant MISSED__COUNT_I := 0;
+constant HIT__COUNT_I := 1__count_i;
+constant SPENT__COUNT_I := 2__count_i;
+
+// Whether the line matches the pattern (`whole__flag`: all of it): hit,
+// missed, or spent (a back-reference's search ran out of steps).
+function line_match__count_i(result__pattern_result, line__byte[], whole__flag)
+        range 0 .. 2__count_i {
+    start context_result on result__pattern_result {
+        COMPILED__PATTERN_RESULT {
+            start context_kind if result__pattern_result.compiled__compiled_pattern.back_references__flag {
+                constant SEARCHED__BACKTRACKED_MATCH := line__byte.find_backtracking_compiled(
+                        result__pattern_result.compiled__compiled_pattern, BUDGET__COUNT_I);
+                start context_searched on SEARCHED__BACKTRACKED_MATCH {
+                    FOUND__BACKTRACKED_MATCH {
+                        return HIT__COUNT_I if not whole__flag;
+                        // The longest match at the first start that has
+                        // one: the whole line, if any match is.
+                        return HIT__COUNT_I
+                                if (SEARCHED__BACKTRACKED_MATCH.found__pattern_match.at__index_i == first)
+                                and (SEARCHED__BACKTRACKED_MATCH.found__pattern_match.length__count_i
+                                == line__byte.capacity());
+                        return MISSED__COUNT_I;
+                    }
+                    NOT_FOUND__BACKTRACKED_MATCH {
+                        return MISSED__COUNT_I;
+                    }
+                    BUDGET_SPENT__BACKTRACKED_MATCH {
+                        return SPENT__COUNT_I;
+                    }
+                } end context_searched;
+            } else if whole__flag {
+                constant FOUND__PATTERN_MATCH_N := line__byte.find_compiled(
+                        result__pattern_result.compiled__compiled_pattern);
+                start context_found on FOUND__PATTERN_MATCH_N {
+                    null {
+                        return MISSED__COUNT_I;
+                    }
+                    not null {
+                        return HIT__COUNT_I if (FOUND__PATTERN_MATCH_N.at__index_i == first)
+                                and (FOUND__PATTERN_MATCH_N.length__count_i == line__byte.capacity());
+                        return MISSED__COUNT_I;
+                    }
+                } end context_found;
+            } else {
+                return HIT__COUNT_I
+                        if line__byte.matches_compiled(result__pattern_result.compiled__compiled_pattern);
+                return MISSED__COUNT_I;
+            }
+            end context_kind;
+        }
+        MALFORMED__PATTERN_RESULT {
+            // Never searched: a malformed pattern ends grep first.
+            return MISSED__COUNT_I;
+        }
+    } end context_result;
+} end line_match__count_i;
+
+// The byte at `at__count_i`, or 0 past the end.
+function byte_at__byte(bytes__byte[], at__count_i range 0 .. 65_536__count_i) {
+    return 0x0 if at__count_i >= bytes__byte.capacity();
+    return bytes__byte[first + at__count_i];
+} end byte_at__byte;
+
+// Whether the byte is a lowercase letter, or an uppercase one.
+function lower__flag(byte__byte) {
+    return (to_count(byte__byte) >= character_code("a"))
+            and (to_count(byte__byte) <= character_code("z"));
+} end lower__flag;
+
+function upper__flag(byte__byte) {
+    return (to_count(byte__byte) >= character_code("A"))
+            and (to_count(byte__byte) <= character_code("Z"));
+} end upper__flag;
+
+// The other case of a letter; any other byte as it is.
+function other_case__byte(byte__byte) {
+    return to_byte(to_count(byte__byte) - CASE_DISTANCE__COUNT_I) if lower__flag(byte__byte);
+    return to_byte(to_count(byte__byte) + CASE_DISTANCE__COUNT_I) if upper__flag(byte__byte);
+    return byte__byte;
+} end other_case__byte;
+
+// Writes a file's name as a selected line or a count starts with it.
+procedure write_file_name(name__byte[]) {
+    start context_name if same_text__flag(name__byte, "-") {
+        write_output("(standard input)");
+        leave context_name;
+    } else {
+        write_output(name__byte);
+        leave context_name;
+    }
+    end context_name;
+    return;
+} end write_file_name;
+
+// Reports a pattern Lane refuses, with GNU's message where GNU refuses it
+// too.
+procedure write_refused(error__pattern_error, extended__flag) {
+    start context_gnu if error__pattern_error == UNCLOSED_BRACKET__PATTERN_ERROR {
+        write_error("grep: Unmatched [, [^, [:, [., or [=\n");
+        leave context_gnu;
+    } else if error__pattern_error == UNCLOSED_GROUP__PATTERN_ERROR {
+        write_error("grep: Unmatched ( or \\(\n");
+        leave context_gnu;
+    } else if (error__pattern_error == UNOPENED_GROUP__PATTERN_ERROR) and (not extended__flag) {
+        write_error("grep: Unmatched ) or \\)\n");
+        leave context_gnu;
+    } else if (error__pattern_error == UNMATCHED_BRACE__PATTERN_ERROR) and (not extended__flag) {
+        write_error("grep: Unmatched \\{{\n");
+        leave context_gnu;
+    } else if error__pattern_error == BAD_INTERVAL__PATTERN_ERROR {
+        write_error("grep: Invalid content of \\{{\\}}\n");
+        leave context_gnu;
+    } else if error__pattern_error == TRAILING_BACKSLASH__PATTERN_ERROR {
+        write_error("grep: Trailing backslash\n");
+        leave context_gnu;
+    } else if error__pattern_error == BAD_BACK_REFERENCE__PATTERN_ERROR {
+        write_error("grep: Invalid back reference\n");
+        leave context_gnu;
+    } else if error__pattern_error == BAD_RANGE__PATTERN_ERROR {
+        write_error("grep: Invalid range end\n");
+        leave context_gnu;
+    } else if error__pattern_error == BAD_CLASS__PATTERN_ERROR {
+        write_error("grep: Invalid character class name\n");
+        leave context_gnu;
+    } else if error__pattern_error == BAD_COLLATING__PATTERN_ERROR {
+        write_error("grep: Invalid collation character\n");
+        leave context_gnu;
+    } else if error__pattern_error == TOO_LARGE__PATTERN_ERROR {
+        write_error("grep: Regular expression too big\n");
+        leave context_gnu;
+    } else if error__pattern_error == TOO_MANY_GROUPS__PATTERN_ERROR {
+        write_error("grep: a pattern has more than 9 groups,"
+                " the most this grep holds (a static limit)\n");
+        leave context_gnu;
+    } else if error__pattern_error == NOT_ASCII__PATTERN_ERROR {
+        write_error("grep: a pattern holds a byte beyond 7-bit ASCII,"
+                " which this grep refuses\n");
+        leave context_gnu;
+    } else {
+        // A repetition of a repetition or of nothing, an empty
+        // alternative, a backslash before a character POSIX gives it no
+        // meaning with, or an extended `{` or `)` GNU takes as itself.
+        write_error("grep: a pattern uses what POSIX leaves undefined"
+                " (GNU's '\\+', '\\|', '\\w', 'a**', '+a', 'a|', an extended '{{' or ')' alone, ...),"
+                " which this grep refuses\n");
+        leave context_gnu;
+    }
+    end context_gnu;
+    return;
+} end write_refused;
+
+// Searches one open file, writing what `mode__count_i` says, and gives
+// how many lines were selected (only whether one was, for `FIRST`).
+procedure search__grep_file(file__count_i range 0 .. 9_223_372_036_854_775_807__count_i,
+        name__byte[], results__pattern_result[],
+        patterns__count_i range 1__count_i .. PATTERN_LIMIT__COUNT_I,
+        whole__flag, invert__flag, mode__count_i range 0 .. 2__count_i,
+        prefix__flag, numbers__flag,
+        most__count_i range -1__count_i .. 999_999_999_999_999_999__count_i) {
+    variable chunk__byte[LINE_LIMIT__COUNT_I] := { all := 0x0 };
+    variable size__count_i range 0 .. LINE_LIMIT__COUNT_I := 0;
+    variable at__count_i range 0 .. LINE_LIMIT__COUNT_I := 0;
+    variable ended__flag := false;
+    variable binary__flag := false;
+    variable line__byte[LINE_LIMIT__COUNT_I] := { all := 0x0 };
+    variable length__count_i range 0 .. LINE_LIMIT__COUNT_I := 0;
+    variable number__count_i range 0 .. COUNT_LIMIT__COUNT_I := 0;
+    variable selected__count_i range 0 .. COUNT_LIMIT__COUNT_I := 0;
+    // Each pass reads a chunk, or takes in the bytes up to the next
+    // newline, searching the line once it is whole.
+    start loop_step {
+        variable newline_at__count_i range 0 .. LINE_LIMIT__COUNT_I := size__count_i;
+        variable piece__count_i range 0 .. LINE_LIMIT__COUNT_I;
+        variable hit__flag := false;
+        start context_more if (at__count_i == size__count_i) and (not ended__flag) {
+            variable read__read_result := read_chunk(file__count_i);
+            start context_read on read__read_result {
+                DATA__READ_RESULT {
+                    chunk__byte := read__read_result.data__byte;
+                    size__count_i := read__read_result.size__count_i;
+                    at__count_i := 0;
+                    leave context_read;
+                }
+                ENDED__READ_RESULT {
+                    ended__flag := true;
+                    leave context_read;
+                }
+                FAILED__READ_RESULT {
+                    write_file_failure("grep", name__byte, read__read_result.read_error__file_error);
+                    return FAILED__GREP_FILE;
+                }
+            } end context_read;
+            // A chunk with a 0 byte makes the file binary from there on,
+            // as GNU's buffer does, and a 0 byte ends a line then.
+            start context_binary if not binary__flag {
+                start loop_zero for byte__byte in chunk__byte[first .. first + (size__count_i - 1__count_i)] {
+                    start context_zero if byte__byte == 0x00 {
+                        binary__flag := true;
+                        leave loop_zero;
+                    } end context_zero;
+                    restart loop_zero;
+                } end loop_zero;
+                leave context_binary;
+            } end context_binary;
+            restart loop_step;
+        } end context_more;
+        start loop_find for byte__byte in chunk__byte[first + at__count_i .. first + (size__count_i - 1__count_i)] {
+            start context_newline if (byte__byte == to_byte("\n"))
+                    or (binary__flag and (byte__byte == 0x00)) {
+                newline_at__count_i := at__count_i + loop_find.restarts();
+                leave loop_find;
+            } end context_newline;
+            restart loop_find;
+        } end loop_find;
+        piece__count_i := newline_at__count_i - at__count_i;
+        start context_long if (length__count_i + piece__count_i) > LINE_LIMIT__COUNT_I {
+            write_error("grep: ");
+            write_error(name__byte);
+            write_error(": a line is longer than 65536 bytes, the most this grep holds"
+                    " (a static limit)\n");
+            return FAILED__GREP_FILE;
+        } end context_long;
+        start context_copy if piece__count_i > 0 {
+            line__byte[first + length__count_i .. first + length__count_i + (piece__count_i - 1__count_i)] :=
+                    chunk__byte[first + at__count_i .. first + at__count_i + (piece__count_i - 1__count_i)];
+            length__count_i := length__count_i + piece__count_i;
+            leave context_copy;
+        } end context_copy;
+        start context_end if newline_at__count_i < size__count_i {
+            at__count_i := newline_at__count_i + 1__count_i;
+            leave context_end;
+        } else {
+            // No newline in the rest of the chunk: read on, unless it was
+            // the last; a last line without a newline is still a line.
+            at__count_i := size__count_i;
+            restart loop_step if not ended__flag;
+            leave loop_step if length__count_i == 0;
+            leave context_end;
+        }
+        end context_end;
+        number__count_i := minimum(number__count_i + 1__count_i, COUNT_LIMIT__COUNT_I);
+        start loop_patterns if loop_patterns.restarts() < patterns__count_i {
+            constant FOUND__COUNT_I := line_match__count_i(results__pattern_result[first + loop_patterns.restarts()],
+                    line__byte[first .. first + (length__count_i - 1__count_i)], whole__flag);
+            start context_spent if FOUND__COUNT_I == SPENT__COUNT_I {
+                write_error("grep: a back-reference's search took more than 1048576 steps"
+                        " on a line, the most this grep takes (a static limit)\n");
+                return FAILED__GREP_FILE;
+            } end context_spent;
+            start context_hit if FOUND__COUNT_I == HIT__COUNT_I {
+                hit__flag := true;
+                leave loop_patterns;
+            } end context_hit;
+            restart loop_patterns;
+        } end loop_patterns;
+        start context_selected if hit__flag xor invert__flag {
+            selected__count_i := minimum(selected__count_i + 1__count_i, COUNT_LIMIT__COUNT_I);
+            return SEARCHED__GREP_FILE(selected__count_i) if mode__count_i == FIRST_MODE__COUNT_I;
+            leave context_selected if mode__count_i == COUNT_MODE__COUNT_I;
+            start context_binary_match if binary__flag {
+                write_error("grep: ");
+                write_error(name__byte);
+                write_error(": binary file matches\n");
+                return SEARCHED__GREP_FILE(selected__count_i);
+            } end context_binary_match;
+            start context_prefix if prefix__flag {
+                write_file_name(name__byte);
+                write_output(":");
+                leave context_prefix;
+            } end context_prefix;
+            start context_number if numbers__flag {
+                write_output("{number__count_i}:");
+                leave context_number;
+            } end context_number;
+            write_output(line__byte[first .. first + (length__count_i - 1__count_i)]);
+            write_output("\n");
+            leave context_selected;
+        } end context_selected;
+        // `-m`: no more lines than that.
+        return SEARCHED__GREP_FILE(selected__count_i)
+                if (most__count_i >= 0) and (selected__count_i >= most__count_i);
+        length__count_i := 0;
+        restart loop_step;
+    } end loop_step;
+    return SEARCHED__GREP_FILE(selected__count_i);
+} end search__grep_file;
+
+procedure grep__grep_status(arguments__grep_command) {
+    constant WORDS__COUNT_I := arguments__grep_command.words__file_names.count__count_i;
+    constant GIVEN__COUNT_I := arguments__grep_command.patterns__grep_patterns.count__count_i;
+    constant EXTENDED__FLAG := arguments__grep_command.extended__flag;
+    constant FIXED__FLAG := arguments__grep_command.fixed__flag;
+    constant IGNORE_CASE__FLAG := arguments__grep_command.case__grep_case == IGNORED__GREP_CASE;
+    constant EMPTY__PATTERN_RESULT := compile_basic("");
+    // Each pattern, after splitting at newlines, in its own slot.
+    variable texts__byte[PATTERN_LIMIT__COUNT_I * PATTERN_BYTES__COUNT_I] := { all := 0x0 };
+    variable lengths__count_i[PATTERN_LIMIT__COUNT_I] range 0 .. PATTERN_BYTES__COUNT_I := { all := 0 };
+    variable patterns__count_i range 0 .. PATTERN_LIMIT__COUNT_I := 0;
+    variable results__pattern_result[PATTERN_LIMIT__COUNT_I] := { all := EMPTY__PATTERN_RESULT };
+    variable escaped__byte[2__count_i * PATTERN_BYTES__COUNT_I] := { all := 0x0 };
+    variable escaped_length__count_i range 0 .. 2__count_i * PATTERN_BYTES__COUNT_I := 0;
+    // The pattern as compiled: with `-i`, each letter as both cases.
+    variable folded__byte[8__count_i * PATTERN_BYTES__COUNT_I] := { all := 0x0 };
+    variable folded_length__count_i range 0 .. 8__count_i * PATTERN_BYTES__COUNT_I := 0;
+    variable sources__count_i range 0 .. PATTERN_LIMIT__COUNT_I := GIVEN__COUNT_I;
+    variable files_from__count_i range 0 .. 1__count_i := 0;
+    variable mode__count_i range 0 .. 2__count_i := LINES_MODE__COUNT_I;
+    variable prefix__flag := false;
+    variable selected__flag := false;
+    variable failed__flag := false;
+    start context_matchers if (EXTENDED__FLAG and FIXED__FLAG)
+            or (arguments__grep_command.basic__flag and (EXTENDED__FLAG or FIXED__FLAG)) {
+        write_error("grep: conflicting matchers specified\n");
+        return FAILED__GREP_STATUS;
+    } end context_matchers;
+    // With no `-e`, the first word is the patterns.
+    start context_first if GIVEN__COUNT_I == 0 {
+        start context_none if WORDS__COUNT_I == 0 {
+            write_error("Usage: grep [OPTION]... PATTERNS [FILE]...\n");
+            write_try_help("grep");
+            return FAILED__GREP_STATUS;
+        } end context_none;
+        sources__count_i := 1__count_i;
+        files_from__count_i := 1__count_i;
+        leave context_first;
+    } end context_first;
+    // The patterns, split at newlines.
+    start loop_sources if loop_sources.restarts() < sources__count_i {
+        variable source__byte[PATTERN_BYTES__COUNT_I] := { all := 0x0 };
+        variable source_size__count_i range 0 .. PATTERN_BYTES__COUNT_I := 0;
+        variable from__count_i range 0 .. PATTERN_BYTES__COUNT_I := 0;
+        start context_source if GIVEN__COUNT_I == 0 {
+            constant WORD__FILE_NAME := arguments__grep_command.words__file_names.names__file_name[first];
+            source__byte := WORD__FILE_NAME.bytes__byte;
+            source_size__count_i := WORD__FILE_NAME.size__count_i;
+            leave context_source;
+        } else {
+            constant GIVEN__GREP_PATTERN := arguments__grep_command.patterns__grep_patterns.patterns__grep_pattern[first + loop_sources.restarts()];
+            source__byte := GIVEN__GREP_PATTERN.bytes__byte;
+            source_size__count_i := GIVEN__GREP_PATTERN.size__count_i;
+            leave context_source;
+        }
+        end context_source;
+        start loop_pieces {
+            -- decreases (source_size__count_i + 1__count_i) - from__count_i;
+            variable to__count_i range 0 .. PATTERN_BYTES__COUNT_I := source_size__count_i;
+            start loop_newline for byte__byte in source__byte[first + from__count_i .. first + (source_size__count_i - 1__count_i)] {
+                start context_newline if byte__byte == to_byte("\n") {
+                    to__count_i := from__count_i + loop_newline.restarts();
+                    leave loop_newline;
+                } end context_newline;
+                restart loop_newline;
+            } end loop_newline;
+            start context_room if patterns__count_i == PATTERN_LIMIT__COUNT_I {
+                write_error("grep: more than 8 patterns, the most this grep holds"
+                        " (a static limit)\n");
+                return FAILED__GREP_STATUS;
+            } end context_room;
+            start context_copy if to__count_i > from__count_i {
+                texts__byte[first + (patterns__count_i * PATTERN_BYTES__COUNT_I) .. first + (patterns__count_i * PATTERN_BYTES__COUNT_I) + ((to__count_i - from__count_i) - 1__count_i)] :=
+                        source__byte[first + from__count_i .. first + (to__count_i - 1__count_i)];
+                leave context_copy;
+            } end context_copy;
+            lengths__count_i[first + patterns__count_i] := to__count_i - from__count_i;
+            patterns__count_i := patterns__count_i + 1__count_i;
+            leave loop_pieces if to__count_i >= source_size__count_i;
+            from__count_i := to__count_i + 1__count_i;
+            restart loop_pieces;
+        } end loop_pieces;
+        restart loop_sources;
+    } end loop_sources;
+    // Each compiled: a string as a basic pattern with its special
+    // characters escaped; with `-i`, each letter as a bracket expression
+    // of both cases, and both cases in each bracket expression (GNU's
+    // `-i` in the C locale).
+    start loop_compile if loop_compile.restarts() < patterns__count_i {
+        constant AT__COUNT_I := loop_compile.restarts() * PATTERN_BYTES__COUNT_I;
+        constant LENGTH__COUNT_I := lengths__count_i[first + loop_compile.restarts()];
+        variable i__count_i range 0 .. (2__count_i * PATTERN_BYTES__COUNT_I) + 3__count_i := 0;
+        variable bracket__flag := false;
+        escaped_length__count_i := 0;
+        start loop_escape for byte__byte in texts__byte[first + AT__COUNT_I .. first + AT__COUNT_I + (LENGTH__COUNT_I - 1__count_i)] {
+            start context_special if FIXED__FLAG and ((byte__byte == to_byte("\\")) or (byte__byte == to_byte("."))
+                    or (byte__byte == to_byte("[")) or (byte__byte == to_byte("*"))
+                    or (byte__byte == to_byte("^")) or (byte__byte == to_byte("$"))) {
+                escaped__byte[first + escaped_length__count_i] := to_byte("\\");
+                escaped_length__count_i := escaped_length__count_i + 1__count_i;
+                leave context_special;
+            } end context_special;
+            escaped__byte[first + escaped_length__count_i] := byte__byte;
+            escaped_length__count_i := escaped_length__count_i + 1__count_i;
+            restart loop_escape;
+        } end loop_escape;
+        folded_length__count_i := 0;
+        start loop_fold {
+            -- decreases ((2__count_i * PATTERN_BYTES__COUNT_I) + 3__count_i) - i__count_i;
+            constant PATTERN__BYTE := escaped__byte[first .. first + (escaped_length__count_i - 1__count_i)];
+            constant C__BYTE := byte_at__byte(PATTERN__BYTE, i__count_i);
+            constant NEXT__BYTE := byte_at__byte(PATTERN__BYTE, i__count_i + 1__count_i);
+            constant AFTER__BYTE := byte_at__byte(PATTERN__BYTE, i__count_i + 2__count_i);
+            variable close__count_i range 0 .. (2__count_i * PATTERN_BYTES__COUNT_I) + 3__count_i := i__count_i + 2__count_i;
+            leave loop_fold if i__count_i >= escaped_length__count_i;
+            start context_fold if not IGNORE_CASE__FLAG {
+                // As it is.
+                folded__byte[first + folded_length__count_i] := C__BYTE;
+                folded_length__count_i := folded_length__count_i + 1__count_i;
+                i__count_i := i__count_i + 1__count_i;
+                leave context_fold;
+            } else if C__BYTE == to_byte("\\") {
+                // A backslash and the byte after it, as they are.
+                folded__byte[first + folded_length__count_i] := C__BYTE;
+                folded_length__count_i := folded_length__count_i + 1__count_i;
+                start context_pair if (i__count_i + 1__count_i) < escaped_length__count_i {
+                    folded__byte[first + folded_length__count_i] := NEXT__BYTE;
+                    folded_length__count_i := folded_length__count_i + 1__count_i;
+                    leave context_pair;
+                } end context_pair;
+                i__count_i := i__count_i + 2__count_i;
+                leave context_fold;
+            } else if (not bracket__flag) and (C__BYTE == to_byte("[")) {
+                // A bracket expression opens: `^` and a first `]` are its own.
+                folded__byte[first + folded_length__count_i] := C__BYTE;
+                folded_length__count_i := folded_length__count_i + 1__count_i;
+                i__count_i := i__count_i + 1__count_i;
+                bracket__flag := true;
+                start context_negated if byte_at__byte(PATTERN__BYTE, i__count_i) == to_byte("^") {
+                    folded__byte[first + folded_length__count_i] := to_byte("^");
+                    folded_length__count_i := folded_length__count_i + 1__count_i;
+                    i__count_i := i__count_i + 1__count_i;
+                    leave context_negated;
+                } end context_negated;
+                start context_first_close if byte_at__byte(PATTERN__BYTE, i__count_i) == to_byte("]") {
+                    folded__byte[first + folded_length__count_i] := to_byte("]");
+                    folded_length__count_i := folded_length__count_i + 1__count_i;
+                    i__count_i := i__count_i + 1__count_i;
+                    leave context_first_close;
+                } end context_first_close;
+                leave context_fold;
+            } else if bracket__flag and (C__BYTE == to_byte("]")) {
+                folded__byte[first + folded_length__count_i] := C__BYTE;
+                folded_length__count_i := folded_length__count_i + 1__count_i;
+                i__count_i := i__count_i + 1__count_i;
+                bracket__flag := false;
+                leave context_fold;
+            } else if bracket__flag and (C__BYTE == to_byte("["))
+                    and ((NEXT__BYTE == to_byte(":")) or (NEXT__BYTE == to_byte("."))
+                    or (NEXT__BYTE == to_byte("="))) {
+                // `[:class:]`, `[.c.]` or `[=c=]`, to its end.
+                start loop_close {
+                    -- decreases ((2__count_i * PATTERN_BYTES__COUNT_I) + 3__count_i) - close__count_i;
+                    leave loop_close if (close__count_i + 1__count_i) >= escaped_length__count_i;
+                    leave loop_close if (byte_at__byte(PATTERN__BYTE, close__count_i) == NEXT__BYTE)
+                            and (byte_at__byte(PATTERN__BYTE, close__count_i + 1__count_i) == to_byte("]"));
+                    close__count_i := close__count_i + 1__count_i;
+                    restart loop_close;
+                } end loop_close;
+                start context_class if (close__count_i + 1__count_i) >= escaped_length__count_i {
+                    // Never closed: the compiler says so.
+                    folded__byte[first + folded_length__count_i] := C__BYTE;
+                    folded_length__count_i := folded_length__count_i + 1__count_i;
+                    i__count_i := i__count_i + 1__count_i;
+                    leave context_class;
+                } else if (NEXT__BYTE == to_byte(":"))
+                        and (same_text__flag(PATTERN__BYTE[first + i__count_i + 2__count_i .. first + (close__count_i - 1__count_i)], "upper")
+                        or same_text__flag(PATTERN__BYTE[first + i__count_i + 2__count_i .. first + (close__count_i - 1__count_i)], "lower")) {
+                    folded__byte[first + folded_length__count_i .. first + folded_length__count_i + 8__count_i] :=
+                            ALPHA_CLASS__BYTE;
+                    folded_length__count_i := folded_length__count_i + 9__count_i;
+                    i__count_i := close__count_i + 2__count_i;
+                    leave context_class;
+                } else {
+                    folded__byte[first + folded_length__count_i .. first + folded_length__count_i + ((close__count_i + 1__count_i) - i__count_i)] :=
+                            PATTERN__BYTE[first + i__count_i .. first + close__count_i + 1__count_i];
+                    folded_length__count_i := folded_length__count_i + ((close__count_i + 2__count_i) - i__count_i);
+                    // One letter, as `[=a=]`: the other case beside it.
+                    start context_one if (NEXT__BYTE != to_byte(":")) and (close__count_i == (i__count_i + 3__count_i))
+                            and (other_case__byte(AFTER__BYTE) != AFTER__BYTE) {
+                        folded__byte[first + folded_length__count_i] := other_case__byte(AFTER__BYTE);
+                        folded_length__count_i := folded_length__count_i + 1__count_i;
+                        leave context_one;
+                    } end context_one;
+                    i__count_i := close__count_i + 2__count_i;
+                    leave context_class;
+                }
+                end context_class;
+                leave context_fold;
+            } else if bracket__flag and (NEXT__BYTE == to_byte("-")) and (AFTER__BYTE != to_byte("]"))
+                    and ((i__count_i + 2__count_i) < escaped_length__count_i) {
+                // A range, and the same range in the other case.
+                folded__byte[first + folded_length__count_i] := C__BYTE;
+                folded__byte[first + folded_length__count_i + 1__count_i] := NEXT__BYTE;
+                folded__byte[first + folded_length__count_i + 2__count_i] := AFTER__BYTE;
+                folded_length__count_i := folded_length__count_i + 3__count_i;
+                start context_range if (lower__flag(C__BYTE) and lower__flag(AFTER__BYTE))
+                        or (upper__flag(C__BYTE) and upper__flag(AFTER__BYTE)) {
+                    folded__byte[first + folded_length__count_i] := other_case__byte(C__BYTE);
+                    folded__byte[first + folded_length__count_i + 1__count_i] := NEXT__BYTE;
+                    folded__byte[first + folded_length__count_i + 2__count_i] := other_case__byte(AFTER__BYTE);
+                    folded_length__count_i := folded_length__count_i + 3__count_i;
+                    leave context_range;
+                } end context_range;
+                i__count_i := i__count_i + 3__count_i;
+                leave context_fold;
+            } else if bracket__flag {
+                folded__byte[first + folded_length__count_i] := C__BYTE;
+                folded_length__count_i := folded_length__count_i + 1__count_i;
+                start context_letter if other_case__byte(C__BYTE) != C__BYTE {
+                    folded__byte[first + folded_length__count_i] := other_case__byte(C__BYTE);
+                    folded_length__count_i := folded_length__count_i + 1__count_i;
+                    leave context_letter;
+                } end context_letter;
+                i__count_i := i__count_i + 1__count_i;
+                leave context_fold;
+            } else if other_case__byte(C__BYTE) != C__BYTE {
+                // A letter: `[aA]`.
+                folded__byte[first + folded_length__count_i] := to_byte("[");
+                folded__byte[first + folded_length__count_i + 1__count_i] := C__BYTE;
+                folded__byte[first + folded_length__count_i + 2__count_i] := other_case__byte(C__BYTE);
+                folded__byte[first + folded_length__count_i + 3__count_i] := to_byte("]");
+                folded_length__count_i := folded_length__count_i + 4__count_i;
+                i__count_i := i__count_i + 1__count_i;
+                leave context_fold;
+            } else {
+                folded__byte[first + folded_length__count_i] := C__BYTE;
+                folded_length__count_i := folded_length__count_i + 1__count_i;
+                i__count_i := i__count_i + 1__count_i;
+                leave context_fold;
+            }
+            end context_fold;
+            restart loop_fold;
+        } end loop_fold;
+        start context_syntax if FIXED__FLAG {
+            results__pattern_result[first + loop_compile.restarts()] :=
+                    compile_basic(folded__byte[first .. first + (folded_length__count_i - 1__count_i)]);
+            leave context_syntax;
+        } else if EXTENDED__FLAG {
+            results__pattern_result[first + loop_compile.restarts()] := compile_backtracking_extended(
+                    folded__byte[first .. first + (folded_length__count_i - 1__count_i)]);
+            leave context_syntax;
+        } else {
+            results__pattern_result[first + loop_compile.restarts()] := compile_backtracking_basic(
+                    folded__byte[first .. first + (folded_length__count_i - 1__count_i)]);
+            leave context_syntax;
+        }
+        end context_syntax;
+        restart loop_compile;
+    } end loop_compile;
+    start loop_check if loop_check.restarts() < patterns__count_i {
+        constant RESULT__PATTERN_RESULT := results__pattern_result[first + loop_check.restarts()];
+        start context_check on RESULT__PATTERN_RESULT {
+            COMPILED__PATTERN_RESULT {
+                leave context_check;
+            }
+            MALFORMED__PATTERN_RESULT {
+                write_refused(RESULT__PATTERN_RESULT.error__pattern_error, EXTENDED__FLAG);
+                return FAILED__GREP_STATUS;
+            }
+        } end context_check;
+        restart loop_check;
+    } end loop_check;
+    // `-m 0`: nothing is read.
+    return NONE__GREP_STATUS if arguments__grep_command.max_count__count_i == 0;
+    // What each file writes.
+    start context_mode if arguments__grep_command.quiet__flag
+            or arguments__grep_command.with_matches__flag
+            or arguments__grep_command.without_match__flag {
+        mode__count_i := FIRST_MODE__COUNT_I;
+        leave context_mode;
+    } else if arguments__grep_command.count__flag {
+        mode__count_i := COUNT_MODE__COUNT_I;
+        leave context_mode;
+    } else {
+        // Each selected line is written.
+        leave context_mode;
+    }
+    end context_mode;
+    start context_names on arguments__grep_command.names__grep_names {
+        BY_COUNT__GREP_NAMES {
+            prefix__flag := (WORDS__COUNT_I - files_from__count_i) > 1__count_i;
+            leave context_names;
+        }
+        NEVER__GREP_NAMES {
+            leave context_names;
+        }
+        ALWAYS__GREP_NAMES {
+            prefix__flag := true;
+            leave context_names;
+        }
+    } end context_names;
+    start loop_files if (files_from__count_i + loop_files.restarts()) < maximum(WORDS__COUNT_I, files_from__count_i + 1__count_i) {
+        // No file: standard input.
+        variable bytes__byte[4_096__count_i] := { all := to_byte("-") };
+        variable bytes_size__count_i range 0 .. 4_096__count_i := 1__count_i;
+        variable open__open_result;
+        variable result__grep_file;
+        start context_word if (files_from__count_i + loop_files.restarts()) < WORDS__COUNT_I {
+            constant NAME__FILE_NAME := arguments__grep_command.words__file_names.names__file_name[first + files_from__count_i + loop_files.restarts()];
+            bytes__byte := NAME__FILE_NAME.bytes__byte;
+            bytes_size__count_i := NAME__FILE_NAME.size__count_i;
+            leave context_word;
+        } end context_word;
+        start context_open if same_text__flag(bytes__byte[first .. first + (bytes_size__count_i - 1__count_i)], "-") {
+            result__grep_file := search__grep_file(standard_input(),
+                    bytes__byte[first .. first + (bytes_size__count_i - 1__count_i)],
+                    results__pattern_result, maximum(patterns__count_i, 1__count_i),
+                    arguments__grep_command.whole_line__flag, arguments__grep_command.invert__flag,
+                    mode__count_i, prefix__flag, arguments__grep_command.line_number__flag,
+                            arguments__grep_command.max_count__count_i);
+            leave context_open;
+        } else {
+            open__open_result := open_file(bytes__byte[first .. first + (bytes_size__count_i - 1__count_i)]);
+            start context_opened on open__open_result {
+                OPENED__OPEN_RESULT {
+                    result__grep_file := search__grep_file(open__open_result.file__count_i,
+                            bytes__byte[first .. first + (bytes_size__count_i - 1__count_i)],
+                            results__pattern_result, maximum(patterns__count_i, 1__count_i),
+                            arguments__grep_command.whole_line__flag, arguments__grep_command.invert__flag,
+                            mode__count_i, prefix__flag, arguments__grep_command.line_number__flag,
+                            arguments__grep_command.max_count__count_i);
+                    close_file(open__open_result.file__count_i);
+                    leave context_opened;
+                }
+                FAILED__OPEN_RESULT {
+                    start context_message if not arguments__grep_command.no_messages__flag {
+                        write_file_failure("grep", bytes__byte[first .. first + (bytes_size__count_i - 1__count_i)],
+                                open__open_result.open_error__file_error);
+                        leave context_message;
+                    } end context_message;
+                    failed__flag := true;
+                    restart loop_files;
+                }
+            } end context_opened;
+            leave context_open;
+        }
+        end context_open;
+        start context_searched on result__grep_file {
+            SEARCHED__GREP_FILE {
+                constant SELECTED__COUNT_I := result__grep_file.selected__count_i;
+                selected__flag := selected__flag or (SELECTED__COUNT_I > 0);
+                return SELECTED__GREP_STATUS
+                        if arguments__grep_command.quiet__flag and (SELECTED__COUNT_I > 0);
+                start context_write if arguments__grep_command.quiet__flag {
+                    leave context_write;
+                } else if arguments__grep_command.with_matches__flag
+                        or arguments__grep_command.without_match__flag {
+                    leave context_write
+                            if not ((SELECTED__COUNT_I > 0) xor arguments__grep_command.without_match__flag);
+                    write_file_name(bytes__byte[first .. first + (bytes_size__count_i - 1__count_i)]);
+                    write_output("\n");
+                    leave context_write;
+                } else if arguments__grep_command.count__flag {
+                    start context_count_name if prefix__flag {
+                        write_file_name(bytes__byte[first .. first + (bytes_size__count_i - 1__count_i)]);
+                        write_output(":");
+                        leave context_count_name;
+                    } end context_count_name;
+                    write_output("{SELECTED__COUNT_I}\n");
+                    leave context_write;
+                } else {
+                    // The lines are written already.
+                    leave context_write;
+                }
+                end context_write;
+                leave context_searched;
+            }
+            FAILED__GREP_FILE {
+                failed__flag := true;
+                leave context_searched;
+            }
+        } end context_searched;
+        restart loop_files;
+    } end loop_files;
+    return FAILED__GREP_STATUS if failed__flag;
+    return SELECTED__GREP_STATUS if selected__flag;
+    return NONE__GREP_STATUS;
+} end grep__grep_status;

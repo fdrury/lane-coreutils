@@ -78,6 +78,10 @@ program fold {
     main: fold__fold_status,
 }
 
+program grep {
+    main: grep__grep_status,
+}
+
 program head {
     main: head__head_status,
 }
