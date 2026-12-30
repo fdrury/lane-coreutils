@@ -1366,3 +1366,34 @@ command fmt_command {
         help "With no FILE, or when FILE is -, read standard input.";
     }
 }
+
+// A number named to `factor`, and all those named, in order: shorter and
+// more than file names, since a number is short.
+record number_word {
+    bytes__byte[256__count_i];
+    size__count_i range 0 .. 256__count_i;
+}
+
+record number_words {
+    words__number_word[16_384__count_i];
+    count__count_i range 0 .. 16_384__count_i;
+}
+
+// `factor`: `-0` is no option of GNU's; declaring a digit makes `-12` a
+// cluster of options, so it is refused as GNU refuses it.
+command factor_command {
+    summary "Print the prime factors of each specified integer NUMBER. If none";
+    summary "are specified on the command line, read them from standard input.";
+    usage_status FAILED__FACTOR_STATUS;
+    option exponents__flag {
+        short "-h";
+        long "--exponents";
+        help "print repeated factors in form p^e unless e is 1";
+    }
+    unsupported {
+        short "-0";
+    }
+    positional numbers__number_words {
+        placeholder "NUMBER";
+    }
+}

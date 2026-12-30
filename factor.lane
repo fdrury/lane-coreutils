@@ -17,12 +17,15 @@
 // static limit): a larger one is reported, and the exit status is 1,
 // where GNU's factor takes numbers of any size. A word read from standard
 // input is held in 65536 bytes (static memory): a longer one is an error.
-// `--help` and `--version` are refused as not supported yet.
+// The command line is declared in commands.recipe (`factor_command`,
+// LN-198), so GNU's `--help` and `--version` are taken too. At most 16384
+// numbers may be named, each of at most 256 bytes (static memory), where
+// GNU has no limit; `-0` is declared as not supported only so that `-12`
+// is read as options.
 // Run: lane run factor.lane --main factor__factor_status -- [-h] [NUMBER...]
 
-use local common::bytes { DECIMAL_BASE__COUNT_I, same_text__flag, starts_with_text__flag };
-use local common::options { long_option__option_match, write_ambiguous, write_unsupported };
-use local common::report { write_invalid_option, write_name, write_reason, write_unrecognized_option };
+use local common::bytes { DECIMAL_BASE__COUNT_I };
+use local common::report { write_name, write_reason };
 
 // The largest number factored: 2^62 - 1, so the sum of two numbers below
 // it never passes 2^63 - 1.
@@ -56,10 +59,6 @@ constant BASES__COUNT_I[12__count_i] := {
     31__count_i,
     37__count_i,
 };
-// GNU's long options, in its order (`common::options`).
-constant LONG_NAMES__TEXT := "exponents help version ";
-constant EXPONENTS_OPTION__COUNT_I := 0;
-
 // `a__count_i` times `b__count_i`, modulo `m__count_i`, without passing
 // 2^63: directly when both are small, else by doubling and adding.
 function product_mod__count_i(a__count_i range 0 .. VALUE_LIMIT__COUNT_I, b__count_i range 0 .. VALUE_LIMIT__COUNT_I, m__count_i range 1__count_i .. VALUE_LIMIT__COUNT_I) range 0 .. VALUE_LIMIT__COUNT_I {
@@ -342,84 +341,16 @@ procedure factor_input__factor_status(exponents__flag) {
     return status__factor_status;
 } end factor_input__factor_status;
 
-// Whether the argument `word__byte` is an option, before `--`: it
-// starts with `-` and is longer than `-`.
-function option__flag(word__byte[]) {
-    return (word__byte.capacity() > 1__count_i) and starts_with_text__flag(word__byte, "-");
-} end option__flag;
-
-procedure factor__factor_status(void) {
-    variable exponents__flag := false;
-    variable ended__flag := false;
-    variable numbers__count_i range 0 .. 2_147_483_647__count_i := 0;
-    variable k__count_i range 0 .. 2_147_483_647__count_i := 0;
+procedure factor__factor_status(arguments__factor_command) {
+    constant NUMBERS__COUNT_I := arguments__factor_command.numbers__number_words.count__count_i;
     variable status__factor_status := SUCCESS__FACTOR_STATUS;
-    // First the options, wherever they are.
-    start loop_options if k__count_i < argument_count() {
-        start context_kind if ended__flag or (not option__flag(argument(k__count_i))) {
-            numbers__count_i := numbers__count_i + 1__count_i;
-            leave context_kind;
-        } else if same_text__flag(argument(k__count_i), "--") {
-            ended__flag := true;
-            leave context_kind;
-        } else if starts_with_text__flag(argument(k__count_i), "--") {
-            constant MATCH__OPTION_MATCH := long_option__option_match(argument(k__count_i), LONG_NAMES__TEXT);
-            start context_match on MATCH__OPTION_MATCH {
-                FOUND__OPTION_MATCH {
-                    start context_which if MATCH__OPTION_MATCH.option__count_i == EXPONENTS_OPTION__COUNT_I {
-                        exponents__flag := true;
-                        leave context_match;
-                    } end context_which;
-                    write_unsupported("factor", LONG_NAMES__TEXT, MATCH__OPTION_MATCH.option__count_i);
-                    return FAILED__FACTOR_STATUS;
-                }
-                UNKNOWN__OPTION_MATCH {
-                    write_unrecognized_option("factor", argument(k__count_i));
-                    return FAILED__FACTOR_STATUS;
-                }
-                AMBIGUOUS__OPTION_MATCH {
-                    write_ambiguous("factor", argument(k__count_i), LONG_NAMES__TEXT);
-                    return FAILED__FACTOR_STATUS;
-                }
-            } end context_match;
-            leave context_kind;
-        } else {
-            start loop_letters for letter__byte in argument(k__count_i)[first + 1__count_i .. last] {
-                start context_letter if letter__byte == to_byte("h") {
-                    exponents__flag := true;
-                    restart loop_letters;
-                } end context_letter;
-                write_invalid_option("factor", letter__byte);
-                return FAILED__FACTOR_STATUS;
-            } end loop_letters;
-            leave context_kind;
-        }
-        end context_kind;
-        k__count_i := k__count_i + 1__count_i;
-        restart loop_options;
-    } end loop_options;
-    start context_none if numbers__count_i == 0 {
-        status__factor_status := factor_input__factor_status(exponents__flag);
+    start context_none if NUMBERS__COUNT_I == 0 {
+        status__factor_status := factor_input__factor_status(arguments__factor_command.exponents__flag);
         return status__factor_status;
     } end context_none;
-    // Then the numbers, in order.
-    k__count_i := 0;
-    ended__flag := false;
-    start loop_numbers if k__count_i < argument_count() {
-        variable factored__factor_status;
-        start context_which_2 if (not ended__flag) and same_text__flag(argument(k__count_i), "--") {
-            ended__flag := true;
-            leave context_which_2;
-        } else if (not ended__flag) and option__flag(argument(k__count_i)) {
-            // An option, read above.
-            leave context_which_2;
-        } else {
-            factored__factor_status := factor_word__factor_status(argument(k__count_i), exponents__flag);
-            status__factor_status := maximum(status__factor_status, factored__factor_status);
-            leave context_which_2;
-        }
-        end context_which_2;
-        k__count_i := k__count_i + 1__count_i;
+    start loop_numbers for number__number_word in arguments__factor_command.numbers__number_words.words__number_word[first .. first + (NUMBERS__COUNT_I - 1__count_i)] {
+        variable factored__factor_status := factor_word__factor_status(number__number_word.bytes__byte[first .. first + (number__number_word.size__count_i - 1__count_i)], arguments__factor_command.exponents__flag);
+        status__factor_status := maximum(status__factor_status, factored__factor_status);
         restart loop_numbers;
     } end loop_numbers;
     return status__factor_status;
