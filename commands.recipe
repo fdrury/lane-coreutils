@@ -209,3 +209,14 @@ command yes_command {
         placeholder "STRING";
     }
 }
+
+// `echo`: no options are read here, so every word is one of the words to
+// write; echo.lane reads -n, -e, and -E from their front itself, as GNU's
+// does.
+command echo_command {
+    usage_status FAILED__ECHO_STATUS;
+    options none;
+    positional words__file_names {
+        placeholder "STRING";
+    }
+}

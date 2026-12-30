@@ -4,10 +4,11 @@
 // and its encoding gives each member the exit code GNU's tool exits
 // with: 0 for success and 1 for every failure (a missing file, a bad
 // option, a write error), but 2 for every failure of `sort`, as GNU's.
-// `true` and `echo` can't fail, and `false` always does. The encoding
-// syntax is provisional. A tool that runs several steps and fails if any
-// failed lists its status best to worst and marks it `ordered` (LN-300),
-// so `maximum(status, step)` is the worse of the two.
+// `true` can't fail, `echo` fails only for words past its limits, and
+// `false` always fails. The encoding syntax is provisional. A tool that
+// runs several steps and fails if any failed lists its status best to
+// worst and marks it `ordered` (LN-300), so `maximum(status, step)` is
+// the worse of the two.
 
 choice basename_status {
     SUCCESS__BASENAME_STATUS,
@@ -61,10 +62,12 @@ encoding dirname_status exit_code {
 
 choice echo_status {
     SUCCESS__ECHO_STATUS,
+    FAILED__ECHO_STATUS,
 }
 
 encoding echo_status exit_code {
     SUCCESS__ECHO_STATUS := 0,
+    FAILED__ECHO_STATUS := 1,
 }
 
 choice false_status {
