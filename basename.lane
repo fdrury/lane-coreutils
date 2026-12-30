@@ -2,7 +2,9 @@
 // after it, then without SUFFIX if it ends with SUFFIX and is longer:
 // `basename a/b.txt .txt` is `b`; `basename /` is `/`. As GNU `basename`
 // with one or two operands; its options (-a, -s, -z) are not supported
-// yet.
+// yet. The operands are declared in commands.recipe (`basename_command`,
+// LN-198): a command with no options reads every word as it is. A word
+// longer than 4096 bytes is a usage error (LN-1859), where GNU has no limit.
 // Run: lane run basename.lane --main basename__basename_status -- NAME [SUFFIX]
 
 use local common::bytes { last_part__count_i, without_slashes__count_i };
@@ -18,42 +20,49 @@ function strips__flag(name__byte[], suffix__byte[]) {
     return name__byte[first + AT__COUNT_I .. first + AT__COUNT_I + (suffix__byte.capacity() - 1__count_i)] == suffix__byte;
 } end strips__flag;
 
-procedure basename__basename_status(void) {
-    start context_operands if argument_count() == 0 {
+procedure basename__basename_status(arguments__basename_command) {
+    constant COUNT__COUNT_I := arguments__basename_command.names__file_names.count__count_i;
+    // The first operand, and the second (unused when there is none).
+    variable name__file_name := arguments__basename_command.names__file_names.names__file_name[first];
+    variable suffix__file_name := arguments__basename_command.names__file_names.names__file_name[first + 1__count_i];
+    start context_operands if COUNT__COUNT_I == 0 {
         write_error("basename: missing operand\n");
         write_try_help("basename");
         return FAILED__BASENAME_STATUS;
     } end context_operands;
-    start context_extra if argument_count() > OPERANDS_LIMIT__COUNT_I {
+    start context_extra if COUNT__COUNT_I > OPERANDS_LIMIT__COUNT_I {
+        // A copy of the extra word, as a constant can't hold a view (LN-1855).
+        variable extra__file_name := arguments__basename_command.names__file_names.names__file_name[first + OPERANDS_LIMIT__COUNT_I];
         write_error("basename: extra operand ");
-        write_name(argument(OPERANDS_LIMIT__COUNT_I), true);
+        write_name(extra__file_name.bytes__byte[first .. first + (extra__file_name.size__count_i - 1__count_i)], true);
         write_error("\n");
         write_try_help("basename");
         return FAILED__BASENAME_STATUS;
     } end context_extra;
-    write_base();
+    write_base(name__file_name.bytes__byte[first .. first + (name__file_name.size__count_i - 1__count_i)], suffix__file_name.bytes__byte[first .. first + (suffix__file_name.size__count_i - 1__count_i)], COUNT__COUNT_I == OPERANDS_LIMIT__COUNT_I);
     return SUCCESS__BASENAME_STATUS;
 } end basename__basename_status;
 
-// Writes the base of the first operand, without the second, if any.
-procedure write_base(void) {
-    constant PART__COUNT_I := last_part__count_i(argument(0));
-    constant LENGTH__COUNT_I := without_slashes__count_i(argument(0)[first + PART__COUNT_I .. last]);
-    start context_root if PART__COUNT_I == argument(0).capacity() {
+// Writes the base of the name `name__byte`, without the suffix
+// `suffix__byte`, if `suffixed__flag` (a second operand) is given.
+procedure write_base(name__byte[], suffix__byte[], suffixed__flag) {
+    constant PART__COUNT_I := last_part__count_i(name__byte);
+    constant LENGTH__COUNT_I := without_slashes__count_i(name__byte[first + PART__COUNT_I .. last]);
+    start context_root if PART__COUNT_I == name__byte.capacity() {
         // No last part: all slashes (one is written), or empty.
-        write_output(argument(0)[first .. first + (without_slashes__count_i(argument(0)) - 1__count_i)]);
+        write_output(name__byte[first .. first + (without_slashes__count_i(name__byte) - 1__count_i)]);
         write_output("\n");
         return;
     } end context_root;
-    start context_suffix if argument_count() == OPERANDS_LIMIT__COUNT_I {
-        start context_strip if strips__flag(argument(0)[first + PART__COUNT_I .. first + PART__COUNT_I + (LENGTH__COUNT_I - 1__count_i)], argument(1__count_i)) {
-            write_output(argument(0)[first + PART__COUNT_I .. first + PART__COUNT_I + ((LENGTH__COUNT_I - argument(1__count_i).capacity()) - 1__count_i)]);
+    start context_suffix if suffixed__flag {
+        start context_strip if strips__flag(name__byte[first + PART__COUNT_I .. first + PART__COUNT_I + (LENGTH__COUNT_I - 1__count_i)], suffix__byte) {
+            write_output(name__byte[first + PART__COUNT_I .. first + PART__COUNT_I + ((LENGTH__COUNT_I - suffix__byte.capacity()) - 1__count_i)]);
             write_output("\n");
             return;
         } end context_strip;
         leave context_suffix;
     } end context_suffix;
-    write_output(argument(0)[first + PART__COUNT_I .. first + PART__COUNT_I + (LENGTH__COUNT_I - 1__count_i)]);
+    write_output(name__byte[first + PART__COUNT_I .. first + PART__COUNT_I + (LENGTH__COUNT_I - 1__count_i)]);
     write_output("\n");
     return;
 } end write_base;

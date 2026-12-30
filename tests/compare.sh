@@ -265,6 +265,9 @@ run basename_roots  $none basename //
 run basename_empty  $none basename ''
 run basename_none   $none basename
 run basename_extra  $none basename a b c
+run basename_empty_suffix $none basename a.b ''
+run basename_suffix_slash $none basename /x/a.txt .txt '' extra
+limit basename_long 'longer than 4096 bytes' $none basename "$(head -c 5000 /dev/zero | tr '\0' a)"
 
 run dirname         $none dirname /usr/lib/file.txt
 run dirname_many    $none dirname a/b/ //x/ x//y a / // '' ./a ../b/

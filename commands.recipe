@@ -54,6 +54,15 @@ command dirname_command {
     }
 }
 
+// The operands of `basename`: no options (-a, -s, -z are not declared yet),
+// so every word is read as it is (LN-1862).
+command basename_command {
+    usage_status FAILED__BASENAME_STATUS;
+    positional names__file_names {
+        placeholder "NAME";
+    }
+}
+
 command tee_command {
     summary "Copy standard input to each FILE, and also to standard output.";
     usage_status FAILED__TEE_STATUS;
