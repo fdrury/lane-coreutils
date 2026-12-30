@@ -4,9 +4,13 @@
 // newline inside one separates two. They are POSIX basic regular
 // expressions, extended ones with `-E`, or strings with `-F`, compiled
 // while running (LN-1836); a line is selected when one of them matches
-// it (`-x`: the whole of it), or, with `-v`, when none does. `-n` puts
+// it (`-x`: the whole of it), or, with `-v`, when none does. With `-i`
+// (`-y`), each letter is written as both cases before compiling, `a` as
+// `[aA]` and `[a-c]` as `[a-cA-C]`, as GNU's `-i` matches in the C locale
+// (a back-reference still matches its group's own case). `-n` puts
 // the line's number first, and the file's name goes first with more than
-// one file or `-H` (never with `-h`). `-c` writes how many lines were
+// one file or `-H` (never with `-h`). `-m NUM` stops each file after NUM
+// selected lines (`-m 0` reads nothing). `-c` writes how many lines were
 // selected, `-l` the names of the files with one, `-L` of those with
 // none, and `-q` nothing at all, stopping at the first. A file is
 // binary from the first chunk of 65536 bytes that holds a 0 byte (GNU's
@@ -41,6 +45,20 @@ constant COUNT_LIMIT__COUNT_I := 4_611_686_018_427_387_903__count_i;
 constant LINES_MODE__COUNT_I := 0;
 constant COUNT_MODE__COUNT_I := 1__count_i;
 constant FIRST_MODE__COUNT_I := 2__count_i;
+// A letter's distance from the other case of it.
+constant CASE_DISTANCE__COUNT_I := 32__count_i;
+// `[:alpha:]`, which `-i` writes for `[:upper:]` and `[:lower:]`.
+constant ALPHA_CLASS__BYTE[9__count_i] := {
+    0x5B,
+    0x3A,
+    0x61,
+    0x6C,
+    0x70,
+    0x68,
+    0x61,
+    0x3A,
+    0x5D,
+};
 // What `line_match__count_i` finds.
 constant MISSED__COUNT_I := 0;
 constant HIT__COUNT_I := 1__count_i;
@@ -99,6 +117,30 @@ function line_match__count_i(result__pattern_result, line__byte[], whole__flag)
         }
     } end context_result;
 } end line_match__count_i;
+
+// The byte at `at__count_i`, or 0 past the end.
+function byte_at__byte(bytes__byte[], at__count_i range 0 .. 65_536__count_i) {
+    return 0x0 if at__count_i >= bytes__byte.capacity();
+    return bytes__byte[first + at__count_i];
+} end byte_at__byte;
+
+// Whether the byte is a lowercase letter, or an uppercase one.
+function lower__flag(byte__byte) {
+    return (to_count(byte__byte) >= character_code("a"))
+            and (to_count(byte__byte) <= character_code("z"));
+} end lower__flag;
+
+function upper__flag(byte__byte) {
+    return (to_count(byte__byte) >= character_code("A"))
+            and (to_count(byte__byte) <= character_code("Z"));
+} end upper__flag;
+
+// The other case of a letter; any other byte as it is.
+function other_case__byte(byte__byte) {
+    return to_byte(to_count(byte__byte) - CASE_DISTANCE__COUNT_I) if lower__flag(byte__byte);
+    return to_byte(to_count(byte__byte) + CASE_DISTANCE__COUNT_I) if upper__flag(byte__byte);
+    return byte__byte;
+} end other_case__byte;
 
 // Writes a file's name as a selected line or a count starts with it.
 procedure write_file_name(name__byte[]) {
@@ -176,7 +218,8 @@ procedure search__grep_file(file__count_i range 0 .. 9_223_372_036_854_775_807__
         name__byte[], results__pattern_result[],
         patterns__count_i range 1__count_i .. PATTERN_LIMIT__COUNT_I,
         whole__flag, invert__flag, mode__count_i range 0 .. 2__count_i,
-        prefix__flag, numbers__flag) {
+        prefix__flag, numbers__flag,
+        most__count_i range -1__count_i .. 999_999_999_999_999_999__count_i) {
     variable chunk__byte[LINE_LIMIT__COUNT_I] := { all := 0x0 };
     variable size__count_i range 0 .. LINE_LIMIT__COUNT_I := 0;
     variable at__count_i range 0 .. LINE_LIMIT__COUNT_I := 0;
@@ -296,6 +339,9 @@ procedure search__grep_file(file__count_i range 0 .. 9_223_372_036_854_775_807__
             write_output("\n");
             leave context_selected;
         } end context_selected;
+        // `-m`: no more lines than that.
+        return SEARCHED__GREP_FILE(selected__count_i)
+                if (most__count_i >= 0) and (selected__count_i >= most__count_i);
         length__count_i := 0;
         restart loop_step;
     } end loop_step;
@@ -307,6 +353,7 @@ procedure grep__grep_status(arguments__grep_command) {
     constant GIVEN__COUNT_I := arguments__grep_command.patterns__grep_patterns.count__count_i;
     constant EXTENDED__FLAG := arguments__grep_command.extended__flag;
     constant FIXED__FLAG := arguments__grep_command.fixed__flag;
+    constant IGNORE_CASE__FLAG := arguments__grep_command.case__grep_case == IGNORED__GREP_CASE;
     constant EMPTY__PATTERN_RESULT := compile_basic("");
     // Each pattern, after splitting at newlines, in its own slot.
     variable texts__byte[PATTERN_LIMIT__COUNT_I * PATTERN_BYTES__COUNT_I] := { all := 0x0 };
@@ -315,6 +362,9 @@ procedure grep__grep_status(arguments__grep_command) {
     variable results__pattern_result[PATTERN_LIMIT__COUNT_I] := { all := EMPTY__PATTERN_RESULT };
     variable escaped__byte[2__count_i * PATTERN_BYTES__COUNT_I] := { all := 0x0 };
     variable escaped_length__count_i range 0 .. 2__count_i * PATTERN_BYTES__COUNT_I := 0;
+    // The pattern as compiled: with `-i`, each letter as both cases.
+    variable folded__byte[8__count_i * PATTERN_BYTES__COUNT_I] := { all := 0x0 };
+    variable folded_length__count_i range 0 .. 8__count_i * PATTERN_BYTES__COUNT_I := 0;
     variable sources__count_i range 0 .. PATTERN_LIMIT__COUNT_I := GIVEN__COUNT_I;
     variable files_from__count_i range 0 .. 1__count_i := 0;
     variable mode__count_i range 0 .. 2__count_i := LINES_MODE__COUNT_I;
@@ -383,34 +433,176 @@ procedure grep__grep_status(arguments__grep_command) {
         restart loop_sources;
     } end loop_sources;
     // Each compiled: a string as a basic pattern with its special
-    // characters escaped.
+    // characters escaped; with `-i`, each letter as a bracket expression
+    // of both cases, and both cases in each bracket expression (GNU's
+    // `-i` in the C locale).
     start loop_compile if loop_compile.restarts() < patterns__count_i {
         constant AT__COUNT_I := loop_compile.restarts() * PATTERN_BYTES__COUNT_I;
         constant LENGTH__COUNT_I := lengths__count_i[first + loop_compile.restarts()];
-        start context_syntax if FIXED__FLAG {
-            escaped_length__count_i := 0;
-            start loop_escape for byte__byte in texts__byte[first + AT__COUNT_I .. first + AT__COUNT_I + (LENGTH__COUNT_I - 1__count_i)] {
-                start context_special if (byte__byte == to_byte("\\")) or (byte__byte == to_byte("."))
-                        or (byte__byte == to_byte("[")) or (byte__byte == to_byte("*"))
-                        or (byte__byte == to_byte("^")) or (byte__byte == to_byte("$")) {
-                    escaped__byte[first + escaped_length__count_i] := to_byte("\\");
-                    escaped_length__count_i := escaped_length__count_i + 1__count_i;
-                    leave context_special;
-                } end context_special;
-                escaped__byte[first + escaped_length__count_i] := byte__byte;
+        variable i__count_i range 0 .. (2__count_i * PATTERN_BYTES__COUNT_I) + 3__count_i := 0;
+        variable bracket__flag := false;
+        escaped_length__count_i := 0;
+        start loop_escape for byte__byte in texts__byte[first + AT__COUNT_I .. first + AT__COUNT_I + (LENGTH__COUNT_I - 1__count_i)] {
+            start context_special if FIXED__FLAG and ((byte__byte == to_byte("\\")) or (byte__byte == to_byte("."))
+                    or (byte__byte == to_byte("[")) or (byte__byte == to_byte("*"))
+                    or (byte__byte == to_byte("^")) or (byte__byte == to_byte("$"))) {
+                escaped__byte[first + escaped_length__count_i] := to_byte("\\");
                 escaped_length__count_i := escaped_length__count_i + 1__count_i;
-                restart loop_escape;
-            } end loop_escape;
+                leave context_special;
+            } end context_special;
+            escaped__byte[first + escaped_length__count_i] := byte__byte;
+            escaped_length__count_i := escaped_length__count_i + 1__count_i;
+            restart loop_escape;
+        } end loop_escape;
+        folded_length__count_i := 0;
+        start loop_fold {
+            -- decreases ((2__count_i * PATTERN_BYTES__COUNT_I) + 3__count_i) - i__count_i;
+            constant PATTERN__BYTE := escaped__byte[first .. first + (escaped_length__count_i - 1__count_i)];
+            constant C__BYTE := byte_at__byte(PATTERN__BYTE, i__count_i);
+            constant NEXT__BYTE := byte_at__byte(PATTERN__BYTE, i__count_i + 1__count_i);
+            constant AFTER__BYTE := byte_at__byte(PATTERN__BYTE, i__count_i + 2__count_i);
+            variable close__count_i range 0 .. (2__count_i * PATTERN_BYTES__COUNT_I) + 3__count_i := i__count_i + 2__count_i;
+            leave loop_fold if i__count_i >= escaped_length__count_i;
+            start context_fold if not IGNORE_CASE__FLAG {
+                // As it is.
+                folded__byte[first + folded_length__count_i] := C__BYTE;
+                folded_length__count_i := folded_length__count_i + 1__count_i;
+                i__count_i := i__count_i + 1__count_i;
+                leave context_fold;
+            } else if C__BYTE == to_byte("\\") {
+                // A backslash and the byte after it, as they are.
+                folded__byte[first + folded_length__count_i] := C__BYTE;
+                folded_length__count_i := folded_length__count_i + 1__count_i;
+                start context_pair if (i__count_i + 1__count_i) < escaped_length__count_i {
+                    folded__byte[first + folded_length__count_i] := NEXT__BYTE;
+                    folded_length__count_i := folded_length__count_i + 1__count_i;
+                    leave context_pair;
+                } end context_pair;
+                i__count_i := i__count_i + 2__count_i;
+                leave context_fold;
+            } else if (not bracket__flag) and (C__BYTE == to_byte("[")) {
+                // A bracket expression opens: `^` and a first `]` are its own.
+                folded__byte[first + folded_length__count_i] := C__BYTE;
+                folded_length__count_i := folded_length__count_i + 1__count_i;
+                i__count_i := i__count_i + 1__count_i;
+                bracket__flag := true;
+                start context_negated if byte_at__byte(PATTERN__BYTE, i__count_i) == to_byte("^") {
+                    folded__byte[first + folded_length__count_i] := to_byte("^");
+                    folded_length__count_i := folded_length__count_i + 1__count_i;
+                    i__count_i := i__count_i + 1__count_i;
+                    leave context_negated;
+                } end context_negated;
+                start context_first_close if byte_at__byte(PATTERN__BYTE, i__count_i) == to_byte("]") {
+                    folded__byte[first + folded_length__count_i] := to_byte("]");
+                    folded_length__count_i := folded_length__count_i + 1__count_i;
+                    i__count_i := i__count_i + 1__count_i;
+                    leave context_first_close;
+                } end context_first_close;
+                leave context_fold;
+            } else if bracket__flag and (C__BYTE == to_byte("]")) {
+                folded__byte[first + folded_length__count_i] := C__BYTE;
+                folded_length__count_i := folded_length__count_i + 1__count_i;
+                i__count_i := i__count_i + 1__count_i;
+                bracket__flag := false;
+                leave context_fold;
+            } else if bracket__flag and (C__BYTE == to_byte("["))
+                    and ((NEXT__BYTE == to_byte(":")) or (NEXT__BYTE == to_byte("."))
+                    or (NEXT__BYTE == to_byte("="))) {
+                // `[:class:]`, `[.c.]` or `[=c=]`, to its end.
+                start loop_close {
+                    -- decreases ((2__count_i * PATTERN_BYTES__COUNT_I) + 3__count_i) - close__count_i;
+                    leave loop_close if (close__count_i + 1__count_i) >= escaped_length__count_i;
+                    leave loop_close if (byte_at__byte(PATTERN__BYTE, close__count_i) == NEXT__BYTE)
+                            and (byte_at__byte(PATTERN__BYTE, close__count_i + 1__count_i) == to_byte("]"));
+                    close__count_i := close__count_i + 1__count_i;
+                    restart loop_close;
+                } end loop_close;
+                start context_class if (close__count_i + 1__count_i) >= escaped_length__count_i {
+                    // Never closed: the compiler says so.
+                    folded__byte[first + folded_length__count_i] := C__BYTE;
+                    folded_length__count_i := folded_length__count_i + 1__count_i;
+                    i__count_i := i__count_i + 1__count_i;
+                    leave context_class;
+                } else if (NEXT__BYTE == to_byte(":"))
+                        and (same_text__flag(PATTERN__BYTE[first + i__count_i + 2__count_i .. first + (close__count_i - 1__count_i)], "upper")
+                        or same_text__flag(PATTERN__BYTE[first + i__count_i + 2__count_i .. first + (close__count_i - 1__count_i)], "lower")) {
+                    folded__byte[first + folded_length__count_i .. first + folded_length__count_i + 8__count_i] :=
+                            ALPHA_CLASS__BYTE;
+                    folded_length__count_i := folded_length__count_i + 9__count_i;
+                    i__count_i := close__count_i + 2__count_i;
+                    leave context_class;
+                } else {
+                    folded__byte[first + folded_length__count_i .. first + folded_length__count_i + ((close__count_i + 1__count_i) - i__count_i)] :=
+                            PATTERN__BYTE[first + i__count_i .. first + close__count_i + 1__count_i];
+                    folded_length__count_i := folded_length__count_i + ((close__count_i + 2__count_i) - i__count_i);
+                    // One letter, as `[=a=]`: the other case beside it.
+                    start context_one if (NEXT__BYTE != to_byte(":")) and (close__count_i == (i__count_i + 3__count_i))
+                            and (other_case__byte(AFTER__BYTE) != AFTER__BYTE) {
+                        folded__byte[first + folded_length__count_i] := other_case__byte(AFTER__BYTE);
+                        folded_length__count_i := folded_length__count_i + 1__count_i;
+                        leave context_one;
+                    } end context_one;
+                    i__count_i := close__count_i + 2__count_i;
+                    leave context_class;
+                }
+                end context_class;
+                leave context_fold;
+            } else if bracket__flag and (NEXT__BYTE == to_byte("-")) and (AFTER__BYTE != to_byte("]"))
+                    and ((i__count_i + 2__count_i) < escaped_length__count_i) {
+                // A range, and the same range in the other case.
+                folded__byte[first + folded_length__count_i] := C__BYTE;
+                folded__byte[first + folded_length__count_i + 1__count_i] := NEXT__BYTE;
+                folded__byte[first + folded_length__count_i + 2__count_i] := AFTER__BYTE;
+                folded_length__count_i := folded_length__count_i + 3__count_i;
+                start context_range if (lower__flag(C__BYTE) and lower__flag(AFTER__BYTE))
+                        or (upper__flag(C__BYTE) and upper__flag(AFTER__BYTE)) {
+                    folded__byte[first + folded_length__count_i] := other_case__byte(C__BYTE);
+                    folded__byte[first + folded_length__count_i + 1__count_i] := NEXT__BYTE;
+                    folded__byte[first + folded_length__count_i + 2__count_i] := other_case__byte(AFTER__BYTE);
+                    folded_length__count_i := folded_length__count_i + 3__count_i;
+                    leave context_range;
+                } end context_range;
+                i__count_i := i__count_i + 3__count_i;
+                leave context_fold;
+            } else if bracket__flag {
+                folded__byte[first + folded_length__count_i] := C__BYTE;
+                folded_length__count_i := folded_length__count_i + 1__count_i;
+                start context_letter if other_case__byte(C__BYTE) != C__BYTE {
+                    folded__byte[first + folded_length__count_i] := other_case__byte(C__BYTE);
+                    folded_length__count_i := folded_length__count_i + 1__count_i;
+                    leave context_letter;
+                } end context_letter;
+                i__count_i := i__count_i + 1__count_i;
+                leave context_fold;
+            } else if other_case__byte(C__BYTE) != C__BYTE {
+                // A letter: `[aA]`.
+                folded__byte[first + folded_length__count_i] := to_byte("[");
+                folded__byte[first + folded_length__count_i + 1__count_i] := C__BYTE;
+                folded__byte[first + folded_length__count_i + 2__count_i] := other_case__byte(C__BYTE);
+                folded__byte[first + folded_length__count_i + 3__count_i] := to_byte("]");
+                folded_length__count_i := folded_length__count_i + 4__count_i;
+                i__count_i := i__count_i + 1__count_i;
+                leave context_fold;
+            } else {
+                folded__byte[first + folded_length__count_i] := C__BYTE;
+                folded_length__count_i := folded_length__count_i + 1__count_i;
+                i__count_i := i__count_i + 1__count_i;
+                leave context_fold;
+            }
+            end context_fold;
+            restart loop_fold;
+        } end loop_fold;
+        start context_syntax if FIXED__FLAG {
             results__pattern_result[first + loop_compile.restarts()] :=
-                    compile_basic(escaped__byte[first .. first + (escaped_length__count_i - 1__count_i)]);
+                    compile_basic(folded__byte[first .. first + (folded_length__count_i - 1__count_i)]);
             leave context_syntax;
         } else if EXTENDED__FLAG {
             results__pattern_result[first + loop_compile.restarts()] := compile_backtracking_extended(
-                    texts__byte[first + AT__COUNT_I .. first + AT__COUNT_I + (LENGTH__COUNT_I - 1__count_i)]);
+                    folded__byte[first .. first + (folded_length__count_i - 1__count_i)]);
             leave context_syntax;
         } else {
             results__pattern_result[first + loop_compile.restarts()] := compile_backtracking_basic(
-                    texts__byte[first + AT__COUNT_I .. first + AT__COUNT_I + (LENGTH__COUNT_I - 1__count_i)]);
+                    folded__byte[first .. first + (folded_length__count_i - 1__count_i)]);
             leave context_syntax;
         }
         end context_syntax;
@@ -429,6 +621,8 @@ procedure grep__grep_status(arguments__grep_command) {
         } end context_check;
         restart loop_check;
     } end loop_check;
+    // `-m 0`: nothing is read.
+    return NONE__GREP_STATUS if arguments__grep_command.max_count__count_i == 0;
     // What each file writes.
     start context_mode if arguments__grep_command.quiet__flag
             or arguments__grep_command.with_matches__flag
@@ -473,7 +667,8 @@ procedure grep__grep_status(arguments__grep_command) {
                     bytes__byte[first .. first + (bytes_size__count_i - 1__count_i)],
                     results__pattern_result, maximum(patterns__count_i, 1__count_i),
                     arguments__grep_command.whole_line__flag, arguments__grep_command.invert__flag,
-                    mode__count_i, prefix__flag, arguments__grep_command.line_number__flag);
+                    mode__count_i, prefix__flag, arguments__grep_command.line_number__flag,
+                            arguments__grep_command.max_count__count_i);
             leave context_open;
         } else {
             open__open_result := open_file(bytes__byte[first .. first + (bytes_size__count_i - 1__count_i)]);
@@ -483,7 +678,8 @@ procedure grep__grep_status(arguments__grep_command) {
                             bytes__byte[first .. first + (bytes_size__count_i - 1__count_i)],
                             results__pattern_result, maximum(patterns__count_i, 1__count_i),
                             arguments__grep_command.whole_line__flag, arguments__grep_command.invert__flag,
-                            mode__count_i, prefix__flag, arguments__grep_command.line_number__flag);
+                            mode__count_i, prefix__flag, arguments__grep_command.line_number__flag,
+                            arguments__grep_command.max_count__count_i);
                     close_file(open__open_result.file__count_i);
                     leave context_opened;
                 }

@@ -35,6 +35,13 @@ choice grep_names {
     ALWAYS__GREP_NAMES,
 }
 
+// Whether letters match both cases (`-i`, `-y`), or only their own
+// (`--no-ignore-case`); the last option given wins.
+choice grep_case {
+    SENSITIVE__GREP_CASE,
+    IGNORED__GREP_CASE,
+}
+
 command grep_command {
     summary "Search for PATTERNS in each FILE.";
     summary "PATTERNS can contain multiple patterns separated by newlines.";
@@ -59,6 +66,19 @@ command grep_command {
         long "--regexp";
         placeholder "PATTERNS";
         help "use PATTERNS for matching";
+    }
+    option case__grep_case {
+        default SENSITIVE__GREP_CASE;
+        IGNORED__GREP_CASE {
+            short "-i";
+            short "-y";
+            long "--ignore-case";
+            help "ignore case distinctions in patterns and data";
+        }
+        SENSITIVE__GREP_CASE {
+            long "--no-ignore-case";
+            help "do not ignore case distinctions (default)";
+        }
     }
     option whole_line__flag {
         short "-x";
@@ -108,6 +128,14 @@ command grep_command {
         short "-l";
         long "--files-with-matches";
         help "print only names of FILEs with selected lines";
+    }
+    option max_count__count_i range -1__count_i .. 999_999_999_999_999_999__count_i {
+        short "-m";
+        long "--max-count";
+        placeholder "NUM";
+        default -1__count_i;
+        invalid "invalid max count";
+        help "stop after NUM selected lines";
     }
     option count__flag {
         short "-c";

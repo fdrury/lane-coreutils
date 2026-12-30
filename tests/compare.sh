@@ -71,6 +71,7 @@ printf '  lead\ttabs\v\fand\r\nspaces  \n\n' > spaces.txt
 awk 'BEGIN { for (i = 0; i < 30000; i++) printf "line %d with some words in it\n", i }' > big.txt
 head -c 70000 /dev/zero | tr '\0' 'x' > long_line.txt
 cp a.txt 'with space.txt'
+printf 'Apple\nbanana\nCHERRY\n[x]\nZ-z\n' > cases.txt
 mkdir folder
 printf 'secret\n' > locked.txt
 chmod 000 locked.txt
@@ -2263,6 +2264,33 @@ run grep_bad_class  $none grep '[[:foo:]]' a.txt
 run grep_bad_range  $none grep '[z-a]' a.txt
 run grep_bad_backreference $none grep '\(a\)\2' a.txt
 run grep_trailing_backslash $none grep 'a\' a.txt
+run grep_i          $none grep -i apple cases.txt
+run grep_i_letter   $none grep -i 'A' cases.txt
+run grep_i_range    $none grep -i '[a-c]h' cases.txt
+run grep_i_class    $none grep -i '[[:upper:]]an' cases.txt
+run grep_i_negated  $none grep -i '[^a-z]' cases.txt
+run grep_i_negated_class $none grep -i '[^[:lower:]]' cases.txt
+run grep_i_E        $none grep -iE 'b(an)+a' cases.txt
+run grep_i_F        $none grep -iF 'cherry' cases.txt
+run grep_i_equivalence $none grep -i '[[=a=]]pple' cases.txt
+run grep_y          $none grep -y apple cases.txt
+run grep_i_mixed_range $none grep -i '[A-z]' cases.txt
+run grep_i_count    $none grep -ic 'z' cases.txt
+run grep_i_v        $none grep -iv 'a' cases.txt
+run grep_i_x        $none grep -ix 'z-Z' cases.txt
+run grep_i_long     $none grep --ignore-case APPLE cases.txt
+run grep_i_last     $none grep -i --no-ignore-case APPLE cases.txt
+run grep_i_last_i   $none grep --no-ignore-case -i APPLE cases.txt
+run grep_m          $none grep -m1 e a.txt
+run grep_m_zero     $none grep -m 0 e a.txt
+run grep_m_zero_missing $none grep -m 0 e nofile
+run grep_m_count    $none grep -m1 -c e a.txt
+run grep_m_v        $none grep -m2 -v x twelve.txt
+run grep_m_files    $none grep -m1 -c '' twelve.txt a.txt
+run grep_m_negative $none grep -m -1 e a.txt
+limit_status=2 limit grep_m_invalid 'invalid max count' $none grep -m x e a.txt
+run grep_m_long     $none grep --max-count=1 e a.txt
+run grep_m_l        $none grep -m1 -l e a.txt
 run grep_conflict   $none grep -E -F o a.txt
 run grep_conflict_G $none grep -G -E o a.txt
 run grep_no_args    $none grep
