@@ -1434,3 +1434,84 @@ command seq_command {
     }
     notes { "With one number it is LAST, with two FIRST and LAST. FIRST and INCREMENT are 1 by default."; }
 }
+
+// What a digest tool says of each file it checks: all of it, or less
+// (`--quiet`, `--status`, `--warn`); the last option given wins.
+choice sum_report {
+    ALL__SUM_REPORT,
+    QUIET__SUM_REPORT,
+    STATUS__SUM_REPORT,
+    WARN__SUM_REPORT,
+}
+
+// How a digest tool was told to read a file: `-b` or `-t`, the last one
+// given, or neither. (`--tag` reads as `-b`; common::sums settles the two.)
+choice sum_mode {
+    UNSAID__SUM_MODE,
+    BINARY__SUM_MODE,
+    TEXT__SUM_MODE,
+}
+
+// `md5sum`, `sha1sum`, `sha224sum`, `sha256sum`, `sha384sum`, and
+// `sha512sum` share their command line and their status (common::sums).
+// `b2sum`, which has `-l` too, still reads its own.
+command digest_command {
+    summary "Write or check a digest of each FILE.";
+    usage_status FAILED__DIGEST_STATUS;
+    option check__flag {
+        short "-c";
+        long "--check";
+        help "check the files that each FILE lists";
+    }
+    option ignore_missing__flag {
+        long "--ignore-missing";
+        help "with -c, pass over listed files that don't exist";
+    }
+    option report__sum_report {
+        default ALL__SUM_REPORT;
+        QUIET__SUM_REPORT {
+            long "--quiet";
+            help "with -c, don't write OK for each file that matches";
+        }
+        STATUS__SUM_REPORT {
+            long "--status";
+            help "with -c, write nothing: the status says the result";
+        }
+        WARN__SUM_REPORT {
+            short "-w";
+            long "--warn";
+            help "with -c, report each improperly formatted line";
+        }
+    }
+    option strict__flag {
+        long "--strict";
+        help "with -c, fail on an improperly formatted line";
+    }
+    option tag__flag {
+        long "--tag";
+        help "write lines in the BSD style";
+    }
+    option zero__flag {
+        short "-z";
+        long "--zero";
+        help "end each line with byte 0, and escape no names";
+    }
+    option mode__sum_mode {
+        default UNSAID__SUM_MODE;
+        BINARY__SUM_MODE {
+            short "-b";
+            long "--binary";
+            help "read in binary mode";
+        }
+        TEXT__SUM_MODE {
+            short "-t";
+            long "--text";
+            help "read in text mode (the default)";
+        }
+    }
+    positional files__file_names {
+        placeholder "FILE";
+        default "-";
+        help "With no FILE, or when FILE is -, read standard input.";
+    }
+}

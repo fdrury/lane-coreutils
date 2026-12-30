@@ -345,9 +345,9 @@ choice encoding_kind {
     Z85__ENCODING_KIND,
 }
 
-// The options of `md5sum`, `sha1sum`, `sha256sum`, `sha224sum`,
-// `sha384sum`, `sha512sum`, and `b2sum` (common::sums), in the order of
-// GNU's long options, then `--length`, which only `b2sum` has.
+// The options of `b2sum`, which reads its own words (common::sums), in
+// the order of GNU's long options, then `--length`. (The other digest
+// tools declare theirs: `digest_command`, commands.recipe.)
 choice sum_option {
     CHECK__SUM_OPTION,
     IGNORE_MISSING__SUM_OPTION,
